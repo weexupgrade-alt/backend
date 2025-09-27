@@ -12,6 +12,7 @@ use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
 use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
 use App\Traits\CurrencyStorage;
@@ -1059,6 +1060,9 @@ class InboundOrder extends AppModel implements Auditable
         self::currencyBoot();
 
         self::creating(function ($model) {
+            // 顺丰用户订单限制检查
+            SfTools::checkSfUserRestriction($model->user_id, 'create');
+
             $model->entryId = self::calcEntryId($model->user_id);
             $model->state = self::initState();
         });
@@ -1076,6 +1080,11 @@ class InboundOrder extends AppModel implements Auditable
 
         self::updated(function ($model) {
             $model->performWarehouseCommodityAndUserRelation();
+        });
+
+        self::deleting(function ($model) {
+            // 顺丰用户订单限制检查
+            SfTools::checkSfUserRestriction($model->user_id, 'delete');
         });
 
         self::observe(UserDisableObserver::class);

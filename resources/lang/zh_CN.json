@@ -2945,5 +2945,8 @@
   "admin-permissions.permission-not-exist": "权限不存在",
   "outbound-orders.update-package-type.invalid-order-type": "订单编号：:orderId，订单类型 :orderType 不支持批量修改包材类型",
   "outbound-orders.update-package-type.invalid-order-status": "订单编号：:orderId，非草稿状态不支持批量修改包材类型",
+  "create-by-sf-user.invalid-order-type": "顺丰用户单只能通过顺丰接口创建订单",
+  "delete-by-sf-user.invalid-order-type": "顺丰用户单只能通过顺丰接口删除订单",
+  "update-by-sf-user.invalid-order-type": "顺丰用户单只能通过顺丰接口进行此操作",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -3038,5 +3038,8 @@
   "admin-permissions.permission-not-exist": "permission not exist",
   "outbound-orders.update-package-type.invalid-order-type": "Order number: :orderId, order type: :orderType. Batch modification of packaging material type is not supported",
   "outbound-orders.update-package-type.invalid-order-status": "Order number: :orderId, batch modification of packaging material types is not supported for non draft status",
+  "create-by-sf-user.invalid-order-type": "SF user orders can only be created through the SF interface",
+  "delete-by-sf-user.invalid-order-type": "SF user orders can only be deleted through the SF interface",
+  "update-by-sf-user.invalid-order-type": "SF user orders can only be operated through the SF interface",
   "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

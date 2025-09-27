@@ -27,6 +27,7 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -1928,6 +1929,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
+            // 顺丰用户订单限制检查
+            SfTools::checkSfUserRestriction($model->user_id, 'create');
 
             // 不能创建 vc 订单
             if ($model->order_type == OutboundOrder::TYPE_VC) {
@@ -1971,6 +1974,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         );
 
         self::deleting(function (OutboundOrder $model) {
+            // 顺丰用户订单限制检查
+            SfTools::checkSfUserRestriction($model->user_id, 'delete');
 
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 

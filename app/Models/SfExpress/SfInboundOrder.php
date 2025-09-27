@@ -93,7 +93,6 @@ class SfInboundOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
 
-
     public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功

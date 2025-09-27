@@ -12,6 +12,7 @@ use App\Warehouse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Route;
 use Imagick;
 use ImagickException;
 use ImagickPixel;
@@ -30,6 +31,12 @@ class SfTools
     ];
 
     public static array $keepAliveUser = [];
+
+    // 顺丰用户单客户端操作限制：仅允许在指定路由下进行入库单和出库单的创建与删除
+    public static array $sfAllowedOperations = [
+        'create' => ['sf.inbound-order-store', 'sf.order-create-with-label'],
+        'delete' => ['sf.inbound-order-cancel', 'sf.order-cancel'],
+    ];
 
     /**
      * @desc 检查用户是否被禁用
@@ -639,5 +646,34 @@ class SfTools
             $encoding,
             $xmlVersion
         );
+    }
+
+    /**
+     * 检查顺丰用户单，不允许客户端删除以及新增
+     *
+     * @param $userId
+     * @param string $operation
+     * @return bool
+     * @throws LogicException
+     */
+    public static function checkSfUserRestriction($userId, string $operation): bool
+    {
+        if ($userId != SfTools::getSfUserId()) {
+            return false;
+        }
+
+        $currentRoute = Route::currentRouteName();
+
+        // 检查是否在允许的操作路由列表中
+        $allowedRoutes = self::$sfAllowedOperations[$operation] ?? [];
+        if (!empty($allowedRoutes) && !in_array($currentRoute, $allowedRoutes)) {
+            $messages = [
+                'create' => Helper::trans('create-by-sf-user.invalid-order-type'),
+                'delete' => Helper::trans('delete-by-sf-user.invalid-order-type')
+            ];
+            $message =  $messages[$operation] ?? Helper::trans('update-by-sf-user.invalid-order-type');
+            throw new LogicException($message);
+        }
+        return true;
     }
 }
