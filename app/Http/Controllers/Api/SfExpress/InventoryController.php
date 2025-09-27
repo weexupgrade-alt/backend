@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Exceptions\LogicException;
 use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\logic\SfInventoryLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Warehouse;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
 use Throwable;
 
 class InventoryController extends SfExpressController
@@ -52,18 +52,17 @@ class InventoryController extends SfExpressController
         }
 
         $requestParams = $params['param'];
-        $routeName = Route::currentRouteName();
 
         // 获取仓库ID
         $warehouseId = $this->getWarehouseIdFromCode($requestParams['warehouseCode']);
         if (is_null($warehouseId)) {
-            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_ORDER_NOT_FOUND_WAREHOUSE);
+            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($requestParams));
         }
 
         // 获取顺丰商品数据
         $sfCommodityData = $this->getSfCommodityData($requestParams);
         if ($sfCommodityData['items']->isEmpty()) {
-            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_ORDER_NOT_FOUND_COMMODITY);
+            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($requestParams));
         }
 
         // 根据搜索类型处理库存数据
@@ -83,8 +82,7 @@ class InventoryController extends SfExpressController
         $validator = validator($params, $this->getRules());
 
         if ($validator->fails()) {
-            $routeName = Route::currentRouteName();
-            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_MISSING_REQUIRED);
+            throw new LogicException($validator->errors()->first());
         }
 
         return $params;
@@ -104,7 +102,7 @@ class InventoryController extends SfExpressController
             'param.warehouseCode' => ['required', 'string', 'max:255'],// 仓库编码
             'param.invRecDate'    => ['nullable', 'date'],// todo 入库日期(上架日期) 暂定批次查询可用
             'param.searchType'    => ['required', 'in:' . self::SEARCH_TYPE_SKU . ',' . self::SEARCH_TYPE_BATCH],// 查询类型
-            'param.itemCode'      => ['required', 'string', 'max:255'],// 商品SKU
+            'param.itemCode'      => ['nullable', 'string', 'max:255'],// 商品SKU
         ];
     }
 
@@ -137,12 +135,19 @@ class InventoryController extends SfExpressController
      */
     private function getSfCommodityData(array $params): array
     {
-        $itemCodes = $this->getItemCode($params['itemCode']);
+        if (is_null($params['itemCode'])) {
+            // 为 null 查询所有商品
+            $sfCommodities = SfCommodity::query()
+                ->where('company_code', $params['companyCode'])
+                ->get();
+        } else {
+            $itemCodes = $this->getItemCode($params['itemCode']);
 
-        $sfCommodities = SfCommodity::query()
-            ->whereIn('sku_no', $itemCodes)
-            ->where('company_code', $params['companyCode'])
-            ->get();
+            $sfCommodities = SfCommodity::query()
+                ->whereIn('sku_no', $itemCodes)
+                ->where('company_code', $params['companyCode'])
+                ->get();
+        }
 
         return [
             'items'        => $sfCommodities,

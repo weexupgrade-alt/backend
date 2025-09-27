@@ -128,7 +128,7 @@ class SfInventoryLogic
             ->orderBy('put_on_at', 'asc')
             ->paginate($params['pageSize'], ['*'], 'page', $params['currentPage']);
 
-        $pageList = [];
+        $pageList = null;
 
         // 统计批次的锁定库存数量
         $lockCommodityBackLogs = WarehouseStorageCommodityBacklog::query()
@@ -154,9 +154,8 @@ class SfInventoryLogic
                 continue;
             }
             $sfCommodity = $sfCommodityData['commodityMap'][$item->commodity_id];
-            $pageList[] = self::buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs);
+            $pageList[] = self::buildBatchInventoryItem($sfCommodity, $item, $lockCommodityBackLogs, $params);
         }
-
         return self::buildPaginationResponse($batchItems, $pageList);
     }
 
@@ -166,17 +165,18 @@ class SfInventoryLogic
      * @param  array  $sfCommodity            SF-商品数据
      * @param         $batchItem
      * @param         $lockCommodityBackLogs  // 批次-锁定库存
+     * @param         $params                 // 请求参数
      *
      * @return array
      */
-    private static function buildBatchInventoryItem(array $sfCommodity, $batchItem, $lockCommodityBackLogs): array
+    private static function buildBatchInventoryItem(array $sfCommodity, $batchItem, $lockCommodityBackLogs, $params): array
     {
         $commodity = $batchItem->commodity;
         // 批次-锁定库存
         $lockCommodityBackLog = $lockCommodityBackLogs->get($batchItem->id)->lock_count ?? 0;
         return [
             'companyCode'   => $sfCommodity['company_code'],
-            'warehouseCode' => $sfCommodity['warehouse_code'],
+            'warehouseCode' => $params['param']['warehouseCode'],
             'itemCode'      => $sfCommodity['sku_no'],
             'itemName'      => $sfCommodity['item_name'],
             'totalQty'      => $batchItem->mounted_count ?? 0,
@@ -202,7 +202,7 @@ class SfInventoryLogic
     /**
      * 构建分页响应结构 - 库存分页查询结构
      */
-    public static function buildPaginationResponse($paginatedData, array $pageList): array
+    public static function buildPaginationResponse($paginatedData, $pageList): array
     {
         return [
             'total'       => $paginatedData->total(),
@@ -210,6 +210,20 @@ class SfInventoryLogic
             'currentPage' => $paginatedData->currentPage(),
             'totalPage'   => $paginatedData->lastPage(),
             'pageList'    => $pageList
+        ];
+    }
+
+    /**
+     * @desc 构建没查到数据，异常返回结构
+     */
+    public static function buildNoDataExceptionResponse($requestParams): array
+    {
+        return [
+            'total'       => 0,
+            'pageSize'    => $requestParams['pageSize'] ?? 50,
+            'currentPage' => 1,
+            'totalPage'   => 1,
+            'pageList'    => null
         ];
     }
 
@@ -234,7 +248,7 @@ class SfInventoryLogic
             ->select(['id', 'SKU', 'weight', 'length', 'width', 'height', 'declareValue'])
             ->paginate($params['pageSize'], ['*'], 'page', $params['currentPage']);
 
-        $pageList = [];
+        $pageList = null;
         foreach ($commodities as $commodity) {
             if (!isset($sfCommodityData['commodityMap'][$commodity->id])) {
                 continue;
@@ -246,7 +260,7 @@ class SfInventoryLogic
             }
 
             $sfCommodity = $sfCommodityData['commodityMap'][$commodity->id];
-            $pageList[] = self::buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock);
+            $pageList[] = self::buildSkuInventoryItem($sfCommodity, $commodity, $warehouseStock, $params);
         }
 
         return self::buildPaginationResponse($commodities, $pageList);
@@ -258,12 +272,13 @@ class SfInventoryLogic
      * @param $sfCommodityData  //SF-商品数据
      * @param $commodity        //至美通商品数据
      * @param $warehouseStock   //库存数据
+     * @param $params           //请求参数
      */
-    private static function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock): array
+    private static function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock, $params): array
     {
         return [
             'companyCode'   => $sfCommodityData['company_code'],
-            'warehouseCode' => $sfCommodityData['warehouse_code'],
+            'warehouseCode' => $params['param']['warehouseCode'],
             'itemCode'      => $sfCommodityData['sku_no'],
             'itemName'      => $sfCommodityData['item_name'],
             'totalQty'      => $warehouseStock->total_mounted_count ?? 0,
