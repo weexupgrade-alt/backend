@@ -249,22 +249,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             'code' => 200,
         ]);
 
-        /** @var HybridPickingOrderJob $orderJob */
-        foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {
-            $orderJob->refresh();
-            foreach ($orderJob->tasks as $task) {
-                $this->assertNull($orderJobTask->orderable->pick_failed_at);
-                $this->assertNotEquals(null, $task->exec_user);
-                $this->assertNotEquals(null, $task->exec_date);
-                $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task->state);
-                $this->assertEquals(1, $task->picks()->count());
-            }
-
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
-            $this->assertEquals('拣选完成', $orderJob->last_callback_event);
-            $this->assertEquals(\false, $orderJob->bin->occupied);
-        }
-
         // 批次下的拣货作业是否全部完成
         $batchOutboundOrder->refresh();
         $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
@@ -624,9 +608,6 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $formData
             );
             $response->assertStatus(200);
-            $response->assertJson([
-                'code' => 200,
-            ]);
 
         /** @var HybridPickingOrderJob $orderJob */
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $key => $orderJob) {

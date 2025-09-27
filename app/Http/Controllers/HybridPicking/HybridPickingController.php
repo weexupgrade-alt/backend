@@ -78,7 +78,9 @@ class HybridPickingController extends Controller
                 ->with('tasks')
                 ->withTrashed()
                 ->find($callbackData['id']);
-
+            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+                continue; // 跳过非进行中的作业
+            }
             $data = [
                 'EventType' => 'PICKCOMPLETE',
                 'EventInfo' => '',
@@ -99,6 +101,7 @@ class HybridPickingController extends Controller
             foreach ($callbackData['tasks'] as $task) {
                 $orderJobTask = $orderJob->tasks()->find($task['id']);
                 if (!$orderJobTask->canPickComplete()) {
+                    dump($orderJob->state);
                     throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是进行中或已分拣，不能完成拣货");
                 }
                 $orderJobResultTasks[] = [
@@ -171,7 +174,9 @@ class HybridPickingController extends Controller
             ->with('tasks')
             ->withTrashed()
             ->find($id);
-
+        if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+            return $this->response(); // 跳过非进行中的作业
+        }
         $data = [
             'EventType' => 'PICK',
             'EventInfo' => '',
@@ -266,6 +271,10 @@ class HybridPickingController extends Controller
 
             if (!$orderJob) {
                 continue; // 跳过不存在的作业
+            }
+
+            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+                continue; // 跳过非进行中的作业
             }
 
             $orderJobTask = $orderJob->tasks()->find($task['id']);
