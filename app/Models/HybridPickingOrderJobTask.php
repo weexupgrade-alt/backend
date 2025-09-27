@@ -313,4 +313,26 @@ class HybridPickingOrderJobTask extends Model implements Auditable
             $task->job->checkTaskCompleted();
         }
     }
+
+    public function canPick()
+    {
+        return in_array($this->state, [
+            self::STATE_PROCESSING
+        ]);
+    }
+
+    public function canPickComplete()
+    {
+        return in_array($this->state, [
+            self::STATE_PROCESSING,
+            self::STATE_PICKED
+        ]);
+    }
+
+    public function canPut()
+    {
+        return in_array($this->state, [
+            self::STATE_PICKCOMPLETED
+        ]);
+    }
 }

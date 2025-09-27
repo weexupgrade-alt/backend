@@ -98,7 +98,9 @@ class HybridPickingController extends Controller
             $orderJobResultTasks = [];
             foreach ($callbackData['tasks'] as $task) {
                 $orderJobTask = $orderJob->tasks()->find($task['id']);
-
+                if (!$orderJobTask->canPickComplete()) {
+                    throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是进行中或已分拣，不能完成拣货");
+                }
                 $orderJobResultTasks[] = [
                     'JobTaskId' => $orderJobTask->id,
                     'OrderId' => $orderJobTask->order_sn,
@@ -189,7 +191,9 @@ class HybridPickingController extends Controller
         $orderJobResultTasks = [];
         foreach ($tasks as $task) {
             $orderJobTask = $orderJob->tasks()->find($task['id']);
-
+            if (!$orderJobTask->canPick()) {
+                throw new LogicException("任务 {$orderJobTask->id} 状态不是进行中，不能完成分拣");
+            }
             $orderJobResultTasks[] = [
                 'JobTaskId' => $orderJobTask->id,
                 'OrderId' => $orderJobTask->order_sn,
@@ -267,6 +271,10 @@ class HybridPickingController extends Controller
             $orderJobTask = $orderJob->tasks()->find($task['id']);
             if (!$orderJobTask) {
                 continue; // 跳过不存在的任务
+            }
+
+            if (!$orderJobTask->canPut()) {
+                throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是已拣货，不能完成二次分拣");
             }
 
             $data = [
