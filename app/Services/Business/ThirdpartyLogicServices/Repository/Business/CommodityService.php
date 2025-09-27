@@ -4,9 +4,11 @@ namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 
 use App\Commodity;
 use App\Helper;
+use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CommodityService
 {
@@ -37,9 +39,11 @@ class CommodityService
             $rules['SKU'][4] = Rule::unique('commodities')->ignore($existing->id)->whereNull('deleted_at');
             $rules['barCode'][5] = Rule::unique('commodities')->ignore($existing->id)->whereNull('deleted_at');
         }
-
-        $data = validator($commodityData, $rules)->validate();
-
+        try {
+            $data = validator($commodityData, $rules, $this->getMessages())->validate();
+        } catch (ValidationException $e) {
+            throw new \LogicException($e->validator->errors()->first(), SfExpressController::ERROR_VALIDATION_FAILED['code']);
+        }
         // 创建或更新（唯一键：SKU + user_id）
         $commodity = Commodity::updateOrCreate(
             [
@@ -114,6 +118,52 @@ class CommodityService
             ], // 图片 base64 编码
             'url'                => ['nullable', 'url'],
             'lowerThan'          => ['nullable', 'integer', 'min:0', 'max:2147483647'],
+        ];
+    }
+
+    public function getMessages(): array
+    {
+        return [
+            'user_id' => 'User ID is required',
+            'barCode.regex'  => Helper::trans('commodities.update.barcode-regex'),
+            'barCode.min'    => Helper::trans('commodities.update.barcode-min'),
+            'barCode.max'    => Helper::trans('commodities.update.barcode-max'),
+            'barCode.unique' => Helper::trans('commodities.update.barcode-unique'),
+
+            'SKU.regex'  => Helper::trans('commodities.update.sku-regex'),
+            'SKU.min'    => Helper::trans('commodities.update.sku-min'),
+            'SKU.max'    => Helper::trans('commodities.update.sku-max'),
+            'SKU.unique' => Helper::trans('commodities.update.sku-unique'),
+
+            'declareEnglishName.required' => Helper::trans('commodities.update.declareEnglishName-required'),
+            'declareEnglishName.max'      => Helper::trans('commodities.update.declareEnglishName-max'),
+            'declareEnglishName.not_regex' => Helper::trans('commodities.update.declareEnglishName-not_regex'),
+
+            'declareChineseName.required' => Helper::trans('commodities.update.declareChineseName-required'),
+            'declareChineseName.max'      => Helper::trans('commodities.update.declareChineseName-max'),
+            'declareChineseName.not_regex' => Helper::trans('commodities.update.declareChineseName-not_regex'),
+
+            'declareValue.required' => Helper::trans('commodities.update.declareValue-required'),
+            'declareValue.numeric'  => Helper::trans('commodities.update.declareValue-numeric'),
+            'declareValue.min'      => Helper::trans('commodities.update.declareValue-min'),
+
+            'weight.required' => Helper::trans('commodities.update.weight-required'),
+            'weight.numeric'  => Helper::trans('commodities.update.weight-numeric'),
+            'weight.between'  => Helper::trans('commodities.update.weight-between'),
+
+            'height.required' => Helper::trans('commodities.update.height-required'),
+            'height.numeric'  => Helper::trans('commodities.update.height-numeric'),
+            'height.between'  => Helper::trans('commodities.update.height-between'),
+
+            'width.required' => Helper::trans('commodities.update.width-required'),
+            'width.numeric'  => Helper::trans('commodities.update.width-numeric'),
+            'width.between'  => Helper::trans('commodities.update.width-between'),
+
+            'length.required' => Helper::trans('commodities.update.length-required'),
+            'length.numeric'  => Helper::trans('commodities.update.length-numeric'),
+            'length.between'  => Helper::trans('commodities.update.length-between'),
+
+            'category_id.required' => Helper::trans('commodities.update.category_id-required'),
         ];
     }
 }

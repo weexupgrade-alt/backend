@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Http\Requests\SfExpress\CustomerLabelOrdersController\CustomerLabelOrdersCancelRequest;
+use App\Http\Requests\SfExpress\CustomerLabelOrdersController\CustomerLabelOrdersCreateRequest;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCustomerLabelOrderService;
@@ -28,7 +30,16 @@ class CustomerLabelOrdersController extends SfExpressController
     {
         $requestData = $request->input('request');
         $routeName = Route::currentRouteName() ?? '';
-
+        $validator = validator(
+            $request->all(),
+            (new CustomerLabelOrdersCreateRequest())->rules(),
+            (new CustomerLabelOrdersCreateRequest())->messages()
+        );
+        if ($validator->fails()) {
+            $message = self::ERROR_VALIDATION_FAILED;
+            $message['message'] = $validator->errors()->first();
+            return SfTools::baseErrorResponseStructure($routeName, $message);
+        }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
         $shouldServiceName = self::getServiceNameByRoute($routeName);
@@ -105,7 +116,16 @@ class CustomerLabelOrdersController extends SfExpressController
     {
         $requestData = $request->input('request');
         $routeName = Route::currentRouteName() ?? '';
-
+        $validator = validator(
+            $request->all(),
+            (new CustomerLabelOrdersCancelRequest())->rules(),
+            (new CustomerLabelOrdersCancelRequest())->messages()
+        );
+        if ($validator->fails()) {
+            $message = self::ERROR_VALIDATION_FAILED;
+            $message['message'] = $validator->errors()->first();
+            return SfTools::baseErrorResponseStructure($routeName, $message);
+        }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
         $shouldServiceName = self::getServiceNameByRoute($routeName);

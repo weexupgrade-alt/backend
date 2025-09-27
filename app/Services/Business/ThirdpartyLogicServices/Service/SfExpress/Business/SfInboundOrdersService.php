@@ -39,9 +39,13 @@ class SfInboundOrdersService extends SfService
         }
 
         $preData = Helper::arrayKeyToSnakeMulti($sfOrder);
-        $rules = self::getValidateRules($this->getRules());
-        // TODO：message 处理
-        $validatedData = validator($preData, $rules)->validate();
+        [$rules, $messages] = $this->getRules();
+        $rules = self::getValidateRules($rules);
+        try {
+            $validatedData = validator($preData, $rules, $messages)->validate();
+        } catch (ValidationException $e) {
+            throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
+        }
         $validatedData['user_id'] = $userId;
 
         // 查询这个货主编码是否存在
@@ -68,12 +72,12 @@ class SfInboundOrdersService extends SfService
     /**
      * @desc 业务规则验证
      *
-     * @param  SfUser  $sfUser
+     * @param  $sfUser
      * @param  array   $validatedData
      *
      * @throws LogicException
      */
-    private function check(SfUser $sfUser, array $validatedData): void
+    private function check($sfUser, array $validatedData): void
     {
         $receiptId = $validatedData['receipt_id'] ?? '';
 
@@ -191,9 +195,12 @@ class SfInboundOrdersService extends SfService
     public function cancelInboundOrder($receipt): bool
     {
         $preData = Helper::arrayKeyToSnake($receipt);
-        $rules = self::getValidateRules($this->getRulesCancel());
-        // TODO：message 处理
-        $validatedData = validator($preData, $rules)->validate();
+        $rules = self::getValidateRules($this->getRulesCancel()['rules']);
+        try {
+            $validatedData = validator($preData, $rules, $this->getRulesCancel()['messages'])->validate();
+        } catch (ValidationException $e) {
+            throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
+        }
 
         // 货主不存在
         $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
@@ -242,10 +249,26 @@ class SfInboundOrdersService extends SfService
     public function getRulesCancel(): array
     {
         return [
-            'company_code'   => ['required', 'string', 'max:32'],// 货主编码(由顺丰提供)
-            'warehouse_code' => ['required', 'string', 'max:32'],// 仓库编码(由顺丰提供)
-            'order_code'     => ['required', 'string', 'max:32'],// 入库单号
-            'erp_order'      => ['required', 'string', 'max:64'],// ERP订单号
+            'rules'   => [
+                'company_code'   => ['required', 'string', 'max:255'],// 货主编码(由顺丰提供)
+                'warehouse_code' => ['required', 'string', 'max:255'],// 仓库编码(由顺丰提供)
+                'order_code'     => ['required', 'string', 'max:255'],// 入库单号
+                'erp_order'      => ['required', 'string', 'max:255'],// ERP订单号
+            ],
+            'messages' => [
+                'company_code.required'   => 'CompanyCode is required',
+                'company_code.string'     => 'CompanyCode is string',
+                'company_code.max'        => 'CompanyCode is max 255',
+                'warehouse_code.required' => 'WarehouseCode is required',
+                'warehouse_code.string'   => 'WarehouseCode is string',
+                'warehouse_code.max'      => 'WarehouseCode is max 255',
+                'order_code.required'     => 'OrderCode is required',
+                'order_code.string'       => 'OrderCode is string',
+                'order_code.max'          => 'OrderCode is max 255',
+                'erp_order.required'      => 'ErpOrder is required',
+                'erp_order.string'        => 'ErpOrder is string',
+                'erp_order.max'           => 'ErpOrder is max 255',
+            ],
         ];
     }
 
@@ -262,28 +285,28 @@ class SfInboundOrdersService extends SfService
         $rules = [
             // -- order 字段
             //必选字段
-            'transaction_id'                                              => ['required', 'string', 'max:32'],// 事务ID，去重用
-            'company_code'                                                => ['required', 'string', 'max:32'],// 货主编码(由顺丰提供)
-            'warehouse_code'                                              => ['required', 'string', 'max:32'],// 仓库编码(由顺丰提供)
-            'receipt_id'                                                  => ['required', 'string', 'max:64'],// 入库单号
-            'erp_order'                                                   => ['required', 'string', 'max:64'],// 订单号码
-            'erp_order_type'                                              => ['required', 'string', 'max:32'],// 客户订单类型
-            'sf_order_type'                                               => ['required', 'string', 'max:32', $sfOrderTypes],// 顺丰订单类型
-            'scheduled_receipt_date'                                      => ['required', 'date_format:Y-m-d H:i:s'], // 预计收货时间
-            'vendor_code'                                                 => ['nullable', 'string', 'max:32'],// 供应商代码 todo 文档必选，示例非必选
+            'transaction_id'                                              => ['required', 'string', 'max:255'],// 事务ID，去重用
+            'company_code'                                                => ['required', 'string', 'max:255'],// 货主编码(由顺丰提供)
+            'warehouse_code'                                              => ['required', 'string', 'max:255'],// 仓库编码(由顺丰提供)
+            'receipt_id'                                                  => ['required', 'string', 'max:255'],// 入库单号
+            'erp_order'                                                   => ['required', 'string', 'max:255'],// 订单号码
+            'erp_order_type'                                              => ['required', 'string', 'max:255'],// 客户订单类型
+            'sf_order_type'                                               => ['required', 'string', 'max:255', $sfOrderTypes],// 顺丰订单类型
+            'scheduled_receipt_date'                                      => ['required', 'string'], // 预计收货时间
+            'vendor_code'                                                 => ['nullable', 'string', 'max:255'],// 供应商代码 todo 文档必选，示例非必选
             //可选字段
-            'monthly_account'                                             => ['nullable', 'string', 'max:32'],// 月结账号
-            'order_date'                                                  => ['nullable', 'date_format:Y-m-d H:i:s'], // 订单日期
-            'buyer'                                                       => ['nullable', 'string', 'max:64'],// 采购员
+            'monthly_account'                                             => ['nullable', 'string', 'max:255'],// 月结账号
+            'order_date'                                                  => ['nullable', 'string'], // 订单日期
+            'buyer'                                                       => ['nullable', 'string', 'max:255'],// 采购员
             'buyer_phone'                                                 => ['nullable', 'string', 'max:256'],// 采购员联系方式
-            'original_order_no'                                           => ['nullable', 'string', 'max:64'],// 原销售订单号
+            'original_order_no'                                           => ['nullable', 'string', 'max:255'],// 原销售订单号
             'note'                                                        => ['nullable', 'string', 'max:1024'],// 采购订单备注
-            'license_plate_number'                                        => ['nullable', 'string', 'max:32'],// 车辆号
-            'driver'                                                      => ['nullable', 'string', 'max:32'],// 司机
-            'driver_calls'                                                => ['nullable', 'string', 'max:32'],// 司机电话
-            'trade_platform'                                              => ['nullable', 'string', 'max:32'],// 交易平台
-            'trade_order'                                                 => ['nullable', 'string', 'max:64'],// 平台交易号
-            'carrier_code'                                                => ['nullable', 'string', 'max:64'],// 承运商编码
+            'license_plate_number'                                        => ['nullable', 'string', 'max:255'],// 车辆号
+            'driver'                                                      => ['nullable', 'string', 'max:255'],// 司机
+            'driver_calls'                                                => ['nullable', 'string', 'max:255'],// 司机电话
+            'trade_platform'                                              => ['nullable', 'string', 'max:255'],// 交易平台
+            'trade_order'                                                 => ['nullable', 'string', 'max:255'],// 平台交易号
+            'carrier_code'                                                => ['nullable', 'string', 'max:255'],// 承运商编码
             'total_weight'                                                => ['nullable', 'numeric', 'min:0'],// 总重量g
             'total_volume'                                                => ['nullable', 'numeric', 'min:0'],// 总体积cm3
             'tay_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总托数
@@ -295,18 +318,18 @@ class SfInboundOrdersService extends SfService
             // --- 明细 details 字段
             'details'                                                     => ['required', 'array', 'min:1'], // 明细列表，至少一行
             'details.detail'                                              => ['required', 'array', 'min:1'],
-            'details.detail.*.sku_no'                                     => ['required', 'string', 'max:64'],// 商品编码
+            'details.detail.*.sku_no'                                     => ['required', 'string', 'max:255'],// 商品编码
             'details.detail.*.qty'                                        => ['required', 'numeric', 'min:0'],// 应收数量
-            'details.detail.*.erp_order_line_num'                         => ['nullable', 'string', 'max:32'],// ERP行号
-            'details.detail.*.qty_um'                                     => ['nullable', 'string', 'max:32'],// 数量单位，默认EA
+            'details.detail.*.erp_order_line_num'                         => ['nullable', 'string', 'max:255'],// ERP行号
+            'details.detail.*.qty_um'                                     => ['nullable', 'string', 'max:255'],// 数量单位，默认EA
             'details.detail.*.price'                                      => ['nullable', 'numeric', 'min:0'],// 单价
-            'details.detail.*.inventory_status'                           => ['nullable', 'string', 'max:32', $inventoryStatuses],// 库存状态
-            'details.detail.*.lot'                                        => ['nullable', 'string', 'max:32'],// 批号
-            'details.detail.*.location'                                   => ['nullable', 'string', 'max:32'],// 库位
+            'details.detail.*.inventory_status'                           => ['nullable', 'string', 'max:255', $inventoryStatuses],// 库存状态
+            'details.detail.*.lot'                                        => ['nullable', 'string', 'max:255'],// 批号
+            'details.detail.*.location'                                   => ['nullable', 'string', 'max:255'],// 库位
             'details.detail.*.note'                                       => ['nullable', 'string', 'max:1024'],// 备注
             'details.detail.serial_numbers'                               => ['nullable', 'array'], // 序列号列表
             'details.detail.serial_numbers.serial_number'                 => ['nullable', 'array'], // 序列号列表
-            'details.detail.serial_numbers.serial_number.*.serial_number' => ['nullable', 'string', 'max:64'],// 序列号
+            'details.detail.serial_numbers.serial_number.*.serial_number' => ['nullable', 'string', 'max:255'],// 序列号
             'details.detail.serial_numbers.serial_number.*.UserDef1'      => ['nullable', 'string', 'max:256'],
             'details.detail.serial_numbers.serial_number.*.UserDef2'      => ['nullable', 'string', 'max:256'],
             'details.detail.serial_numbers.serial_number.*.UserDef3'      => ['nullable', 'string', 'max:256'],
@@ -318,13 +341,13 @@ class SfInboundOrdersService extends SfService
             // -- Cabinets 字段
             'cabinets'                                                    => ['nullable', 'array'],
             'cabinets.cabinet'                                            => ['nullable', 'array'],
-            'cabinets.cabinet.*.cabinet_no'                               => ['nullable', 'string', 'max:128'],// 柜号
+            'cabinets.cabinet.*.cabinet_no'                               => ['nullable', 'string', 'max:255'],// 柜号
             'cabinets.cabinet.*.cabinet_type'                             => ['nullable', 'integer'],// 柜型
             'cabinets.cabinet.*.cabinet_num'                              => ['nullable', 'numeric', 'min:0'],// 柜数量
             // -- Vehicles 字段
             'vehicles'                                                    => ['nullable', 'array'],
             'vehicles.vehicle'                                            => ['nullable', 'array'],
-            'vehicles.vehicle.*.vehicle_no'                               => ['nullable', 'string', 'max:128'],// 车辆号
+            'vehicles.vehicle.*.vehicle_no'                               => ['nullable', 'string', 'max:255'],// 车辆号
             'vehicles.vehicle.*.vehicle_type'                             => ['nullable', 'integer'],// 车型
             'vehicles.vehicle.*.vehicle_num'                              => ['nullable', 'numeric', 'min:0'],// 车数
         ];
@@ -345,6 +368,126 @@ class SfInboundOrdersService extends SfService
             $userDefRulesDetails2["details.detail.*.user_def$i"] = ['nullable', 'string', 'max:512']; // 预留字段
         }
 
-        return array_merge($rules, $userDefRules, $lotAttrRulesDetails, $userDefRulesDetails2);
+        $messages = [
+            // 必选字段错误消息
+            'transaction_id.required'                                            => 'TransactionId is required.',
+            'transaction_id.string'                                              => 'TransactionId must be a string.',
+            'transaction_id.max'                                                 => 'TransactionId cannot exceed 255 characters.',
+            'company_code.required'                                              => 'CompanyCode is required.',
+            'company_code.string'                                                => 'CompanyCode must be a string.',
+            'company_code.max'                                                   => 'CompanyCode cannot exceed 255 characters.',
+            'warehouse_code.required'                                            => 'WarehouseCode is required.',
+            'warehouse_code.string'                                              => 'WarehouseCode must be a string.',
+            'warehouse_code.max'                                                 => 'WarehouseCode cannot exceed 255 characters.',
+            'receipt_id.required'                                                => 'ReceiptId is required.',
+            'receipt_id.string'                                                  => 'ReceiptId must be a string.',
+            'receipt_id.max'                                                     => 'ReceiptId cannot exceed 255 characters.',
+            'erp_order.required'                                                 => 'ErpOrder is required.',
+            'erp_order.string'                                                   => 'ErpOrder must be a string.',
+            'erp_order.max'                                                      => 'ErpOrder cannot exceed 255 characters.',
+            'erp_order_type.required'                                            => 'ErpOrderType is required.',
+            'erp_order_type.string'                                              => 'ErpOrderType must be a string.',
+            'erp_order_type.max'                                                 => 'ErpOrderType cannot exceed 255 characters.',
+            'sf_order_type.required'                                             => 'SfOrderType is required.',
+            'sf_order_type.string'                                               => 'SfOrderType must be a string.',
+            'sf_order_type.max'                                                  => 'SfOrderType cannot exceed 255 characters.',
+            'sf_order_type.in'                                                   => 'SfOrderType must be 10, 20, 30, 40, 50, or 60.',
+            'scheduled_receipt_date.required'                                    => 'ScheduledReceiptDate is required.',
+            'scheduled_receipt_date.date_format'                                 => 'ScheduledReceiptDate must be in Y-m-d H:i:s format.',
+            'transport_type.required'                                            => 'TransportType is required.',
+            'transport_type.string'                                              => 'TransportType must be a string.',
+            'transport_type.max'                                                 => 'TransportType cannot exceed 255 characters.',
+            // 数值字段错误消息
+            'total_weight.numeric'                                               => 'TotalWeight must be a number.',
+            'total_weight.min'                                                   => 'TotalWeight must be greater than or equal to 0.',
+            'total_volume.numeric'                                               => 'TotalVolume must be a number.',
+            'total_volume.min'                                                   => 'TotalVolume must be greater than or equal to 0.',
+            'tay_num.numeric'                                                    => 'TayNum must be a number.',
+            'tay_num.min'                                                        => 'TayNum must be greater than or equal to 0.',
+            'box_num.numeric'                                                    => 'BoxNum must be a number.',
+            'box_num.min'                                                        => 'BoxNum must be greater than or equal to 0.',
+            // Details 相关错误消息
+            'details.required'                                                   => 'Details is required.',
+            'details.array'                                                      => 'Details must be an array.',
+            'details.min'                                                        => 'Details must contain at least 1 item.',
+            'details.detail.required'                                            => 'Detail is required.',
+            'details.detail.array'                                               => 'Detail must be an array.',
+            'details.detail.min'                                                 => 'Detail must contain at least 1 item.',
+            // Detail 必选字段错误消息
+            'details.detail.*.sku_no.required'                                   => 'SkuNo is required.',
+            'details.detail.*.sku_no.string'                                     => 'SkuNo must be a string.',
+            'details.detail.*.sku_no.max'                                        => 'SkuNo cannot exceed 255 characters.',
+            'details.detail.*.qty.required'                                      => 'Qty is required.',
+            'details.detail.*.qty.numeric'                                       => 'Qty must be a number.',
+            'details.detail.*.qty.min'                                           => 'Qty must be greater than or equal to 0.',
+            // Detail 可选字段错误消息
+            'details.detail.*.erp_order_line_num.string'                         => 'ErpOrderLineNum must be a string.',
+            'details.detail.*.erp_order_line_num.max'                            => 'ErpOrderLineNum cannot exceed 255 characters.',
+            'details.detail.*.qty_um.string'                                     => 'QtyUm must be a string.',
+            'details.detail.*.qty_um.max'                                        => 'QtyUm cannot exceed 255 characters.',
+            'details.detail.*.price.numeric'                                     => 'Price must be a number.',
+            'details.detail.*.price.min'                                         => 'Price must be greater than or equal to 0.',
+            'details.detail.*.inventory_status.string'                           => 'InventoryStatus must be a string.',
+            'details.detail.*.inventory_status.max'                              => 'InventoryStatus cannot exceed 255 characters.',
+            'details.detail.*.inventory_status.in'                               => 'InventoryStatus must be 10 or 20.',
+            'details.detail.*.lot.string'                                        => 'Lot must be a string.',
+            'details.detail.*.lot.max'                                           => 'Lot cannot exceed 255 characters.',
+            'details.detail.*.location.string'                                   => 'Location must be a string.',
+            'details.detail.*.location.max'                                      => 'Location cannot exceed 255 characters.',
+            'details.detail.*.note.string'                                       => 'Note must be a string.',
+            'details.detail.*.note.max'                                          => 'Note cannot exceed 1024 characters.',
+            // SerialNumbers 相关错误消息
+            'details.detail.serial_numbers.array'                                => 'SerialNumbers must be an array.',
+            'details.detail.serial_numbers.serial_number.array'                  => 'SerialNumber must be an array.',
+            'details.detail.serial_numbers.serial_number.*.serial_number.string' => 'SerialNumber must be a string.',
+            'details.detail.serial_numbers.serial_number.*.serial_number.max'    => 'SerialNumber cannot exceed 255 characters.',
+            // Cabinets 相关错误消息
+            'cabinets.array'                                                     => 'Cabinets must be an array.',
+            'cabinets.cabinet.array'                                             => 'Cabinet must be an array.',
+            'cabinets.cabinet.*.cabinet_no.string'                               => 'CabinetNo must be a string.',
+            'cabinets.cabinet.*.cabinet_no.max'                                  => 'CabinetNo cannot exceed 255 characters.',
+            'cabinets.cabinet.*.cabinet_type.integer'                            => 'CabinetType must be an integer.',
+            'cabinets.cabinet.*.cabinet_num.numeric'                             => 'CabinetNum must be a number.',
+            'cabinets.cabinet.*.cabinet_num.min'                                 => 'CabinetNum must be greater than or equal to 0.',
+            // Vehicles 相关错误消息
+            'vehicles.array'                                                     => 'Vehicles must be an array.',
+            'vehicles.vehicle.array'                                             => 'Vehicle must be an array.',
+            'vehicles.vehicle.*.vehicle_no.string'                               => 'VehicleNo must be a string.',
+            'vehicles.vehicle.*.vehicle_no.max'                                  => 'VehicleNo cannot exceed 255 characters.',
+            'vehicles.vehicle.*.vehicle_type.integer'                            => 'VehicleType must be an integer.',
+            'vehicles.vehicle.*.vehicle_num.numeric'                             => 'VehicleNum must be a number.',
+            'vehicles.vehicle.*.vehicle_num.min'                                 => 'VehicleNum must be greater than or equal to 0.',
+            // 其他可选字段错误消息
+            'monthly_account.string'                                             => 'MonthlyAccount must be a string.',
+            'monthly_account.max'                                                => 'MonthlyAccount cannot exceed 255 characters.',
+            'order_date.date_format'                                             => 'OrderDate must be in Y-m-d H:i:s format.',
+            'buyer.string'                                                       => 'Buyer must be a string.',
+            'buyer.max'                                                          => 'Buyer cannot exceed 255 characters.',
+            'buyer_phone.string'                                                 => 'BuyerPhone must be a string.',
+            'buyer_phone.max'                                                    => 'BuyerPhone cannot exceed 256 characters.',
+            'original_order_no.string'                                           => 'OriginalOrderNo must be a string.',
+            'original_order_no.max'                                              => 'OriginalOrderNo cannot exceed 255 characters.',
+            'note.string'                                                        => 'Note must be a string.',
+            'note.max'                                                           => 'Note cannot exceed 1024 characters.',
+            'license_plate_number.string'                                        => 'LicensePlateNumber must be a string.',
+            'license_plate_number.max'                                           => 'LicensePlateNumber cannot exceed 255 characters.',
+            'driver.string'                                                      => 'Driver must be a string.',
+            'driver.max'                                                         => 'Driver cannot exceed 255 characters.',
+            'driver_calls.string'                                                => 'DriverCalls must be a string.',
+            'driver_calls.max'                                                   => 'DriverCalls cannot exceed 255 characters.',
+            'trade_platform.string'                                              => 'TradePlatform must be a string.',
+            'trade_platform.max'                                                 => 'TradePlatform cannot exceed 255 characters.',
+            'trade_order.string'                                                 => 'TradeOrder must be a string.',
+            'trade_order.max'                                                    => 'TradeOrder cannot exceed 255 characters.',
+            'carrier_code.string'                                                => 'CarrierCode must be a string.',
+            'carrier_code.max'                                                   => 'CarrierCode cannot exceed 255 characters.',
+            'need_clearance_doc.boolean'                                         => 'NeedClearanceDoc must be a boolean.',
+            'vat.string'                                                         => 'Vat must be a string.',
+            'vat.max'                                                            => 'Vat cannot exceed 255 characters.',
+            'international_type.string'                                          => 'InternationalType must be a string.',
+            'international_type.max'                                             => 'InternationalType cannot exceed 255 characters.',
+        ];
+
+        return [array_merge($rules, $userDefRules, $lotAttrRulesDetails, $userDefRulesDetails2), $messages];
     }
 }

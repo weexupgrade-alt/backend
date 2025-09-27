@@ -5,6 +5,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Repository\Business;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use Illuminate\Validation\ValidationException;
 
 class CustomerLabelOrderService
 {
@@ -23,6 +24,31 @@ class CustomerLabelOrderService
         ],
         'boxes' => [
             'boxes' => 'required|array',
+        ],
+    ];
+
+    public static array $messages = [
+        'custom' => [
+            'ref_no.string' => 'RefNo must be a string.',
+            'is_transport.required' => 'IsTransport is required.',
+            'is_transport.boolean' => 'IsTransport must be a boolean.',
+            'order_type.required' => 'OrderType is required.',
+            'order_type.string' => 'OrderType must be a string.',
+            'user_id.required' => 'UserId is required.',
+            'user_id.numeric' => 'UserId must be a number.',
+            'warehouse_id.required' => 'WarehouseId is required.',
+            'warehouse_id.numeric' => 'WarehouseId must be a number.',
+            'remark.string' => 'Remark must be a string.',
+        ],
+        'deliveries' => [
+            'deliveries.required' => 'Deliveries is required.',
+            'deliveries.array' => 'Deliveries must be an array.',
+            'deliveries.reference_1.required' => 'Reference1 is required.',
+            'deliveries.reference_1.alpha_dash' => 'Reference1 must contain only letters, numbers, dashes and underscores.',
+        ],
+        'boxes' => [
+            'boxes.required' => 'Boxes is required.',
+            'boxes.array' => 'Boxes must be an array.',
         ],
     ];
 
@@ -49,7 +75,11 @@ class CustomerLabelOrderService
     {
         // 验证规则
         $rules = array_merge(self::$rules['custom'], self::$rules['deliveries'], self::$rules['boxes']);
-        $data = validator($preData, $rules)->validate();
+        try {
+            $data = validator($preData, $rules, self::$messages)->validate();
+        } catch (ValidationException $e) {
+            throw new LogicException($e->validator->errors()->first());
+        }
 
         $order = new OutboundOrder();
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersCancelRequest;
+use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersStoreRequest;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfInboundOrdersService;
@@ -26,9 +28,18 @@ class InboundOrdersController extends SfExpressController
      */
     public function store(Request $request): array
     {
-        $requestData = $request->input('request');
         $routeName = Route::currentRouteName() ?? '';
-
+        $validator = validator(
+            $request->all(),
+            (new InboundOrdersStoreRequest())->rules(),
+            (new InboundOrdersStoreRequest())->messages()
+        );
+        if ($validator->fails()) {
+            $message = self::ERROR_VALIDATION_FAILED;
+            $message['message'] = $validator->errors()->first();
+            return SfTools::baseErrorResponseStructure($routeName, $message);
+        }
+        $requestData = $request->input('request');
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
         $shouldServiceName = self::getServiceNameByRoute($routeName);
@@ -71,7 +82,7 @@ class InboundOrdersController extends SfExpressController
             }
         }
         $head = ($rejected > 0) ? 'PART' : 'OK';
-        $message = sprintf('SKU success: %d fail: %d', $accepted, $rejected);
+        $message = sprintf('success: %d fail: %d', $accepted, $rejected);
 
         return [
             'Response' => [
@@ -106,7 +117,16 @@ class InboundOrdersController extends SfExpressController
     {
         $requestData = $request->input('request');
         $routeName = Route::currentRouteName() ?? '';
-
+        $validator = validator(
+            $request->all(),
+            (new InboundOrdersCancelRequest())->rules(),
+            (new InboundOrdersCancelRequest())->messages()
+        );
+        if ($validator->fails()) {
+            $message = self::ERROR_VALIDATION_FAILED;
+            $message['message'] = $validator->errors()->first();
+            return SfTools::baseErrorResponseStructure($routeName, $message);
+        }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
         $shouldServiceName = self::getServiceNameByRoute($routeName);

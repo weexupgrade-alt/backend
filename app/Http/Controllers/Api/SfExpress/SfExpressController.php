@@ -69,7 +69,8 @@ class SfExpressController extends Controller
     public const ERROR_ITEM_QUANTITY_INVALID = ['code' => '02023', 'message' => 'ItemQuantity must be an integer value'];
     // ItemQuantity 必须为正整数 (> 0)
     public const ERROR_ITEM_QUANTITY_NOT_POSITIVE = ['code' => '02024', 'message' => 'ItemQuantity must be a positive integer (> 0)'];
-
+    // 验证器校验失败
+    public const ERROR_VALIDATION_FAILED = ['code' => '00400', 'message' => 'Validation failed: '];
     /**
      * 根据路由名称获取服务名称
      *

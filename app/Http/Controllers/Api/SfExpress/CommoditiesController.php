@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Http\Requests\SfExpress\CommoditiesController\CommodityCreateRequest;
 use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCommodityService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Throwable;
 
@@ -23,10 +24,21 @@ class CommoditiesController extends SfExpressController
      * @return array
      * @throws Throwable
      */
-    public function commodityCreate(Request $request)
+    public function commodityCreate(Request $request): array
     {
-        $requestData = $request->input('request');
         $routeName = Route::currentRouteName() ?? '';
+
+        $validator = validator(
+            $request->all(),
+            (new CommodityCreateRequest())->rules(),
+            (new CommodityCreateRequest())->messages()
+        );
+        if ($validator->fails()) {
+            $message = self::ERROR_VALIDATION_FAILED;
+            $message['message'] = $validator->errors()->first();
+            return SfTools::baseErrorResponseStructure($routeName, $message);
+        }
+        $requestData = $request->input('request');
 
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
