@@ -38,7 +38,7 @@ class QueueMonitorCommand extends Command
      */
     protected function monitorAllQueues(int $threshold, int $alertDelay): int
     {
-        $environment = App::environment();
+        $environment = (string) App::environment();
         $horizonConfig = config('horizon.environments.' . $environment, []);
 
         if (empty($horizonConfig)) {
@@ -110,7 +110,7 @@ class QueueMonitorCommand extends Command
         $this->line("  Reserved 任务数：{$stats['reserved']}");
 
         if ($stats['size'] > $threshold) {
-            $environment = App::environment();
+            $environment = (string) App::environment();
             $shouldAlert = $this->shouldSendAlert($queue, $stats['size'], $alertDelay, $environment);
 
             if ($shouldAlert) {
@@ -127,7 +127,7 @@ class QueueMonitorCommand extends Command
             $this->error("队列 {$queue} 积压过多：{$stats['size']}");
         } else {
             // 队列正常，清除缓存状态
-            $this->clearQueueBacklogStatus($queue, App::environment());
+            $this->clearQueueBacklogStatus($queue, (string) App::environment());
         }
 
         return 0;
