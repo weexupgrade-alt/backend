@@ -223,6 +223,8 @@ class SfInboundOrdersService extends SfService
 
         if ($sfInboundOrder->canRunEvent('cancel')) {
             $sfInboundOrder->runEvent('cancel');
+        } else {
+            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['message'], SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['code']);
         }
 
         return true;

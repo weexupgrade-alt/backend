@@ -61,6 +61,8 @@ class SfExpressController extends Controller
     public const ERROR_INBOUND_ORDER_NOT_CREATED = ['code' => '02020', 'message' => 'The inbound order has not been created in the system'];
     // 入库单已取消
     public const ERROR_INBOUND_ORDER_ALREADY_CANCELED = ['code' => '02021', 'message' => 'The inbound order has been canceled'];
+    // 入库单状态非可取消状态，不允许取消
+    public const ERROR_INBOUND_ORDER_INVALID_STATUS = ['code' => '02025', 'message' => 'The current state of the inbound order does not allow deletion.'];
     // 订单已取消
     public const ERROR_ORDER_ALREADY_CANCELLED = ['code' => '02022', 'message' => 'The order has been cancelled'];
     // ItemQuantity 必须为整数
