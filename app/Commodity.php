@@ -9,6 +9,7 @@ use App\Exceptions\TransferException;
 use App\Helper;
 use App\Interfaces\PrintAble;
 use App\Models\Acl\WarehouseCommodity;
+use App\Models\SfExpress\SfCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -1342,5 +1343,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             WarehouseCommodity::class,
             'commodity_id',
         );
+    }
+
+    public function sfCommodity()
+    {
+        return $this->hasOne(SfCommodity::class, 'commodity_id', 'id');
     }
 }

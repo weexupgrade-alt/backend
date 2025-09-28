@@ -9,19 +9,21 @@ use App\InboundOrderBoxItem;
 class WarehouseEntryService
 {
     public static array $rules = [
-        'warehouse_id' => 'required|numeric',
-        'user_id' => 'required|numeric',
-        'is_official_shipper' => 'required|boolean',
-        'trackingNumber' => 'required|string',
+        'warehouse_id'           => 'required|numeric',
+        'user_id'                => 'required|numeric',
+        'is_official_shipper'    => 'required|boolean',
+        'trackingNumber'         => 'required|string',
         'commercial_invoice_url' => 'nullable|string',
-        'packing_list_url' => 'nullable|string',
-        'customs_file_url' => 'nullable|string',
-        'remark' => 'nullable|string',
-        'boxes' => 'required|array',
-        'boxes.*.box_id' => 'required|numeric',
-        'boxes.*.items' => 'required|array',
-        'boxes.*.items.*.id' => 'required|numeric',
-        'boxes.*.items.*.count' => 'required|min:1',
+        'entry_type'             => 'nullable|string',
+        'load_type'              => 'nullable|string',
+        'packing_list_url'       => 'nullable|string',
+        'customs_file_url'       => 'nullable|string',
+        'remark'                 => 'nullable|string',
+        'boxes'                  => 'required|array',
+        'boxes.*.box_id'         => 'required|numeric',
+        'boxes.*.items'          => 'required|array',
+        'boxes.*.items.*.id'     => 'required|numeric',
+        'boxes.*.items.*.count'  => 'required|min:1',
     ];
 
     /**
@@ -43,7 +45,7 @@ class WarehouseEntryService
             foreach ($value['items'] as $item) {
                 $boxItem = new InboundOrderBoxItem([
                     'commodity_id' => $item['id'],
-                    'count' => $item['count']
+                    'count'        => $item['count']
                 ]);
                 $itemCount += $item['count'];
                 $box->items()->save($boxItem);

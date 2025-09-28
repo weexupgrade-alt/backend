@@ -155,5 +155,11 @@ return [
         'hybrid-picking-tote-service', // 混合拣货料箱服务日志
         'dispatch_check_order_logs',
         'outbound_price_table_cache',
+        'sf-zipto-confirm-warn',
+        'sf-zipto-push-success',
+        'sf-zipto-push-fail',
+        'sf-zipto-push-logic_error',
+        'sf-zipto-push-error',
+        'sf-request-response',
     ],
 ];
