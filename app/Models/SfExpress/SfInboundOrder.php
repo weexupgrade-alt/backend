@@ -93,15 +93,33 @@ class SfInboundOrder extends Model implements Auditable
     use AuditableTrait;
     use StateMachine;
 
+
     public string $order_type = SfInboundOrder::class;
     public const STATE_DRAFT = 'draft';//草稿
     public const STATE_ACCEPTED = 'accepted';//接单成功
-    public const STATE_RESERVED = 'reserved';//已预约入库=> 到仓-收货
-    public const STATE_ON_SHELVES = 'on_shelves';//已上架
+    public const STATE_RESERVED = 'reserved';//已预约入库 => 到仓
+    public const STATE_ON_SHELVES = 'on_shelves';//已上架 => 卸货 + 收货 + 上架
     public const STATE_CANCELLED = 'cancelled';//订单取消成功
     public const DELETE_REASON_SYSTEM_CONFIRM_FAIL = 'system_confirm_fail';
     public const DELETE_SF_REASON = 'SF deleted';
-
+    /*
+     * 顺丰入库单状态如下
+     * 1. 到仓
+     * 2. 卸货
+     * 3. 收货
+     * 4. 上架
+     *
+     * 至美通入库状态与顺丰入库状态映射关系解释如下
+     * 1. 草稿 (draft)
+     * 2. 已确认-接单成功 (accepted) - 至美通接单
+     * 3. 已预约 (reserved) - 顺丰到仓
+     * 4. 已上架 (on_shelves) -  卸货 + 收货 + 上架
+     *
+     * 解释：
+     * 1. 由于至美通没有相关「卸货 + 收货 + 上架」相关数据支撑
+     * 2. 「卸货 + 收货 + 上架」都需要对于「货物清点数量」有要求提供数量，而至美通在未上架前清点数据不全
+     * 3. 所以这三个状态「卸货+收货+上架」统一对应「至美通上架状态」
+     */
     // 顺丰入库状态码
     public const STATE_SF_ARRIVED = '10';//3.22 入库到仓回传
     public const STATE_SF_UNLOAD = '20';//3.23 入库卸货回传
