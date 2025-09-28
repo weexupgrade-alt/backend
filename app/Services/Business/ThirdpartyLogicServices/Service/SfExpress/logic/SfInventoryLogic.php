@@ -55,48 +55,27 @@ class SfInventoryLogic
 
 
     /**
-     * @desc 获取批次号和操作类型
+     * @desc 获取出库单的 erpOrderNo 和 wmsOrderNo
      *
      * @param  WarehouseInventoryLog  $warehouseInventoryLog
-     * @param  int                    $changeQty
      *
-     * @return array
+     * @return array [erpOrderNo, wmsOrderNo]
      */
-    public static function getBatchOrderInfo(WarehouseInventoryLog $warehouseInventoryLog, int $changeQty): array
+    public static function getSfOrderInfo(WarehouseInventoryLog $warehouseInventoryLog): array
     {
         $changeMethod = $warehouseInventoryLog->change_method;
-        // 处理出库单号
-        $batchOrderNo = '';
-        // if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-        //     $orderId = OutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id');
-        //     // TODO 这里找第一条后面的退单会不会对这里有影响需要确认下
-        //     $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-        //         ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()?->batch_order_no
-        //         : TemuQueryCustomerLabelBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()?->batch_order_no;
-        //     $batchOrderNo = empty($batchOrderNo) ? '' : $batchOrderNo;
-        // }
+        $erpOrderNo = '';
+        $wmsOrderNo = '';
 
+        // 出库单会有 erpOrderNo 和 wmsOrderNo
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
             $outboundOrder = OutboundOrder::query()->where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->first();
             $sfCustomerLabelOrder = SfCustomerLabelOrder::query()->where('outbound_order_id', $outboundOrder->id)->first();
             $erpOrderNo = $sfCustomerLabelOrder ? $sfCustomerLabelOrder->erp_order : '';
             $wmsOrderNo = $outboundOrder ? $outboundOrder->orderId : '';
         }
-        // 零星上架 零星下架 有加减操作
-        if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY])) {
-            $optType = $changeQty > 0 ? self::OPT_TYPE[$changeMethod]['+'] : self::OPT_TYPE[$changeMethod]['-'];
-        } elseif (
-            in_array(
-                $changeMethod,
-                [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER]
-            )
-        ) {
-            $optType = $batchOrderNo ? 130 : 140;
-        } else {
-            // 确定的操作类型直接取映射值
-            $optType = self::OPT_TYPE[$changeMethod];
-        }
-        return [$batchOrderNo, $optType];
+
+        return [$erpOrderNo, $wmsOrderNo];
     }
 
     /**

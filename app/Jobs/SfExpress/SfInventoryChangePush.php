@@ -28,7 +28,7 @@ class SfInventoryChangePush implements ShouldQueue
 
 
     /**
-     * 3.18 库存调整回传接口
+     * 3.31 库存调整接口
      *
      * @param  WarehouseInventoryLog  $data
      */
@@ -78,29 +78,35 @@ class SfInventoryChangePush implements ShouldQueue
             'ActivityDateTime' => now()->toDateTimeString(),
             'Direction'        => $changeQty > 0 ? '+' : '-',
             // 'ActivityType' => ''
-            // 'TransactionType' => ''
+            // 'ActivityReason' => '',
         ];
 
+        $inventoryBody = [
+            'SysCode'    => SfTools::getSfSysCode(),
+            'Inventorys' => ['Inventory' => $businessData],
+        ];
+
+        // 出库单获取对应的订单号
+        [$erpOrderNo, $wmsOrderNo] = SfInventoryLogic::getSfOrderInfo($this->data);
+        if ($erpOrderNo) {
+            $inventoryBody['ErpOrderNo'] = $erpOrderNo;
+        }
+        if ($wmsOrderNo) {
+            $inventoryBody['WmsOrderNo'] = $wmsOrderNo;
+        }
+
         // 构建顺丰xml请求参数
-        $xml = SfTools::arrayToXml(
-            [
-                'Request' => [
-                    '_attr' => ['service' => $service],
-                    'Head'  => [
-                        'AccessCode' => SfTools::getSfAccessCode(),
-                        'Checkword'  => SfTools::getSfCheckWord(),
-                    ],
-                    'Body'  => [
-                        config('sf_express.common_service.sf-inventory-change-push.body') => [
-                            'SysCode'    => SfTools::getSfSysCode(),
-                            'Inventorys' => [
-                                'Inventory' => $businessData
-                            ]
-                        ]
-                    ]
-                ]
-            ]
-        );
+        $xml = SfTools::arrayToXml([
+            'Request' => [
+                '_attr' => ['service' => $service],
+                'Head'  => [
+                    'AccessCode' => SfTools::getSfAccessCode(),
+                    'Checkword'  => SfTools::getSfCheckWord(),
+                ],
+                'Body'  => [config('sf_express.common_service.sf-inventory-change-push.body') => $inventoryBody],
+            ],
+        ]);
+
 
         // 最终请求参数
         $request = [
