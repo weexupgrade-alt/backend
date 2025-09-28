@@ -10,8 +10,9 @@ use App\OrderItem;
 use App\ReturnOrder;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
-use App\User;
 use App\Services\Internal\Notify\Feishu;
+use App\User;
+use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Mockery;
 use Tests\FeatureTestCase;
@@ -30,8 +31,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        // $filePath = 'tests/files/ChargeManager/ReturnOrder.csv'; // 旺季用这个
-        $filePath = 'tests/files/ChargeManager/ReturnOrderNotBusy.csv'; // 非旺季用这个
+        $filePath = 'tests/files/ChargeManager/ReturnOrder.csv'; // 旺季用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
@@ -212,14 +212,15 @@ class ReturnOrderManagerTest extends FeatureTestCase
         foreach ($this->getChargeTestData('CHARGE_NAME_BUSY_SEASON') as $item) {
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
-            $manager->shouldReceive('isBusySeason')->andReturn(true);
             $address = Mockery::mock(OrderAddress::class)->makePartial();
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
             $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
             $order->shipping_channel_key = $item['channel_key'];
+            $order->actualWeight = $item['weight'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
             $order->actualWidth = $item['width'];
@@ -227,11 +228,18 @@ class ReturnOrderManagerTest extends FeatureTestCase
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
+            if (!empty($item['date_time'])) {
+                Carbon::setTestNow(Carbon::parse($item['date_time']));
+            }
             $busyCharge = $manager->getBusySeasonCharge();
-            if (!is_null($busyCharge)) {
-                // @codingStandardsIgnoreLine
+            if ($item['charge_base'] == 0) {
+                $this->assertNull($busyCharge, "TestData:" . json_encode($item));
+            } else {
+                $this->assertNotNull($busyCharge, "TestData:" . json_encode($item));
                 $this->assertEquals($item['charge_base'], $busyCharge->price(), "TestData:" . json_encode($item));
             }
+            // 重置测试时间
+            Carbon::setTestNow();
         }
     }
 

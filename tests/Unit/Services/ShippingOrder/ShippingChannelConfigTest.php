@@ -404,8 +404,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_dhl' => [
                 'DHL_EC_EXP' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-10-01 00:00:00',
+                        'end_at' =>  '2026-02-16 23:59:59',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -419,8 +419,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'DHL_EC_EXP_PLUS' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-10-01 00:00:00',
+                        'end_at' =>  '2026-02-16 23:59:59',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -434,8 +434,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'DHL_EC_MAX' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-10-01 00:00:00',
+                        'end_at' =>  '2026-02-16 23:59:59',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -493,8 +493,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'FedEx_GRD_LARGE' => [
                     'time_slot' => [
-                        'start_at' => '2024-01-01 00:00:00',
-                        'end_at' => '2025-01-19 23:59:59',
+                        'start_at' => '2025-09-29 00:00:00',
+                        'end_at' => '2026-01-18 23:59:59',
                     ],
                     'busy_season_price' => [
                         'stages' => [
@@ -521,11 +521,11 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                             ],
                         ],
                         // 旺季用这个
-                        // 'large' => 59,
-                        // 'long_weight' => 5.9
+                        'large' => 65,
+                        'long_weight' => 6
                         // 非旺季用这个
-                        'large' => 50,
-                        'long_weight' => 4.6
+                        // 'large' => 50,
+                        // 'long_weight' => 4.6
                     ],
                     'residential_extra_time' => [
                         'start_at' => '2022-10-31 00:00:00',
@@ -569,8 +569,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_exp' => [
                 'ZIPTO_EXP' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-10-05 00:00:00',
+                        'end_at' =>  '2026-01-18 23:59:59',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -584,8 +584,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'ZIPTO_EXP_PLUS' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-10-05 00:00:00',
+                        'end_at' =>  '2026-01-18 23:59:59',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -716,6 +716,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 $chargeManageList->push($returnOrderChargeManager);
                 $chargeManageList->push($bulkOrderChargeManger);
 
+                $channelPrice = $shippingChannel->getBusySeasonPrice();
+
                 foreach ($chargeManageList->toArray() as $chargeManager) {
                     /**
                      * 去判断是否在旺季时间段内
@@ -776,9 +778,9 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     // 测试旺季附加费的价格是否准确
                     // 拿取配置里面的旺季附加费
                     // 超长超重
-                    $busySeasonPriceLongWeight = $chargeManager->getBusySeasonPrice('long_weight');
+                    $busySeasonPriceLongWeight = $chargeManager->getBusySeasonOverPrice($channelPrice,'long_weight');
                     // 超大件
-                    $busySeasonPriceLarge = $chargeManager->getBusySeasonPrice('large');
+                    $busySeasonPriceLarge = $chargeManager->getBusySeasonOverPrice($channelPrice,'large');
 
                     if ($busySeasonPriceLongWeight != $channel['busy_season_price']['long_weight']) {
                         $this->fail("渠道：{$channelName} 旺季附加费超长超重测试失败，测试费用：{$channel['busy_season_price']['long_weight']}，配置费用：{$busySeasonPriceLongWeight}");

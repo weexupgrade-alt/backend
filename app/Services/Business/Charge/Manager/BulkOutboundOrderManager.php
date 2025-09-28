@@ -156,6 +156,10 @@ class BulkOutboundOrderManager extends ChargeManager
         $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
         $extraData = $channel->getExtraPrice($order, true);
 
+        $channel->getShippingPrice($order);
+        $extraData['chargeable'] = $channel->getChargeable();
+        $extraData['remote_extra_price'] = $channel->getRemoteExtraPrice($order);
+
         $this->extraPriceByBoxId[$box['id']] = $extraData;
         return $extraData;
     }
@@ -275,37 +279,59 @@ class BulkOutboundOrderManager extends ChargeManager
         if (!$this->isBusySeason()) {
             return null;
         }
-        $overLongPrice = $this->getOverLongPrice();
-        $overWeightPrice = $this->getOverWeightPrice();
-        $overLargePrice = $this->getOverLargePrice();
-
-
         $busyChargeItem = new ChargeItemWithReduce(static::getChargeName('CHARGE_NAME_BUSY_SEASON'), 0);
+        $channel = $this->chargeable->getShippingChannel();
+        if ($channel) {
+            $channelPrice = $channel->getBusySeasonPrice();
+            $calcType = $channelPrice['calculate_type'] ?? '';
 
-        // 遍历每个 box，判断是否超长超重
-        $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
-        foreach ($longWeightBox as $sub) {
-            if ($sub->price() > 0) {
-                $charge = $this->getBusySeasonPrice('long_weight');
+            if ($calcType == 'over_price') {
+                $overLongPrice = $this->getOverLongPrice();
+                $overWeightPrice = $this->getOverWeightPrice();
+                $overLargePrice = $this->getOverLargePrice();
 
-                $boxChargeItem = new ChargeItem(
-                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    $charge
-                );
-                $busyChargeItem->appendSub($boxChargeItem);
+                // 遍历每个 box，判断是否超长超重
+                $longWeightBox = array_merge($overLongPrice->getSubItem(), $overWeightPrice->getSubItem());
+                foreach ($longWeightBox as $sub) {
+                    if ($sub->price() > 0) {
+                        $charge = $this->getBusySeasonOverPrice($channelPrice, 'long_weight');
+
+                        $boxChargeItem = new ChargeItem(
+                            static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                            $charge
+                        );
+                        $busyChargeItem->appendSub($boxChargeItem);
+                    }
+                }
+                // 判断每个箱子是否超大件
+                foreach ($overLargePrice->getSubItem() as $sub) {
+                    if ($sub->price() > 0) {
+                        $charge = $this->getBusySeasonOverPrice($channelPrice, 'large');
+
+                        $boxChargeItem = new ChargeItem(
+                            static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                            $charge
+                        );
+                        $busyChargeItem->appendSub($boxChargeItem);
+                    }
+                }
             }
-        }
 
-        // 判断每个箱子是否超大件
-        foreach ($overLargePrice->getSubItem() as $sub) {
-            if ($sub->price() > 0) {
-                $charge = $this->getBusySeasonPrice('large');
-
-                $boxChargeItem = new ChargeItem(
-                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                    $charge
-                );
-                $busyChargeItem->appendSub($boxChargeItem);
+            if ($calcType == 'weight_stage') {
+                foreach ($this->chargeable->boxes as $box) {
+                    $extraData = $this->getExtraPriceByBox($box, $channel);
+                    $shippingZone = array_get($extraData, 'chargeable.zone');
+                    $shippingWeight = array_get($extraData, 'chargeable.weight');
+                    $isRemote = $extraData['remote_extra_price'] > 0;
+                    $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote);
+                    if ($charge > 0) {
+                        $boxChargeItem = new ChargeItem(
+                            static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                            $charge
+                        );
+                        $busyChargeItem->appendSub($boxChargeItem);
+                    }
+                }
             }
         }
 

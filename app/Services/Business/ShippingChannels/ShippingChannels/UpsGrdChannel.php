@@ -202,6 +202,7 @@ class UpsGrdChannel extends ShippingChannel
     public function getBusySeasonPrice(): array
     {
         return [
+            'calculate_type' => 'over_price',
             // 时间必须完全衔接，注意 >= 和 <
             'stages' => [
                 [
