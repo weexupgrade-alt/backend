@@ -28,6 +28,7 @@ use Psr\Container\NotFoundExceptionInterface;
 use Psr\Log\InvalidArgumentException as LogInvalidArgumentException;
 use RuntimeException;
 use Throwable;
+use App\Helper;
 
 /**
  * App\Models\HybridPickingOrderJob
@@ -421,7 +422,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     {
         // 拣货作业回调
         $orderJob = $this;
-
+        Helper::writeLog('debug',$requestData);
         switch ($requestData['EventType']) {
             case 'TOTEINDUCT':
                 // 料箱放置
@@ -512,7 +513,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 // 这里需要进行一个判断，由于单个任务可能已经完成过了，如果任务的状态已经完成，或者异常，则不在进行数量上面的处理
                                 if (
                                     !in_array($hybridPickingOrderJobTask->state, [
-                                        HybridPickingOrderJobTask::STATE_SORTED,
+                                        HybridPickingOrderJobTask::STATE_PICKED,
                                         HybridPickingOrderJobTask::STATE_FAILED
                                     ])
                                 ) {
@@ -582,7 +583,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 // 单次任务如果拣货成功， 在此处修改任务状态， 防止在最终完成的时候再次变动拣货数量。
                                 // 检查 task 数量是否拣够
                                 if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
-                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_PICKED;
                                 } else {
                                     Feishu::sendNotifyText(
                                         '混合拣货回调异常：'
@@ -597,6 +598,58 @@ class HybridPickingOrderJob extends Model implements Auditable
                         }
                     }
                 });
+                break;
+            case 'PUT':
+                // 拣选完成结果，根据 ExceptionCode 判断异常进行处理
+                $tasks = $requestData['JobTasks']['OrderJobResultTask'];
+                // @wangdeer 一维数组转二维「机器人拣货，如果只有一个 task 就是一维数组，所以需要统一转换为二位数组」，「混合拣货暂时保留这个特性」
+                if (0 == count(array_filter($tasks, 'is_array'))) {
+                    $tasks = [$tasks];
+                }
+
+                DB::transaction(function () use ($tasks, $requestData, $orderJob) {
+                    foreach ($tasks as $task) {
+                        // 只处理 PICK 类型的 task 回调
+                        if (HybridPickingOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
+                            $hybridPickingOrderJobTask = HybridPickingOrderJobTask::query()
+                                ->withTrashed()
+                                ->where('id', $task['JobTaskId'])
+                                ->first();
+                            if ( $hybridPickingOrderJobTask->state ==  HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+                            {
+                                // 更新 jobTask
+                                $hybridPickingOrderJobTask->resorted_at = Carbon::now();
+                                $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                $hybridPickingOrderJobTask->save();
+                            }
+                        }
+                    }
+                    
+
+                    /** @var OutboundOrder $outboundOrder */
+                    $outboundOrder = $orderJob->tasks[0]->orderable;
+
+                    // 全部完成
+                    // 作业下属子任务是否全部完成
+                    if (
+                        0 == $orderJob->tasks()
+                            ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
+                            ->count()
+                    ) {
+                        $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
+                        // 订单完成拣货
+                        self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                    // 有未完成 task
+                    }
+                    $orderJob->save();
+
+                    // 作业结束释放料箱-料格
+                    $orderJob->releaseToteBin();
+                });
+                 // 检查作业所属批次的拣货作业是否全部完成
+                /** @var OutboundOrderPickingBatch $batchOutboundOrder */
+                $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($orderJob->batch_id);
+                $batchOutboundOrder->checkIsHybridCompleted();
                 break;
             case 'PICKCOMPLETE':
                 // 拣选完成结果，根据 ExceptionCode 判断异常进行处理
@@ -615,6 +668,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                         if (HybridPickingOrderJobTask::TASK_TYPE_PICK == $task['TaskType']) {
                             $hybridPickingOrderJobTask = HybridPickingOrderJobTask::query()
                                 ->withTrashed()
+                                ->with(['job'])
                                 ->where('id', $task['JobTaskId'])
                                 ->first();
 
@@ -626,6 +680,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                             // 插入 pick 记录， 如果任务已经提交过，完成了，那么不插入pick记录
                             if (
                                 !in_array($hybridPickingOrderJobTask->state, [
+                                    HybridPickingOrderJobTask::STATE_PICKED,
                                     HybridPickingOrderJobTask::STATE_SORTED,
                                     HybridPickingOrderJobTask::STATE_FAILED
                                 ])
@@ -653,20 +708,13 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 // 这里需要进行一个判断，由于单个任务可能已经完成过了，如果任务的状态已经完成，或者异常，则不在进行数量上面的处理
                                 if (
                                     !in_array($hybridPickingOrderJobTask->state, [
+                                        HybridPickingOrderJobTask::STATE_PICKED,
                                         HybridPickingOrderJobTask::STATE_SORTED,
                                         HybridPickingOrderJobTask::STATE_FAILED
                                     ])
                                 ) {
                                     $hybridPickingOrderJobTask->exec_qty += $task['ExecQty'];
                                 }
-                            } else {
-                                Feishu::sendNotifyText(
-                                    '混合拣货回调异常：'
-                                    . \PHP_EOL . '重复拣货，请检查'
-                                    . \PHP_EOL . \json_encode($requestData, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES),
-                                    Feishu::LEVEL_WARN,
-                                    [Feishu::TAG_HYBRID_PICKING]
-                                );
                             }
 
                             // 更新 jobTask
@@ -729,7 +777,12 @@ class HybridPickingOrderJob extends Model implements Auditable
                             } else {
                                 // 检查 task 数量是否拣够
                                 if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
-                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    // SINGLE 类型直接完成拣货
+                                    if($hybridPickingOrderJobTask->job->single_unit){
+                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    }else{
+                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+                                    }
                                 } else {
                                     Feishu::sendNotifyText(
                                         '混合拣货回调异常：'
@@ -771,7 +824,9 @@ class HybridPickingOrderJob extends Model implements Auditable
                     // 有未完成 task
                     } else {
                         // 没有「totefull」处理中的任务，肯定有失败的任务
-                        if (!$hasToteFullException) {
+                        if (!$hasToteFullException && $orderJob->tasks()
+                        ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
+                        ->count() > 0 ) {
                             // 有失败的任务，标记作业失败
                             $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
                             $orderJob->save();

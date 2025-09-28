@@ -62,6 +62,7 @@ use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
 use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
+use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
@@ -315,6 +316,8 @@ class Kernel extends ConsoleKernel
         AddHybridPickingPermissionsToAdminRole20250608::class,
         AddRefreshItemCountPermissionsToAdminRole20250816::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+        // 二次分拣权限
+        AddHybridPickingResortPermissionsToAdminRole20250923::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
         // 给指定管理员设置设置储位允许类型权限
