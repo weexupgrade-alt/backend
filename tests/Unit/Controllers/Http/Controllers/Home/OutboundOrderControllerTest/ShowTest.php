@@ -27,7 +27,7 @@ class ShowTest extends TestCase
                 'wallets' => [],
             ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
         });
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));

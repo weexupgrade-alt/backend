@@ -1039,7 +1039,7 @@ class ChargeManager
         $parallel = [];
         $parallelArr = [];
         $parallelSum = 0;
-        $originSum = $originTotalPrice;
+        $originSum = round($originTotalPrice, 2);
         $threshold = 0;
         $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
 
@@ -1065,6 +1065,7 @@ class ChargeManager
             $parallelSum = round(array_sum(data_get($parallelArr, '*.price', 0)), 2);
 
             if ($originSum != $parallelSum) { // 若原始价格与并行计算的对不上，则重新获取一遍原始计算价格
+                Helper::writeLog('compare_charge', $message."第一次比较有误:原始计算总价:{$originSum},并行计算总价:{$parallelSum}");
                 if ($this->isAtOnce()) {
                     $origin = $this->chargeItemsAtOnce();
                 }
