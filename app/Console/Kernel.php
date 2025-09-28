@@ -101,6 +101,8 @@ use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
 use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
+use App\Console\Commands\Sys\AsyncTask\KillQueueTask;
+use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -468,6 +470,8 @@ class Kernel extends ConsoleKernel
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
         UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
+        KillQueueTask::class, //手动处理异步超时任务
+        QueueMonitorCommand::class, //队列积压监控和告警
     ];
 
     /**
@@ -600,6 +604,9 @@ class Kernel extends ConsoleKernel
         $schedule->command(HybridOrderJobCheck::class)->hourly();
         $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
         $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
+
+        // 定时间查异步队列积压情况脚本 1分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
+        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyMinute()->runInBackground();
     }
 
     /**
