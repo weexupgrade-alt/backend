@@ -291,9 +291,9 @@ class SfInboundOrder extends Model implements Auditable
                 }
             ],
             [
-                'name'   => 'reserved',//完成到仓-收货,至美通内部「已预约」
-                'from'   => static::STATE_ACCEPTED,
-                'to'     => static::STATE_RESERVED
+                'name' => 'reserved',//完成到仓-收货,至美通内部「已预约」
+                'from' => static::STATE_ACCEPTED,
+                'to'   => static::STATE_RESERVED
             ],
             [
                 'name' => 'finished',// 上架完成
@@ -302,7 +302,7 @@ class SfInboundOrder extends Model implements Auditable
             ],
             [
                 'name'  => 'cancel',
-                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED],
+                'from'  => [static::STATE_DRAFT, static::STATE_ACCEPTED, static::STATE_RESERVED],
                 'to'    => static::STATE_CANCELLED,
                 'after' => function () {
                     // 取消后续操作
@@ -326,10 +326,10 @@ class SfInboundOrder extends Model implements Auditable
     public static function getStatesList(): array
     {
         return [
-            static::STATE_DRAFT,// 草稿
-            static::STATE_ACCEPTED, // 已确认-接单成功
-            static::STATE_RESERVED, // 已预约
-            static::STATE_ON_SHELVES, // 已上架
+            static::STATE_DRAFT,        // 草稿
+            static::STATE_ACCEPTED,     // 已确认-接单成功
+            static::STATE_RESERVED,     // 已预约
+            static::STATE_ON_SHELVES,   // 已上架
         ];
     }
 

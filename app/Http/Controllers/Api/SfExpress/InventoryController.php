@@ -13,8 +13,8 @@ use Throwable;
 
 class InventoryController extends SfExpressController
 {
-    private const SEARCH_TYPE_SKU = '1';// SKU聚合查询
-    private const SEARCH_TYPE_BATCH = '2';// 批次聚合查询
+    private const SEARCH_TYPE_SKU = '1';        // SKU聚合查询
+    private const SEARCH_TYPE_BATCH = '2';      // 批次聚合查询
 
     /**
      * @desc    3.30 库存查询分页接口
@@ -41,7 +41,6 @@ class InventoryController extends SfExpressController
      * }
      *
      *  TODO: 支持批量SKU查询（数组或逗号分隔字符串）暂时文档未确定是单个还是批量，这个方式也支持单个
-     *  TODO: 文档 3.30 - 库存分页查询（按批次聚合）。请求与正常响应为 JSON，但错误响应目前为 XML，需向顺丰确认并统一格式
      */
     public function inventoryList(Request $request): array
     {
@@ -75,6 +74,8 @@ class InventoryController extends SfExpressController
 
     /**
      * 验证请求参数
+     *
+     * @throws LogicException
      */
     private function validateRequestParams(Request $request): array
     {

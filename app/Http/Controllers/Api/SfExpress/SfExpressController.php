@@ -28,9 +28,9 @@ class SfExpressController extends Controller
     // accessCode错误 or checkword错误
     public const ERROR_INVALID_CREDENTIALS = ['code' => '02004', 'message' => 'AccessCode or Checkword is incorrect'];
     // 用户被禁用
-    public const ERROR_USER_DISABLED = ['code' => '02005', 'message' => 'User is disabled'];
+    public const ERROR_USER_DISABLED = ['code' => '02005', 'message' => 'Zipto User is disabled'];
     // 用户不存在
-    public const ERROR_USER_NOT_FOUND = ['code' => '02006', 'message' => 'User not found'];
+    public const ERROR_USER_NOT_FOUND = ['code' => '02006', 'message' => 'Zipto User not found'];
     // 服务名称不匹配
     public const ERROR_SERVICE_MISMATCH = ['code' => '02007', 'message' => 'Service name mismatch'];
     // 订单不存在
@@ -69,6 +69,7 @@ class SfExpressController extends Controller
     public const ERROR_ITEM_QUANTITY_INVALID = ['code' => '02023', 'message' => 'ItemQuantity must be an integer value'];
     // ItemQuantity 必须为正整数 (> 0)
     public const ERROR_ITEM_QUANTITY_NOT_POSITIVE = ['code' => '02024', 'message' => 'ItemQuantity must be a positive integer (> 0)'];
+
     /**
      * 根据路由名称获取服务名称
      *

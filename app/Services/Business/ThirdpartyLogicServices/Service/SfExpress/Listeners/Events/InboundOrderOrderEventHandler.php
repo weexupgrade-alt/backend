@@ -40,25 +40,16 @@ class InboundOrderOrderEventHandler
         switch ($toState) {
             case InboundOrder::STATE_RESERVED://已预约
                 $sfInboundOrder->runEvent('reserved');// 预约状态 到仓-卸货
-                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_ARRIVED)//到仓
-                    ->onQueue('sf-express:inbound-order-status-change')
-                    ->afterCommit();
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_ARRIVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //到仓
                 break;
             case InboundOrder::STATE_ON_SHELVES://已上架
                 $sfInboundOrder->runEvent('finished');// 上架状态
                 // 入库单详情推送
-                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)
-                    ->onQueue('sf-express:customer-inbound-order-detail-push')
-                    ->afterCommit();
-                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_UNLOAD)//卸货
-                    ->onQueue('sf-express:inbound-order-status-change');
+                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_UNLOAD)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //卸货
                 // 入库单状态变更回传至美通「已上架」 => 收货状态回传 + 上架状态回传
-                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_RECEIVED)//收货
-                    ->onQueue('sf-express:inbound-order-status-change')
-                    ->afterCommit();
-                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_SHELVED)//上架
-                    ->onQueue('sf-express:inbound-order-status-change')
-                    ->afterCommit();
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_RECEIVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //收货
+                SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_SHELVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架
                 break;
             default:
                 break;

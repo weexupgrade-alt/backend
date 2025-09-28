@@ -132,7 +132,8 @@ class SfInboundOrdersService extends SfService
         // 如果有不存在的SkuNo，报错
         $existingSkus = SfCommodity::query()
             ->whereIn('sku_no', $allSkus)
-            ->where('sf_user_id', $sfInboundOrder->sf_user_id)->get();
+            ->where('sf_user_id', $sfInboundOrder->sf_user_id)
+            ->get();
         $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
         if (!empty($missingSkus)) {
             throw new LogicException(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'] . implode(', ', $missingSkus), SfExpressController::ERROR_SF_SKU_NOT_FOUND['code']);

@@ -13,7 +13,7 @@ class StateAfterListener
 {
     public const HANDLER_MAP = [
         ShippingOrder::TYPE_CUSTOMER_LABEL => CustomerLabelOrderEventHandler::class,
-        InboundOrder::class => InboundOrderOrderEventHandler::class,
+        InboundOrder::class                => InboundOrderOrderEventHandler::class,
     ];
 
     /**

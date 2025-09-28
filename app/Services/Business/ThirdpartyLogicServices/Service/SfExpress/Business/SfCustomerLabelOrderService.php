@@ -55,7 +55,7 @@ class SfCustomerLabelOrderService extends SfService
 
         // 构建顺丰抽象层订单数据
         $validatedData = $this->buildSfCustomerLabelOrderData($validatedData, $bulkOrder, $sfUser, $userId);
-        // 保存顺丰三方上传数据创建或者更新
+        // 保存顺丰三方上传数据
         $sfCustomerLabelOrder = new SfCustomerLabelOrder($validatedData);
         $sfCustomerLabelOrder->save();
 

@@ -32,10 +32,10 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * 3.22 - 3.25 入库单状态变更回传接口
      *
-     * @param InboundOrder $inboundOrder
-     * @param string $fromState
-     * @param string $toState
-     * @param string $toSfState //对应的顺丰状态码
+     * @param  InboundOrder  $inboundOrder
+     * @param  string        $fromState
+     * @param  string        $toState
+     * @param  string        $toSfState  //对应的顺丰状态码
      */
     public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, string $toSfState)
     {
@@ -120,6 +120,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @desc 获取到仓信息
      *
      * @param $sfInboundOrder
+     *
      * @return array
      */
     public function getArrivalInfo($sfInboundOrder): array
@@ -135,6 +136,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @desc 获取卸货信息
      *
      * @param $sfInboundOrder
+     *
      * @return array
      */
     public function getUnloadInfo($sfInboundOrder): array
@@ -151,6 +153,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @desc 获取收货信息
      *
      * @param $sfInboundOrder
+     *
      * @return array
      */
     public function getReceivedInfo($sfInboundOrder): array
@@ -189,6 +192,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @desc 根据入库单详情的 sku_no 获取对应上架数据
      *
      * @param $sfInboundOrder
+     *
      * @return array
      */
     public function getPutAwayData($sfInboundOrder): array
@@ -232,6 +236,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * </PutAways>
      *
      * @param $sfInboundOrder
+     *
      * @return array
      */
     public function getShelvedInfo($sfInboundOrder): array
