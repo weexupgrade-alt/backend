@@ -641,11 +641,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 判断是否是 顺丰订单
+     */
+    public function isSfOrder(): bool
+    {
+        return $this->sfCustomerLabelOrder()->exists();
+    }
+
+    /**
      * 判断是否是 第三方合作平台订单
      */
     public function isPlatformOrder(): bool
     {
-        return $this->isTemuOrder() || $this->isTiktokOrder();
+        return $this->isTemuOrder() || $this->isTiktokOrder() || $this->isSfOrder();
     }
 
     public function canDelete()
@@ -767,7 +775,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
+        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete'  && !$this->isSfOrder()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -792,7 +800,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete' && !$this->isSfOrder()) {
             $actions[] = 'delete';
         }
 
@@ -1929,9 +1937,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
-            // 顺丰用户订单限制检查
-            SfTools::checkSfUserRestriction($model->user_id, 'create');
-
             // 不能创建 vc 订单
             if ($model->order_type == OutboundOrder::TYPE_VC) {
                 throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
@@ -1974,9 +1979,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         );
 
         self::deleting(function (OutboundOrder $model) {
-            // 顺丰用户订单限制检查
-            SfTools::checkSfUserRestriction($model->user_id, 'delete');
-
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除

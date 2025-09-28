@@ -554,6 +554,9 @@ trait AdminWarehouseEntriesController
     public function destroy(DestoryRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
+        if ($warehouseEntry->isPlatformOrder()) {
+            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+        }
         $warehouseEntry->delete();
 
         return $this->response();
@@ -578,6 +581,9 @@ trait AdminWarehouseEntriesController
         }
 
         if ($eventName == 'approve_failed') {
+            if ($warehouseEntry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $warehouseEntry->questionRemark = $questionRemark;
             $warehouseEntry->trackingNumber = $trackingNumber;
             $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;

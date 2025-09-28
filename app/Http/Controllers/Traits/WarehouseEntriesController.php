@@ -691,8 +691,10 @@ trait WarehouseEntriesController
     public function destroy($id, Request $request)
     {
         $warehouseEntry = $this->findResourceById($id);
-
         if ($warehouseEntry) {
+            if ($warehouseEntry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $warehouseEntry->delete();
 
             $warehouseEntryModelName = $this->getResourceModelName();

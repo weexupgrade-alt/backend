@@ -53,7 +53,10 @@ class BTaskWarehouseEntriesDelete extends BackendTaskService
         //必须限定当前用户
         $query = InboundOrder::query()->where('user_id', $this->model->user_id);
         $entry = $query->find($entryId);
-
+        /** @var InboundOrder $entry */
+        if ($entry->isPlatformOrder()) {
+            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+        }
         if (!$entry) {
             null;
         } elseif (!in_array($entry->state, [InboundOrder::STATE_DRAFT])) {

@@ -55,7 +55,10 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
 
         $query = InboundOrder::query();
         $entry = $query->find($entryId);
-
+        /** @var InboundOrder $entry */
+        if ($entry->isPlatformOrder()) {
+            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+        }
         if (!$entry) {
             //算任务结束。
             null;

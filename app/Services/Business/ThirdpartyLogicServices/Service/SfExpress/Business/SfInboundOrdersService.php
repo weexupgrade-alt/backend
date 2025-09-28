@@ -184,7 +184,7 @@ class SfInboundOrdersService extends SfService
 
     /**
      * @desc 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
-     * @throws LogicException
+     * @throws LogicException|ValidationException
      */
     public function cancelInboundOrder($receipt): bool
     {

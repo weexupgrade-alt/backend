@@ -383,7 +383,7 @@ class InboundOrder extends AppModel implements Auditable
             $actions = array_merge($actions, ['reserve']);
         }
 
-        if (in_array($this->state, $this->adminCanDeleteStates())) {
+        if (in_array($this->state, $this->adminCanDeleteStates()) && !$this->isPlatformOrder()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -400,7 +400,10 @@ class InboundOrder extends AppModel implements Auditable
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
+            $actions = array_merge($actions, ['edit', 'confirm']);
+            if (!$this->isPlatformOrder()){
+                $actions = array_merge($actions, ['delete']);
+            }
         }
 
         if ($this->state == static::STATE_SHIPPING) {
@@ -1057,9 +1060,6 @@ class InboundOrder extends AppModel implements Auditable
         self::currencyBoot();
 
         self::creating(function ($model) {
-            // 顺丰用户订单限制检查
-            SfTools::checkSfUserRestriction($model->user_id, 'create');
-
             $model->entryId = self::calcEntryId($model->user_id);
             $model->state = self::initState();
         });
@@ -1079,14 +1079,25 @@ class InboundOrder extends AppModel implements Auditable
             $model->performWarehouseCommodityAndUserRelation();
         });
 
-        self::deleting(function ($model) {
-            // 顺丰用户订单限制检查
-            SfTools::checkSfUserRestriction($model->user_id, 'delete');
-        });
-
         self::observe(UserDisableObserver::class);
 
         //注册 观察者事件全局中心缓存清理
         self::observe(AggregationRelationCacheObserver::class);
+    }
+
+    /**
+     * 判断是否是 顺丰订单
+     */
+    public function isSfOrder(): bool
+    {
+        return $this->sfInboundOrder()->exists();
+    }
+
+    /**
+     * 判断是否是 第三方合作平台订单
+     */
+    public function isPlatformOrder(): bool
+    {
+        return $this->isSfOrder();
     }
 }
