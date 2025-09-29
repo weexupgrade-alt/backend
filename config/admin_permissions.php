@@ -1187,38 +1187,6 @@ return [
                     'admin.hybrid-picking.complete-task',
                 ],
             ],
-            [
-                'key' => 'hybrid-picking-resort-status',
-                'name' => '混合拣货-二次分拣统计',
-                'name_en' => 'Hybrid Picking - Resort Status',
-                'values' => [
-                    'admin.hybrid-picking.resort-status'
-                ],
-            ],
-            [
-                'key' => 'hybrid-picking-resort-get',
-                'name' => '混合拣货-二次分拣领取',
-                'name_en' => 'Hybrid Picking - Resort Get',
-                'values' => [
-                    'admin.hybrid-picking.resort-get'
-                ],
-            ],
-            [
-                'key' => 'hybrid-picking-resort-query',
-                'name' => '混合拣货-二次分拣查询',
-                'name_en' => 'Hybrid Picking - Resort Query',
-                'values' => [
-                    'admin.hybrid-picking.resort-query'
-                ],
-            ],
-            [
-                'key' => 'hybrid-picking-resort-finish',
-                'name' => '混合拣货-二次分拣完成',
-                'name_en' => 'Hybrid Picking - Resort Finish',
-                'values' => [
-                    'admin.hybrid-picking.resort-finish'
-                ],
-            ],
         ]
     ],
     [
@@ -1582,6 +1550,38 @@ return [
                 'name_en' => 'Query Hybrid Picking Job Logs',
                 'values' => [
                     'admin.hybrid-picking.event-logs.index'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-status',
+                'name' => '混合拣货-二次分拣统计',
+                'name_en' => 'Hybrid Picking - Resort Status',
+                'values' => [
+                    'admin.hybrid-picking.resort-status'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-get',
+                'name' => '混合拣货-二次分拣领取',
+                'name_en' => 'Hybrid Picking - Resort Get',
+                'values' => [
+                    'admin.hybrid-picking.resort-get'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-query',
+                'name' => '混合拣货-二次分拣查询',
+                'name_en' => 'Hybrid Picking - Resort Query',
+                'values' => [
+                    'admin.hybrid-picking.resort-query'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-finish',
+                'name' => '混合拣货-二次分拣完成',
+                'name_en' => 'Hybrid Picking - Resort Finish',
+                'values' => [
+                    'admin.hybrid-picking.resort-finish'
                 ],
             ],
         ]
