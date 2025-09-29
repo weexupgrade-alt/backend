@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -53,8 +54,13 @@ class SfExpressHelperExpressController extends SfExpressController
         return response($xml, 200)->header('Content-Type', 'application/xml');
     }
 
-    public function test()
+    public function test(Request $request)
     {
+        $json = $request->getContent();
+        $xml = json_decode($json, true)['logistics_interface'];
+        $xml = str_replace(["\r", "\n"], '', $xml);
+        echo $xml;
+        dd();
         $xml = SfTools::arrayToXml([
             'Request' => [
                 '_attr' => ['service' => 'UPLOAD_ITEM_SERVICE', 'lang' => 'zh-CN'],
