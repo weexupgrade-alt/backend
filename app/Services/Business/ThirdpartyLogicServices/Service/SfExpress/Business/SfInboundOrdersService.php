@@ -13,6 +13,8 @@ use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalSe
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\WarehouseEntryService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -287,7 +289,7 @@ class SfInboundOrdersService extends SfService
             'tay_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总托数
             'box_num'                                                     => ['nullable', 'numeric', 'min:0'],// 预报总箱数
             'transport_type'                                              => ['required', 'string', 'max:64'],// 运输方式
-            'need_clearance_doc'                                          => ['nullable', 'boolean'],// 是否需要清关文件
+            'need_clearance_doc'                                          => ['nullable', Rule::in(GeneralParameterValidationParams::$validateBoolean)],// 是否需要清关文件
             'vat'                                                         => ['nullable', 'string', 'max:128'],// 税号
             'international_type'                                          => ['nullable', 'string', 'max:128'],// 国际系统来源
             // --- 明细 details 字段
