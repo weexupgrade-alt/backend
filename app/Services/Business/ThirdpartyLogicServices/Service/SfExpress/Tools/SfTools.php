@@ -23,10 +23,10 @@ use Throwable;
 class SfTools
 {
     public static array $warehouseCodeMap = [
-        'Zipto_IL1' => 'IL1',
-        'Zipto_CA1' => 'CA1',
-        'Zipto_NC1' => 'NC1',
-        'Zipto_TX1' => 'TX1',
+        'ZIPTO_IL1' => 'IL1',
+        'ZIPTO_CA1' => 'CA1',
+        'ZIPTO_NC1' => 'NC1',
+        'ZIPTO_TX1' => 'TX1',
         // 添加更多映射关系
     ];
 
