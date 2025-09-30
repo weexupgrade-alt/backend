@@ -54,6 +54,10 @@ class QueueMonitorCommand extends Command
         $this->info("正在监控环境 [{$environment}] 下的 {$totalQueues} 个队列...\n");
 
         foreach ($allQueues as $queueName) {
+            // 过滤 charge_schedule和 charge_schedule_make1
+            if (in_array($queueName, ['charge_schedule', 'charge_schedule_make1'])){
+                continue;
+            }
             $stats = $this->getQueueStats($queueName);
             $totalPendingJobs += $stats['size'];
 
