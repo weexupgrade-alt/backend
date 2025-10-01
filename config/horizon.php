@@ -230,7 +230,7 @@ return [
                 'queue' => ['robot'],
                 'balance' => 'false',
                 'processes' => 1,
-                'tries' => 1,
+                'tries' => 3,
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
