@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -52,8 +53,9 @@ class BackendTaskProcessJob implements ShouldQueue
         }
 
         $service = BackendTaskService::makeFromExisted($taskId);
-        $details = $service->getDetails(false);
-        Helper::WriteLog(BackendTaskService::$logFile, 'Process job getDetails: ' . json_encode($details));
+        //$details = $service->getDetails(false); 原有写法 获取所有字段
+        // 只获取必要的字段
+        $details = BackendTask::query()->where('id', $taskId)->select(['params'])->first()->toArray();
         if (isset($details['params']['request_audit']) && !empty($details['params']['request_audit'])) {
             Helper::setCurrentRequestUUidAndUserAndRoleName($details['params']['request_audit'], true);
         }
