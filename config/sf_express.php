@@ -58,99 +58,48 @@ return [
             'body'      => 'UploadPurchaseOrderRequest',
             'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload'
         ],
-        'inbound-order-status-change' => [                       // 3.22 - 3.25 入库单状态回传接口
+        'inbound-order-status-change'        => [                       // 3.22 - 3.25 入库单状态回传接口
             'push_type' => 'inbound-status-change',
             'service'   => 'UPLOAD_PURCHASE_ORDER_STATUS_SERVICE',
             'body'      => 'UploadPurchaseOrderStatusRequest',
-            'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload/todo' // todo 未确定
+            'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload/todo' // TODO 未确定
         ],
     ],
     'supported_warehouses'                => [
-        'TX1',
-        'NC1',
-        'IL1',
-        'CA1'
+        'IL1',                          // 目前顺丰只支持这个仓库
+        'CA1'                           // TODO 上线删除，测试需要
     ],
+    // 承运商名称        承运商编码        承运商产品编码
+    // A3              BTG              US_USPS_GA
+    // SFOWH           SFOWH            Destroy                     顺丰销毁库存订单 - 目前不支持
+    // TEMU平台派送     TEMU             TEMU_GOFO
+    // TEMU平台派送     TEMU             TEMU_UniUni
+    // TEMU平台派送     TEMU             TEMU_USPS
+    // TIKTOK平台派送   TIKTOK           TIKTOK_USPS_GA_US
+    // UPSMG           TTUPSMI          US_UPS_MI_TT
+    // US-Uni Uni      US_UNIUNI_EX     US_UNIUNI_EX
+    // US-UPS          US_UPS GROUND_EX US_UPS GROUND_EX
+    // 自提            SELFPICK         SELF_PICKUP_EXPRESS          顺丰自提 - 目前不支持
     'sf_supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
         'IL1' => [
-            'UPS Ground',
-            'UPS Next Day Air Early',
-            'UPS Next Day Air',
-            'UPS 2nd Day Air',
-            'UPS 3 Day Select',
-            'UPS Surepost',
-            'UPS Next Day Saver',
-            'FedEx',
-            'FedEx Ground',
-            'FedEx Ground Economy',
-            'USPS Ground Advantage',
-            'UPS Next Day Air Saver',
-            'UPS Ground saver',
-            'GOFO EXPRESS Standard',
-            'GOFO Ground',
-            'GOFO Standard',
-            'UniUni Standard',
-            'YANWEN Express Standard'
+            'US_USPS_GA',
+            'TEMU_GOFO',
+            'TEMU_UniUni',
+            'TEMU_USPS',
+            'TIKTOK_USPS_GA_US',
+            'US_UPS_MI_TT',
+            'US_UNIUNI_EX',
+            'US_UPS GROUND_EX',
         ],
-        'CA1' => [
-            'UPS Ground',
-            'UPS Next Day Air Early',
-            'UPS Next Day Air',
-            'UPS 2nd Day Air',
-            'UPS 3 Day Select',
-            'UPS Surepost',
-            'UPS Next Day Saver',
-            'FedEx',
-            'FedEx Ground',
-            'FedEx Ground Economy',
-            'USPS Ground Advantage',
-            'UPS Next Day Air Saver',
-            'UPS Ground saver',
-            'GOFO EXPRESS Standard',
-            'GOFO Ground',
-            'GOFO Standard',
-            'UniUni Standard',
-            'YANWEN Express Standard'
-        ],
-        'NC1' => [
-            'UPS Ground',
-            'UPS Next Day Air Early',
-            'UPS Next Day Air',
-            'UPS 2nd Day Air',
-            'UPS 3 Day Select',
-            'UPS Surepost',
-            'UPS Next Day Saver',
-            'FedEx',
-            'FedEx Ground',
-            'FedEx Ground Economy',
-            'USPS Ground Advantage',
-            'UPS Next Day Air Saver',
-            'UPS Ground saver',
-            'GOFO EXPRESS Standard',
-            'GOFO Ground',
-            'GOFO Standard',
-            'UniUni Standard',
-            'YANWEN Express Standard'
-        ],
-        'TX1' => [
-            'UPS Ground',
-            'UPS Next Day Air Early',
-            'UPS Next Day Air',
-            'UPS 2nd Day Air',
-            'UPS 3 Day Select',
-            'UPS Surepost',
-            'UPS Next Day Saver',
-            'FedEx',
-            'FedEx Ground',
-            'FedEx Ground Economy',
-            'USPS Ground Advantage',
-            'UPS Next Day Air Saver',
-            'UPS Ground saver',
-            'GOFO EXPRESS Standard',
-            'GOFO Ground',
-            'GOFO Standard',
-            'UniUni Standard',
-            'YANWEN Express Standard'
-        ],
+        'CA1' => [                                                  // TODO 上线删除，测试需要
+            'US_USPS_GA',
+            'TEMU_GOFO',
+            'TEMU_UniUni',
+            'TEMU_USPS',
+            'TIKTOK_USPS_GA_US',
+            'US_UPS_MI_TT',
+            'US_UNIUNI_EX',
+            'US_UPS GROUND_EX',
+        ]
     ],
 ];
