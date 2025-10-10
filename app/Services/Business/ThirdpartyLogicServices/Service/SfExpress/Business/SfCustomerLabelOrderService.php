@@ -67,87 +67,6 @@ class SfCustomerLabelOrderService extends SfService
         return $sfCustomerLabelOrder;
     }
 
-
-    /**
-     * 业务检查
-     *
-     * @param  array  $validatedData
-     *
-     * @throws LogicException
-     * @throws Throwable
-     */
-    private function check(array $validatedData): void
-    {
-        // 重复下单检测是否已经创建过订单  保证幂等性 重试的时候，transaction_id 不会变化 以shipment_id为准
-        $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
-            'shipment_id' => $validatedData['shipment_id']
-        ])->exists();
-
-        if ($sfCustomerLabelOrder) {
-            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_EXISTS['message'], SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']);
-        }
-
-        // 检查相同订单号是不是已经被取消过
-        $canceledSfCustomerLabelOrder = SfCustomerLabelOrder::onlyTrashed()->where([
-            'shipment_id' => $validatedData['shipment_id']
-        ])->exists();
-
-        if ($canceledSfCustomerLabelOrder) {
-            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_ORDER_ALREADY_CANCELED['code']);
-        }
-
-        // 检查仓库是否支持
-        if (!SfTools::checkSupportWarehouseCode(SfTools::mapWarehouseCode($validatedData['warehouse_code']))) {
-            throw new LogicException(SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['message'], SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['code']);
-        }
-
-        // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
-        if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
-            throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
-        }
-    }
-
-
-    /**
-     * 按 SkuNo 聚合数量，并映射为系统商品ID + 数量
-     *
-     * @param  array       $orderDetails
-     * @param  Collection  $existingSkus
-     *
-     * @return array
-     */
-    protected function getItems(array $orderDetails, Collection $existingSkus): array
-    {
-        // sku => SfCommodity
-        $sfCommodityMap = collect($existingSkus)->keyBy('sku_no');
-
-        // 转换函数：将原始数量校验并转为正整数
-        $toIntQty = function ($rawQty): int {
-            $numQty = is_numeric($rawQty) ? (float)$rawQty : 0.0;
-            if (fmod($numQty, 1.0) != 0.0) {
-                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_INVALID['message'], SfExpressController::ERROR_ITEM_QUANTITY_INVALID['code']);
-            }
-            // 已在上方确保 $numQty 为整数值，因此无需 round，直接强转为 int
-            $intQty = (int)$numQty;
-            if ($intQty <= 0) {
-                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['message'], SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['code']);
-            }
-            return $intQty;
-        };
-
-        // 链式 + 箭头函数：按 SkuNo 聚合为整数数量
-        return collect($orderDetails)
-            ->groupBy('SkuNo')
-            ->map(fn($rows, $sku) => [
-                'SkuNo' => $sku,
-                'Qty'   => (int)collect($rows)->reduce(fn($carry, $row) => $carry + $toIntQty($row['ItemQuantity'] ?? 0), 0),
-            ])->map(fn($g) => [
-                'id'    => $sfCommodityMap->get($g['SkuNo'])->commodity_id,
-                'count' => (int)$g['Qty'],
-            ])->values()->toArray();
-    }
-
-
     /**
      * @desc 获取验证规则
      *
@@ -519,6 +438,44 @@ class SfCustomerLabelOrderService extends SfService
         return array_merge($messages, $userDefMessages);
     }
 
+    /**
+     * 业务检查
+     *
+     * @param  array  $validatedData
+     *
+     * @throws LogicException
+     * @throws Throwable
+     */
+    private function check(array $validatedData): void
+    {
+        // 重复下单检测是否已经创建过订单  保证幂等性 重试的时候，transaction_id 不会变化 以shipment_id为准
+        $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
+            'shipment_id' => $validatedData['shipment_id']
+        ])->exists();
+
+        if ($sfCustomerLabelOrder) {
+            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_EXISTS['message'], SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']);
+        }
+
+        // 检查相同订单号是不是已经被取消过
+        $canceledSfCustomerLabelOrder = SfCustomerLabelOrder::onlyTrashed()->where([
+            'shipment_id' => $validatedData['shipment_id']
+        ])->exists();
+
+        if ($canceledSfCustomerLabelOrder) {
+            throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_ORDER_ALREADY_CANCELED['code']);
+        }
+
+        // 检查仓库是否支持
+        if (!SfTools::checkSupportWarehouseCode(SfTools::mapWarehouseCode($validatedData['warehouse_code']))) {
+            throw new LogicException(SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['message'], SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['code']);
+        }
+
+        // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
+        if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
+            throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
+        }
+    }
 
     /**
      * @desc 构建至美通三方上传带面单订单数据
@@ -580,6 +537,45 @@ class SfCustomerLabelOrderService extends SfService
             'deliveries'   => $deliveries,
             'boxes'        => $boxes
         ];
+    }
+
+    /**
+     * 按 SkuNo 聚合数量，并映射为系统商品ID + 数量
+     *
+     * @param  array       $orderDetails
+     * @param  Collection  $existingSkus
+     *
+     * @return array
+     */
+    protected function getItems(array $orderDetails, Collection $existingSkus): array
+    {
+        // sku => SfCommodity
+        $sfCommodityMap = collect($existingSkus)->keyBy('sku_no');
+
+        // 转换函数：将原始数量校验并转为正整数
+        $toIntQty = function ($rawQty): int {
+            $numQty = is_numeric($rawQty) ? (float)$rawQty : 0.0;
+            if (fmod($numQty, 1.0) != 0.0) {
+                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_INVALID['message'], SfExpressController::ERROR_ITEM_QUANTITY_INVALID['code']);
+            }
+            // 已在上方确保 $numQty 为整数值，因此无需 round，直接强转为 int
+            $intQty = (int)$numQty;
+            if ($intQty <= 0) {
+                throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['message'], SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['code']);
+            }
+            return $intQty;
+        };
+
+        // 链式 + 箭头函数：按 SkuNo 聚合为整数数量
+        return collect($orderDetails)
+            ->groupBy('SkuNo')
+            ->map(fn($rows, $sku) => [
+                'SkuNo' => $sku,
+                'Qty'   => (int)collect($rows)->reduce(fn($carry, $row) => $carry + $toIntQty($row['ItemQuantity'] ?? 0), 0),
+            ])->map(fn($g) => [
+                'id'    => $sfCommodityMap->get($g['SkuNo'])->commodity_id,
+                'count' => (int)$g['Qty'],
+            ])->values()->toArray();
     }
 
     /**

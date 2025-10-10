@@ -72,11 +72,9 @@ class InboundOrdersStoreRequest extends FormRequest
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.UserDef18"                                                  => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.UserDef19"                                                  => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.UserDef20"                                                  => ["nullable", "string", "max:512"],
-
             // Details 验证规则
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details"                                                    => ["nullable", "array"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail"                                             => ["required", "array"],
-
             // Detail 字段验证
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.ErpOrderLineNum"                           => ["nullable", "string", "max:255"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo"                                     => ["required", "string", "max:255"],
@@ -100,7 +98,6 @@ class InboundOrdersStoreRequest extends FormRequest
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.LotAttr10"                                 => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.LotAttr11"                                 => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.LotAttr12"                                 => ["nullable", "string", "max:512"],
-
             // Detail 预留字段 UserDef1-8
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.UserDef1"                                  => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.UserDef2"                                  => ["nullable", "string", "max:512"],
@@ -110,11 +107,9 @@ class InboundOrdersStoreRequest extends FormRequest
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.UserDef6"                                  => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.UserDef7"                                  => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.UserDef8"                                  => ["nullable", "string", "max:512"],
-
             // SerialNumbers 验证规则
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers"                             => ["nullable", "array"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber"                => ["nullable", "array"],
-
             // SerialNumber 字段验证
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.SerialNumber" => ["nullable", "string", "max:255"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.UserDef1"     => ["nullable", "string", "max:256"],
@@ -125,20 +120,16 @@ class InboundOrdersStoreRequest extends FormRequest
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.UserDef6"     => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.UserDef7"     => ["nullable", "string", "max:512"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.UserDef8"     => ["nullable", "string", "max:512"],
-
             // Cabinets 验证规则
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Cabinets"                                                   => ["nullable", "array"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Cabinets.Cabinet"                                           => ["nullable", "array"],
-
             // Cabinet 字段验证
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Cabinets.Cabinet.*.CabinetNo"                               => ["nullable", "string", "max:255"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Cabinets.Cabinet.*.CabinetType"                             => ["nullable", "integer"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Cabinets.Cabinet.*.CabinetNum"                              => ["nullable", "numeric"],
-
             // Vehicles 验证规则
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Vehicles"                                                   => ["nullable", "array"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Vehicles.Vehicle"                                           => ["nullable", "array"],
-
             // Vehicle 字段验证
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Vehicles.Vehicle.*.VehicleNo"                               => ["nullable", "string", "max:255"],
             self::$prefix . ".PurchaseOrders.PurchaseOrder.*.Vehicles.Vehicle.*.VehicleType"                             => ["nullable", "integer"],
@@ -153,76 +144,58 @@ class InboundOrdersStoreRequest extends FormRequest
     {
         return array_merge(self::$commonMessage, [
             // 基础字段错误消息
-            self::$prefix . '.required'                                              => 'DownloadPurchaseOrderRequest is required.',
-            self::$prefix . '.array'                                                 => 'DownloadPurchaseOrderRequest must be an array.',
-
+            self::$prefix . '.required'                                                                                         => 'DownloadPurchaseOrderRequest is required.',
+            self::$prefix . '.array'                                                                                            => 'DownloadPurchaseOrderRequest must be an array.',
             // PurchaseOrder 相关错误消息
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.required'               => 'PurchaseOrder is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.array'                  => 'PurchaseOrder must be an array.',
-
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.required'                                                          => 'PurchaseOrder is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.array'                                                             => 'PurchaseOrder must be an array.',
             // PurchaseOrder 必选字段错误消息
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.required' => 'TransactionId is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.string'   => 'TransactionId must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.max'      => 'TransactionId cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.required' => 'CompanyCode is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.string'   => 'CompanyCode must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.max'      => 'CompanyCode cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.required' => 'WarehouseCode is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.string'   => 'WarehouseCode must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.max'      => 'WarehouseCode cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.required' => 'ReceiptId is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.string'   => 'ReceiptId must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.max'      => 'ReceiptId cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.required' => 'ErpOrder is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.string'   => 'ErpOrder must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.max'      => 'ErpOrder cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.required' => 'ErpOrderType is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.string'   => 'ErpOrderType must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.max'      => 'ErpOrderType cannot exceed 255 characters.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.SFOrderType.required' => 'SFOrderType is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.SFOrderType.in'       => 'SFOrderType must be 10, 20, 30, 40, 50, or 60.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ScheduledReceiptDate.required' => 'ScheduledReceiptDate is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ScheduledReceiptDate.date'     => 'ScheduledReceiptDate must be a valid date.',
-
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.VendorCode.string'               => 'VendorCode must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.VendorCode.max'                  => 'VendorCode cannot exceed 255 characters.',
-
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.required'                                            => 'TransactionId is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.string'                                              => 'TransactionId must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.TransactionId.max'                                                 => 'TransactionId cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.required'                                              => 'CompanyCode is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.string'                                                => 'CompanyCode must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.CompanyCode.max'                                                   => 'CompanyCode cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.required'                                            => 'WarehouseCode is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.string'                                              => 'WarehouseCode must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.WarehouseCode.max'                                                 => 'WarehouseCode cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.required'                                                => 'ReceiptId is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.string'                                                  => 'ReceiptId must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ReceiptId.max'                                                     => 'ReceiptId cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.required'                                                 => 'ErpOrder is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.string'                                                   => 'ErpOrder must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrder.max'                                                      => 'ErpOrder cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.required'                                             => 'ErpOrderType is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.string'                                               => 'ErpOrderType must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ErpOrderType.max'                                                  => 'ErpOrderType cannot exceed 255 characters.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.SFOrderType.required'                                              => 'SFOrderType is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.SFOrderType.in'                                                    => 'SFOrderType must be 10, 20, 30, 40, 50, or 60.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ScheduledReceiptDate.required'                                     => 'ScheduledReceiptDate is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.ScheduledReceiptDate.date'                                         => 'ScheduledReceiptDate must be a valid date.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.VendorCode.string'                                                 => 'VendorCode must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.VendorCode.max'                                                    => 'VendorCode cannot exceed 255 characters.',
             // Details 相关错误消息
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.array'                   => 'Details must be an array.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.required'         => 'Detail is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.array'            => 'Detail must be an array.',
-
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.array'                                                     => 'Details must be an array.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.required'                                           => 'Detail is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.array'                                              => 'Detail must be an array.',
             // Detail 必选字段错误消息
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.required' => 'SkuNo is required.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.string'   => 'SkuNo must be a string.',
-            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.max'      => 'SkuNo cannot exceed 255 characters.',
-
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.required'                                   => 'SkuNo is required.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.string'                                     => 'SkuNo must be a string.',
+            self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SkuNo.max'                                        => 'SkuNo cannot exceed 255 characters.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.Qty.required'                                     => 'Qty is required.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.Qty.numeric'                                      => 'Qty must be a number.',
-
             // Detail 枚举值错误消息
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.InventoryStatus.in'                               => 'InventoryStatus must be 10 or 20.',
-
             // SerialNumbers 相关错误消息
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.array'                              => 'SerialNumbers must be an array.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.required'              => 'SerialNumber is required.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.array'                 => 'SerialNumber must be an array.',
-
             // SerialNumber 必选字段错误消息
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.SerialNumber.string' => 'SerialNumber must be a string.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Details.Detail.*.SerialNumbers.SerialNumber.*.SerialNumber.max'    => 'SerialNumber cannot exceed 255 characters.',
-
             // Cabinets 相关错误消息
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Cabinets.array'                                                    => 'Cabinets must be an array.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Cabinets.Cabinet.array'                                            => 'Cabinet must be an array.',
-
             // Vehicles 相关错误消息
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Vehicles.array'                                                    => 'Vehicles must be an array.',
             self::$prefix . '.PurchaseOrders.PurchaseOrder.*.Vehicles.Vehicle.array'                                            => 'Vehicle must be an array.',

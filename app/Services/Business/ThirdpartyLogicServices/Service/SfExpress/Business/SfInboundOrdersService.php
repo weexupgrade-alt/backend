@@ -21,101 +21,6 @@ use Throwable;
 class SfInboundOrdersService extends SfService
 {
     /**
-     * @desc 保存顺丰抽象层入库单信息
-     *
-     * @param  array  $sfOrder
-     * @param  int    $userId
-     *
-     * @return SfInboundOrder
-     * @throws ValidationException
-     * @throws LogicException|Throwable
-     */
-    public function store(array $sfOrder, int $userId): SfInboundOrder
-    {
-        // 特殊处理 snake case
-        if (isset($sfOrder['SFOrderType'])) {
-            $sfOrder['SfOrderType'] = $sfOrder['SFOrderType'];
-            unset($sfOrder['SFOrderType']);
-        }
-
-        $preData = Helper::arrayKeyToSnakeMulti($sfOrder);
-        [$rules, $messages] = $this->getRules();
-        $rules = self::getValidateRules($rules);
-        try {
-            $validatedData = validator($preData, $rules, $messages)->validate();
-        } catch (ValidationException $e) {
-            throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
-        }
-        $validatedData['user_id'] = $userId;
-
-        // 查询这个货主编码是否存在
-        $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
-        if (!$sfUser) {
-            throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
-        }
-
-        // 获取货主 ID
-        $validatedData['sf_user_id'] = $sfUser->id;
-        $validatedData['vendor_code'] = $this->getVendorCode($validatedData);
-
-        // 业务规则验证
-        $this->check($sfUser, $validatedData);
-
-        // 创建 Inbound 主表, 有数据则更新
-        $inbound = new SfInboundOrder($validatedData);
-        $inbound->save();
-
-        return $inbound;
-    }
-
-
-    /**
-     * @desc 业务规则验证
-     *
-     * @param  $sfUser
-     * @param  array   $validatedData
-     *
-     * @throws LogicException
-     */
-    private function check($sfUser, array $validatedData): void
-    {
-        $receiptId = $validatedData['receipt_id'] ?? '';
-
-        // 入库单是否已被删除
-        $inboundExit = SfInboundOrder::onlyTrashed()
-            ->where('sf_user_id', $sfUser->id)
-            ->where('receipt_id', $receiptId)
-            ->first();
-        if ($inboundExit) {
-            throw new LogicException('The ReceiptId has been deleted: ' . $receiptId);
-        }
-
-        // 入库单是否已存在
-        $inboundExit = SfInboundOrder::query()
-            ->where('sf_user_id', $sfUser->id)
-            ->where('receipt_id', $receiptId)
-            ->first();
-
-        if ($inboundExit) {
-            throw new LogicException('Duplicate ReceiptId: ' . $receiptId);
-        }
-    }
-
-
-    /**
-     * @param $validatedData
-     *
-     * @return string
-     * 获取供应商编码
-     */
-    private function getVendorCode($validatedData): string
-    {
-        // todo 示例未使用，且文档为必填
-        return $validatedData['vendor_code'] ?? 'ZipTo';
-    }
-
-
-    /**
      * 创建系统内部头程入库单
      *
      * @param  SfInboundOrder  $sfInboundOrder
@@ -187,91 +92,53 @@ class SfInboundOrdersService extends SfService
         $sfInboundOrder->save();
     }
 
-
     /**
-     * @desc 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
-     * @throws LogicException|ValidationException
+     * @desc 保存顺丰抽象层入库单信息
+     *
+     * @param  array  $sfOrder
+     * @param  int    $userId
+     *
+     * @return SfInboundOrder
+     * @throws ValidationException
+     * @throws LogicException|Throwable
      */
-    public function cancelInboundOrder($receipt): bool
+    public function store(array $sfOrder, int $userId): SfInboundOrder
     {
-        $preData = Helper::arrayKeyToSnake($receipt);
-        $rules = self::getValidateRules($this->getRulesCancel()['rules']);
+        // 特殊处理 snake case
+        if (isset($sfOrder['SFOrderType'])) {
+            $sfOrder['SfOrderType'] = $sfOrder['SFOrderType'];
+            unset($sfOrder['SFOrderType']);
+        }
+
+        $preData = Helper::arrayKeyToSnakeMulti($sfOrder);
+        [$rules, $messages] = $this->getRules();
+        $rules = self::getValidateRules($rules);
         try {
-            $validatedData = validator($preData, $rules, $this->getRulesCancel()['messages'])->validate();
+            $validatedData = validator($preData, $rules, $messages)->validate();
         } catch (ValidationException $e) {
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
+        $validatedData['user_id'] = $userId;
 
-        // 货主不存在
+        // 查询这个货主编码是否存在
         $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
             throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
-        // 订单已经取消
-        $delSfInboundOrder = SfInboundOrder::onlyTrashed()
-            ->where('sf_user_id', $sfUser->id)
-            ->where('receipt_id', $validatedData['order_code'])
-            ->exists();
-        if ($delSfInboundOrder) {
-            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']);
-        }
+        // 获取货主 ID
+        $validatedData['sf_user_id'] = $sfUser->id;
+        $validatedData['vendor_code'] = $this->getVendorCode($validatedData);
 
-        // 入库单不存在
-        $sfInboundOrder = SfInboundOrder::query()
-            ->where('sf_user_id', $sfUser->id)
-            ->where('receipt_id', $validatedData['order_code'])
-            ->first();
-        if (!$sfInboundOrder) {
-            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['code']);
-        }
+        // 业务规则验证
+        $this->check($sfUser, $validatedData);
 
-        // 至美通入库单未创建
-        if (!$sfInboundOrder->inboundOrder) {
-            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['code']);
-        }
+        // 创建 Inbound 主表, 有数据则更新
+        $inbound = new SfInboundOrder($validatedData);
+        $inbound->save();
 
-        if ($sfInboundOrder->canRunEvent('cancel')) {
-            $sfInboundOrder->runEvent('cancel');
-        } else {
-            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['message'], SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['code']);
-        }
-
-        return true;
+        return $inbound;
     }
-
-
-    /**
-     * @desc 获取验证规则 - 取消入库单
-     *
-     * @return array
-     */
-    public function getRulesCancel(): array
-    {
-        return [
-            'rules'   => [
-                'company_code'   => ['required', 'string', 'max:255'],// 货主编码(由顺丰提供)
-                'warehouse_code' => ['required', 'string', 'max:255'],// 仓库编码(由顺丰提供)
-                'order_code'     => ['required', 'string', 'max:255'],// 入库单号
-                'erp_order'      => ['required', 'string', 'max:255'],// ERP订单号
-            ],
-            'messages' => [
-                'company_code.required'   => 'CompanyCode is required',
-                'company_code.string'     => 'CompanyCode is string',
-                'company_code.max'        => 'CompanyCode is max 255',
-                'warehouse_code.required' => 'WarehouseCode is required',
-                'warehouse_code.string'   => 'WarehouseCode is string',
-                'warehouse_code.max'      => 'WarehouseCode is max 255',
-                'order_code.required'     => 'OrderCode is required',
-                'order_code.string'       => 'OrderCode is string',
-                'order_code.max'          => 'OrderCode is max 255',
-                'erp_order.required'      => 'ErpOrder is required',
-                'erp_order.string'        => 'ErpOrder is string',
-                'erp_order.max'           => 'ErpOrder is max 255',
-            ],
-        ];
-    }
-
 
     /**
      * @desc 获取验证规则
@@ -489,5 +356,132 @@ class SfInboundOrdersService extends SfService
         ];
 
         return [array_merge($rules, $userDefRules, $lotAttrRulesDetails, $userDefRulesDetails2), $messages];
+    }
+
+    /**
+     * @param $validatedData
+     *
+     * @return string
+     * 获取供应商编码
+     */
+    private function getVendorCode($validatedData): string
+    {
+        // todo 示例未使用，且文档为必填
+        return $validatedData['vendor_code'] ?? 'ZipTo';
+    }
+
+    /**
+     * @desc 业务规则验证
+     *
+     * @param         $sfUser
+     * @param  array  $validatedData
+     *
+     * @throws LogicException
+     */
+    private function check($sfUser, array $validatedData): void
+    {
+        $receiptId = $validatedData['receipt_id'] ?? '';
+
+        // 入库单是否已被删除
+        $inboundExit = SfInboundOrder::onlyTrashed()
+            ->where('sf_user_id', $sfUser->id)
+            ->where('receipt_id', $receiptId)
+            ->first();
+        if ($inboundExit) {
+            throw new LogicException('The ReceiptId has been deleted: ' . $receiptId);
+        }
+
+        // 入库单是否已存在
+        $inboundExit = SfInboundOrder::query()
+            ->where('sf_user_id', $sfUser->id)
+            ->where('receipt_id', $receiptId)
+            ->first();
+
+        if ($inboundExit) {
+            throw new LogicException('Duplicate ReceiptId: ' . $receiptId);
+        }
+    }
+
+    /**
+     * @desc 3.5 入库单取消下发接口 DOWNLOAD_CANCEL_RECEIPT_SERVICE
+     * @throws LogicException|ValidationException
+     */
+    public function cancelInboundOrder($receipt): bool
+    {
+        $preData = Helper::arrayKeyToSnake($receipt);
+        $rules = self::getValidateRules($this->getRulesCancel()['rules']);
+        try {
+            $validatedData = validator($preData, $rules, $this->getRulesCancel()['messages'])->validate();
+        } catch (ValidationException $e) {
+            throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
+        }
+
+        // 货主不存在
+        $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
+        if (!$sfUser) {
+            throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
+        }
+
+        // 订单已经取消
+        $delSfInboundOrder = SfInboundOrder::onlyTrashed()
+            ->where('sf_user_id', $sfUser->id)
+            ->where('receipt_id', $validatedData['order_code'])
+            ->exists();
+        if ($delSfInboundOrder) {
+            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']);
+        }
+
+        // 入库单不存在
+        $sfInboundOrder = SfInboundOrder::query()
+            ->where('sf_user_id', $sfUser->id)
+            ->where('receipt_id', $validatedData['order_code'])
+            ->first();
+        if (!$sfInboundOrder) {
+            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['code']);
+        }
+
+        // 至美通入库单未创建
+        if (!$sfInboundOrder->inboundOrder) {
+            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['code']);
+        }
+
+        if ($sfInboundOrder->canRunEvent('cancel')) {
+            $sfInboundOrder->runEvent('cancel');
+        } else {
+            throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['message'], SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['code']);
+        }
+
+        return true;
+    }
+
+    /**
+     * @desc 获取验证规则 - 取消入库单
+     *
+     * @return array
+     */
+    public function getRulesCancel(): array
+    {
+        return [
+            'rules'    => [
+                'company_code'   => ['required', 'string', 'max:255'],// 货主编码(由顺丰提供)
+                'warehouse_code' => ['required', 'string', 'max:255'],// 仓库编码(由顺丰提供)
+                'order_code'     => ['required', 'string', 'max:255'],// 入库单号
+                'erp_order'      => ['required', 'string', 'max:255'],// ERP订单号
+            ],
+            'messages' => [
+                'company_code.required'   => 'CompanyCode is required',
+                'company_code.string'     => 'CompanyCode is string',
+                'company_code.max'        => 'CompanyCode is max 255',
+                'warehouse_code.required' => 'WarehouseCode is required',
+                'warehouse_code.string'   => 'WarehouseCode is string',
+                'warehouse_code.max'      => 'WarehouseCode is max 255',
+                'order_code.required'     => 'OrderCode is required',
+                'order_code.string'       => 'OrderCode is string',
+                'order_code.max'          => 'OrderCode is max 255',
+                'erp_order.required'      => 'ErpOrder is required',
+                'erp_order.string'        => 'ErpOrder is string',
+                'erp_order.max'           => 'ErpOrder is max 255',
+            ],
+        ];
     }
 }

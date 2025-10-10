@@ -57,6 +57,7 @@ class WarehouseEntryService
 
     /**
      * 创建小包头程入库单
+     *
      * @throws LogicException
      */
     public static function store($preData): InboundOrder

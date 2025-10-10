@@ -9,9 +9,11 @@ use Illuminate\Foundation\Http\FormRequest;
 class InventoryControllerListRequest extends FormRequest
 {
     use CommonRequest;
+
     public const SEARCH_TYPE_SKU = '1';// SKU聚合查询
 
     public const SEARCH_TYPE_BATCH = '2';// 批次聚合查询
+
     public function rules(): array
     {
         return [

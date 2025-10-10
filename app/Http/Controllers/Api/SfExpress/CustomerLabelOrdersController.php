@@ -35,10 +35,9 @@ class CustomerLabelOrdersController extends SfExpressController
             (new CustomerLabelOrdersCreateRequest())->rules(),
             (new CustomerLabelOrdersCreateRequest())->messages()
         );
+
         if ($validator->fails()) {
-            $message = self::ERROR_VALIDATION_FAILED;
-            $message['message'] = $validator->errors()->first();
-            return SfTools::baseErrorResponseStructure($routeName, $message);
+            return self::validationErrorResponse($routeName, $validator);
         }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
@@ -121,10 +120,9 @@ class CustomerLabelOrdersController extends SfExpressController
             (new CustomerLabelOrdersCancelRequest())->rules(),
             (new CustomerLabelOrdersCancelRequest())->messages()
         );
+
         if ($validator->fails()) {
-            $message = self::ERROR_VALIDATION_FAILED;
-            $message['message'] = $validator->errors()->first();
-            return SfTools::baseErrorResponseStructure($routeName, $message);
+            return self::validationErrorResponse($routeName, $validator);
         }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';

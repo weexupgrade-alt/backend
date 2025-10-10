@@ -163,77 +163,52 @@ class CommodityCreateRequest extends FormRequest
     public function messages(): array
     {
         return array_merge(self::$commonMessage, [
-            self::$prefix . '.required' => 'DownloadOmsItemRequest is required.',
-            self::$prefix . '.array'    => 'DownloadOmsItemRequest must be an array.',
-
-            self::$prefix . '.Items.required'      => 'Items is required.',
-            self::$prefix . '.Items.array'         => 'Items must be an array.',
-            self::$prefix . '.Items.Item.required' => 'Item is required.',
-            self::$prefix . '.Items.Item.array'    => 'Item must be an array.',
-
-            self::$prefix . '.Items.Item.*.TransactionId.required' => 'TransactionId is required.',
-            self::$prefix . '.Items.Item.*.TransactionId.string'   => 'TransactionId must be a string.',
-            self::$prefix . '.Items.Item.*.TransactionId.max'      => 'TransactionId cannot exceed 255 characters.',
-
-            self::$prefix . '.Items.Item.*.CompanyCode.required' => 'CompanyCode is required.',
-            self::$prefix . '.Items.Item.*.CompanyCode.string'   => 'CompanyCode must be a string.',
-            self::$prefix . '.Items.Item.*.CompanyCode.max'      => 'CompanyCode cannot exceed 255 characters.',
-
-            self::$prefix . '.Items.Item.*.SkuNo.required' => 'SkuNo is required.',
-            self::$prefix . '.Items.Item.*.SkuNo.string'   => 'SkuNo must be a string.',
-            self::$prefix . '.Items.Item.*.SkuNo.max'      => 'SkuNo cannot exceed 255 characters.',
-
-            self::$prefix . '.Items.Item.*.ItemName.required' => 'ItemName is required.',
-            self::$prefix . '.Items.Item.*.ItemName.string'   => 'ItemName must be a string.',
-            self::$prefix . '.Items.Item.*.ItemName.max'      => 'ItemName cannot exceed 512 characters.',
-
-            self::$prefix . '.Items.Item.*.IsPresent.in'       => 'IsPresent must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.IsVirtualProduct.in'       => 'IsVirtualProduct must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.TransportProperty.in' => 'TransportProperty must be 1, 2, or 3.',
-
-            self::$prefix . '.Items.Item.*.IsFragile.in'       => 'IsFragile must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.StorageTemperature.in'   => 'StorageTemperature must be 1, 2, 3, 4, 5, or 6.',
-            self::$prefix . '.Items.Item.*.TransportTemperature.in' => 'TransportTemperature must be 1, 2, 3, 4, 5, or 6.',
-
-            self::$prefix . '.Items.Item.*.FreightClass.in' => 'FreightClass must be 1, 2, 3, 4, 5, 6, 7, 8, or 9.',
-
-            self::$prefix . '.Items.Item.*.SerialNumTrackInbound.in'       => 'SerialNumTrackInbound must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.SerialNumTrackOutbound.in'       => 'SerialNumTrackOutbound must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.SerialNumTrackInventory.in'       => 'SerialNumTrackInventory must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.BomAction.in'       => 'BomAction must be Y or N.',
-
-            self::$prefix . '.Items.Item.*.ExpirationDateDays.integer' => 'ExpirationDateDays must be an integer.',
-            self::$prefix . '.Items.Item.*.ExpirationDateDays.between' => 'ExpirationDateDays must be between 0 and 99999.',
-
-            self::$prefix . '.Items.Item.*.AssemblyUseCode.in' => 'AssemblyUseCode must be GENERAL, PREPACKING, PROCESSING, or DISASSEMBLE.',
-
-            self::$prefix . '.Items.Item.*.ActiveFlag.in' => 'ActiveFlag must be 1 or 2.',
-
-            self::$prefix . '.Items.Item.*.IncludePackage.in' => 'IncludePackage must be 1 or 2.',
-
-            self::$prefix . '.Items.Item.*.WithBattery.in' => 'WithBattery must be 1 or 2.',
-
-            self::$prefix . '.Items.Item.*.Containers.array'                => 'Containers must be an array.',
-            self::$prefix . '.Items.Item.*.Containers.*.Container.required' => 'Container is required.',
-            self::$prefix . '.Items.Item.*.Containers.*.Container.array'    => 'Container must be an array.',
-
+            self::$prefix . '.required'                                              => 'DownloadOmsItemRequest is required.',
+            self::$prefix . '.array'                                                 => 'DownloadOmsItemRequest must be an array.',
+            self::$prefix . '.Items.required'                                        => 'Items is required.',
+            self::$prefix . '.Items.array'                                           => 'Items must be an array.',
+            self::$prefix . '.Items.Item.required'                                   => 'Item is required.',
+            self::$prefix . '.Items.Item.array'                                      => 'Item must be an array.',
+            self::$prefix . '.Items.Item.*.TransactionId.required'                   => 'TransactionId is required.',
+            self::$prefix . '.Items.Item.*.TransactionId.string'                     => 'TransactionId must be a string.',
+            self::$prefix . '.Items.Item.*.TransactionId.max'                        => 'TransactionId cannot exceed 255 characters.',
+            self::$prefix . '.Items.Item.*.CompanyCode.required'                     => 'CompanyCode is required.',
+            self::$prefix . '.Items.Item.*.CompanyCode.string'                       => 'CompanyCode must be a string.',
+            self::$prefix . '.Items.Item.*.CompanyCode.max'                          => 'CompanyCode cannot exceed 255 characters.',
+            self::$prefix . '.Items.Item.*.SkuNo.required'                           => 'SkuNo is required.',
+            self::$prefix . '.Items.Item.*.SkuNo.string'                             => 'SkuNo must be a string.',
+            self::$prefix . '.Items.Item.*.SkuNo.max'                                => 'SkuNo cannot exceed 255 characters.',
+            self::$prefix . '.Items.Item.*.ItemName.required'                        => 'ItemName is required.',
+            self::$prefix . '.Items.Item.*.ItemName.string'                          => 'ItemName must be a string.',
+            self::$prefix . '.Items.Item.*.ItemName.max'                             => 'ItemName cannot exceed 512 characters.',
+            self::$prefix . '.Items.Item.*.IsPresent.in'                             => 'IsPresent must be Y or N.',
+            self::$prefix . '.Items.Item.*.IsVirtualProduct.in'                      => 'IsVirtualProduct must be Y or N.',
+            self::$prefix . '.Items.Item.*.TransportProperty.in'                     => 'TransportProperty must be 1, 2, or 3.',
+            self::$prefix . '.Items.Item.*.IsFragile.in'                             => 'IsFragile must be Y or N.',
+            self::$prefix . '.Items.Item.*.StorageTemperature.in'                    => 'StorageTemperature must be 1, 2, 3, 4, 5, or 6.',
+            self::$prefix . '.Items.Item.*.TransportTemperature.in'                  => 'TransportTemperature must be 1, 2, 3, 4, 5, or 6.',
+            self::$prefix . '.Items.Item.*.FreightClass.in'                          => 'FreightClass must be 1, 2, 3, 4, 5, 6, 7, 8, or 9.',
+            self::$prefix . '.Items.Item.*.SerialNumTrackInbound.in'                 => 'SerialNumTrackInbound must be Y or N.',
+            self::$prefix . '.Items.Item.*.SerialNumTrackOutbound.in'                => 'SerialNumTrackOutbound must be Y or N.',
+            self::$prefix . '.Items.Item.*.SerialNumTrackInventory.in'               => 'SerialNumTrackInventory must be Y or N.',
+            self::$prefix . '.Items.Item.*.BomAction.in'                             => 'BomAction must be Y or N.',
+            self::$prefix . '.Items.Item.*.ExpirationDateDays.integer'               => 'ExpirationDateDays must be an integer.',
+            self::$prefix . '.Items.Item.*.ExpirationDateDays.between'               => 'ExpirationDateDays must be between 0 and 99999.',
+            self::$prefix . '.Items.Item.*.AssemblyUseCode.in'                       => 'AssemblyUseCode must be GENERAL, PREPACKING, PROCESSING, or DISASSEMBLE.',
+            self::$prefix . '.Items.Item.*.ActiveFlag.in'                            => 'ActiveFlag must be 1 or 2.',
+            self::$prefix . '.Items.Item.*.IncludePackage.in'                        => 'IncludePackage must be 1 or 2.',
+            self::$prefix . '.Items.Item.*.WithBattery.in'                           => 'WithBattery must be 1 or 2.',
+            self::$prefix . '.Items.Item.*.Containers.array'                         => 'Containers must be an array.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.required'          => 'Container is required.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.array'             => 'Container must be an array.',
             self::$prefix . '.Items.Item.*.Containers.*.Container.Sequence.required' => 'Sequence is required.',
             self::$prefix . '.Items.Item.*.Containers.*.Container.Sequence.integer'  => 'Sequence must be an integer.',
             self::$prefix . '.Items.Item.*.Containers.*.Container.Sequence.between'  => 'Sequence must be between 1 and 9999.',
-
-            self::$prefix . '.Items.Item.*.Containers.*.Container.PackUm.required' => 'PackUm is required.',
-            self::$prefix . '.Items.Item.*.Containers.*.Container.PackUm.in'       => 'PackUm must be CS.',
-
-            self::$prefix . '.Items.Item.*.Containers.*.Container.UmDescr.max'      => 'UmDescr cannot exceed 255 characters.',
-
-            self::$prefix . '.Items.Item.*.Containers.*.Container.DimensionUm.in' => 'DimensionUm must be CM.',
-            self::$prefix . '.Items.Item.*.Containers.*.Container.WeightUm.in'    => 'WeightUm must be KG.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.PackUm.required'   => 'PackUm is required.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.PackUm.in'         => 'PackUm must be CS.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.UmDesc.max'        => 'UmDesc cannot exceed 255 characters.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.DimensionUm.in'    => 'DimensionUm must be CM.',
+            self::$prefix . '.Items.Item.*.Containers.*.Container.WeightUm.in'       => 'WeightUm must be KG.',
         ]);
     }
 }

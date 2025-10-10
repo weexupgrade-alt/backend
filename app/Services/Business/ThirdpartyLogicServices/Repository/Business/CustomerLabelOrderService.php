@@ -10,51 +10,52 @@ use Illuminate\Validation\ValidationException;
 class CustomerLabelOrderService
 {
     public static array $rules = [
-        'custom' => [
-            'ref_no' => 'nullable|string',
+        'custom'     => [
+            'ref_no'       => 'nullable|string',
             'is_transport' => 'required|boolean',
-            'order_type' => 'required|string',
-            'user_id' => 'required|numeric',
+            'order_type'   => 'required|string',
+            'user_id'      => 'required|numeric',
             'warehouse_id' => 'required|numeric',
-            'remark' => 'nullable|string',
+            'remark'       => 'nullable|string',
         ],
         'deliveries' => [
-            'deliveries' => 'required|array',
+            'deliveries'             => 'required|array',
             'deliveries.reference_1' => 'required|alpha_dash',
         ],
-        'boxes' => [
+        'boxes'      => [
             'boxes' => 'required|array',
         ],
     ];
 
     public static array $messages = [
-        'custom' => [
-            'ref_no.string' => 'RefNo must be a string.',
+        'custom'     => [
+            'ref_no.string'         => 'RefNo must be a string.',
             'is_transport.required' => 'IsTransport is required.',
-            'is_transport.boolean' => 'IsTransport must be a boolean.',
-            'order_type.required' => 'OrderType is required.',
-            'order_type.string' => 'OrderType must be a string.',
-            'user_id.required' => 'UserId is required.',
-            'user_id.numeric' => 'UserId must be a number.',
+            'is_transport.boolean'  => 'IsTransport must be a boolean.',
+            'order_type.required'   => 'OrderType is required.',
+            'order_type.string'     => 'OrderType must be a string.',
+            'user_id.required'      => 'UserId is required.',
+            'user_id.numeric'       => 'UserId must be a number.',
             'warehouse_id.required' => 'WarehouseId is required.',
-            'warehouse_id.numeric' => 'WarehouseId must be a number.',
-            'remark.string' => 'Remark must be a string.',
+            'warehouse_id.numeric'  => 'WarehouseId must be a number.',
+            'remark.string'         => 'Remark must be a string.',
         ],
         'deliveries' => [
-            'deliveries.required' => 'Deliveries is required.',
-            'deliveries.array' => 'Deliveries must be an array.',
-            'deliveries.reference_1.required' => 'Reference1 is required.',
+            'deliveries.required'               => 'Deliveries is required.',
+            'deliveries.array'                  => 'Deliveries must be an array.',
+            'deliveries.reference_1.required'   => 'Reference1 is required.',
             'deliveries.reference_1.alpha_dash' => 'Reference1 must contain only letters, numbers, dashes and underscores.',
         ],
-        'boxes' => [
+        'boxes'      => [
             'boxes.required' => 'Boxes is required.',
-            'boxes.array' => 'Boxes must be an array.',
+            'boxes.array'    => 'Boxes must be an array.',
         ],
     ];
 
     /**
      * 创建大宗三方出库单
      * 根据传入的 type 进行不同的处理
+     *
      * @throws LogicException
      */
     public static function store($preData): OutboundOrder|null
@@ -67,8 +68,10 @@ class CustomerLabelOrderService
         }
         return null;
     }
+
     /**
      * 创建大宗三方出库单
+     *
      * @throws LogicException
      */
     public static function storeCustomerLabel($preData): OutboundOrder
@@ -104,12 +107,12 @@ class CustomerLabelOrderService
         $reference_1 = $deliveries ? $deliveries['reference_1'] : null;
         $box = $boxes[0];
         $order->createCustomerLabelOrderFromData([
-            'items' => $box['items'],
-            'tracking_no' => $box['tracking_no'],
-            'label_image_url' => $box['label_image_url'] ?? null,
+            'items'              => $box['items'],
+            'tracking_no'        => $box['tracking_no'],
+            'label_image_url'    => $box['label_image_url'] ?? null,
             'label_image_base64' => $box['label_image_base64'] ?? null,
-            'package_type' => $box['package_type'] ?? null,
-            'reference_1' => $reference_1,
+            'package_type'       => $box['package_type'] ?? null,
+            'reference_1'        => $reference_1,
         ]);
         return $order;
     }

@@ -20,7 +20,6 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
             self::$prefix                                                                        => ["required", "array"],
             self::$prefix . ".SaleOrders"                                                        => ["required", "array"],
             self::$prefix . ".SaleOrders.SaleOrder"                                              => ["required", "array"],
-
             // SaleOrder 基础字段验证
             self::$prefix . ".SaleOrders.SaleOrder.*.TransactionId"                              => ["required", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.CompanyCode"                                => ["required", "string", "max:255"],
@@ -62,7 +61,6 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
             self::$prefix . ".SaleOrders.SaleOrder.*.ReceiverCityCode"                           => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.ReceiverArea"                               => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.ReceiverAddress"                            => ["required", "string", "max:512"],
-
             // SaleOrder 寄件人信息验证
             self::$prefix . ".SaleOrders.SaleOrder.*.SenderCompany"                              => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.SenderName"                                 => ["nullable", "string", "max:255"],
@@ -76,7 +74,6 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
             self::$prefix . ".SaleOrders.SaleOrder.*.SenderCityCode"                             => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.SenderArea"                                 => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.SenderAddress"                              => ["nullable", "string", "max:512"],
-
             // SaleOrder 其他字段验证
             self::$prefix . ".SaleOrders.SaleOrder.*.DeptCode"                                   => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.Carrier"                                    => ["nullable", "string", "max:255"],
@@ -108,7 +105,6 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
             self::$prefix . ".SaleOrders.SaleOrder.*.ShopId"                                     => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.RequiredDeliveryDate"                       => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.WaybillNoPrintLabelUrl"                     => ["nullable", "string", "max:1024"],
-
             // SaleOrder 买方信息验证
             self::$prefix . ".SaleOrders.SaleOrder.*.BuyerCompany"                               => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.BuyerName"                                  => ["nullable", "string", "max:255"],
@@ -124,7 +120,6 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
             self::$prefix . ".SaleOrders.SaleOrder.*.BuyerCity"                                  => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.BuyerArea"                                  => ["nullable", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.BuyerAddress"                               => ["nullable", "string", "max:512"],
-
             // SaleOrder 预留字段 UserDef1-50
             self::$prefix . ".SaleOrders.SaleOrder.*.UserDef1"                                   => ["nullable", "string", "max:512"],
             self::$prefix . ".SaleOrders.SaleOrder.*.UserDef2"                                   => ["nullable", "string", "max:512"],
@@ -192,73 +187,59 @@ class CustomerLabelOrdersCreateRequest extends FormRequest
     {
         return array_merge(self::$commonMessage, [
             // 基础字段错误消息
-            self::$prefix . '.required'                                      => 'DownloadSaleOrderRequest is required.',
-            self::$prefix . '.array'                                         => 'DownloadSaleOrderRequest must be an array.',
-
+            self::$prefix . '.required'                                                                   => 'DownloadSaleOrderRequest is required.',
+            self::$prefix . '.array'                                                                      => 'DownloadSaleOrderRequest must be an array.',
             // SaleOrders 相关错误消息
-            self::$prefix . '.SaleOrders.required'                           => 'SaleOrders is required.',
-            self::$prefix . '.SaleOrders.array'                              => 'SaleOrders must be an array.',
-            self::$prefix . '.SaleOrders.SaleOrder.required'                 => 'SaleOrder is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.array'                    => 'SaleOrder must be an array.',
-
+            self::$prefix . '.SaleOrders.required'                                                        => 'SaleOrders is required.',
+            self::$prefix . '.SaleOrders.array'                                                           => 'SaleOrders must be an array.',
+            self::$prefix . '.SaleOrders.SaleOrder.required'                                              => 'SaleOrder is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.array'                                                 => 'SaleOrder must be an array.',
             // SaleOrder 必选字段错误消息
-            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.required' => 'TransactionId is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.string'   => 'TransactionId must be a string.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.max'      => 'TransactionId cannot exceed 255 characters.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.required' => 'CompanyCode is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.string'   => 'CompanyCode must be a string.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.max'      => 'CompanyCode cannot exceed 255 characters.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.required' => 'WarehouseCode is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.string'   => 'WarehouseCode must be a string.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.max'      => 'WarehouseCode cannot exceed 255 characters.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.required' => 'SfOrderType is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.in'       => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.required' => 'ErpOrder is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.string'   => 'ErpOrder must be a string.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.max'      => 'ErpOrder cannot exceed 255 characters.',
-
+            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.required'                              => 'TransactionId is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.string'                                => 'TransactionId must be a string.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.TransactionId.max'                                   => 'TransactionId cannot exceed 255 characters.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.required'                                => 'CompanyCode is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.string'                                  => 'CompanyCode must be a string.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.CompanyCode.max'                                     => 'CompanyCode cannot exceed 255 characters.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.required'                              => 'WarehouseCode is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.string'                                => 'WarehouseCode must be a string.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.max'                                   => 'WarehouseCode cannot exceed 255 characters.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.required'                                => 'SfOrderType is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.in'                                      => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.required'                                   => 'ErpOrder is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.string'                                     => 'ErpOrder must be a string.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.max'                                        => 'ErpOrder cannot exceed 255 characters.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ShipmentId.required'                                 => 'ShipmentId is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ShipmentId.string'                                   => 'ShipmentId must be a string.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ShipmentId.max'                                      => 'ShipmentId cannot exceed 255 characters.',
-
             // 收件人必选字段错误消息
             self::$prefix . '.SaleOrders.SaleOrder.*.ReceiverCompany.required'                            => 'ReceiverCompany is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ReceiverName.required'                               => 'ReceiverName is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ReceiverZipCode.required'                            => 'ReceiverZipCode is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ReceiverCountry.required'                            => 'ReceiverCountry is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ReceiverAddress.required'                            => 'ReceiverAddress is required.',
-
             // 枚举值错误消息
             self::$prefix . '.SaleOrders.SaleOrder.*.CompleteDelivery.in'                                 => 'CompleteDelivery must be Y or N.',
             self::$prefix . '.SaleOrders.SaleOrder.*.IsInvoice.in'                                        => 'IsInvoice must be Y or N.',
             self::$prefix . '.SaleOrders.SaleOrder.*.Priority.in'                                         => 'Priority must be 1, 2, or 3.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ReturnService.in'                                    => 'ReturnService must be Y or N.',
-
             // OrderDetails 相关错误消息
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.array'                                  => 'OrderDetails must be an array.',
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.required'                   => 'OrderDetail is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.array'                      => 'OrderDetail must be an array.',
-
             // OrderDetail 必选字段错误消息
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ErpOrderLineNum.required' => 'ErpOrderLineNum is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ErpOrderLineNum.string'   => 'ErpOrderLineNum must be a string.',
             self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ErpOrderLineNum.max'      => 'ErpOrderLineNum cannot exceed 255 characters.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.required' => 'SkuNo is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.string'   => 'SkuNo must be a string.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.max'      => 'SkuNo cannot exceed 255 characters.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ItemQuantity.required' => 'ItemQuantity is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ItemQuantity.numeric'  => 'ItemQuantity must be a number.',
-
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.BomAction.in'          => 'BomAction must be Y or N.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.IsPresent.in'          => 'IsPresent must be Y or N.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.IsVirtualProduct.in'   => 'IsVirtualProduct must be Y or N.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.InventoryStatus.in'    => 'InventoryStatus must be 10 or 20.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.required'           => 'SkuNo is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.string'             => 'SkuNo must be a string.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.SkuNo.max'                => 'SkuNo cannot exceed 255 characters.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ItemQuantity.required'    => 'ItemQuantity is required.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.ItemQuantity.numeric'     => 'ItemQuantity must be a number.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.BomAction.in'             => 'BomAction must be Y or N.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.IsPresent.in'             => 'IsPresent must be Y or N.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.IsVirtualProduct.in'      => 'IsVirtualProduct must be Y or N.',
+            self::$prefix . '.SaleOrders.SaleOrder.*.OrderDetails.OrderDetail.*.InventoryStatus.in'       => 'InventoryStatus must be 10 or 20.',
         ]);
     }
 }

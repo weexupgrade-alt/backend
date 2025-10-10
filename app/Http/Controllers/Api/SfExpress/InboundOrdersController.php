@@ -34,11 +34,11 @@ class InboundOrdersController extends SfExpressController
             (new InboundOrdersStoreRequest())->rules(),
             (new InboundOrdersStoreRequest())->messages()
         );
+
         if ($validator->fails()) {
-            $message = self::ERROR_VALIDATION_FAILED;
-            $message['message'] = $validator->errors()->first();
-            return SfTools::baseErrorResponseStructure($routeName, $message);
+            return self::validationErrorResponse($routeName, $validator);
         }
+
         $requestData = $request->input('request');
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
@@ -123,9 +123,7 @@ class InboundOrdersController extends SfExpressController
             (new InboundOrdersCancelRequest())->messages()
         );
         if ($validator->fails()) {
-            $message = self::ERROR_VALIDATION_FAILED;
-            $message['message'] = $validator->errors()->first();
-            return SfTools::baseErrorResponseStructure($routeName, $message);
+            return self::validationErrorResponse($routeName, $validator);
         }
         // 校验服务名称
         $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';

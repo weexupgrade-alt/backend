@@ -33,11 +33,11 @@ class CommoditiesController extends SfExpressController
             (new CommodityCreateRequest())->rules(),
             (new CommodityCreateRequest())->messages()
         );
+
         if ($validator->fails()) {
-            $message = self::ERROR_VALIDATION_FAILED;
-            $message['message'] = $validator->errors()->first();
-            return SfTools::baseErrorResponseStructure($routeName, $message);
+            return self::validationErrorResponse($routeName, $validator);
         }
+
         $requestData = $request->input('request');
 
         // 校验服务名称

@@ -63,207 +63,6 @@ class SfCommodityService extends SfService
         );
     }
 
-
-    /**
-     * @desc 构建系统内商品数据
-     *
-     * @param  int    $userId
-     * @param  array  $validatedData
-     *
-     * @return array
-     */
-    private function buildCommodityData(int $userId, array $validatedData): array
-    {
-        return [
-            'user_id'            => $userId,
-            'barCode'            => $this->getBarcode(),
-            'SKU'                => $this->getSku($validatedData),
-            'declareEnglishName' => $this->getEnglishName($validatedData),
-            'declareChineseName' => $validatedData['item_name'] ?? null,
-            'category_id'        => $this->getCategoryId($validatedData),
-            'declareValue'       => $this->getDeclareValue($validatedData),
-            'length'             => $this->getLength($validatedData),
-            'width'              => $this->getWidth($validatedData),
-            'height'             => $this->getHeight($validatedData),
-            'weight'             => $this->getWeight($validatedData),
-            'state'              => $this->getState(),
-            // 'description'        => $validatedData['description'] ?? null,
-            // 'provenance'         => $validatedData['ori_country'] ?? null
-            'hasBattery'         => $this->getHasBattery($validatedData),
-        ];
-    }
-
-
-    /**
-     * @desc 获取条形码
-     *
-     * @return null
-     */
-    private function getBarcode()
-    {
-        // 这里不取顺丰的条形码字段由至美通用系统生成
-        return null;
-    }
-
-
-    /**
-     * @desc 获取SKU
-     *
-     * @param  array  $validatedData
-     *
-     * @return string
-     */
-    private function getSku(array $validatedData): string
-    {
-        return 'sf_' . $validatedData['company_code'] . '_' . $validatedData['sku_no'];
-    }
-
-
-    /**
-     * @desc 获取类别ID
-     *
-     * @param  array  $param
-     *
-     * @return int|null
-     */
-    private function getCategoryId(array $param): ?int
-    {
-        // 1-普货 2-带电 3-带磁 4-带液体 5-纯电 6-化妆品 7-其他 8-赠品 9-道具
-        // 映射一下
-        $categoryMap = [
-            1 => 2,         // 普货 => 日用百货
-            2 => 7,         // 带电 => 家用电器
-            3 => 10,        // 带磁 => 精密仪器
-            4 => 27,        // 带液体 => 食品
-            5 => 19,        // 纯电 => 纯电池
-            6 => 25,        // 化妆品 => 美妆
-            7 => 28,        // 其他 => 其他
-            8 => 28,        // 赠品 => 其他
-            9 => 2          // 道具 => 日用百货
-        ];
-
-        $sfCategory = $param['item_class'] ?? null;
-        if ($sfCategory && isset($categoryMap[$sfCategory])) {
-            return $categoryMap[$sfCategory];
-        }
-
-        return 28;
-    }
-
-
-    /**
-     * @desc 获取申报价值
-     *
-     * @param  array  $param
-     *
-     * @return float
-     */
-    private function getDeclareValue(array $param): float
-    {
-        // 取得的到就用，取不到就默认10
-        return $param['price'] ?? 10;
-    }
-
-
-    /**
-     * @desc 获取长度
-     *
-     * @param  array  $param
-     *
-     * @return float
-     */
-    private function getLength(array $param): float
-    {
-        // 顺丰传过来的统一为cm 取得的到就用，取不到就默认10
-        return $param['length'] ?? 10;
-    }
-
-
-    /**
-     * @desc 获取宽度
-     *
-     * @param  array  $param
-     *
-     * @return float
-     */
-    private function getWidth(array $param): float
-    {
-        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
-        return $param['width'] ?? 10;
-    }
-
-
-    /**
-     * @desc 获取高度
-     *
-     * @param  array  $param
-     *
-     * @return float
-     */
-    private function getHeight(array $param): float
-    {
-        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
-        return $param['height'] ?? 10;
-    }
-
-
-    /**
-     * @desc 获取重量
-     *
-     * @param  array  $param
-     *
-     * @return float
-     */
-    private function getWeight(array $param): float
-    {
-        $weight = $param['weight'] ?? 10;
-        $weightUm = strtolower($param['weight_um'] ?? 'kg');
-
-        return $weightUm === 'kg' ? $weight * 1000 : $weight;
-    }
-
-
-    /**
-     * @desc 获取状态
-     *
-     * @return string
-     */
-    private function getState(): string
-    {
-        // 不取顺丰的状态字段，统一为启用
-        return 'enabled';
-    }
-
-
-    /**
-     * @desc 获取是否含电池
-     *
-     * @param  array  $param
-     *
-     * @return bool
-     */
-    private function getHasBattery(array $param): bool
-    {
-        // 有值就取值，没有就默认false
-        $withBattery = $param['with_battery'] ?? null;
-        return $withBattery === 1;
-    }
-
-
-    /**
-     * @desc 获取英文名称
-     *
-     * @param  array  $validatedData
-     *
-     * @return string
-     */
-    private function getEnglishName(array $validatedData): string
-    {
-        // 如果 english_name 为空，则用 item_name 代替
-        return $validatedData['english_name'] ?: $validatedData['item_name'];
-    }
-
-
     /**
      * @desc 获取验证规则
      *
@@ -608,5 +407,193 @@ class SfCommodityService extends SfService
             'length_picture_list.max'             => 'LengthPictureList cannot exceed 512 characters.',
             'price.numeric'                       => 'Price must be a number.',
         ];
+    }
+
+    /**
+     * @desc 构建系统内商品数据
+     *
+     * @param  int    $userId
+     * @param  array  $validatedData
+     *
+     * @return array
+     */
+    private function buildCommodityData(int $userId, array $validatedData): array
+    {
+        return [
+            'user_id'            => $userId,
+            'barCode'            => $this->getBarcode(),
+            'SKU'                => $this->getSku($validatedData),
+            'declareEnglishName' => $this->getEnglishName($validatedData),
+            'declareChineseName' => $validatedData['item_name'] ?? null,
+            'category_id'        => $this->getCategoryId($validatedData),
+            'declareValue'       => $this->getDeclareValue($validatedData),
+            'length'             => $this->getLength($validatedData),
+            'width'              => $this->getWidth($validatedData),
+            'height'             => $this->getHeight($validatedData),
+            'weight'             => $this->getWeight($validatedData),
+            'state'              => $this->getState(),
+            // 'description'        => $validatedData['description'] ?? null,
+            // 'provenance'         => $validatedData['ori_country'] ?? null
+            'hasBattery'         => $this->getHasBattery($validatedData),
+        ];
+    }
+
+    /**
+     * @desc 获取条形码
+     *
+     * @return null
+     */
+    private function getBarcode()
+    {
+        // 这里不取顺丰的条形码字段由至美通用系统生成
+        return null;
+    }
+
+    /**
+     * @desc 获取SKU
+     *
+     * @param  array  $validatedData
+     *
+     * @return string
+     */
+    private function getSku(array $validatedData): string
+    {
+        return 'sf_' . $validatedData['company_code'] . '_' . $validatedData['sku_no'];
+    }
+
+    /**
+     * @desc 获取英文名称
+     *
+     * @param  array  $validatedData
+     *
+     * @return string|null
+     */
+    private function getEnglishName(array $validatedData): ?string
+    {
+        // 如果 english_name 为空，则用 item_name 代替
+        return ($validatedData['english_name'] ?? null) ?: $validatedData['item_name'];
+    }
+
+    /**
+     * @desc 获取类别ID
+     *
+     * @param  array  $param
+     *
+     * @return int|null
+     */
+    private function getCategoryId(array $param): ?int
+    {
+        // 1-普货 2-带电 3-带磁 4-带液体 5-纯电 6-化妆品 7-其他 8-赠品 9-道具
+        // 映射一下
+        $categoryMap = [
+            1 => 2,         // 普货 => 日用百货
+            2 => 7,         // 带电 => 家用电器
+            3 => 10,        // 带磁 => 精密仪器
+            4 => 27,        // 带液体 => 食品
+            5 => 19,        // 纯电 => 纯电池
+            6 => 25,        // 化妆品 => 美妆
+            7 => 28,        // 其他 => 其他
+            8 => 28,        // 赠品 => 其他
+            9 => 2          // 道具 => 日用百货
+        ];
+
+        $sfCategory = $param['item_class'] ?? null;
+        if ($sfCategory && isset($categoryMap[$sfCategory])) {
+            return $categoryMap[$sfCategory];
+        }
+
+        return 28;
+    }
+
+    /**
+     * @desc 获取申报价值
+     *
+     * @param  array  $param
+     *
+     * @return float
+     */
+    private function getDeclareValue(array $param): float
+    {
+        // 取得的到就用，取不到就默认10
+        return $param['price'] ?? 10;
+    }
+
+    /**
+     * @desc 获取长度
+     *
+     * @param  array  $param
+     *
+     * @return float
+     */
+    private function getLength(array $param): float
+    {
+        // 顺丰传过来的统一为cm 取得的到就用，取不到就默认10
+        return $param['length'] ?? 10;
+    }
+
+    /**
+     * @desc 获取宽度
+     *
+     * @param  array  $param
+     *
+     * @return float
+     */
+    private function getWidth(array $param): float
+    {
+        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
+        return $param['width'] ?? 10;
+    }
+
+    /**
+     * @desc 获取高度
+     *
+     * @param  array  $param
+     *
+     * @return float
+     */
+    private function getHeight(array $param): float
+    {
+        // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
+        return $param['height'] ?? 10;
+    }
+
+    /**
+     * @desc 获取重量
+     *
+     * @param  array  $param
+     *
+     * @return float
+     */
+    private function getWeight(array $param): float
+    {
+        $weight = $param['weight'] ?? 10;
+        $weightUm = strtolower($param['weight_um'] ?? 'kg');
+
+        return $weightUm === 'kg' ? $weight * 1000 : $weight;
+    }
+
+    /**
+     * @desc 获取状态
+     *
+     * @return string
+     */
+    private function getState(): string
+    {
+        // 不取顺丰的状态字段，统一为启用
+        return 'enabled';
+    }
+
+    /**
+     * @desc 获取是否含电池
+     *
+     * @param  array  $param
+     *
+     * @return bool
+     */
+    private function getHasBattery(array $param): bool
+    {
+        // 有值就取值，没有就默认false
+        $withBattery = $param['with_battery'] ?? null;
+        return $withBattery === 1;
     }
 }
