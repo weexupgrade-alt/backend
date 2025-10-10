@@ -32,51 +32,10 @@ class UpsMailInnovationsReturnChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
     }
-
-    /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => '2024-01-01',
-            'end_at'   => '2024-01-13', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            'large'       => 0,  //超大旺季附加费
-            'long_weight' => 0, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
 
     /**
      * 获取住宅地址旺季附加费收费金额
@@ -132,22 +91,5 @@ class UpsMailInnovationsReturnChannel extends ShippingChannel
         }
 
         return $price;
-    }
-
-
-    /**
-     * 将超长、超重、超大附加费的数据以 Array 格式返回
-     * @return array
-     */
-    public function getOverExtraPriceJson()
-    {
-        return [
-            'over_long_price'   => ['range' => ['(50-70' => 5,'(70-INF' => 15], 'params' => ['or' => ['Length','Width','Height']]],
-            'over_weight_price' => 0,
-            'over_large_price'  => 0,
-            'over_long_rule'    => ['or' => ['Length > 50','Width > 50','Height >50']],
-            'over_weight_rule'  => [],
-            'over_large_rule'   => [],
-        ];
     }
 }
