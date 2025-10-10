@@ -11,14 +11,14 @@ class CreateSfInboundOrdersTable extends Migration
     {
         Schema::create('sf_inbound_orders', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->bigInteger('user_id')->comment('所属至美通用户ID');
             $table->bigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
+            $table->bigInteger('user_id')->comment('所属至美通用户ID');
             $table->bigInteger('inbound_order_id')->nullable()->comment('关联 至美通入库单ID');
             $table->string('state', 225)->default('draft')->comment('状态 draft-草稿, submitted-已提交, processed-已处理, cancelled-已取消');
             $table->string('transaction_id', 225)->comment('事务ID，去重用');
             $table->string('company_code', 225)->comment('货主编码');
             $table->string('warehouse_code', 225)->comment('仓库编码');
-            $table->string('delete_reason', 512)->nullable()->comment('删除原因');
+            $table->string('delete_reason', 255)->nullable()->comment('删除原因');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
             $table->string('monthly_account', 225)->nullable()->comment('月结账号');
             $table->string('receipt_id', 225)->comment('入库单号');

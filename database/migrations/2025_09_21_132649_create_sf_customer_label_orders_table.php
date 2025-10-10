@@ -18,7 +18,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->bigIncrements('id')->comment('主键');
             $table->unsignedBigInteger('outbound_order_id')->nullable()->comment('至美通出库单ID');
             $table->unsignedBigInteger('sf_user_id')->comment('关联 sf_users 表的 id 字段');
-            $table->unsignedBigInteger('user_id')->comment('关联 users 表的 id 字段');
+            $table->unsignedBigInteger('user_id')->comment('关联 user 表的 id 字段');
             $table->string('state', 255)->comment('顺丰出库单状态');
             $table->string('delete_reason', 255)->nullable()->comment('删除原因');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
@@ -36,7 +36,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->string('shop_name', 255)->nullable()->comment('店铺名称');
             $table->string('trade_platform', 255)->nullable()->comment('交易平台');
             $table->string('trade_order', 255)->nullable()->comment('平台交易号，比如淘宝交易号等等');
-            $table->string('complete_delivery', 255)->default('Y')->comment('是否需要整单发货 Y 是  N 否');
+            $table->string('complete_delivery', 255)->nullable()->default('Y')->comment('是否需要整单发货 Y 是  N 否');
             $table->string('delivery_requested', 255)->nullable()->comment('配送要求');
             $table->string('payment_method', 255)->nullable()->comment('客户支付方式');
             $table->decimal('freight', 19, 5)->nullable()->comment('订单支付运费');
@@ -46,7 +46,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->string('scheduled_ship_date', 255)->nullable()->comment('预计发货时间（允许空字符串）');
             $table->string('is_invoice', 255)->nullable()->comment('是否需要发票：Y-是，N-否');
             $table->string('invoice_content', 255)->nullable()->comment('发票内容');
-            $table->integer('priority')->default(1)->comment('订单优先级，3正常，2加急，1特急');
+            $table->integer('priority')->nullable()->default(1)->comment('订单优先级，3正常，2加急，1特急');
             $table->string('receiver_to', 255)->nullable()->comment('收方客户编码');
             $table->string('receiver_company', 255)->default('个人')->comment('收件方公司');
             $table->string('receiver_name', 255)->comment('收件方姓名');
@@ -60,13 +60,13 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->string('receiver_city_code', 255)->nullable()->comment('目的地城市代码');
             $table->string('receiver_area', 255)->nullable()->comment('收件方区/县');
             $table->string('receiver_address', 512)->comment('收件方地址');
-            $table->string('sender_company', 255)->default('个人')->comment('寄件方公司');
+            $table->string('sender_company', 255)->nullable()->default('个人')->comment('寄件方公司');
             $table->string('sender_name', 255)->nullable()->comment('寄件方姓名');
             $table->string('sender_email', 255)->nullable()->comment('寄件方电子邮箱');
             $table->string('sender_zip_code', 255)->nullable()->comment('寄件方邮编');
             $table->string('sender_mobile', 255)->nullable()->comment('寄件方手机(手机和电话必选一个)');
             $table->string('sender_phone', 255)->nullable()->comment('寄件方电话(手机和电话必选一个)');
-            $table->string('sender_country', 255)->default('中国')->comment('寄件方国家');
+            $table->string('sender_country', 255)->nullable()->default('中国')->comment('寄件方国家');
             $table->string('sender_province', 255)->nullable()->comment('寄件方省份');
             $table->string('sender_city', 255)->nullable()->comment('寄件方城市');
             $table->string('sender_city_code', 255)->nullable()->comment('寄件方城市代码');
@@ -80,7 +80,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->string('payment_of_charge', 255)->nullable()->comment('运费支付方式(顺丰承运，则传1：寄付；3：第三方付)');
             $table->string('monthly_account', 255)->nullable()->comment('月结账号');
             $table->string('payment_district', 255)->nullable()->comment('付款地区(顺丰3：第三方付是要传入付款城市)');
-            $table->string('return_service', 255)->default('N')->comment('是否需要签回单 Y 是 N 否');
+            $table->string('return_service', 255)->nullable()->default('N')->comment('是否需要签回单 Y 是 N 否');
             $table->string('return_tracking', 255)->nullable()->comment('签回单号');
             $table->string('msg_security_code', 255)->nullable()->comment('短信验证码');
             $table->string('carrier_attr1', 255)->nullable()->comment('承运商属性1');
@@ -137,6 +137,7 @@ class CreateSfCustomerLabelOrdersTable extends Migration
             $table->index('warehouse_code', 'idx_sf_customer_label_orders_warehouse_code');
             $table->index('shipment_id', 'idx_sf_customer_label_orders_shipment_id');
             $table->index('sf_user_id', 'idx_sf_customer_label_orders_sf_user_id');
+            $table->index('user_id', 'idx_sf_customer_label_orders_user_id');
             $table->index('outbound_order_id', 'idx_sf_customer_label_orders_outbound_order_id');
         });
     }
