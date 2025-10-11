@@ -71,12 +71,22 @@ class CustomerLabelOrdersController extends SfExpressController
                 ];
             } catch (Throwable $th) {
                 DB::rollBack();
-                $rejected++;
-                $itemResults[] = [
-                    'TransactionId' => $transactionId,
-                    'Result'        => self::ERROR_CODE,
-                    'Note'          => $th->getMessage()
-                ];
+                // 特殊处理出库单重试问题 幂等情况下返回成功给顺丰
+                if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']) {
+                    $accepted++;
+                    $itemResults[] = [
+                        'TransactionId' => $transactionId,
+                        'Result'        => self::SUCCESS_CODE,
+                        'Note'          => 'success'
+                    ];
+                } else {
+                    $rejected++;
+                    $itemResults[] = [
+                        'TransactionId' => $transactionId,
+                        'Result'        => self::ERROR_CODE,
+                        'Note'          => $th->getMessage()
+                    ];
+                }
             }
         }
 

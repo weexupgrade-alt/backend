@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Models\SfExpress\SfCommodity;
@@ -10,7 +11,6 @@ use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalSe
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\CommodityService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use Illuminate\Validation\ValidationException;
-use LogicException;
 
 class SfCommodityService extends SfService
 {
@@ -21,6 +21,7 @@ class SfCommodityService extends SfService
      * @param  int    $userId
      *
      * @return SfCommodity
+     * @throws LogicException
      */
     public function storeSfCommodity(array $sfCommodity, int $userId): SfCommodity
     {

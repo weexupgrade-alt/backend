@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 class SfInboundOrderStatusChange implements ShouldQueue
 {
@@ -119,11 +120,11 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 获取到仓信息
      *
-     * @param $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
      */
-    public function getArrivalInfo($sfInboundOrder): array
+    public function getArrivalInfo(SfInboundOrder $sfInboundOrder): array
     {
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,// 入库批次号
@@ -135,11 +136,11 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 获取卸货信息
      *
-     * @param $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
      */
-    public function getUnloadInfo($sfInboundOrder): array
+    public function getUnloadInfo(SfInboundOrder $sfInboundOrder): array
     {
         return [
             'InboundBatchNumber'     => $this->inboundOrder->entryId,// 入库批次号
@@ -152,11 +153,12 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 获取收货信息
      *
-     * @param $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
+     * @throws Throwable
      */
-    public function getReceivedInfo($sfInboundOrder): array
+    public function getReceivedInfo(SfInboundOrder $sfInboundOrder): array
     {
         [$commodityMap, $stockTakeCountMap] = $this->getPutAwayData($sfInboundOrder);
         $entryId = $this->inboundOrder->entryId;
@@ -191,11 +193,12 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 根据入库单详情的 sku_no 获取对应上架数据
      *
-     * @param $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
+     * @throws Throwable
      */
-    public function getPutAwayData($sfInboundOrder): array
+    public function getPutAwayData(SfInboundOrder $sfInboundOrder): array
     {
         // 获取 sf sku_no => 至美通commodity_id 的映射
         $commodityMap = $sfInboundOrder->getInboundOrderProductIds();
@@ -238,6 +241,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @param $sfInboundOrder
      *
      * @return array
+     * @throws Throwable
      */
     public function getShelvedInfo($sfInboundOrder): array
     {

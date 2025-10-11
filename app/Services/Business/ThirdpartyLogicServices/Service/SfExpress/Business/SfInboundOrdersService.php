@@ -388,7 +388,7 @@ class SfInboundOrdersService extends SfService
             ->where('receipt_id', $receiptId)
             ->first();
         if ($inboundExit) {
-            throw new LogicException('The ReceiptId has been deleted: ' . $receiptId);
+            throw new LogicException(SfExpressController::ERROR_RECEIPT_ID_DELETED['message'] . $receiptId, SfExpressController::ERROR_RECEIPT_ID_DELETED['code']);
         }
 
         // 入库单是否已存在
@@ -398,7 +398,7 @@ class SfInboundOrdersService extends SfService
             ->first();
 
         if ($inboundExit) {
-            throw new LogicException('Duplicate ReceiptId: ' . $receiptId);
+            throw new LogicException(SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['message'] . $receiptId, SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['code']);
         }
     }
 

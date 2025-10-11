@@ -452,7 +452,6 @@ class SfCustomerLabelOrderService extends SfService
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where([
             'shipment_id' => $validatedData['shipment_id']
         ])->exists();
-
         if ($sfCustomerLabelOrder) {
             throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_EXISTS['message'], SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']);
         }
@@ -461,7 +460,6 @@ class SfCustomerLabelOrderService extends SfService
         $canceledSfCustomerLabelOrder = SfCustomerLabelOrder::onlyTrashed()->where([
             'shipment_id' => $validatedData['shipment_id']
         ])->exists();
-
         if ($canceledSfCustomerLabelOrder) {
             throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_ORDER_ALREADY_CANCELED['code']);
         }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Exceptions\LogicException;
 use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersCancelRequest;
 use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersStoreRequest;
 use App\Models\SfExpress\SfInboundOrder;
@@ -73,12 +74,22 @@ class InboundOrdersController extends SfExpressController
                 ];
             } catch (Throwable $th) {
                 DB::rollBack();
-                $rejected++;
-                $purchaseResults[] = [
-                    'TransactionId' => $transactionId,
-                    'Result'        => self::ERROR_CODE,
-                    'Note'          => $th->getMessage()
-                ];
+                // 特殊处理入库单重复请求入库单幂等性给顺丰返回成功
+                if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['code']) {
+                    $accepted++;
+                    $purchaseResults[] = [
+                        'TransactionId' => $transactionId,
+                        'Result'        => self::SUCCESS_CODE,
+                        'Note'          => 'success'
+                    ];
+                } else {
+                    $rejected++;
+                    $purchaseResults[] = [
+                        'TransactionId' => $transactionId,
+                        'Result'        => self::ERROR_CODE,
+                        'Note'          => $th->getMessage()
+                    ];
+                }
             }
         }
         $head = ($rejected > 0) ? 'PART' : 'OK';
