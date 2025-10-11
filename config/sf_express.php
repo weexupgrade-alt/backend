@@ -62,7 +62,7 @@ return [
             'push_type' => 'inbound-status-change',
             'service'   => 'UPLOAD_PURCHASE_ORDER_STATUS_SERVICE',
             'body'      => 'UploadPurchaseOrderStatusRequest',
-            'uri'       => 'inboundjavaprocess/nwms/nwmsinboundupload/todo' // TODO 未确定
+            'uri'       => 'inboundjavaprocess/nwms/statuscallbackapi'
         ],
     ],
     'supported_warehouses'                => [
