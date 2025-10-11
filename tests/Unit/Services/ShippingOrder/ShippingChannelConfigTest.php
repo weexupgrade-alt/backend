@@ -276,21 +276,6 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                     ],
                     'residential_extra_price' => 2.2,
                 ],
-                // 'UPS_2_DAY_AIR' => [
-                //     'time_slot' => [
-                //         'start_at' => '2024-01-01 00:00:00',
-                //         'end_at' => '2024-01-13 23:59:59',
-                //     ],
-                //     'busy_season_price' => [
-                //         'large' => 0,
-                //         'long_weight' => 0
-                //     ],
-                //     'residential_extra_time' => [
-                //         'start_at' => '2022-10-31 00:00:00',
-                //         'end_at' => '2023-01-15 23:59:59',
-                //     ],
-                //     'residential_extra_price' => 2.2,
-                // ],
                 'UPS_Mail_Innovations_Return' => [
                     'time_slot' => [
                         'start_at' => '2024-01-01 00:00:00',
@@ -310,8 +295,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_usps' => [
                 'USPS_FC_PACKAGE' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -325,8 +310,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'USPS_PM' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -340,8 +325,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'USPS_PM_FR_LB' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -357,8 +342,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_asendia' => [
                 'E-PAQ-SELECT' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -372,8 +357,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'E-PAQ-STANDARD' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -387,8 +372,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'E-PAQ-PLUS' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -404,8 +389,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_dhl' => [
                 'DHL_EC_EXP' => [
                     'time_slot' => [
-                        'start_at' => '2025-10-01 00:00:00',
-                        'end_at' =>  '2026-02-16 23:59:59',
+                        'start_at' => '2025-10-01',
+                        'end_at'   => '2026-02-16',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -419,8 +404,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'DHL_EC_EXP_PLUS' => [
                     'time_slot' => [
-                        'start_at' => '2025-10-01 00:00:00',
-                        'end_at' =>  '2026-02-16 23:59:59',
+                        'start_at' => '2025-10-01',
+                        'end_at'   => '2026-02-16',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -537,8 +522,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_us_osm' => [
                 'ZIPTO_PS' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -552,8 +537,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'ZIPTO_LTWT' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -599,8 +584,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'ZIPTO_EXP_PLUS_SP' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -614,8 +599,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'ZIPTO_HD_LTL' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -629,8 +614,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
                 ],
                 'ZIPTO_USPS' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -646,8 +631,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_ca_post' => [
                 'POST_CAD' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,
@@ -663,8 +648,8 @@ class ShippingChannelConfigTest extends \Tests\TestCase
             'channel_ca_ups' => [
                 'UPS_CAD_GRD' => [
                     'time_slot' => [
-                        'start_at' => date('Y') . '-01-01 00:00:00',
-                        'end_at' => date('Y') . '-12-31 23:59:59',
+                        'start_at' => '2025-01-01',
+                        'end_at'   => '2055-12-31',
                     ],
                     'busy_season_price' => [
                         'large' => 0,

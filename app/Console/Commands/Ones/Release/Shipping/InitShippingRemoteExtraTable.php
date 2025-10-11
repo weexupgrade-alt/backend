@@ -94,6 +94,11 @@ class InitShippingRemoteExtraTable extends Command
             'remote_area' => config('shipping.remote_area_zone')['default']
         ]);
         $remoteArea->save();
+        $remoteArea = new ChannelsRemoteAreaTable([
+            'key' => 'ups_cad_ground',
+            'remote_area' => []
+        ]);
+        $remoteArea->save();
         return 1;
     }
 }
