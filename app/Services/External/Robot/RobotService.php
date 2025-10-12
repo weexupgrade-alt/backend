@@ -40,7 +40,7 @@ class RobotService
                 'Accept'        => 'text/xml',
                 'Content-type'  => 'application/xml',
                 'Content-Length'  => 0,
-                'timeout' => 5,
+                'timeout' => 20,
             ]);
         }
     }
