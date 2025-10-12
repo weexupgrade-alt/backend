@@ -400,7 +400,7 @@ class OutboundOrderManager extends ChargeManager
         } else {
             $channel = $this->chargeable->getShippingChannel();
             $channelPackingCharge = $channel->getAttribute('charge_packing');
-            $packingCharge = $channelPackingCharge !== null ?: $this->chargeable->packing_charge;
+            $packingCharge = $channelPackingCharge !== null ? $channelPackingCharge : $this->chargeable->packing_charge;
 
             // 如果渠道指定了包材费，即使订单没有选择包材也需要算折扣
             if ($this->chargeable->package_id > 0 || $channelPackingCharge) {
