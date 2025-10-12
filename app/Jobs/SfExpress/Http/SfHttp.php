@@ -35,9 +35,6 @@ trait SfHttp
             $response = Http::timeout(20)
                 ->retry(3, 1000)
                 ->asForm()
-                ->withHeaders([
-                    'Content-Type' => 'application/x-www-form-urlencoded',
-                ])
                 ->post($host, $request);
 
             // 这里只做单条推送所以返回也是单条
