@@ -1077,6 +1077,7 @@
   "scan-order.update.exceed-max-value": "The maximum value for dimensions/weight is 100,000,000. Please check if exceeded.",
   "scan-order.update.cannot-calculate-price": "Order cannot calculate price",
   "scan-order.update.package-mismatch": "Package mismatch, customer requires: :required, but selected: :selected",
+  "scan-order.update.package-currency-mismatch": "Package currency mismatch, order currency is :currency",
   "scan-order.update.package-required": "Customer requires packaging material",
   "scan-order.revert.not-uncharged": "Order is not in uncharged state",
   "scan-order.common.invalid-order-type": "This order type cannot be shipped by scanning",

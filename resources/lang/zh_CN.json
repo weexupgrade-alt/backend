@@ -984,6 +984,7 @@
   "scan-order.update.exceed-max-value": "长宽高、重量的最大值为100,000,000. 请检查是否超出最大值",
   "scan-order.update.cannot-calculate-price": "订单无法计算价格",
   "scan-order.update.package-mismatch": "包材不匹配，客户要求：:required ，但选择了：:selected",
+  "scan-order.update.package-currency-mismatch": "包材不匹配，需要选择 :currency 包材",
   "scan-order.update.package-required": "客户要求包材",
   "scan-order.revert.not-uncharged": "订单不是未扣费状态",
   "scan-order.common.invalid-order-type": "该订单类型不能通过扫描来发货",
