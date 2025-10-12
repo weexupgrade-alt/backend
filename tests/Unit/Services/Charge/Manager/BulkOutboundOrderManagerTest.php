@@ -352,9 +352,9 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
             ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
             ['charge_base' => 12,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => '2025-09-29'],
             ['charge_base' => 65,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => '2025-09-29'],
-            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => ''],
-            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
-            ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2,'date_time' => ''],
+            ['charge_base' => 24,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => ''],
+            ['charge_base' => 130,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
+            ['charge_base' => 308,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2,'date_time' => ''],
         ];
 
         foreach ($testList as $item) {
