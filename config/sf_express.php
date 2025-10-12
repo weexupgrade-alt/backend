@@ -8,11 +8,22 @@ return [
         'check_word'             => 'TEST123456',
         'user_id'                => 84471,
         'sys_code'               => 'TEST123',
-        'environment_value_enum' => ['local', 'develop'],
+        'environment_value_enum' => ['local', 'develop', 'grey'],
         'sg'                     => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
             'url'      => 'https://sc-oms-outer-os.sit.sf-express.com'      // 测试环境
-
+        ]
+    ],
+    'grey'                                => [
+        'sign_key'               => '123456',
+        'access_code'            => 'TEST123456',
+        'check_word'             => 'TEST123456',
+        'user_id'                => 84471,
+        'sys_code'               => 'TEST123',
+        'environment_value_enum' => ['local', 'develop', 'grey'],
+        'sg'                     => [
+            'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
+            'url'      => 'https://sc-oms-outer-os.sit.sf-express.com'      // 灰度环境
         ]
     ],
     'prod'                                => [
