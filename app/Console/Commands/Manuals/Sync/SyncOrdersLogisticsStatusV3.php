@@ -7,6 +7,7 @@ use App\ShippingChannel;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use App\Jobs\SyncOrderLogisticsStatusJob;
+use Illuminate\Support\Facades\Bus;
 
 // @codingStandardsIgnoreStart
 class SyncOrdersLogisticsStatusV3 extends Command
@@ -78,8 +79,8 @@ class SyncOrdersLogisticsStatusV3 extends Command
             ->where(function ($query) {
                 $query->whereNull('delivery_info')->orWhere('delivery_info', "<>", "送达");
             })
-            ->orderBy('id')->chunkById(300, function ($orders) use (&$ordersCount, $uniqueId, $channelKeys) {
-                Helper::writeLog('memory-sync-logistics-v3', "读取到新一批300个订单, 当前内存占用：" . memory_get_usage(true) / 1024 / 1024 . " MB");
+            ->orderBy('id')->chunkById(1000, function ($orders) use (&$ordersCount, $uniqueId, $channelKeys) {
+                Helper::writeLog('memory-sync-logistics-v3', "读取到新一批订单,数量:" . count($orders) . ", 当前内存占用：" . memory_get_usage(true) / 1024 / 1024 . " MB");
 
                 // 过滤掉不需要的渠道； 这个过滤原本是在 where 条件中，但是因为 where 条件中的 in 较多的选项，会导致查询变慢
                 // 为了不影响查询速度所以先查询出来，再过滤
@@ -88,9 +89,20 @@ class SyncOrdersLogisticsStatusV3 extends Command
                     return in_array($order->shipping_channel_key, array_keys($channelKeys));
                 });
 
-                foreach ($orders as $order) {
-                    $company = $channelKeys[$order->shipping_channel_key];
-                    SyncOrderLogisticsStatusJob::dispatch($order, $company, $uniqueId)->onQueue('sync_order_logistics_status');
+                // 创建批次任务
+                $batch = Bus::batch([])->dispatch();
+                $orderChunks = $orders->chunk(50); // 更小的批次
+
+                foreach ($orderChunks as $chunk) {
+                    // 收集当前批次的所有任务
+                    $jobs = [];
+                    foreach ($chunk as $order) {
+                        $company = $channelKeys[$order->shipping_channel_key];
+                        $jobs[] = (new SyncOrderLogisticsStatusJob($order, $company, $uniqueId))
+                            ->onQueue('sync_order_logistics_status');
+                    }
+                    // 一次性添加整个任务数组到批处理
+                    $batch->add($jobs);
                 }
 
                 $ordersCount += count($orders);
