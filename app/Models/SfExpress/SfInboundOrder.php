@@ -313,6 +313,12 @@ class SfInboundOrder extends Model implements Auditable
                 'to'   => static::STATE_RESERVED
             ],
             [
+                'name' => 'cancel_reserved',//取消预约
+                'from' => static::STATE_RESERVED,
+                'to'   => static::STATE_ACCEPTED
+            ],
+
+            [
                 'name' => 'finished',// 上架完成
                 'from' => [static::STATE_RESERVED],
                 'to'   => static::STATE_ON_SHELVES,

@@ -51,6 +51,11 @@ class InboundOrderOrderEventHandler
                 SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_RECEIVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //收货
                 SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_SHELVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架
                 break;
+            case InboundOrder::STATE_SHIPPING://运输中
+                // 如果 从预约状态 变更到 运输中 ，则是取消预约
+                if ($fromState == InboundOrder::STATE_RESERVED) {
+                    $sfInboundOrder->runEvent('cancel_reserved');
+                }
             default:
                 break;
         }
