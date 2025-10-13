@@ -145,7 +145,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
     {
         return [
             'InboundBatchNumber'     => $this->inboundOrder->entryId,// 入库批次号
-            'UploadTime'             => now()->toDateTimeString(),// 卸货时间
+            'UnloadTime'             => now()->toDateTimeString(),// 卸货时间
             'ErpOrder'               => $sfInboundOrder->erp_order,// ERP单号
             'ReceivedCartonQuantity' => $this->inboundOrder->item_real_count,// 卸货商品数量 => 对应至美通的实收件数
         ];
