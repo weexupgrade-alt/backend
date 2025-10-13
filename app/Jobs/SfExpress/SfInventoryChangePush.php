@@ -77,7 +77,7 @@ class SfInventoryChangePush implements ShouldQueue
             'Quantity'         => $changeQty,
             'ActivityDateTime' => now()->toDateTimeString(),
             'Direction'        => $changeQty > 0 ? '+' : '-',
-            // 'ActivityType' => ''
+            'ActivityType'     => $this->data::CHANGE_METHOD_SCATTERED_PUT_CODE
             // 'ActivityReason' => '',
         ];
 
