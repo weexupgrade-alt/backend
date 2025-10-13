@@ -6,12 +6,14 @@ use App\InboundOrder;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfInboundOrder;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\logic\InboundLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 class SfInboundOrderDetailPush implements ShouldQueue
 {
@@ -59,7 +61,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'ErpOrder'      => $sfInboundOrder->erp_order,
             'ReceiptId'     => $sfInboundOrder->receipt_id,
             'CloseDate'     => $this->inboundOrder->put_on_at,// 关单时间-上架时间
-            'Details'       => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
+            'Details'       => $this->formatOrderDetails($sfInboundOrder)
         ];
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
@@ -103,18 +105,19 @@ class SfInboundOrderDetailPush implements ShouldQueue
     /**
      * 格式化订单明细
      *
-     * @param  SfInboundOrder  $sfInboundOrder
-     * @param  InboundOrder    $inboundOrder
+     * @param SfInboundOrder $sfInboundOrder
      *
      * @return array
+     * @throws Throwable
      */
-    private function formatOrderDetails(SfInboundOrder $sfInboundOrder, InboundOrder $inboundOrder): array
+    private function formatOrderDetails(SfInboundOrder $sfInboundOrder): array
     {
+        [$commodityMap, $stockTakeCountMap] = (new InboundLogic())->getPutAwayData($sfInboundOrder);
         $detail = collect($sfInboundOrder->details['detail'] ?? [])
             ->map(fn($detail) => [
                 'ErpOrderLineNum' => $detail['ErpOrderLineNum'] ?? '',
                 'SkuNo'           => $detail['SkuNo'] ?? '',
-                'ActualQty'       => $inboundOrder->item_count ?? 0,// 取出入库单上架的数量
+                'ActualQty'       => $stockTakeCountMap[$commodityMap[$detail['sku_no']]] ?? 0,// 取出入库单上架的数量
                 'InventoryStatus' => 10,// 状态默认 10
             ])
             ->all();
