@@ -56,6 +56,7 @@ class InboundOrderOrderEventHandler
                 if ($fromState == InboundOrder::STATE_RESERVED) {
                     $sfInboundOrder->runEvent('cancel_reserved');
                 }
+                break;
             default:
                 break;
         }
