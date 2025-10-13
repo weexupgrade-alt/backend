@@ -34,8 +34,9 @@ class SfInventoryLogic
 
     // TODO 这里的变动类型待定需要和顺丰确认
     public const OPT_TYPE = [
-        InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY       => 100,                       // 小包头程上架 +
-        InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY  => 100,                       // 大宗头程上架 +
+        // 顺丰要求头程上架引发的库存变更不推送
+        // InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY       => 100,                       // 小包头程上架 +
+        // InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY  => 100,                       // 大宗头程上架 +
         InventoryLog::CHANGE_METHOD_RETURN_ORDER           => 110,                       // 小包退件上架 +
         InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY      => 110,                       // 大宗退仓入库 +
         InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER         => 130,                       // 小包出库 - 140 根据temu的订单号判读是130还是140
