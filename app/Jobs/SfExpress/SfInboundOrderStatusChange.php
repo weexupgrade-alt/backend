@@ -8,6 +8,7 @@ use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -253,8 +254,9 @@ class SfInboundOrderStatusChange implements ShouldQueue
 
             return [
                 'PutAway' => [
+                    'LineNo'            => $item['erp_order_line_num'],
                     'Sku'               => $item['sku_no'],
-                    'PutAwayTime'       => $this->inboundOrder->put_on_at,
+                    'PutAwayTime'       => Carbon::now()->toDateTimeString(),
                     'PutAwayQuantities' => [
                         'PutAwayQuantity' => [
                             'Quantity'        => $quantity,
@@ -266,7 +268,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
         }, $sfInboundOrder->details['detail']);
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,
-            'CompleteTime'       => $this->inboundOrder->put_on_at,// 上架时间
+            'CompleteTime'       => Carbon::now()->toDateTimeString(),
             'ErpOrder'           => $sfInboundOrder->erp_order,// ERP单号
             'PutAways'           => [$products],
         ];
