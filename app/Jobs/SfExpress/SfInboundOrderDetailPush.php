@@ -46,6 +46,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
      * Execute the job.
      *
      * @return void
+     * @throws Throwable
      */
     public function handle(): void
     {
@@ -105,14 +106,14 @@ class SfInboundOrderDetailPush implements ShouldQueue
     /**
      * 格式化订单明细
      *
-     * @param SfInboundOrder $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
      * @throws Throwable
      */
     private function formatOrderDetails(SfInboundOrder $sfInboundOrder): array
     {
-        [$commodityMap, $stockTakeCountMap] = (new InboundLogic())->getPutAwayData($sfInboundOrder);
+        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder);
         $detail = collect($sfInboundOrder->details['detail'] ?? [])
             ->map(fn($detail) => [
                 'ErpOrderLineNum' => $detail['ErpOrderLineNum'] ?? '',

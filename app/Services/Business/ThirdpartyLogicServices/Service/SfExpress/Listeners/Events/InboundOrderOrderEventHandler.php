@@ -49,7 +49,7 @@ class InboundOrderOrderEventHandler
                 // 入库单状态变更回传至美通「已上架」 => 收货状态回传 + 上架状态回传
                 SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_RECEIVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //收货
                 SfInboundOrderStatusChange::dispatch($model, $fromState, $toState, SfInboundOrder::STATE_SF_SHELVED)->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架
-                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
+                SfInboundOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit()->delay(now()->addSeconds(60));
                 break;
             case InboundOrder::STATE_SHIPPING://运输中
                 // 如果 从预约状态 变更到 运输中 ，则是取消预约
