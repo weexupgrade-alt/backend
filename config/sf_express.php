@@ -7,7 +7,7 @@ return [
         'access_code'            => 'TEST123456',
         'check_word'             => 'TEST123456',
         'user_id'                => 84471,
-        'sys_code'               => 'TEST123',
+        'sys_code'               => 'ZMT',
         'environment_value_enum' => ['local', 'develop', 'grey'],
         'sg'                     => [
             'dispatch' => 'https://dev-api.ziptousa.com/transfer?a=',
@@ -19,10 +19,10 @@ return [
         'access_code'            => 'PROD123456',
         'check_word'             => 'PROD123456',
         'user_id'                => 80000,
-        'sys_code'               => 'PROD123',
+        'sys_code'               => 'ZMT',
         'environment_value_enum' => ['production'],
         'sg'                     => [
-            'dispatch' => 'https://api.ziptosg.com/transfer?a=',
+            'dispatch' => 'https://api.ziptousa.com/transfer?a=',
             'url'      => 'https://sfapi.sf-express.com' // 生产环境
         ]
     ],
