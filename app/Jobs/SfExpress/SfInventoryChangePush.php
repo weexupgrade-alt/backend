@@ -47,7 +47,6 @@ class SfInventoryChangePush implements ShouldQueue
     {
         $commodityId = $this->data->commodity_id;
         // 检查commodityId是否存在
-        // TODO 是否需要判断商品是否启用 active_flag
         $sfCommodity = SfCommodity::where('commodity_id', $commodityId)->first();
         // 如果不存在，直接返回
         if (!$sfCommodity) {

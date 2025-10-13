@@ -47,6 +47,9 @@ class SfInboundOrderStatusChange implements ShouldQueue
         $this->toSfState = $toSfState;
     }
 
+    /**
+     * @throws Throwable
+     */
     public function handle(): void
     {
         $pushType = config('sf_express.common_service.inbound-order-status-change.push_type');
@@ -125,12 +128,12 @@ class SfInboundOrderStatusChange implements ShouldQueue
      *
      * @return array
      */
-    public function getArrivalInfo(SfInboundOrder $sfInboundOrder): array
+    protected function getArrivalInfo(SfInboundOrder $sfInboundOrder): array
     {
         return [
-            'InboundBatchNumber' => $this->inboundOrder->entryId,// 入库批次号
-            'ArrivalTime'        => now()->toDateTimeString(),// 入库时间
-            'ErpOrder'           => $sfInboundOrder->erp_order,// ERP单号
+            'InboundBatchNumber' => $this->inboundOrder->entryId,   // 入库批次号
+            'ArrivalTime'        => now()->toDateTimeString(),      // 入库时间
+            'ErpOrder'           => $sfInboundOrder->erp_order,     // ERP单号
         ];
     }
 
@@ -141,13 +144,13 @@ class SfInboundOrderStatusChange implements ShouldQueue
      *
      * @return array
      */
-    public function getUnloadInfo(SfInboundOrder $sfInboundOrder): array
+    protected function getUnloadInfo(SfInboundOrder $sfInboundOrder): array
     {
         return [
-            'InboundBatchNumber'     => $this->inboundOrder->entryId,// 入库批次号
-            'UnloadTime'             => now()->toDateTimeString(),// 卸货时间
-            'ErpOrder'               => $sfInboundOrder->erp_order,// ERP单号
-            'ReceivedCartonQuantity' => $this->inboundOrder->item_real_count,// 卸货商品数量 => 对应至美通的实收件数
+            'InboundBatchNumber'     => $this->inboundOrder->entryId,           // 入库批次号
+            'UnloadTime'             => now()->toDateTimeString(),              // 卸货时间
+            'ErpOrder'               => $sfInboundOrder->erp_order,             // ERP单号
+            'ReceivedCartonQuantity' => $this->inboundOrder->item_real_count,   // 卸货商品数量 => 对应至美通的实收件数
         ];
     }
 
@@ -159,7 +162,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @return array
      * @throws Throwable
      */
-    public function getReceivedInfo(SfInboundOrder $sfInboundOrder): array
+    protected function getReceivedInfo(SfInboundOrder $sfInboundOrder): array
     {
         [$commodityMap, $stockTakeCountMap] = $this->getPutAwayData($sfInboundOrder);
         $entryId = $this->inboundOrder->entryId;
@@ -181,6 +184,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
                 ]
             ];
         }, $sfInboundOrder->details['detail']);
+
         return [
             'InboundBatchNumber' => $entryId,
             'StartVerifyTime'    => $now,
@@ -199,7 +203,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @return array
      * @throws Throwable
      */
-    public function getPutAwayData(SfInboundOrder $sfInboundOrder): array
+    protected function getPutAwayData(SfInboundOrder $sfInboundOrder): array
     {
         // 获取 sf sku_no => 至美通commodity_id 的映射
         $commodityMap = $sfInboundOrder->getInboundOrderProductIds();
@@ -215,6 +219,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
             ->groupBy('commodity_id')
             ->map(fn($items) => $items->sum('put_item_count'))
             ->toArray();
+
         return [$commodityMap, $stockTakeCountMap];
     }
 
@@ -244,14 +249,13 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @return array
      * @throws Throwable
      */
-    public function getShelvedInfo($sfInboundOrder): array
+    protected function getShelvedInfo($sfInboundOrder): array
     {
         [$commodityMap, $stockTakeCountMap] = $this->getPutAwayData($sfInboundOrder);
         // 组装产品信息
         $products = array_map(function ($item) use ($commodityMap, $stockTakeCountMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
             $quantity = $commodityId ? ($stockTakeCountMap[$commodityId] ?? 0) : 0;
-
             return [
                 'PutAway' => [
                     'LineNo'            => $item['erp_order_line_num'],
@@ -266,6 +270,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
                 ]
             ];
         }, $sfInboundOrder->details['detail']);
+
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,
             'CompleteTime'       => Carbon::now()->toDateTimeString(),

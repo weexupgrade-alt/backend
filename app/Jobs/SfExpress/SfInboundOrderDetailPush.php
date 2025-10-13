@@ -29,9 +29,9 @@ class SfInboundOrderDetailPush implements ShouldQueue
     /**
      * 3.13 入库明细回传接口
      *
-     * @param InboundOrder $inboundOrder
-     * @param string $fromState
-     * @param string $toState
+     * @param  InboundOrder  $inboundOrder
+     * @param  string        $fromState
+     * @param  string        $toState
      */
     public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState)
     {
@@ -53,13 +53,13 @@ class SfInboundOrderDetailPush implements ShouldQueue
         $sfInboundOrder = $this->inboundOrder->sfInboundOrder;
         // 业务数据
         $businessData = [
-            'TransactionId'      => SfTools::makeUniqueTransactionId(),
-            'CompanyCode'        => $sfInboundOrder->company_code,
-            'WarehouseCode'      => $sfInboundOrder->warehouse_code,
-            'ErpOrder'           => $sfInboundOrder->erp_order,
-            'ReceiptId'          => $sfInboundOrder->receipt_id,
-            'CloseDate'          => $this->inboundOrder->put_on_at,// 关单时间-上架时间
-            'Details'            => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
+            'TransactionId' => SfTools::makeUniqueTransactionId(),
+            'CompanyCode'   => $sfInboundOrder->company_code,
+            'WarehouseCode' => $sfInboundOrder->warehouse_code,
+            'ErpOrder'      => $sfInboundOrder->erp_order,
+            'ReceiptId'     => $sfInboundOrder->receipt_id,
+            'CloseDate'     => $this->inboundOrder->put_on_at,// 关单时间-上架时间
+            'Details'       => $this->formatOrderDetails($sfInboundOrder, $this->inboundOrder)
         ];
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
@@ -72,7 +72,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                     ],
                     'Body'  => [
                         config('sf_express.common_service.sf-inbound-order-detail-push.body') => [
-                            'SysCode'    => SfTools::getSfSysCode(),
+                            'SysCode'        => SfTools::getSfSysCode(),
                             'PurchaseOrders' => [
                                 'PurchaseOrder' => $businessData
                             ]
@@ -103,8 +103,9 @@ class SfInboundOrderDetailPush implements ShouldQueue
     /**
      * 格式化订单明细
      *
-     * @param SfInboundOrder $sfInboundOrder
-     * @param InboundOrder $inboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
+     * @param  InboundOrder    $inboundOrder
+     *
      * @return array
      */
     private function formatOrderDetails(SfInboundOrder $sfInboundOrder, InboundOrder $inboundOrder): array

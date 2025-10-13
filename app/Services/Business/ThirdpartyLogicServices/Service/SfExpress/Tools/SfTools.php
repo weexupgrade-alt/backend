@@ -230,281 +230,6 @@ class SfTools
     }
 
     /**
-     * 基础错误响应结构。
-     *
-     * @param  string  $routeName     路由名称，用于确定服务名称
-     * @param  array   $error         错误信息数组，包含 'code' 和 'message' 键
-     * @param  string  $extraMessage  可选的额外错误信息，将附加在主错误信息后
-     *
-     * @return array 适用于 SfTools::arrayToXml 的数组结构
-     */
-    public static function baseErrorResponseStructure(string $routeName, array $error, string $extraMessage = ''): array
-    {
-        return [
-            'Response' => [
-                '_attr' => [
-                    'service' => SfExpressController::getServiceNameByRoute($routeName),
-                    'lang'    => 'en_US'
-                ],
-                'Head'  => 'ERR',
-                'Error' => [
-                    '_attr' => ['code' => $error['code']],
-                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
-                ]
-            ]
-        ];
-    }
-
-    /**
-     * @desc 获取在sf配置的仓库ID
-     * @return array
-     */
-    public static function getConfigWarehouseIds(): array
-    {
-        static $warehouseIdsCache = null;
-        if (!$warehouseIdsCache) {
-            $warehouseIdsCache = Warehouse::whereIn('code', config('sf_express.supported_warehouses'))
-                ->where('active', true)
-                ->pluck('id')
-                ->toArray();
-        }
-        return $warehouseIdsCache;
-    }
-
-    /**
-     * 获取顺丰用户 ID，根据当前环境返回测试或生产 ID。
-     *
-     * @return int 顺丰用户 ID
-     */
-    public static function getSfUserId(): int
-    {
-        return config('sf_express.env') !== 'production' ? config('sf_express.test.user_id') : config('sf_express.prod.user_id');
-    }
-
-    /**
-     * 获取顺丰系统编码，根据当前环境返回测试或生产编码。
-     *
-     * @return string 顺丰系统编码
-     */
-    public static function getSfSysCode(): string
-    {
-        return config('sf_express.env') !== 'production' ? config('sf_express.test.sys_code') : config('sf_express.prod.sys_code');
-    }
-
-    /**
-     * 获取顺丰接入编码，根据当前环境返回测试或生产编码。
-     *
-     * @return string 顺丰接入编码
-     */
-    public static function getSfAccessCode(): string
-    {
-        return config('sf_express.env') !== 'production' ? config('sf_express.test.access_code') : config('sf_express.prod.access_code');
-    }
-
-    /**
-     * 获取顺丰校验码，根据当前环境返回测试或生产校验码。
-     *
-     * @return string 顺丰校验码
-     */
-    public static function getSfCheckWord(): string
-    {
-        return config('sf_express.env') !== 'production' ? config('sf_express.test.check_word') : config('sf_express.prod.check_word');
-    }
-
-    /**
-     * 获取顺丰签名key，根据当前环境返回测试或生产顺丰签名key。
-     *
-     * @return string 顺丰签名key
-     */
-    public static function getSignKey(): string
-    {
-        return config('sf_express.env') !== 'production' ? config('sf_express.test.sign_key') : config('sf_express.prod.sign_key');
-    }
-
-    /**
-     * 生成全局唯一的事务 ID。
-     *
-     * 该 ID 可用于顺丰接口中的 TransactionId 字段，确保每次请求的唯一性以防止重复处理。
-     *
-     * @return string 全局唯一事务 ID
-     */
-    public static function makeUniqueTransactionId(): string
-    {
-        return SnowflakeService::getInstance()->getRequestId();
-    }
-
-
-    /**
-     * 生成签名。
-     *
-     * 签名算法：base64( md5( logistics_interface + 签名密钥, true ) )
-     * 其中，logistics_interface 是原始的 XML 字符串（未经 URL 编码），签名密钥根据环境选择。
-     * 最终结果需要进行 URL 编码。
-     *
-     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
-     *
-     * @return string URL 编码后的签名字符串
-     */
-    public static function makeSign(string $logisticsInterface): string
-    {
-        // TODO: URL 编码问题待定
-        $str = $logisticsInterface . self::getSignKey();
-        return base64_encode(md5($str, true));
-    }
-
-
-    /**
-     * 验证签名。
-     *
-     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
-     * @param  string  $dataDigest          来自请求的签名字符串（URL 编码后的）
-     *
-     * @return bool 签名是否匹配
-     */
-    public static function checkSign(string $logisticsInterface, string $dataDigest): bool
-    {
-        // TODO: URL 编码问题待定
-        return $dataDigest === self::makeSign($logisticsInterface);
-    }
-
-
-    /**
-     * 将 XML 字符串或 SimpleXMLElement 转为 PHP 数组。
-     *
-     * 特性：
-     * - 保留属性（默认使用 _attr 作为键），包括命名空间属性（键名形如 prefix:name）
-     * - 节点文本内容使用 _text 作为键（当存在属性或子节点时）
-     * - 支持重复节点自动组成索引数组
-     * - 自闭合/空节点会返回空字符串或空数组，具体由 has children/attributes 决定
-     * - 安全：禁用外部实体加载
-     * - 兼容命名空间：会收集默认命名空间及带前缀命名空间下的子节点与属性。
-     *
-     * @param  SimpleXMLElement|string  $xml      XML 字符串或 SimpleXMLElement
-     * @param  array                    $options  可选项：
-     *                                            - 'attr_key' => '_attr'  属性键名
-     *                                            - 'text_key' => '_text'  文本键名
-     *                                            - 'always_array' => []   这些标签名始终以数组形式呈现
-     *
-     * @return array
-     * @throws LogicException
-     *
-     * 使用示例（包含命名空间属性/子节点）：
-     * <Body xsi:type="canghaiSkuSendRequestBodyDTO" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-     *   <DownloadOmsItemRequest>...</DownloadOmsItemRequest>
-     * </Body>
-     * 转换后：
-     * [
-     *   'Body' => [
-     *     '_attr' => ['xsi:type' => 'canghaiSkuSendRequestBodyDTO'],
-     *     'DownloadOmsItemRequest' => [...]
-     *   ]
-     * ]
-     */
-    public static function xmlToArray(SimpleXMLElement|string $xml, array $options = []): array
-    {
-        $attrKey = $options['attr_key'] ?? '_attr';
-        $textKey = $options['text_key'] ?? '_text';
-        $alwaysArray = array_flip($options['always_array'] ?? []);
-
-        if ($xml instanceof SimpleXMLElement) {
-            $root = $xml;
-        } else {
-            $useInternalErrors = libxml_use_internal_errors(true);
-            try {
-                $root = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
-            } finally {
-                libxml_use_internal_errors($useInternalErrors);
-            }
-            if ($root === false) {
-                throw new LogicException('The provided string is not a valid XML format');
-            }
-        }
-
-        $convert = function (SimpleXMLElement $element) use (&$convert, $attrKey, $textKey, $alwaysArray) {
-            $result = [];
-
-            // 处理属性（包含命名空间属性，键名为 prefix:name）
-            $attributes = [];
-            // 无命名空间的属性
-            foreach ($element->attributes() as $name => $value) {
-                $attributes[$name] = (string)$value;
-            }
-            // 命名空间属性，使用前缀标注
-            $nsList = $element->getNamespaces(true) ?: [];
-            foreach ($nsList as $prefix => $nsUri) {
-                foreach ($element->attributes($nsUri) as $name => $value) {
-                    $key = ($prefix ? $prefix . ':' : '') . $name;
-                    $attributes[$key] = (string)$value;
-                }
-            }
-            /** @psalm-suppress RedundantCondition */
-            if (!empty($attributes)) {
-                $result[$attrKey] = $attributes;
-            }
-
-            // 统计子节点（包含默认命名空间与带前缀命名空间的子节点）
-            $children = [];
-            // 无命名空间的子节点
-            foreach ($element->children() as $child) {
-                $children[] = $child;
-            }
-            // 命名空间的子节点
-            $nsList = $element->getNamespaces(true) ?: [];
-            foreach ($nsList as $prefix => $nsUri) {
-                foreach ($element->children($nsUri) as $child) {
-                    $children[] = $child;
-                }
-            }
-            /** @psalm-suppress RedundantCondition */
-            if (!empty($children)) {
-                // 有子节点：按标签分组
-                $grouped = [];
-                foreach ($children as $child) {
-                    $name = $child->getName();
-                    $grouped[$name][] = $convert($child);
-                }
-                foreach ($grouped as $name => $items) {
-                    // 如果标签在 always_array 中，或数量>1，则保持为数组
-                    if (isset($alwaysArray[$name]) || count($items) > 1) {
-                        $result[$name] = $items;
-                    } else {
-                        $result[$name] = $items[0];
-                    }
-                }
-            }
-
-            // 处理文本内容
-            $text = trim((string)$element);
-            $hasText = $text !== '';
-            /** @psalm-suppress RedundantCondition */
-            $hasMeta = !empty($attributes) || !empty($children);
-
-            if ($hasText && $hasMeta) {
-                // 同时存在属性/子节点与文本内容
-                $result[$textKey] = $text;
-            }
-
-            if ($hasText && !$hasMeta) {
-                // 只有纯文本
-                return $text;
-            }
-
-            if (!$hasText && !$hasMeta) {
-                // 空节点（无属性、无子节点、无文本）
-                return '';
-            }
-
-            return $result;
-        };
-
-        // 最外层返回包含根标签名的数组结构
-        return [
-            $root->getName() => $convert($root)
-        ];
-    }
-
-
-    /**
      * 将数组转换为 XML 字符串，基于 spatie/array-to-xml。
      *
      * 约定：
@@ -640,5 +365,276 @@ class SfTools
             $encoding,
             $xmlVersion
         );
+    }
+
+    /**
+     * 基础错误响应结构。
+     *
+     * @param  string  $routeName     路由名称，用于确定服务名称
+     * @param  array   $error         错误信息数组，包含 'code' 和 'message' 键
+     * @param  string  $extraMessage  可选的额外错误信息，将附加在主错误信息后
+     *
+     * @return array 适用于 SfTools::arrayToXml 的数组结构
+     */
+    public static function baseErrorResponseStructure(string $routeName, array $error, string $extraMessage = ''): array
+    {
+        return [
+            'Response' => [
+                '_attr' => [
+                    'service' => SfExpressController::getServiceNameByRoute($routeName),
+                    'lang'    => 'en_US'
+                ],
+                'Head'  => 'ERR',
+                'Error' => [
+                    '_attr' => ['code' => $error['code']],
+                    '_text' => $error['message'] . ($extraMessage ? " ($extraMessage)" : '')
+                ]
+            ]
+        ];
+    }
+
+    /**
+     * @desc 获取在sf配置的仓库ID
+     * @return array
+     */
+    public static function getConfigWarehouseIds(): array
+    {
+        static $warehouseIdsCache = null;
+        if (!$warehouseIdsCache) {
+            $warehouseIdsCache = Warehouse::whereIn('code', config('sf_express.supported_warehouses'))
+                ->where('active', true)
+                ->pluck('id')
+                ->toArray();
+        }
+        return $warehouseIdsCache;
+    }
+
+    /**
+     * 获取顺丰用户 ID，根据当前环境返回测试或生产 ID。
+     *
+     * @return int 顺丰用户 ID
+     */
+    public static function getSfUserId(): int
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.user_id') : config('sf_express.prod.user_id');
+    }
+
+    /**
+     * 获取顺丰系统编码，根据当前环境返回测试或生产编码。
+     *
+     * @return string 顺丰系统编码
+     */
+    public static function getSfSysCode(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.sys_code') : config('sf_express.prod.sys_code');
+    }
+
+    /**
+     * 获取顺丰接入编码，根据当前环境返回测试或生产编码。
+     *
+     * @return string 顺丰接入编码
+     */
+    public static function getSfAccessCode(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.access_code') : config('sf_express.prod.access_code');
+    }
+
+    /**
+     * 获取顺丰校验码，根据当前环境返回测试或生产校验码。
+     *
+     * @return string 顺丰校验码
+     */
+    public static function getSfCheckWord(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.check_word') : config('sf_express.prod.check_word');
+    }
+
+    /**
+     * 生成全局唯一的事务 ID。
+     *
+     * 该 ID 可用于顺丰接口中的 TransactionId 字段，确保每次请求的唯一性以防止重复处理。
+     *
+     * @return string 全局唯一事务 ID
+     */
+    public static function makeUniqueTransactionId(): string
+    {
+        return SnowflakeService::getInstance()->getRequestId();
+    }
+
+    /**
+     * 验证签名。
+     *
+     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
+     * @param  string  $dataDigest          来自请求的签名字符串（URL 编码后的）
+     *
+     * @return bool 签名是否匹配
+     */
+    public static function checkSign(string $logisticsInterface, string $dataDigest): bool
+    {
+        // TODO: URL 编码问题待定
+        return $dataDigest === self::makeSign($logisticsInterface);
+    }
+
+    /**
+     * 生成签名。
+     *
+     * 签名算法：base64( md5( logistics_interface + 签名密钥, true ) )
+     * 其中，logistics_interface 是原始的 XML 字符串（未经 URL 编码），签名密钥根据环境选择。
+     * 最终结果需要进行 URL 编码。
+     *
+     * @param  string  $logisticsInterface  原始的 XML 字符串（未经 URL 编码）
+     *
+     * @return string URL 编码后的签名字符串
+     */
+    public static function makeSign(string $logisticsInterface): string
+    {
+        // TODO: URL 编码问题待定
+        $str = $logisticsInterface . self::getSignKey();
+        return base64_encode(md5($str, true));
+    }
+
+    /**
+     * 获取顺丰签名key，根据当前环境返回测试或生产顺丰签名key。
+     *
+     * @return string 顺丰签名key
+     */
+    public static function getSignKey(): string
+    {
+        return config('sf_express.env') !== 'production' ? config('sf_express.test.sign_key') : config('sf_express.prod.sign_key');
+    }
+
+    /**
+     * 将 XML 字符串或 SimpleXMLElement 转为 PHP 数组。
+     *
+     * 特性：
+     * - 保留属性（默认使用 _attr 作为键），包括命名空间属性（键名形如 prefix:name）
+     * - 节点文本内容使用 _text 作为键（当存在属性或子节点时）
+     * - 支持重复节点自动组成索引数组
+     * - 自闭合/空节点会返回空字符串或空数组，具体由 has children/attributes 决定
+     * - 安全：禁用外部实体加载
+     * - 兼容命名空间：会收集默认命名空间及带前缀命名空间下的子节点与属性。
+     *
+     * @param  SimpleXMLElement|string  $xml      XML 字符串或 SimpleXMLElement
+     * @param  array                    $options  可选项：
+     *                                            - 'attr_key' => '_attr'  属性键名
+     *                                            - 'text_key' => '_text'  文本键名
+     *                                            - 'always_array' => []   这些标签名始终以数组形式呈现
+     *
+     * @return array
+     * @throws LogicException
+     *
+     * 使用示例（包含命名空间属性/子节点）：
+     * <Body xsi:type="canghaiSkuSendRequestBodyDTO" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+     *   <DownloadOmsItemRequest>...</DownloadOmsItemRequest>
+     * </Body>
+     * 转换后：
+     * [
+     *   'Body' => [
+     *     '_attr' => ['xsi:type' => 'canghaiSkuSendRequestBodyDTO'],
+     *     'DownloadOmsItemRequest' => [...]
+     *   ]
+     * ]
+     */
+    public static function xmlToArray(SimpleXMLElement|string $xml, array $options = []): array
+    {
+        $attrKey = $options['attr_key'] ?? '_attr';
+        $textKey = $options['text_key'] ?? '_text';
+        $alwaysArray = array_flip($options['always_array'] ?? []);
+
+        if ($xml instanceof SimpleXMLElement) {
+            $root = $xml;
+        } else {
+            $useInternalErrors = libxml_use_internal_errors(true);
+            try {
+                $root = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
+            } finally {
+                libxml_use_internal_errors($useInternalErrors);
+            }
+            if ($root === false) {
+                throw new LogicException('The provided string is not a valid XML format');
+            }
+        }
+
+        $convert = function (SimpleXMLElement $element) use (&$convert, $attrKey, $textKey, $alwaysArray) {
+            $result = [];
+
+            // 处理属性（包含命名空间属性，键名为 prefix:name）
+            $attributes = [];
+            // 无命名空间的属性
+            foreach ($element->attributes() as $name => $value) {
+                $attributes[$name] = (string)$value;
+            }
+            // 命名空间属性，使用前缀标注
+            $nsList = $element->getNamespaces(true) ?: [];
+            foreach ($nsList as $prefix => $nsUri) {
+                foreach ($element->attributes($nsUri) as $name => $value) {
+                    $key = ($prefix ? $prefix . ':' : '') . $name;
+                    $attributes[$key] = (string)$value;
+                }
+            }
+            /** @psalm-suppress RedundantCondition */
+            if (!empty($attributes)) {
+                $result[$attrKey] = $attributes;
+            }
+
+            // 统计子节点（包含默认命名空间与带前缀命名空间的子节点）
+            $children = [];
+            // 无命名空间的子节点
+            foreach ($element->children() as $child) {
+                $children[] = $child;
+            }
+            // 命名空间的子节点
+            $nsList = $element->getNamespaces(true) ?: [];
+            foreach ($nsList as $prefix => $nsUri) {
+                foreach ($element->children($nsUri) as $child) {
+                    $children[] = $child;
+                }
+            }
+            /** @psalm-suppress RedundantCondition */
+            if (!empty($children)) {
+                // 有子节点：按标签分组
+                $grouped = [];
+                foreach ($children as $child) {
+                    $name = $child->getName();
+                    $grouped[$name][] = $convert($child);
+                }
+                foreach ($grouped as $name => $items) {
+                    // 如果标签在 always_array 中，或数量>1，则保持为数组
+                    if (isset($alwaysArray[$name]) || count($items) > 1) {
+                        $result[$name] = $items;
+                    } else {
+                        $result[$name] = $items[0];
+                    }
+                }
+            }
+
+            // 处理文本内容
+            $text = trim((string)$element);
+            $hasText = $text !== '';
+            /** @psalm-suppress RedundantCondition */
+            $hasMeta = !empty($attributes) || !empty($children);
+
+            if ($hasText && $hasMeta) {
+                // 同时存在属性/子节点与文本内容
+                $result[$textKey] = $text;
+            }
+
+            if ($hasText && !$hasMeta) {
+                // 只有纯文本
+                return $text;
+            }
+
+            if (!$hasText && !$hasMeta) {
+                // 空节点（无属性、无子节点、无文本）
+                return '';
+            }
+
+            return $result;
+        };
+
+        // 最外层返回包含根标签名的数组结构
+        return [
+            $root->getName() => $convert($root)
+        ];
     }
 }
