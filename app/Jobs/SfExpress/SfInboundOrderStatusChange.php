@@ -173,25 +173,22 @@ class SfInboundOrderStatusChange implements ShouldQueue
             $quantity = $commodityId ? ($stockTakeCountMap[$commodityId] ?? 0) : 0;
 
             return [
-                'Carton' => [
-                    'Products' => [
-                        'Product' => [
-                            'Sku'      => $item['sku_no'],
-                            'LineNo'   => $item['erp_order_line_num'],
-                            'Quantity' => $quantity,
-                        ],
+                'Products' => [
+                    'Product' => [
+                        'Sku'      => $item['sku_no'],
+                        'LineNo'   => $item['erp_order_line_num'],
+                        'Quantity' => $quantity,
                     ],
-                ]
+                ],
             ];
         }, $sfInboundOrder->details['detail']);
-
         return [
             'InboundBatchNumber' => $entryId,
             'StartVerifyTime'    => $now,
             'EndVerifyTime'      => $now,
             'RejectReceiptFlag'  => false,
             'ErpOrder'           => $sfInboundOrder->erp_order,
-            'Cartons'            => $products
+            'Cartons'            => ['Carton' => $products]
         ];
     }
 
@@ -257,25 +254,22 @@ class SfInboundOrderStatusChange implements ShouldQueue
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
             $quantity = $commodityId ? ($stockTakeCountMap[$commodityId] ?? 0) : 0;
             return [
-                'PutAway' => [
-                    'LineNo'            => $item['erp_order_line_num'],
-                    'Sku'               => $item['sku_no'],
-                    'PutAwayTime'       => Carbon::now()->toDateTimeString(),
-                    'PutAwayQuantities' => [
-                        'PutAwayQuantity' => [
-                            'Quantity'        => $quantity,
-                            'InventoryStatus' => 10,
-                        ],
+                'LineNo'            => $item['erp_order_line_num'],
+                'Sku'               => $item['sku_no'],
+                'PutAwayTime'       => Carbon::now()->toDateTimeString(),
+                'PutAwayQuantities' => [
+                    'PutAwayQuantity' => [
+                        'Quantity'        => $quantity,
+                        'InventoryStatus' => 10,
                     ],
-                ]
+                ],
             ];
         }, $sfInboundOrder->details['detail']);
-
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,
             'CompleteTime'       => Carbon::now()->toDateTimeString(),
             'ErpOrder'           => $sfInboundOrder->erp_order,// ERP单号
-            'PutAways'           => [$products],
+            'PutAways'           => ['PutAway' => $products],
         ];
     }
 }
