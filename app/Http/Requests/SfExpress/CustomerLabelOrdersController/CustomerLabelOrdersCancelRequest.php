@@ -11,12 +11,12 @@ class CustomerLabelOrdersCancelRequest extends FormRequest
     use CommonRequest;
 
     // 默认前缀
-    public static string $prefix = "request.Body.DownloadCancelOrderRequest";
+    public static string $prefix = "request.Body.DownloadBatchCancelOrderRequest";
 
     public function rules(): array
     {
         return array_merge(self::$commonRules, [
-            // DownloadCancelOrderRequest 基础验证
+            // DownloadBatchCancelOrderRequest 基础验证
             self::$prefix                          => ["required", "array"],
             self::$prefix . ".Order"               => ["required", "array"],
 
@@ -35,8 +35,8 @@ class CustomerLabelOrdersCancelRequest extends FormRequest
     {
         return array_merge(self::$commonMessage, [
             // 基础字段错误消息
-            self::$prefix . '.required'                     => 'DownloadCancelOrderRequest is required.',
-            self::$prefix . '.array'                        => 'DownloadCancelOrderRequest must be an array.',
+            self::$prefix . '.required'                     => 'DownloadBatchCancelOrderRequest is required.',
+            self::$prefix . '.array'                        => 'DownloadBatchCancelOrderRequest must be an array.',
             // Order 相关错误消息
             self::$prefix . '.Order.required'               => 'Order is required.',
             self::$prefix . '.Order.array'                  => 'Order must be an array.',

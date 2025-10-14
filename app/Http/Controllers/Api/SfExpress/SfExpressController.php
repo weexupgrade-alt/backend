@@ -73,7 +73,7 @@ class SfExpressController extends Controller
         'sf.order-create-with-label' => 'DOWNLOAD_SALE_ORDER_SERVICE',             // 3.6 出库单下发接口
         'sf.inbound-order-store'     => 'DOWNLOAD_PURCHASE_ORDER_SERVICE',         // 3.4 入库单下发接口
         'sf.inbound-order-cancel'    => 'DOWNLOAD_CANCEL_RECEIPT_SERVICE',         // 3.5 入库取消下发接口
-        'sf.order-cancel'            => 'DOWNLOAD_CANCEL_ORDER_SERVICE',           // 3.8 出库取消下发接口
+        'sf.order-cancel'            => 'DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE',     // 3.8 出库取消下发接口
         'sf.inventory-list'          => 'TRANSFER_ORDER_SERVICE',                  // 3.30 库存分页查询
     ];
 

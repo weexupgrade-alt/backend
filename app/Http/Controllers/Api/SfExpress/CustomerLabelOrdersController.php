@@ -114,7 +114,7 @@ class CustomerLabelOrdersController extends SfExpressController
 
     /**
      * @desc 3.8 出库取消下发接口
-     * DOWNLOAD_CANCEL_ORDER_SERVICE
+     * DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE
      *
      * @param  Request  $request
      *
@@ -141,7 +141,7 @@ class CustomerLabelOrdersController extends SfExpressController
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
         }
 
-        $cancelSaleOrders = $requestData['Body']['DownloadCancelOrderRequest']['Order'] ?? [];
+        $cancelSaleOrders = $requestData['Body']['DownloadBatchCancelOrderRequest']['Order'] ?? [];
 
         $rejected = 0;
 
