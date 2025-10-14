@@ -75,7 +75,7 @@ class InboundOrdersController extends SfExpressController
             } catch (Throwable $th) {
                 DB::rollBack();
                 // 特殊处理入库单重复请求入库单幂等性给顺丰返回成功
-                if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['code']) {
+                if ($th instanceof LogicException && $th->getCode() == SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['code']) {
                     $accepted++;
                     $purchaseResults[] = [
                         'TransactionId' => $transactionId,
@@ -158,7 +158,7 @@ class InboundOrdersController extends SfExpressController
             ];
         } catch (Throwable $th) {
             DB::rollBack();
-            if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']) {
+            if ($th instanceof LogicException && $th->getCode() == SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']) {
                 $result = [
                     'Result' => self::SUCCESS_CODE,
                     'Note'   => 'success'
