@@ -15,6 +15,7 @@ use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
 use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
@@ -93,6 +94,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Collection|\App\InboundOrderStocktake[] $stockTake
  * @property-read int|null $stock_take_count
  * @property-read TemuQueryEntries|null $temuEntry
+ *
+ * @property SfInboundOrder $sfInboundOrder
+ *
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -914,6 +918,15 @@ class InboundOrder extends AppModel implements Auditable
                 $this->runEvent('finished');
             }
         });
+        // 顺丰-上架推送-需要回推顺丰
+        if ($this->isSfOrder()) {
+            try {
+                $this->sfInboundOrder->putAwayChange($stockTakeId);
+            } catch (LogicException $e) {
+                // @codingStandardsIgnoreLine
+                Feishu::sendNotifyText("顺丰-上架推送-回推顺丰-失败，入库单号：{$this->entryId}，原因：" . $e->getMessage());
+            }
+        }
         // 暂时注释未对接的temu推送
 //        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
 //            // 上架数量变更推送 事务提交后在触发，可能会多次触发 因为可以多次清点 多次上架

@@ -6,6 +6,8 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Jobs\SfExpress\SfInboundOrderConfirmStatus;
+use App\Jobs\SfExpress\SfInboundOrderDetailPush;
+use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfInboundOrdersService;
 use App\Traits\HasSnowflakePrimary;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Date;
 use OwenIt\Auditing\Auditable as AuditableTrait;
 use OwenIt\Auditing\Contracts\Auditable;
 use Throwable;
@@ -57,7 +60,9 @@ use Throwable;
  * @property string|null $transport_type             运输方式
  * @property bool|null   $need_clearance_doc         是否需要清关文件
  * @property string|null $vat                        税号
- * @property array|null  details                     入库单箱子详情
+ * @property array|null  $details                    入库单箱子详情
+ * @property array|null  $details_put_away           入库单箱子详情上架情况
+ * @property array|null  $put_away_date              首次上架时间
  * @property string|null $international_type         国际系统来源
  * @property string|null $abnormal_reason            异常原因
  * @property string|null $delete_reason              删除原因
@@ -84,6 +89,10 @@ use Throwable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property Date|null $close_date                        关单时间
+ *
+ *
+ * @property InboundOrder $inboundOrder
  *
  */
 class SfInboundOrder extends Model implements Auditable
@@ -175,7 +184,10 @@ class SfInboundOrder extends Model implements Auditable
         'need_clearance_doc',
         'vat',
         'international_type',
+        'close_date',// 关单时间
         'details', // 关联的入库单明细，JSON 格式存储
+        'details_put_away', // 关联的入库单-上架明细
+        'put_away_date', // 首次上架时间
         'cabinets', // 仓库柜信息，JSON 存储
         'vehicles', // 运输车辆信息，JSON 存储
         'delete_reason', // 删除备注
@@ -203,8 +215,10 @@ class SfInboundOrder extends Model implements Auditable
 
     protected $casts = [
         'order_date'             => 'datetime',
+        'put_away_date'          => 'datetime',
         'scheduled_receipt_date' => 'datetime',
         'details'                => 'array',
+        'details_put_away'       => 'array',
         'cabinets'               => 'array',
         'vehicles'               => 'array',
     ];
@@ -454,5 +468,74 @@ class SfInboundOrder extends Model implements Auditable
             ->whereIn('sku_no', $skuNos)
             ->pluck('commodity_id', 'sku_no')
             ->toArray();
+    }
+
+    /**
+     * 是否已经关单
+     *
+     * @return bool
+     */
+    public function isClosed(): bool
+    {
+        return isset($this->close_date) && $this->close_date != null;
+    }
+
+    /**
+     * 至美通入库上架
+     * 1. 需要推送 卸货 - 收货 - 上架 - 明细回推顺丰
+     * 2. 需要判断本次入库单上架的数量+历史上架数量 是否大于入库数量，如果大于则回推明细到顺丰接口需要给到「关单」时间
+     * 3. 首次上架需要存储SF 入库单 表的上架时间
+     *
+     * 判断条件：
+     * 1. 是否是顺丰单
+     * 2. 是否已经关单，如果关单-不需要推送 ps:todo 需要确定关单后是否还允许仓库入库单上架
+     *
+     * 关单条件：
+     *
+     * @param int $stockTakeId // 本次上架的盘点ID
+     */
+    public function putAwayChange(int $stockTakeId): void
+    {
+        # 判断是否已经关单
+        if ($this->isClosed()) {
+            return ;// todo 需要确定关单情况下怎么处理
+        }
+        $inboundOrder = $this->inboundOrder;
+        SfInboundOrderStatusChange::dispatch(
+            $inboundOrder,
+            self::STATE_RESERVED,
+            self::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_UNLOAD,
+            $stockTakeId, // 批次数据Id
+        )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //卸货状态回传
+
+        SfInboundOrderStatusChange::dispatch(
+            $inboundOrder,
+            self::STATE_RESERVED,
+            self::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_RECEIVED,
+            $stockTakeId, // 批次数据Id
+        )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //收货状态回传
+
+        SfInboundOrderStatusChange::dispatch(
+            $inboundOrder,
+            self::STATE_RESERVED,
+            self::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED,
+            $stockTakeId, // 批次数据Id
+        )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架状态回传
+
+        # 2. 需要判断本次入库单上架的数量+历史上架数量 是否大于入库数量，如果大于则回推明细到顺丰接口需要给到「关单」时间
+        $putAwayCount = $this->inboundOrder->item_real_count;// 获取当前已上架数量
+        if ($putAwayCount >= $this->inboundOrder->item_count) {
+            $this->close_date = now()->toDateTimeString();
+            $this->save();
+            // 入库单详情推送
+            SfInboundOrderDetailPush::dispatch(
+                $inboundOrder,
+                self::STATE_RESERVED,
+                self::STATE_ON_SHELVES
+            )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit()->delay(now()->addSeconds(60));
+        }
     }
 }

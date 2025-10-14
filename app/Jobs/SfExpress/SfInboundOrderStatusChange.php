@@ -3,7 +3,6 @@
 namespace App\Jobs\SfExpress;
 
 use App\InboundOrder;
-use App\InboundOrderStocktakeItem;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfInboundOrder;
@@ -15,6 +14,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class SfInboundOrderStatusChange implements ShouldQueue
@@ -30,22 +30,30 @@ class SfInboundOrderStatusChange implements ShouldQueue
     private string $fromState;
     private string $toState;
     private string $toSfState;
+    private ?int $stockTakeId;
 
 
     /**
      * 3.22 - 3.25 入库单状态变更回传接口
      *
-     * @param  InboundOrder  $inboundOrder
-     * @param  string        $fromState
-     * @param  string        $toState
-     * @param  string        $toSfState  //对应的顺丰状态码
+     * @param InboundOrder $inboundOrder
+     * @param string $fromState
+     * @param string $toState
+     * @param string $toSfState //对应的顺丰状态码
+     * @param int|null $stockTakeId //对应本次上架品批次Id
      */
-    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, string $toSfState)
-    {
+    public function __construct(
+        InboundOrder $inboundOrder,
+        string $fromState,
+        string $toState,
+        string $toSfState,
+        int $stockTakeId = null
+    ) {
         $this->inboundOrder = $inboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
         $this->toSfState = $toSfState;
+        $this->stockTakeId = $stockTakeId;
     }
 
     /**
@@ -140,17 +148,19 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 获取卸货信息
      *
-     * @param  SfInboundOrder  $sfInboundOrder
+     * @param SfInboundOrder $sfInboundOrder
      *
      * @return array
+     * @throws Throwable
      */
     protected function getUnloadInfo(SfInboundOrder $sfInboundOrder): array
     {
+        [, , $ReceivedCartonQuantity] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
         return [
             'InboundBatchNumber'     => $this->inboundOrder->entryId,           // 入库批次号
             'UnloadTime'             => now()->toDateTimeString(),              // 卸货时间
             'ErpOrder'               => $sfInboundOrder->erp_order,             // ERP单号
-            'ReceivedCartonQuantity' => $this->inboundOrder->item_real_count,   // 卸货商品数量 => 对应至美通的实收件数
+            'ReceivedCartonQuantity' => $ReceivedCartonQuantity,   // 卸货商品数量 => 本次盘点批次商品数量
         ];
     }
 
@@ -164,7 +174,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
      */
     protected function getReceivedInfo(SfInboundOrder $sfInboundOrder): array
     {
-        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder);
+        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
         $entryId = $this->inboundOrder->entryId;
         $now = now()->toDateTimeString();
         $skuRemainMap = $stockTakeCountMap; // 可分配数
@@ -172,7 +182,6 @@ class SfInboundOrderStatusChange implements ShouldQueue
         $products = array_map(function ($item) use ($commodityMap, &$skuRemainMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
             $quantity = $this->boxStrategy($skuRemainMap, $commodityId, $item);
-
             return [
                 'Products' => [
                     'Product' => [
@@ -182,7 +191,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
                     ],
                 ],
             ];
-        }, $sfInboundOrder->details['detail']);
+        }, $sfInboundOrder->details['details_put_away']);
         // 遍历剩余可分配数,分配剩余
         foreach ($skuRemainMap as $commodityId => $remain) {
             if ($remain <= 0) {
@@ -229,7 +238,15 @@ class SfInboundOrderStatusChange implements ShouldQueue
     {
         if ($commodityId && !empty($skuRemainMap[$commodityId])) {
             $remain = $skuRemainMap[$commodityId]; // 当前 SKU 剩余可分配上架数
-            $boxQty = (int)$item['qty']; // 当前订单行需要的 sku 的数量
+
+            // 当前订单行需要的 sku 的数量 为（需求 - 已上架）， 如果大于 0 则分配
+            # 已上架数量
+            $awayQty = (int)($item['put_away_count'] ?? 0);
+            $boxQty = $item['qty'] - $awayQty;// 需求 - 已上架
+            $boxQty = max($boxQty, 0);// 需求数量小于 0 则为 0
+            if ($boxQty <= 0) {
+                return 0;// 则这个子订单没有上架数量
+            }
 
             if ($remain >= $boxQty) { // 剩余数量足够
                 $quantity = $boxQty;
@@ -275,52 +292,72 @@ class SfInboundOrderStatusChange implements ShouldQueue
      */
     protected function getShelvedInfo($sfInboundOrder): array
     {
-        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder);
+        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
         $skuRemainMap = $stockTakeCountMap; // 可分配数
-        // 组装产品信息
-        $products = array_map(function ($item) use ($commodityMap, &$skuRemainMap) {
-            $commodityId = $commodityMap[$item['sku_no']] ?? null;
-            $quantity = $this->boxStrategy($skuRemainMap, $commodityId, $item);
-            return [
-                'LineNo'            => $item['erp_order_line_num'],
-                'Sku'               => $item['sku_no'],
-                'PutAwayTime'       => Carbon::now()->toDateTimeString(),
-                'PutAwayQuantities' => [
-                    'PutAwayQuantity' => [
-                        'Quantity'        => $quantity,
-                        'InventoryStatus' => 10,
+
+        $products = DB::transaction(function () use ($sfInboundOrder, $commodityMap, &$skuRemainMap) {
+            $details = $sfInboundOrder->details_put_away['detail'];
+            $updates = [];
+            $products = [];
+
+            foreach ($details as $item) {
+                $commodityId = $commodityMap[$item['sku_no']] ?? null;
+                $quantity = $this->boxStrategy($skuRemainMap, $commodityId, $item);
+
+                $item['put_away_count'] = ($item['put_away_count'] ?? 0) + $quantity;// 需要更新上架数量
+                $updates[] = $item;
+
+                $products[] = [
+                    'LineNo'            => $item['erp_order_line_num'],
+                    'Sku'               => $item['sku_no'],
+                    'PutAwayTime'       => now()->toDateTimeString(),
+                    'PutAwayQuantities' => [
+                        'PutAwayQuantity' => [
+                            'Quantity'        => $quantity,
+                            'InventoryStatus' => 10,
+                        ],
                     ],
-                ],
-            ];
-        }, $sfInboundOrder->details['detail']);
-        // 遍历剩余可分配数,分配剩余
-        foreach ($skuRemainMap as $commodityId => $remain) {
-            if ($remain <= 0) {
-                continue; // 没有剩余数量，跳过
+                ];
             }
-            // 找到对应 SKU
-            $sku = array_search($commodityId, $commodityMap, true);
-            if (empty($sku)) {
-                continue; // 未找到对应 SKU
-            }
-            foreach ($products as &$productWrapper) {
-                if (
-                    isset($productWrapper['PutAwayQuantities']['PutAwayQuantity'])
-                ) {
+            // 如果有剩余未分配数量，分配到第一条匹配 SKU 的产品
+            foreach ($skuRemainMap as $commodityId => $remain) {
+                if ($remain <= 0) {
+                    continue; // 没有剩余数量，跳过
+                }
+                // 找到对应 SKU
+                $sku = array_search($commodityId, $commodityMap, true);
+                if (empty($sku)) {
+                    continue; // 未找到对应 SKU
+                }
+                foreach ($products as &$productWrapper) {
+                    if (!isset($productWrapper['PutAwayQuantities']['PutAwayQuantity'])) {
+                        continue;
+                    }
                     if (($productWrapper['Sku'] ?? null) === $sku) {
                         $currentQty = $productWrapper['PutAwayQuantities']['PutAwayQuantity']['Quantity'] ?? 0;
-                        // 数量累加
                         $productWrapper['PutAwayQuantities']['PutAwayQuantity']['Quantity'] = $currentQty + $remain;
                         $skuRemainMap[$commodityId] = 0;
                         break; // 只分配给第一条
                     }
                 }
             }
+            unset($productWrapper);
+
+
+            $sfInboundOrder->details_put_away = ['detail' => $updates];
+            $sfInboundOrder->save();
+
+            return $products;
+        });
+        // 如果是第一次上架则更新 SF 入库单第一次上架时间
+        if (!$sfInboundOrder->put_away_date) {
+            $sfInboundOrder->put_away_date = now()->toDateTimeString();
+            $sfInboundOrder->save();
         }
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,
             'CompleteTime'       => Carbon::now()->toDateTimeString(),
-            'ErpOrder'           => $sfInboundOrder->erp_order,// ERP单号
+            'ErpOrder'           => $sfInboundOrder->erp_order, // ERP单号
             'PutAways'           => ['PutAway' => $products],
         ];
     }

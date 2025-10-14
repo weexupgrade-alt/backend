@@ -62,7 +62,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'WarehouseCode' => $sfInboundOrder->warehouse_code,
             'ErpOrder'      => $sfInboundOrder->erp_order,
             'ReceiptId'     => $sfInboundOrder->receipt_id,
-            'CloseDate'     => $this->inboundOrder->put_on_at,// 关单时间-上架时间
+            'CloseDate'     => Carbon::now()->toDateTimeString(),// 关单时间- 商品齐了 -就关单 - 只回调一次
             'Details'       => $this->formatOrderDetails($sfInboundOrder)
         ];
         // 构建顺丰xml请求参数
@@ -102,6 +102,11 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'fromState'           => $this->fromState,
             'toState'             => $this->toState,
         ], $pushType, $uri);
+
+        // 关单时间赋值
+        $sfInboundOrder->close_date = Carbon::now();
+        $sfInboundOrder->save();
+        $sfInboundOrder->runEvent('finished');// 上架状态
     }
 
     /**

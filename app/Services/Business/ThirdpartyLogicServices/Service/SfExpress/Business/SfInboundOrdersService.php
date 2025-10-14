@@ -129,6 +129,11 @@ class SfInboundOrdersService extends SfService
         // 获取货主 ID
         $validatedData['sf_user_id'] = $sfUser->id;
         $validatedData['vendor_code'] = $this->getVendorCode($validatedData);
+        // copy details 用于 上架记录
+        $validatedData['details_put_away'] = collect($validatedData['details']['detail'])->map(function ($item) {
+            $item['put_away_count'] = 0;
+            return $item;
+        })->toArray();
 
         // 业务规则验证
         $this->check($sfUser, $validatedData);

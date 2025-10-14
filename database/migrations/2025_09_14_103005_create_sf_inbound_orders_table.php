@@ -18,6 +18,7 @@ class CreateSfInboundOrdersTable extends Migration
             $table->string('transaction_id', 225)->comment('事务ID，去重用');
             $table->string('company_code', 225)->comment('货主编码');
             $table->string('warehouse_code', 225)->comment('仓库编码');
+            $table->date('close_date')->comment('关单时间');
             $table->string('delete_reason', 255)->nullable()->comment('删除原因');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
             $table->string('monthly_account', 225)->nullable()->comment('月结账号');
@@ -67,6 +68,8 @@ class CreateSfInboundOrdersTable extends Migration
             $table->string('user_def19', 512)->nullable()->comment('预留字段19');
             $table->string('user_def20', 512)->nullable()->comment('预留字段20');
             $table->jsonb('details')->nullable()->comment('Details 数据 jsonb 包含箱子数据、 SerialNumber 序列号数据');
+            $table->jsonb('details_put_away')->nullable()->comment('Details 数据 记录已上架的数据');
+            $table->date('put_away_date')->nullable()->comment('首次上架时间');
             $table->jsonb('cabinets')->nullable()->comment('Cabinets 数据 jsonb 包含柜数据');
             $table->jsonb('vehicles')->nullable()->comment('Vehicles 数据 jsonb 包含车辆数据');
             $table->timestamps();
