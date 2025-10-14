@@ -253,7 +253,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->bySKU($SKU, $from, $to);
+            $ordersQuery->bySKU($SKU, $removeTime ? null : $from, $removeTime ? null : $to);
         }
 
         if ($currentState == 'confirmed') {

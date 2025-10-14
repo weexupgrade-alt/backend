@@ -199,7 +199,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         $this->signIn($this->user)
             ->get(route('home.outbound-orders.show', ['outbound_order' => $bulkOutboundOrder->id]))
-            ->assertStatus(200)->assertSee($labelUrl);
+            ->assertStatus(200)->assertSee(str_replace('/', '', $labelUrl));
     }
 
     /**

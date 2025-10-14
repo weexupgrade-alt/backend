@@ -27,8 +27,7 @@ class UpdateOrderPackageTypeRequest extends FormRequest
                     OutboundOrder::PACKAGE_TYPE_PLASTIC,
                     OutboundOrder::PACKAGE_TYPE_BUBBLE,
                     OutboundOrder::PACKAGE_TYPE_BOX,
-                    OutboundOrder::PACKAGE_TYPE_NULL,
-                    "null"
+                    OutboundOrder::PACKAGE_TYPE_NULL
                 ]),
             ],
         ];

@@ -230,7 +230,7 @@ return [
                 'queue' => ['robot'],
                 'balance' => 'false',
                 'processes' => 1,
-                'tries' => 1,
+                'tries' => 3,
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
@@ -361,7 +361,7 @@ return [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'processes' => 15, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
             'supervisor-22' => [
@@ -701,7 +701,7 @@ return [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'processes' => 15, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
             'supervisor-22' => [
@@ -1041,7 +1041,7 @@ return [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'processes' => 15, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
             'supervisor-22' => [
@@ -1382,7 +1382,7 @@ return [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
                 'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'processes' => 15, // 为了提高效率 10个进程
                 'tries' => 1,
             ],
             'supervisor-22' => [

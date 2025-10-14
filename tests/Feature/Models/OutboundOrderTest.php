@@ -76,9 +76,11 @@ class OutboundOrderTest extends FeatureTestCase
         // 测试不同情况下，label 属性的赋值
         $order->label_image_url = "abc";
         $order->appendShowAttribute();
-        $this->assertEquals($order->label, route('images-to-pdf', ['image-urls' => $order->printLabelImages()]));
+        $this->assertEquals($order->label, $order->getLabelImageUrlAttribute());
+        $this->assertEquals($order->label_image_url, $order->getLabelImageUrlAttribute());
 
-        $response = $this->json('GET', route('images-to-pdf'), ['image-urls' => ['https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1']]);
+        Queue::fake();
+        $response = $this->adminSignIn()->json('GET', route('images-to-pdf'), ['image-urls' => ['https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1']]);
         $response->assertStatus(302);
     }
 

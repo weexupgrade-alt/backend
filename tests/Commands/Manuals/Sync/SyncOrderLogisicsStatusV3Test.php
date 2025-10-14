@@ -10,8 +10,10 @@ use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 use App\Jobs\SyncOrderLogisticsStatusJob;
+use Illuminate\Bus\PendingBatch;
 use Tests\FeatureTestCase;
 
 class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
@@ -68,7 +70,25 @@ class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
      */
     public function testJobDispatchedSuccess()
     {
-        Queue::fake();
+        // 模拟批次对象
+        $batchMock = \Mockery::mock(PendingBatch::class);
+        $batchMock->shouldReceive('add')
+            ->andReturnSelf();
+
+        // 模拟Bus的batch方法并设置期望
+        Bus::shouldReceive('batch')
+            ->with([])
+            ->once() // 期望batch方法被调用一次
+            ->andReturn($batchMock);
+
+        $batchMock->shouldReceive('dispatch')
+            ->once() // 期望dispatch方法被调用一次
+            ->andReturnSelf();
+
+        // 添加对Bus::dispatch()的模拟，处理其他可能的dispatch调用
+        Bus::shouldReceive('dispatch')
+            ->andReturnNull();
+
         $factoryOutboundOrder = function ($shippingChannelKey, $createdAt) {
             $outboundOrder = factory(OutboundOrder::class)->create([
                 'warehouse_id' => 1,
@@ -85,10 +105,50 @@ class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
         //模拟订单
         $outboundOrder = $factoryOutboundOrder("DHL_EC_EXP", Carbon::now()->format("Y-m-d H:i:s"));
         $this->artisan("manuals:sync:orders-logistics-status-v3");
+    }
 
-        Queue::assertPushed(SyncOrderLogisticsStatusJob::class, function ($job) use ($outboundOrder) {
-            $order = $this->getPrivateValue($job, 'order');
-            return $order->id == $outboundOrder->id;
-        });
+    /**
+     * @group orders-logistics-status-v3
+     * @return void
+     */
+    public function testMultipleJobsDispatchedSuccess()
+    {
+        // 模拟批次对象
+        $batchMock = \Mockery::mock(PendingBatch::class);
+        $batchMock->shouldReceive('add')
+            ->times(1) // 修改为1次，因为现在是批量添加作业数组
+            ->andReturnSelf();
+
+        // 模拟Bus的batch方法并设置期望
+        Bus::shouldReceive('batch')
+            ->with([])
+            ->once() // 期望batch方法被调用一次
+            ->andReturn($batchMock);
+
+        $batchMock->shouldReceive('dispatch')
+            ->once() // 期望dispatch方法被调用一次
+            ->andReturnSelf();
+
+        // 添加对Bus::dispatch()的模拟，处理其他可能的dispatch调用
+        Bus::shouldReceive('dispatch')
+            ->andReturnNull();
+
+        $factoryOutboundOrder = function ($shippingChannelKey, $createdAt) {
+            $outboundOrder = factory(OutboundOrder::class)->create([
+                'warehouse_id' => 1,
+                'orderId' => $this->faker->unique()->randomNumber(8),
+                "tracking_no" => rand(1, 10000),
+                "shipping_channel_key" => $shippingChannelKey,
+                "created_at" => $createdAt,
+            ]);
+            $outboundOrder->state = 'finished';
+            $outboundOrder->save();
+            return $outboundOrder;
+        };
+
+        //模拟多个订单
+        $outboundOrder1 = $factoryOutboundOrder("DHL_EC_EXP", Carbon::now()->format("Y-m-d H:i:s"));
+        $outboundOrder2 = $factoryOutboundOrder("FedEx_GRD_LARGE", Carbon::now()->format("Y-m-d H:i:s"));
+        $this->artisan("manuals:sync:orders-logistics-status-v3");
     }
 }

@@ -13,7 +13,6 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
-use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
@@ -56,7 +55,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     use CurrencyStorage;
     use OrderMaterial;
     use HasStateTable;
-    use ImagesToPdf;
 
     protected $api;
     protected $shipping_channel;

@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Observers\ValidationTrackingObserver;
 use App\Traits\HasSnowflakePrimary;
 use App\Helper;
+use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -50,6 +51,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use SoftDeletes;
+
+    protected $api;
 
     //重要：如果把 order 加载起来的话，order 又会加载 boxes，会造成无限循环，需要隐藏
     protected $hidden = ['order'];
@@ -210,7 +213,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             return null;
         }
 
-        $url = Helper::ossUrl($rawUrl);
+        $rawUrl = Helper::ossUrl($rawUrl);
+        $url = $rawUrl;
 
         $order = $this->order;
 
@@ -222,30 +226,22 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         if ($order->canMarkBarcodes() && !str_contains($url, 'label-image-of-')) {
             return $url;
         }
-        // 只有一个地方在调用这个方法，下面这段逻辑应该不会在被执行了 转换图片为pdf
 
-        $prefix = '';
-        if ($force === 'pdf') {
-            if (str_contains($url, 'label-of-pdfs')) {
-                // 如果 label_image_url 中包含 label-of-pdfs , 默认当作 PDF 不进行图片转换PDF操作
-                return $url;
-            }
-            $prefix = route('images-to-pdf') . '?image-urls[]=';
+        if (str_contains($url, 'label-of-pdfs')) {
+            // 如果 label_image_url 中包含 label-of-pdfs , 默认当作 PDF 不进行图片转换PDF操作
+            return $url;
         }
 
-        // 去掉渠道显性判断 FedEx_GRD 6. 获取 label image 时是否裁剪图片 是
-        // 去掉渠道显性判断 FedEx_GRD_LARGE 5. 获取 label image 时是否裁剪图片 是
+        // 图片类型增加裁剪参数
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $order->getShippingChannel();
         if ($shippingChannel && $shippingChannel->isResizeWhenGetLabelImage()) { /** @phpstan-ignore-line */
-            return $prefix . $url . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+            $url = $rawUrl . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        } elseif ($this->isAutoUpsLabel()) {
+            $url = $rawUrl . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
         }
 
-        if ($this->isAutoUpsLabel()) {
-            return $prefix . $url . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
-        }
-
-        return $url;
+        return route('images-to-pdf') . '?image-urls[]=' . $url;
     }
 
     public function isAutoUpsLabel()
@@ -309,7 +305,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $boxIndex = $boxIndex ?: $this->id;
 
         $adapter = new TransferOrderDeliveryBoxShippingAdapter($this, $channel);
-        $api = $channel->getApiClassInstance($adapter);
+        $api = $this->api ?? $channel->getApiClassInstance($adapter);
 
         // 三方支付
         if ($this->isBillThirdParty()) {
@@ -329,6 +325,58 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
 
         $this->save();
+
+        $this->refresh();
+        if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
+            // 图片转 pdf
+            $this->labelImageToPdfByKafka();
+        }
+    }
+
+    /**
+     * label图片转pdf
+     * @return bool
+     */
+    public function labelImageToPdfByKafka()
+    {
+        $rawUrl = $this->getRawOriginal('label_image_url');
+        $rawUrl = Helper::ossUrl($rawUrl);
+        $url = $rawUrl;
+
+        if ($url == null) {
+            Helper::WriteLog(
+                'kafka_outbound_delivery_box_label_to_pdf',
+                "skiped boxId : " . $this->id . " label_image_url is null "
+            );
+            return false;
+        }
+
+        // 图片类型增加裁剪参数
+        /** @var ShippingChannel $shippingChannel */
+        $shippingChannel = $this->order->getShippingChannel();
+        if ($shippingChannel && $shippingChannel->isResizeWhenGetLabelImage()) { /** @phpstan-ignore-line */
+            $url = $rawUrl . '?x-oss-process=image/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        } elseif ($this->isAutoUpsLabel()) {
+            $url = $rawUrl . '?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800';
+        }
+
+        $taskHash = hash('sha256', 'outboundorder_delivery_box_label' . $url);
+
+        //生产消息提交给Kafka
+        $message = array();
+        $message['taskHash'] = $taskHash;
+        $message['taskType'] = 'OutboundOrderDeliveryBoxLabelImageToPdf';
+        $message['apiType'] = 'image-convert';
+        $message['ids'] = $this->id;
+        $message['fileUrls'] = [$url];
+
+        Helper::WriteLog(
+            'kafka_outbound_delivery_box_label_to_pdf',
+            "DeliveryBoxId : " . $this->id . " dispatched message to kafka :  " . json_encode($message)
+        );
+
+        OutboundOrderDeliveryBoxLabelImageToPdf::dispatch($message);
+        return true;
     }
 
     public function calculateBoxTotalWeight()

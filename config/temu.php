@@ -113,7 +113,8 @@ return [
             'GOFO Ground',
             'GOFO Standard',
             'UniUni Standard',
-            'YANWEN Express Standard'
+            'YANWEN Express Standard',
+            'OnTrac Ground'
         ],
         'NC1' => [
             'UPS Ground',
