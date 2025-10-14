@@ -29,6 +29,7 @@ class SfXmlRequestMiddleware
         'sf.users-store'             => ['Vendor'],
         'sf.order-create-with-label' => ['SaleOrder', 'OrderAddedService', 'CarrierAddedService', 'OrderInvoice', 'OrderFee', 'OrderParcelCustomer', 'OrderShopInfo', 'OrderDetail'],
         'sf.inbound-order-store'     => ['PurchaseOrder', 'Detail', 'SerialNumber', 'Cabinet', 'Vehicle'],
+        'sf.order-cancel'            => ['Order'],
     ];
 
     /**
@@ -93,6 +94,10 @@ class SfXmlRequestMiddleware
         }
     }
 
+    private function getAlwaysArrayKeys(string $routeName): array
+    {
+        return $this->alwaysArrayKeysMap[$routeName] ?? [];
+    }
 
     /**
      * 验证 AccessCode 和 Checkword
@@ -113,7 +118,6 @@ class SfXmlRequestMiddleware
         // return $head && $head['AccessCode'] === $accessCode && $head['Checkword'] === $checkword;
         return true;
     }
-
 
     /**
      * 获取顺丰登录账号
@@ -141,10 +145,5 @@ class SfXmlRequestMiddleware
 
         // 设置auth信息
         auth()->login($user);
-    }
-
-    private function getAlwaysArrayKeys(string $routeName): array
-    {
-        return $this->alwaysArrayKeysMap[$routeName] ?? [];
     }
 }

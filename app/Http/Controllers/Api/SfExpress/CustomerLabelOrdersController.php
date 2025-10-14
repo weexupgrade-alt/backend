@@ -141,25 +141,35 @@ class CustomerLabelOrdersController extends SfExpressController
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
         }
 
-        $cancelSaleOrders = $requestData['Body']['DownloadBatchCancelOrderRequest']['Order'] ?? [];
+        $cancelSaleOrders = $requestData['Body']['DownloadBatchCancelOrderRequest']['Orders']['Order'] ?? [];
 
+        $accepted = 0;
         $rejected = 0;
+        $itemResults = [];
 
-        try {
-            DB::beginTransaction();
-            $this->cancel($cancelSaleOrders);
-            DB::commit();
-            $result = [
-                'Result' => self::SUCCESS_CODE,
-                'Note'   => 'success'
-            ];
-        } catch (Throwable $th) {
-            DB::rollBack();
-            $rejected++;
-            $result = [
-                'Result' => self::ERROR_CODE,
-                'Note'   => $th->getMessage()
-            ];
+        foreach ($cancelSaleOrders as $cancelSaleOrder) {
+            $orderCode = $cancelSaleOrder['OrderCode'] ?? '';
+            $erpOrder = $cancelSaleOrder['ErpOrder'] ?? '';
+            try {
+                DB::beginTransaction();
+                $this->cancel($cancelSaleOrder);
+                DB::commit();
+                $itemResults[] = [
+                    'OrderCode' => $orderCode,
+                    'ErpOrder'  => $erpOrder,
+                    'Result'    => self::SUCCESS_CODE,
+                    'Note'      => 'success'
+                ];
+            } catch (Throwable $th) {
+                DB::rollBack();
+                $rejected++;
+                $itemResults[] = [
+                    'OrderCode' => $orderCode,
+                    'ErpOrder'  => $erpOrder,
+                    'Result'    => self::ERROR_CODE,
+                    'Note'      => $th->getMessage()
+                ];
+            }
         }
 
         $head = ($rejected > 0) ? 'PART' : 'OK';
@@ -173,7 +183,11 @@ class CustomerLabelOrdersController extends SfExpressController
                 'Head'  => $head,
                 'Body'  => [
                     'DownloadCancelOrderResponse' => [
-                        'Order' => $result
+                        'AcceptedTransactions' => $accepted,
+                        'RejectedTransactions' => $rejected,
+                        'Orders'               => [
+                            'Order' => $itemResults
+                        ]
                     ]
                 ]
             ]
