@@ -158,11 +158,18 @@ class InboundOrdersController extends SfExpressController
             ];
         } catch (Throwable $th) {
             DB::rollBack();
-            $rejected++;
-            $result = [
-                'Result' => self::ERROR_CODE,
-                'Note'   => $th->getMessage()
-            ];
+            if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']) {
+                $result = [
+                    'Result' => self::SUCCESS_CODE,
+                    'Note'   => 'success'
+                ];
+            } else {
+                $rejected++;
+                $result = [
+                    'Result' => self::ERROR_CODE,
+                    'Note'   => $th->getMessage()
+                ];
+            }
         }
 
         $head = ($rejected > 0) ? 'PART' : 'OK';

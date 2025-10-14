@@ -154,6 +154,7 @@ class CustomerLabelOrdersController extends SfExpressController
                 DB::beginTransaction();
                 $this->cancel($cancelSaleOrder);
                 DB::commit();
+                $accepted++;
                 $itemResults[] = [
                     'OrderCode' => $orderCode,
                     'ErpOrder'  => $erpOrder,
@@ -162,13 +163,24 @@ class CustomerLabelOrdersController extends SfExpressController
                 ];
             } catch (Throwable $th) {
                 DB::rollBack();
-                $rejected++;
-                $itemResults[] = [
-                    'OrderCode' => $orderCode,
-                    'ErpOrder'  => $erpOrder,
-                    'Result'    => self::ERROR_CODE,
-                    'Note'      => $th->getMessage()
-                ];
+                // 顺丰要求已经取消的订单直接返回成功
+                if ($th instanceof LogicException && $th->getCode() === SfExpressController::ERROR_ORDER_ALREADY_CANCELLED['code']) {
+                    $accepted++;
+                    $itemResults[] = [
+                        'OrderCode' => $orderCode,
+                        'ErpOrder'  => $erpOrder,
+                        'Result'    => self::SUCCESS_CODE,
+                        'Note'      => 'success'
+                    ];
+                } else {
+                    $rejected++;
+                    $itemResults[] = [
+                        'OrderCode' => $orderCode,
+                        'ErpOrder'  => $erpOrder,
+                        'Result'    => self::ERROR_CODE,
+                        'Note'      => $th->getMessage()
+                    ];
+                }
             }
         }
 
@@ -182,7 +194,7 @@ class CustomerLabelOrdersController extends SfExpressController
                 ],
                 'Head'  => $head,
                 'Body'  => [
-                    'DownloadCancelOrderResponse' => [
+                    'DownloadBatchCancelOrderResponse' => [
                         'AcceptedTransactions' => $accepted,
                         'RejectedTransactions' => $rejected,
                         'Orders'               => [
