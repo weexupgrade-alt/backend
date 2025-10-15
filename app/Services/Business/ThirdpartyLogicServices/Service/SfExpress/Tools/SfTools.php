@@ -447,7 +447,6 @@ class SfTools
      */
     public static function getSfCheckWord(): string
     {
-
         return config('sf_express.env') !== 'production' ? config('sf_express.test.check_word') : config('sf_express.prod.check_word');
     }
 
@@ -460,13 +459,7 @@ class SfTools
      */
     public static function makeUniqueTransactionId(): string
     {
-        return SnowflakeService::getInstance()->getRequestId();
-    }
-
-    public static function snowFlakeGetRequestId(): string
-    {
-        $snowflake = new Snowflake(getmypid() % 1024, 0);
-        return $snowflake->id();
+        return uniqid(date('YmdHis'));
     }
 
     /**
