@@ -191,7 +191,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
                     ],
                 ],
             ];
-        }, $sfInboundOrder->details['details_put_away']);
+        }, $sfInboundOrder->details_put_away);
         // 遍历剩余可分配数,分配剩余
         foreach ($skuRemainMap as $commodityId => $remain) {
             if ($remain <= 0) {
@@ -296,7 +296,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
         $skuRemainMap = $stockTakeCountMap; // 可分配数
 
         $products = DB::transaction(function () use ($sfInboundOrder, $commodityMap, &$skuRemainMap) {
-            $details = $sfInboundOrder->details_put_away['detail'];
+            $details = $sfInboundOrder->details_put_away;
             $updates = [];
             $products = [];
 
@@ -344,16 +344,16 @@ class SfInboundOrderStatusChange implements ShouldQueue
             unset($productWrapper);
 
 
-            $sfInboundOrder->details_put_away = ['detail' => $updates];
+            $sfInboundOrder->details_put_away = $updates;
             $sfInboundOrder->save();
-
+            // 如果是第一次上架则更新 SF 入库单第一次上架时间
+            if (!$sfInboundOrder->put_away_date) {
+                $sfInboundOrder->put_away_date = now()->toDateTimeString();
+                $sfInboundOrder->save();
+            }
             return $products;
         });
-        // 如果是第一次上架则更新 SF 入库单第一次上架时间
-        if (!$sfInboundOrder->put_away_date) {
-            $sfInboundOrder->put_away_date = now()->toDateTimeString();
-            $sfInboundOrder->save();
-        }
+
         return [
             'InboundBatchNumber' => $this->inboundOrder->entryId,
             'CompleteTime'       => Carbon::now()->toDateTimeString(),

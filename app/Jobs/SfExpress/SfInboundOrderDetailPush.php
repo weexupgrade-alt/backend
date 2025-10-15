@@ -106,7 +106,9 @@ class SfInboundOrderDetailPush implements ShouldQueue
         // 关单时间赋值
         $sfInboundOrder->close_date = Carbon::now();
         $sfInboundOrder->save();
-        $sfInboundOrder->runEvent('finished');// 上架状态
+        if ($sfInboundOrder->canRunEvent('finished')) {
+            $sfInboundOrder->runEvent('finished');
+        }
     }
 
     /**

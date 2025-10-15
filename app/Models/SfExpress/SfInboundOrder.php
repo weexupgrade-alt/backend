@@ -535,7 +535,7 @@ class SfInboundOrder extends Model implements Auditable
                 $inboundOrder,
                 self::STATE_RESERVED,
                 self::STATE_ON_SHELVES
-            )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit()->delay(now()->addSeconds(60));
+            )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
         }
     }
 }
