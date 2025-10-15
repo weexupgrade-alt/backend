@@ -62,7 +62,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'WarehouseCode' => $sfInboundOrder->warehouse_code,
             'ErpOrder'      => $sfInboundOrder->erp_order,
             'ReceiptId'     => $sfInboundOrder->receipt_id,
-            'CloseDate'     => Carbon::now()->toDateTimeString(),// 关单时间- 商品齐了 -就关单 - 只回调一次
+            'CloseDate'     => Carbon::now()->format('Y-m-d\TH:i:sO'),// 关单时间- 商品齐了 -就关单 - 只回调一次
             'Details'       => $this->formatOrderDetails($sfInboundOrder)
         ];
         // 构建顺丰xml请求参数
