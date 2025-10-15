@@ -127,6 +127,19 @@ class SfInboundOrderStatusChange implements ShouldQueue
             'toState'             => $this->toState,
             'toSfState'           => $this->toSfState,
         ], $pushType, $uri);
+
+        # 需要判断本次入库单上架的数量+历史上架数量 是否大于入库数量，如果大于则回推明细到顺丰接口需要给到「关单」时间
+        if ($this->toSfState == SfInboundOrder::STATE_SF_SHELVED) {
+            $putAwayCount = $this->inboundOrder->item_real_count;// 获取当前已上架数量
+            if ($putAwayCount >= $this->inboundOrder->item_count) {
+                // 入库单详情推送
+                SfInboundOrderDetailPush::dispatch(
+                    $this->inboundOrder,
+                    SfInboundOrder::STATE_RESERVED,
+                    SfInboundOrder::STATE_ON_SHELVES
+                )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
+            }
+        }
     }
 
     /**

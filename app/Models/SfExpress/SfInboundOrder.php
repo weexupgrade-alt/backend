@@ -524,18 +524,5 @@ class SfInboundOrder extends Model implements Auditable
             SfInboundOrder::STATE_SF_SHELVED,
             $stockTakeId, // 批次数据Id
         )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架状态回传
-
-        # 2. 需要判断本次入库单上架的数量+历史上架数量 是否大于入库数量，如果大于则回推明细到顺丰接口需要给到「关单」时间
-        $putAwayCount = $this->inboundOrder->item_real_count;// 获取当前已上架数量
-        if ($putAwayCount >= $this->inboundOrder->item_count) {
-            $this->close_date = now()->toDateTimeString();
-            $this->save();
-            // 入库单详情推送
-            SfInboundOrderDetailPush::dispatch(
-                $inboundOrder,
-                self::STATE_RESERVED,
-                self::STATE_ON_SHELVES
-            )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
-        }
     }
 }
