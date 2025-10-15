@@ -164,6 +164,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                 'SkuNo'           => $item['sku_no'] ?? '',
                 'ActualQty'       => $quantity,// 取出入库单上架的数量
                 'InventoryStatus' => 10,// 状态默认 10
+                'LotAttr1'        => Carbon::now()->format('Ymd'),
             ];
         }, $sfInboundOrder->details['detail']);
         // 遍历剩余可分配数,分配剩余

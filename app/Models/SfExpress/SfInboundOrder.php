@@ -6,7 +6,6 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Jobs\SfExpress\SfInboundOrderConfirmStatus;
-use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfInboundOrdersService;

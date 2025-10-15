@@ -138,6 +138,7 @@ use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
@@ -472,6 +473,9 @@ class Kernel extends ConsoleKernel
         UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
         KillQueueTask::class, //手动处理异步超时任务
         QueueMonitorCommand::class, //队列积压监控和告警
+
+        // SF入库单关单检查脚本
+        InboundClosingTimeoutCheck::class,
     ];
 
     /**
@@ -607,6 +611,8 @@ class Kernel extends ConsoleKernel
 
         // 定时间查异步队列积压情况脚本 1分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyMinute()->runInBackground();
+        // 每天定时检查 InboundClosingTimeoutCheck SF 入库单关单超时
+        $schedule->command(InboundClosingTimeoutCheck::class)->dailyAt('12:00');
     }
 
     /**
