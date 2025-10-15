@@ -36,19 +36,14 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * 3.22 - 3.25 入库单状态变更回传接口
      *
-     * @param InboundOrder $inboundOrder
-     * @param string $fromState
-     * @param string $toState
-     * @param string $toSfState //对应的顺丰状态码
-     * @param int|null $stockTakeId //对应本次上架品批次Id
+     * @param  InboundOrder  $inboundOrder
+     * @param  string        $fromState
+     * @param  string        $toState
+     * @param  string        $toSfState    //对应的顺丰状态码
+     * @param  int|null      $stockTakeId  //对应本次上架品批次Id
      */
-    public function __construct(
-        InboundOrder $inboundOrder,
-        string $fromState,
-        string $toState,
-        string $toSfState,
-        int $stockTakeId = null
-    ) {
+    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, string $toSfState, int $stockTakeId = null)
+    {
         $this->inboundOrder = $inboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
@@ -161,7 +156,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
     /**
      * @desc 获取卸货信息
      *
-     * @param SfInboundOrder $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
      * @throws Throwable
@@ -173,7 +168,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
             'InboundBatchNumber'     => $this->inboundOrder->entryId,           // 入库批次号
             'UnloadTime'             => now()->toDateTimeString(),              // 卸货时间
             'ErpOrder'               => $sfInboundOrder->erp_order,             // ERP单号
-            'ReceivedCartonQuantity' => $ReceivedCartonQuantity,   // 卸货商品数量 => 本次盘点批次商品数量
+            'ReceivedCartonQuantity' => $ReceivedCartonQuantity,                // 卸货商品数量 => 本次盘点批次商品数量
         ];
     }
 
@@ -298,12 +293,12 @@ class SfInboundOrderStatusChange implements ShouldQueue
      *   </PutAway>
      * </PutAways>
      *
-     * @param $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
      *
      * @return array
      * @throws Throwable
      */
-    protected function getShelvedInfo($sfInboundOrder): array
+    protected function getShelvedInfo(SfInboundOrder $sfInboundOrder): array
     {
         [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
         $skuRemainMap = $stockTakeCountMap; // 可分配数

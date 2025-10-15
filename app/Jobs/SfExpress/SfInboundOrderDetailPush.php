@@ -57,7 +57,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
         $sfInboundOrder = $this->inboundOrder->sfInboundOrder;
         // 业务数据
         $businessData = [
-            'TransactionId' => SfTools::makeUniqueTransactionId(),//改为获取雪花算法ID
+            'TransactionId' => SfTools::makeUniqueTransactionId(),
             'CompanyCode'   => $sfInboundOrder->company_code,
             'WarehouseCode' => $sfInboundOrder->warehouse_code,
             'ErpOrder'      => $sfInboundOrder->erp_order,
@@ -190,6 +190,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                     }
                 }
             }
+            unset($detailWrapper); // 释放引用
         }
         return ['Detail' => $detail];
     }

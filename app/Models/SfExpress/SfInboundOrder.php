@@ -26,69 +26,69 @@ use Throwable;
  * Class SfInboundOrder
  *
  * @package App\Models\SfExpress
- * @property int         $id
- * @property int         $user_id                    所属至美通用户ID
- * @property int         $sf_user_id                 关联 sf_users 表的 id 字段
- * @property string      $inbound_order_id           关联的至美通入库单ID
- * @property string      $state                      订单状态
- * @property string      $transaction_id             事务ID，去重用
- * @property string      $company_code               货主编码
- * @property string      $warehouse_code             仓库编码
- * @property string|null $monthly_account            月结账号
- * @property string      $receipt_id                 入库单号
- * @property string      $erp_order                  订单号码
- * @property string      $erp_order_type             客户订单类型
- * @property string      $sf_order_type              顺丰订单类型(10/20/30/40/50/60)
- * @property Carbon|null $order_date                 订单日期(客户ERP生成时间)
- * @property string|null $buyer                      采购员
- * @property string|null $buyer_phone                采购员联系方式
- * @property Carbon      $scheduled_receipt_date     预计收货时间
- * @property string      $vendor_code                供应商代码
- * @property string|null $original_order_no          原销售订单号
- * @property string|null $note                       采购订单备注
- * @property string|null $license_plate_number       车辆号
- * @property string|null $driver                     司机
- * @property string|null $driver_calls               司机电话
- * @property string|null $trade_platform             交易平台
- * @property string|null $trade_order                平台交易号
- * @property string|null $carrier_code               承运商编码
- * @property float|null  $total_weight               总重量(g)
- * @property float|null  $total_volume               总体积(cm3)
- * @property float|null  $tay_num                    预报总托数
- * @property float|null  $box_num                    预报总箱数
- * @property string|null $transport_type             运输方式
- * @property bool|null   $need_clearance_doc         是否需要清关文件
- * @property string|null $vat                        税号
- * @property array|null  $details                    入库单箱子详情
- * @property array|null  $details_put_away           入库单箱子详情上架情况
- * @property array|null  $put_away_date              首次上架时间
- * @property string|null $international_type         国际系统来源
- * @property string|null $abnormal_reason            异常原因
- * @property string|null $delete_reason              删除原因
- * @property string|null $user_def1                  预留字段1
- * @property string|null $user_def2                  预留字段2
- * @property string|null $user_def3                  预留字段3
- * @property string|null $user_def4                  预留字段4
- * @property string|null $user_def5                  预留字段5
- * @property string|null $user_def6                  预留字段6
- * @property string|null $user_def7                  预留字段7
- * @property string|null $user_def8                  预留字段8
- * @property string|null $user_def9                  预留字段9
- * @property string|null $user_def10                 预留字段10
- * @property string|null $user_def11                 预留字段11
- * @property string|null $user_def12                 预留字段12
- * @property string|null $user_def13                 预留字段13
- * @property string|null $user_def14                 预留字段14
- * @property string|null $user_def15                 预留字段15
- * @property string|null $user_def16                 预留字段16
- * @property string|null $user_def17                 预留字段17
- * @property string|null $user_def18                 预留字段18
- * @property string|null $user_def19                 预留字段19
- * @property string|null $user_def20                 预留字段20
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
- * @property Carbon|null $deleted_at
- * @property Date|null $close_date                        关单时间
+ * @property int          $id
+ * @property int          $user_id                           所属至美通用户ID
+ * @property int          $sf_user_id                        关联 sf_users 表的 id 字段
+ * @property string       $inbound_order_id                  关联的至美通入库单ID
+ * @property string       $state                             订单状态
+ * @property string       $transaction_id                    事务ID，去重用
+ * @property string       $company_code                      货主编码
+ * @property string       $warehouse_code                    仓库编码
+ * @property string|null  $monthly_account                   月结账号
+ * @property string       $receipt_id                        入库单号
+ * @property string       $erp_order                         订单号码
+ * @property string       $erp_order_type                    客户订单类型
+ * @property string       $sf_order_type                     顺丰订单类型(10/20/30/40/50/60)
+ * @property Carbon|null  $order_date                        订单日期(客户ERP生成时间)
+ * @property string|null  $buyer                             采购员
+ * @property string|null  $buyer_phone                       采购员联系方式
+ * @property Carbon       $scheduled_receipt_date            预计收货时间
+ * @property string       $vendor_code                       供应商代码
+ * @property string|null  $original_order_no                 原销售订单号
+ * @property string|null  $note                              采购订单备注
+ * @property string|null  $license_plate_number              车辆号
+ * @property string|null  $driver                            司机
+ * @property string|null  $driver_calls                      司机电话
+ * @property string|null  $trade_platform                    交易平台
+ * @property string|null  $trade_order                       平台交易号
+ * @property string|null  $carrier_code                      承运商编码
+ * @property float|null   $total_weight                      总重量(g)
+ * @property float|null   $total_volume                      总体积(cm3)
+ * @property float|null   $tay_num                           预报总托数
+ * @property float|null   $box_num                           预报总箱数
+ * @property string|null  $transport_type                    运输方式
+ * @property bool|null    $need_clearance_doc                是否需要清关文件
+ * @property string|null  $vat                               税号
+ * @property array|null   $details                           入库单箱子详情
+ * @property array|null   $details_put_away                  入库单箱子详情上架情况
+ * @property array|null   $put_away_date                     首次上架时间
+ * @property string|null  $international_type                国际系统来源
+ * @property string|null  $abnormal_reason                   异常原因
+ * @property string|null  $delete_reason                     删除原因
+ * @property string|null  $user_def1                         预留字段1
+ * @property string|null  $user_def2                         预留字段2
+ * @property string|null  $user_def3                         预留字段3
+ * @property string|null  $user_def4                         预留字段4
+ * @property string|null  $user_def5                         预留字段5
+ * @property string|null  $user_def6                         预留字段6
+ * @property string|null  $user_def7                         预留字段7
+ * @property string|null  $user_def8                         预留字段8
+ * @property string|null  $user_def9                         预留字段9
+ * @property string|null  $user_def10                        预留字段10
+ * @property string|null  $user_def11                        预留字段11
+ * @property string|null  $user_def12                        预留字段12
+ * @property string|null  $user_def13                        预留字段13
+ * @property string|null  $user_def14                        预留字段14
+ * @property string|null  $user_def15                        预留字段15
+ * @property string|null  $user_def16                        预留字段16
+ * @property string|null  $user_def17                        预留字段17
+ * @property string|null  $user_def18                        预留字段18
+ * @property string|null  $user_def19                        预留字段19
+ * @property string|null  $user_def20                        预留字段20
+ * @property Carbon|null  $created_at
+ * @property Carbon|null  $updated_at
+ * @property Carbon|null  $deleted_at
+ * @property Date|null    $close_date                        关单时间
  *
  *
  * @property InboundOrder $inboundOrder
@@ -330,7 +330,6 @@ class SfInboundOrder extends Model implements Auditable
                 'from' => static::STATE_RESERVED,
                 'to'   => static::STATE_ACCEPTED
             ],
-
             [
                 'name' => 'finished',// 上架完成
                 'from' => [static::STATE_RESERVED],
@@ -491,13 +490,13 @@ class SfInboundOrder extends Model implements Auditable
      *
      * 关单条件：
      *
-     * @param int $stockTakeId // 本次上架的盘点ID
+     * @param  int  $stockTakeId  // 本次上架的盘点ID
      */
     public function putAwayChange(int $stockTakeId): void
     {
         # 判断是否已经关单
         if ($this->isClosed()) {
-            return ;// todo 需要确定关单情况下怎么处理
+            return;// todo 需要确定关单情况下怎么处理
         }
         $inboundOrder = $this->inboundOrder;
         SfInboundOrderStatusChange::dispatch(
