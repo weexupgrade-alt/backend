@@ -589,7 +589,9 @@ class OutboundOrdersController extends BaseController
     {
         /** @var Outboundorder $order */
         $order = $this->getOneOrder($id);
-
+        if ($order->isSfOrder()) {
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
+        }
         // 大宗订单
         if (!$order->isSmallOrder()) {
             if (!$order->canAdminDelete()) {

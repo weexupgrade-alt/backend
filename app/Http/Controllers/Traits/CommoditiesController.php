@@ -13,11 +13,13 @@ use App\Http\Requests\Home\CommoditiesController\UpdateRequest;
 use App\Http\Requests\Traits\CommoditiesController\EditRequest;
 use App\Http\Requests\Traits\CommoditiesController\IndexRequest;
 use App\Http\Requests\Traits\CommoditiesController\ShowRequest;
+use App\Jobs\SfExpress\SfSkuInfoChangePush;
 use App\Jobs\Temu\SkuInfoChangePush;
 use App\Models\TemuSkuMap;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Commodity\CommodityReader;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Commodity\CommoditiesExcelWriter;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
@@ -285,7 +287,10 @@ trait CommoditiesController
         if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
             SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
         }
-
+        // 顺丰商品信息变更推送-用户端
+        if (SfTools::getSfUserId() == $commodity->user_id) {
+            SfSkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('sf-express:sku-info-change');
+        }
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 

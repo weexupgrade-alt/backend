@@ -312,6 +312,9 @@ class InboundOrderService
         if (!$inboundInfo) {
             throw new ApiV3Exception(Helper::trans('inbound-order.destroy.not-exist'));
         }
+        if ($inboundInfo->isPlatformOrder()) {
+            throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+        }
         $inboundInfo->delete();
         return $inboundInfo;
     }
