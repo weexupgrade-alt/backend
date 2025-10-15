@@ -86,7 +86,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
         $businessData = [
             'SysCode'       => SfTools::getSfSysCode(),
             'Status'        => $this->toSfState,
-            'TransactionId' => SfTools::makeUniqueTransactionId(),
+            'TransactionId' => SfTools::snowFlakeGetRequestId(),//改为获取雪花算法ID
             'CompanyCode'   => $sfInboundOrder->company_code,
             'WarehouseCode' => $sfInboundOrder->warehouse_code,
             'ErpOrder'      => $sfInboundOrder->erp_order,
