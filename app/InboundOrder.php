@@ -404,14 +404,16 @@ class InboundOrder extends AppModel implements Auditable
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
-            if (!$this->isPlatformOrder()){
-                $actions = array_merge($actions, ['delete']);
+            $actions = array_merge($actions, ['confirm']);
+            if (!$this->isPlatformOrder()) {
+                $actions = array_merge($actions, ['delete', 'edit']);
             }
         }
 
         if ($this->state == static::STATE_SHIPPING) {
-            $actions = array_merge($actions, ['edit']);
+            if (!$this->isPlatformOrder()) {
+                $actions = array_merge($actions, ['edit']);// 运输中也存在允许修改数量 这里禁止
+            }
         }
 
         if ($this->state == static::STATE_CONFIRMED) {
@@ -922,7 +924,7 @@ class InboundOrder extends AppModel implements Auditable
         if ($this->isSfOrder()) {
             try {
                 $this->sfInboundOrder->putAwayChange($stockTakeId);
-            } catch (LogicException $e) {
+            } catch (\Throwable $e) {
                 // @codingStandardsIgnoreLine
                 Feishu::sendNotifyText("顺丰-上架推送-回推顺丰-失败，入库单号：{$this->entryId}，原因：" . $e->getMessage());
             }

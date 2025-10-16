@@ -723,7 +723,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirm') {
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
@@ -749,7 +752,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($backendTaskMark['action'] !== 'confirming') {
                 // 经查：没有 btaskmask confirming 的情况， 观察后可删掉
                 Helper::deprecatedLog("OutboundOrder::getUserActions() btaskmask confirming ");
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         }
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {

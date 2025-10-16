@@ -66,7 +66,10 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirming') {
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);
+                }
             }
         }
 

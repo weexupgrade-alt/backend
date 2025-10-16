@@ -491,7 +491,12 @@ trait WarehouseEntriesController
     public function updateBeforeShipping(UpdateBeforeShippingRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
-
+        if (
+            $warehouseEntry->isPlatformOrder() &&
+            in_array($warehouseEntry->state, [InboundOrder::STATE_DRAFT, InboundOrder::STATE_SHIPPING])
+        ) {
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+        }
         $trackingNumber = $request->input('trackingNumber');
         $remark = $request->input('remark');
         $boxes = $request->input('boxes');
