@@ -198,8 +198,8 @@ return new class extends Migration
         ]);
         DB::table('channels_config')->where('key', 'UPS_GRD')->update([
             'busy_season_time_slot' => json_encode([
-                'start_at' => '2024-01-01',
-                'end_at'   => '2025-01-19',
+                'start_at' => '2025-09-19',
+                'end_at'   => '2026-01-18', // 截止日期是计算到了当天最后一毫秒
             ])
         ]);
         DB::table('channels_config')->where('key', 'USPS_PM')->update([
@@ -241,7 +241,7 @@ return new class extends Migration
                     '1-8' => [
                         '0-450)' => 0.62
                     ],
-                    'remote' => [
+                    '9' => [
                         '0-450)' => 0.67
                     ]
                 ]
@@ -256,7 +256,7 @@ return new class extends Migration
                         '1350-4500)' => 0.77,
                         '4500-11250)' => 1.07
                     ],
-                    'remote' => [
+                    '9' => [
                         '0-1350)' => 0.67,
                         '1350-4500)' => 1.07,
                         '4500-11250)' => 1.57
@@ -379,28 +379,8 @@ return new class extends Migration
         DB::table('channels_config')->where('key', 'UPS_GRD')->update([
             'busy_season_price' => json_encode([
                 'calculate_type' => 'over_price',
-                'stages' => [
-                    [
-                        '>=' => '2024-09-30 00:00:00',
-                        '<' => '2024-11-25 00:00:00',
-                        'large' => 100,
-                        'long_weight' => 9.15,
-                    ],
-                    [
-                        '>=' => '2024-11-25 00:00:00',
-                        '<' => '2024-12-30 00:00:00',
-                        'large' => 117,
-                        'long_weight' => 11.74,
-                    ],
-                    [
-                        '>=' => '2024-12-30 00:00:00',
-                        '<' => '2025-01-20 00:00:00',
-                        'large' => 100,
-                        'long_weight' => 9.15,
-                    ],
-                ],
-                'large' => 100,
-                'long_weight' => 9.15,
+                'large' => 130,
+                'long_weight' => 12,
             ])
         ]);
         DB::table('channels_config')->where('key', 'UPS_Mail_Innovations_Return')->update([
