@@ -48,7 +48,7 @@ trait HasPriceTable
             return json_decode($this->attributes['price_table'], true);
         } else {
             // 出库单，尝试从缓存中获取
-            if ($this instanceof OutboundOrder) {
+            if ($this instanceof OutboundOrder && config('cache.outbound_order_cache.enabled')) {
                 // 如果用户有配置 erp，启用缓存
                 // @var \App\User $user
                 $user = $this->user;
