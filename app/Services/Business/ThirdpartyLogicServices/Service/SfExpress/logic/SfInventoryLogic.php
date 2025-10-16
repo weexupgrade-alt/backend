@@ -120,15 +120,6 @@ class SfInventoryLogic
             ->get()
             ->keyBy('batch_id');
 
-        //        //同区域转移锁定数量 todo：待确定同区域转移锁定数量是否计入锁定，因为同区域转移锁定数量关联不到批次，等后续确定一下
-        //        $lockTasks = WarehouseStorageTask::query()
-        //            ->selectRaw("sum(count) as lock_count,commodity_id")
-        //            ->where('warehouse_id', $warehouseId)
-        //            ->whereIn('commodity_id', $sfCommodityData['commodityIds'])
-        //            ->where('source_type', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER)
-        //            ->where("status", WarehouseStorageTask::STATUS_DRAFT)
-        //            ->groupBy('commodity_id')
-        //            ->get()->groupBy('commodity_id');
         foreach ($batchItems as $item) {
             if (!isset($sfCommodityData['commodityMap'][$item->commodity_id])) {
                 continue;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\SfExpress\InventoryController\InventoryControllerListRequest;
 use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\logic\SfInventoryLogic;
@@ -47,13 +48,18 @@ class InventoryController extends SfExpressController
      */
     public function inventoryList(Request $request): array
     {
+        // 日志记录参数
+        Helper::writeLog("debug", 'SF-inventoryList: ' . json_encode($request->all(), JSON_UNESCAPED_UNICODE));
         // 验证请求参数
-        $params = $this->validateRequestParams($request);
-        if (isset($params['result']) && $params['result'] === false) {
-            return $params; // 返回错误响应
-        }
+        $params = $request->all();
+        $validator = validator($params, $this->requestValidator->rules(), $this->requestValidator->messages());
 
+        if ($validator->fails()) {
+            throw new LogicException($validator->errors()->first());
+        }
         $requestParams = $params['param'];
+        $params['currentPage'] = $params['currentPage'] ?? 1;// 设置默认页码
+        $params['pageSize']    = $params['pageSize'] ?? 50;// 设置默认每页数量
 
         // 获取仓库ID
         $warehouseId = $this->getWarehouseIdFromCode($requestParams['warehouseCode']);
@@ -73,23 +79,6 @@ class InventoryController extends SfExpressController
             : SfInventoryLogic::processSkuInventory($sfCommodityData, $warehouseId, $params);
 
         return $this->formatSuccessResponse($inventoryData);
-    }
-
-    /**
-     * 验证请求参数
-     *
-     * @throws LogicException
-     */
-    private function validateRequestParams(Request $request): array
-    {
-        $params = $request->all();
-        $validator = validator($params, $this->requestValidator->rules(), $this->requestValidator->messages());
-
-        if ($validator->fails()) {
-            throw new LogicException($validator->errors()->first());
-        }
-
-        return $params;
     }
 
     /**
