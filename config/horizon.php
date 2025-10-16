@@ -360,9 +360,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 15, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -700,9 +703,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 15, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -1040,9 +1046,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 15, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -1381,9 +1390,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 15, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
