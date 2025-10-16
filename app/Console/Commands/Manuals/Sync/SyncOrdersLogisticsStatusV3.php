@@ -89,21 +89,26 @@ class SyncOrdersLogisticsStatusV3 extends Command
                     return in_array($order->shipping_channel_key, array_keys($channelKeys));
                 });
 
-                // 创建批次任务
-                $batch = Bus::batch([])->dispatch();
+                $queue = 'sync_order_logistics_status';
+
+                // 先收集所有任务
+                $allJobs = [];
                 $orderChunks = $orders->chunk(50); // 更小的批次
 
                 foreach ($orderChunks as $chunk) {
                     // 收集当前批次的所有任务
-                    $jobs = [];
                     foreach ($chunk as $order) {
                         $company = $channelKeys[$order->shipping_channel_key];
-                        $jobs[] = (new SyncOrderLogisticsStatusJob($order, $company, $uniqueId))
-                            ->onQueue('sync_order_logistics_status');
+                        $allJobs[] = (new SyncOrderLogisticsStatusJob($order, $company, $uniqueId))
+                            ->onQueue($queue);
                     }
-                    // 一次性添加整个任务数组到批处理
-                    $batch->add($jobs);
                 }
+
+                // 所有任务收集完毕后，创建批处理并dispatch
+                Bus::batch($allJobs)
+                    ->name($queue)
+                    ->onQueue($queue)
+                    ->dispatch();
 
                 $ordersCount += count($orders);
             });
