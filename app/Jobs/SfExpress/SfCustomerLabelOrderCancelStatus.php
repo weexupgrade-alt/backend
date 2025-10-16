@@ -68,7 +68,7 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             DB::beginTransaction();
 
             $errorMessage = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_ROLLBACK;
-            // 业务数据
+            // 业务数据（供日志/告警使用）
             $businessData = [
                 'TransactionId' => SfTools::makeUniqueTransactionId(),
                 'CompanyCode'   => $sfCustomerLabelOrder->company_code,
@@ -79,13 +79,20 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
                 'DataStatus'    => 99
             ];
 
-            // 飞书推送警告
-            SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('With label: ' . $errorMessage), $pushType);
-            // 记录异常原因
+            // 先落库，确保即使告警失败也不会回滚业务字段
             $sfCustomerLabelOrder->abnormal_reason = $errorMessage;
             $sfCustomerLabelOrder->save();
             // 回滚下顺丰抽象层订单状态
             $sfCustomerLabelOrder->runEvent('confirm_fail');
+
+            DB::commit();
+
+            // 数据提交后再做告警，避免外部告警失败导致事务回滚
+            try {
+                SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('With label: ' . $errorMessage), $pushType);
+            } catch (Throwable $notifyEx) {
+                // 告警失败不影响主流程
+            }
 
             // 删除出库单逻辑层
             // $sfCustomerLabelOrder->delete_reason = $errorMessage;
@@ -128,8 +135,6 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             //     'fromState'                  => $this->fromState,
             //     'toState'                    => $this->toState,
             // ], $pushType, $uri);
-
-            DB::commit();
         } catch (Throwable $th) {
             DB::rollBack();
             TemuNotify::temuConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);

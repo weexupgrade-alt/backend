@@ -1,0 +1,387 @@
+<?php
+
+namespace Tests\Api\SfExpress;
+
+use App\Http\Controllers\Api\SfExpress\SfExpressController;
+use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\SfExpress\SfUser;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+
+class CustomerLabelOrdersControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    private string $companyCode;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel([]);
+        $this->seed(TestingSeeder::class);
+        // 使用测试用户ID，确保中间件能鉴权
+        config(['sf_express.test.user_id' => 80000]);
+        $this->companyCode = 'ZMT';
+        // 创建测试顺丰用户（供 CompanyCode 校验）
+        factory(SfUser::class)->create([
+            'user_id'        => 80000,
+            'transaction_id' => SfTools::makeUniqueTransactionId(),
+            'company_code'   => $this->companyCode,
+            'vendor_code'    => $this->companyCode,
+            'vendor_name'    => $this->companyCode,
+            'active'         => true,
+        ]);
+    }
+
+    private function buildOrderCreateXml(string $serviceName, array $saleOrders): string
+    {
+        $request = [
+            'Request' => [
+                '_attr' => ['service' => $serviceName, 'lang' => 'en_US'],
+                'Head'  => [
+                    'AccessCode' => SfTools::getSfAccessCode(),
+                    'Checkword'  => SfTools::getSfCheckWord(),
+                ],
+                'Body'  => [
+                    'DownloadSaleOrderRequest' => [
+                        'SaleOrders' => [
+                            'SaleOrder' => $saleOrders,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        return SfTools::arrayToXml($request);
+    }
+
+    private function buildOrderCancelXml(string $serviceName, array $orders): string
+    {
+        $request = [
+            'Request' => [
+                '_attr' => ['service' => $serviceName, 'lang' => 'en_US'],
+                'Head'  => [
+                    'AccessCode' => SfTools::getSfAccessCode(),
+                    'Checkword'  => SfTools::getSfCheckWord(),
+                ],
+                'Body'  => [
+                    'DownloadBatchCancelOrderRequest' => [
+                        'Orders' => [
+                            'Order' => $orders,
+                        ],
+                    ],
+                ],
+            ],
+        ];
+        return SfTools::arrayToXml($request);
+    }
+
+    private function makeSaleOrder(array $overrides = []): array
+    {
+        $shipmentId = $overrides['ShipmentId'] ?? ('SHIP' . $this->faker->unique()->randomNumber(6, true));
+        $base = [
+            'TransactionId'          => SfTools::makeUniqueTransactionId(),
+            'CompanyCode'            => $this->companyCode,
+            'WarehouseCode'          => 'IL1',
+            'SfOrderType'            => '10',
+            'ErpOrder'               => 'ERP' . $this->faker->unique()->randomNumber(6, true),
+            'ShipmentId'             => $shipmentId,
+            'ReceiverCompany'        => 'ACME Ltd',
+            'ReceiverName'           => 'John Doe',
+            'ReceiverZipCode'        => '10001',
+            'ReceiverCountry'        => 'US',
+            'ReceiverAddress'        => '123 Test Street',
+            // service 验证必填
+            'Carrier'                => 'TEMU',
+            'CarrierProduct'         => 'US_USPS_GA',
+            'WaybillNo'              => 'WB' . $this->faker->randomNumber(6, true),
+            'WaybillNoPrintLabelUrl' => 'https://example.com/label.pdf',
+            'OrderDetails'           => [
+                'OrderDetail' => [
+                    [
+                        'ErpOrderLineNum' => '1',
+                        'SkuNo'           => 'SKU' . $this->faker->randomNumber(5, true),
+                        'ItemQuantity'    => 1,
+                    ]
+                ]
+            ],
+        ];
+        return array_replace_recursive($base, $overrides);
+    }
+
+    private function makeCancelOrder(string $orderCode, array $overrides = []): array
+    {
+        $base = [
+            'CompanyCode'   => $this->companyCode,
+            'WarehouseCode' => 'IL1',
+            'OrderCode'     => $orderCode,
+            'ErpOrder'      => 'ERP' . $this->faker->unique()->randomNumber(6, true),
+        ];
+        return array_merge($base, $overrides);
+    }
+
+    private function insertExistingSfOrder(string $shipmentId): void
+    {
+        // 插入一条已存在的顺丰订单，触发服务层的幂等判断（ERROR_ORDER_ALREADY_EXISTS）
+        // 只填必需字段以通过数据库非空限制
+        SfCustomerLabelOrder::create([
+            'outbound_order_id' => null,
+            'sf_user_id'        => 1, // 任意正整数，占位
+            'user_id'           => 80000,
+            'state'             => 'draft',
+            'transaction_id'    => SfTools::makeUniqueTransactionId(),
+            'company_code'      => $this->companyCode,
+            'warehouse_code'    => 'IL1',
+            'sf_order_type'     => '10',
+            'erp_order'         => 'ERP_EXIST_' . $this->faker->randomNumber(4, true),
+            'shipment_id'       => $shipmentId,
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+    }
+
+    private function insertSoftDeletedSfOrder(string $shipmentId): void
+    {
+        $order = SfCustomerLabelOrder::create([
+            'outbound_order_id' => null,
+            'sf_user_id'        => 1,
+            'user_id'           => 80000,
+            'state'             => 'draft',
+            'transaction_id'    => SfTools::makeUniqueTransactionId(),
+            'company_code'      => $this->companyCode,
+            'warehouse_code'    => 'IL1',
+            'sf_order_type'     => '10',
+            'erp_order'         => 'ERP_SOFT_' . $this->faker->randomNumber(4, true),
+            'shipment_id'       => $shipmentId,
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+        $order->delete(); // 软删除
+    }
+
+    // ============== 创建接口（3.6）================
+
+    /** @group SfExpress
+     * 幂等成功
+     */
+    public function testOrderCreateWithLabelSuccessViaIdempotency(): void
+    {
+        $sale = $this->makeSaleOrder();
+        // 预插入相同 ShipmentId 的记录，触发幂等成功
+        $this->insertExistingSfOrder($sale['ShipmentId']);
+
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>OK</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>0</RejectedTransactions>', $content);
+        $this->assertStringContainsString('<Result>1</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 一个成功一个失败 (部分成功)
+     */
+    public function testOrderCreateWithLabelPartialSuccess(): void
+    {
+        $ok = $this->makeSaleOrder();
+        $bad = $this->makeSaleOrder([
+            // 缺少必填 Carrier 以触发服务层校验失败
+            'Carrier' => null,
+        ]);
+        // 让第一个通过幂等成功
+        $this->insertExistingSfOrder($ok['ShipmentId']);
+
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$ok, $bad]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString('<Result>1</Result>', $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 服务名错误
+     */
+    public function testOrderCreateWithLabelServiceMismatch(): void
+    {
+        $sale = $this->makeSaleOrder();
+        $xml = $this->buildOrderCreateXml('UPLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $this->assertStringContainsString('<Head>ERR</Head>', $resp->getContent());
+        $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_SERVICE_MISMATCH['code'] . '"', $resp->getContent());
+    }
+
+    private function buildOrderCreateXmlWithoutSaleOrders(string $serviceName): string
+    {
+        $request = [
+            'Request' => [
+                '_attr' => ['service' => $serviceName, 'lang' => 'en_US'],
+                'Head'  => [
+                    'AccessCode' => SfTools::getSfAccessCode(),
+                    'Checkword'  => SfTools::getSfCheckWord(),
+                ],
+                'Body'  => [
+                    'DownloadSaleOrderRequest' => [
+                        // 故意缺少 SaleOrders
+                    ],
+                ],
+            ],
+        ];
+        return SfTools::arrayToXml($request);
+    }
+
+    /** @group SfExpress
+     * 验证失败
+     * */
+    public function testOrderCreateWithLabelValidationError(): void
+    {
+        $xml = $this->buildOrderCreateXmlWithoutSaleOrders('DOWNLOAD_SALE_ORDER_SERVICE');
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>ERR</Head>', $content);
+        $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_VALIDATION_FAILED['code'] . '">', $content);
+    }
+
+    /** @group SfExpress
+     * 缺少必填参数
+     */
+    public function testOrderCreateWithLabelMissingLogisticsInterface(): void
+    {
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            // 缺少 logistics_interface
+            'sys_code' => 'ZMT',
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>ERR</Head>', $content);
+        $this->assertStringContainsString('<Error code="00001">', $content);
+        $this->assertStringContainsString('logistics_interface missing', $content);
+    }
+
+    /** @group SfExpress
+     * 响应 Content-Type 是 XML
+     */
+    public function testOrderCreateWithLabelResponseContentTypeIsXml(): void
+    {
+        $sale = $this->makeSaleOrder();
+        $this->insertExistingSfOrder($sale['ShipmentId']);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $this->assertEquals('application/xml', $resp->headers->get('Content-Type'));
+    }
+
+    // ============== 取消接口（3.8）================
+
+    /** @group SfExpress
+     * 取消找不到订单
+     */
+    public function testOrderCancelNotFound(): void
+    {
+        $orderCode = 'CANCEL' . $this->faker->unique()->randomNumber(6, true);
+        $xml = $this->buildOrderCancelXml('DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE', [
+            $this->makeCancelOrder($orderCode),
+        ]);
+        $resp = $this->post(route('sf.order-cancel'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_ORDER_NOT_FOUND['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 取消成功
+     */
+    public function testOrderCancelAlreadyCancelledIsAccepted(): void
+    {
+        $orderCode = 'OC' . $this->faker->unique()->randomNumber(6, true);
+        $this->insertSoftDeletedSfOrder($orderCode);
+
+        $xml = $this->buildOrderCancelXml('DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE', [
+            $this->makeCancelOrder($orderCode),
+        ]);
+        $resp = $this->post(route('sf.order-cancel'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>OK</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<Result>1</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 服务名称不匹配
+     */
+    public function testOrderCancelServiceMismatch(): void
+    {
+        $orderCode = 'CANCEL' . $this->faker->unique()->randomNumber(6, true);
+        $xml = $this->buildOrderCancelXml('UPLOAD_BATCH_CANCEL_ORDER_SERVICE', [
+            $this->makeCancelOrder($orderCode),
+        ]);
+        $resp = $this->post(route('sf.order-cancel'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $this->assertStringContainsString('<Head>ERR</Head>', $resp->getContent());
+        $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_SERVICE_MISMATCH['code'] . '"', $resp->getContent());
+    }
+
+    /** @group SfExpress
+     *  缺失必填参数
+     */
+    public function testOrderCancelMissingLogisticsInterface(): void
+    {
+        $resp = $this->post(route('sf.order-cancel'), [
+            // 不传 logistics_interface
+            'sys_code' => 'ZMT',
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>ERR</Head>', $content);
+        $this->assertStringContainsString('<Error code="00001">', $content);
+        $this->assertStringContainsString('logistics_interface missing', $content);
+    }
+}
