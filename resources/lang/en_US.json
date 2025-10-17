@@ -3057,6 +3057,7 @@
   "financial-transactions.excel-header.refund-statement": "Refund Statement",
   "financial-transactions.excel-header.surcharge-amount": "Surcharge Amount",
   "financial-transactions.excel-header.surcharge-charge-item": "Surcharge Item",
+  "financial-transactions.excel-header.surcharge-remark": "Remark",
   "financial-transactions.excel-header.refund-remark": "Refund Remarks",
   "financial-transactions.import-type.unkown": "Unknown Batch Refund Type",
   "backend-task.financial-transaction-special-refund-excel-reader.name": "Batch Special Refund Import",

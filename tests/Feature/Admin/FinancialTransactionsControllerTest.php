@@ -855,6 +855,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             '币种',
             '返款流水',
             '返款金额',
+            '返款备注'
         ];
         $data = [
             $header,
@@ -862,7 +863,8 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                 80000,
                 'USD',
                 'W8000025082100067',
-                1
+                1,
+                '备注'
             ]
         ];
         $excel = $this->makeExcel($header, $data);
@@ -885,6 +887,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             '币种',
             '扣费金额',
             '扣费名目',
+            '备注'
         ];
         $data = [
             $header,

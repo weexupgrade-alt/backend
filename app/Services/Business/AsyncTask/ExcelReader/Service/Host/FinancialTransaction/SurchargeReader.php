@@ -26,7 +26,8 @@ class SurchargeReader extends ExcelReader
             (string)__('financial-transactions.excel-header.user-id') => 'user_id',
             (string)__('financial-transactions.excel-header.currency') => 'currency',
             (string)__('financial-transactions.excel-header.surcharge-amount') => 'amount',
-            (string)__('financial-transactions.excel-header.surcharge-charge-item') => 'charge_item'
+            (string)__('financial-transactions.excel-header.surcharge-charge-item') => 'charge_item',
+            (string)__('financial-transactions.excel-header.surcharge-remark') => 'remark',
         ];
     }
 

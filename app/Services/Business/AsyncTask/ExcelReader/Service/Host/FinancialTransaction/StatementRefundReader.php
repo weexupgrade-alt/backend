@@ -26,6 +26,7 @@ class StatementRefundReader extends ExcelReader
             (string)__('financial-transactions.excel-header.currency') => 'currency',
             (string)__('financial-transactions.excel-header.refund-statement') => 'statement',
             (string)__('financial-transactions.excel-header.refund-amount') => 'amount',
+            (string)__('financial-transactions.excel-header.refund-remark') => 'refund_remark',
         ];
     }
 
