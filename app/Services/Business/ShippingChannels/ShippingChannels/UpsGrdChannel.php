@@ -190,8 +190,8 @@ class UpsGrdChannel extends ShippingChannel
     public function getBusySeasonTimeSlot(): array
     {
         return [
-            'start_at' => '2024-01-01',
-            'end_at'   => '2025-01-19', // 截止日期是计算到了当天最后一毫秒
+            'start_at' => '2025-09-19',
+            'end_at'   => '2026-01-18', // 截止日期是计算到了当天最后一毫秒
         ];
     }
 
@@ -202,33 +202,11 @@ class UpsGrdChannel extends ShippingChannel
     public function getBusySeasonPrice(): array
     {
         return [
+            'calculate_type' => 'over_price',
             // 时间必须完全衔接，注意 >= 和 <
-            'stages' => [
-                [
-                    // 2024-09-30 ~ 2024-11-24
-                    '>=' => '2024-09-30 00:00:00',
-                    '<' => '2024-11-25 00:00:00',
-                    'large' => 100,  //超大旺季附加费
-                    'long_weight' => 9.15, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-11-25 ~ 2024-12-29
-                    '>=' => '2024-11-25 00:00:00',
-                    '<' => '2024-12-30 00:00:00',
-                    'large' => 117,  //超大旺季附加费
-                    'long_weight' => 11.74, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-12-29 ~ 2025-01-19
-                    '>=' => '2024-12-30 00:00:00',
-                    '<' => '2025-01-20 00:00:00',
-                    'large' => 100,  //超大旺季附加费
-                    'long_weight' => 9.15, //超长超重旺季附加费
-                ],
-            ],
             // 如stages的时间皆未命中，则取此处的金额
-            'large' => 100,  //超大旺季附加费
-            'long_weight' => 9.15, //超长超重旺季附加费
+            'large' => 130,  //超大旺季附加费
+            'long_weight' => 12, //超长超重旺季附加费
         ];
     }
 

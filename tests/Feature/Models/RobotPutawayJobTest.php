@@ -20,6 +20,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
 use Tests\FeatureTestCase;
 
+// @codingStandardsIgnoreStart
 class RobotPutawayJobTest extends FeatureTestCase
 {
     public function setUp(): void
@@ -166,6 +167,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
+            'put_item_count' => 0,
         ]);
         $job = factory(RobotPutawayJob::class)->create([
             'source_type' => RobotPutawayJob::SOURCE_TYPE_WAREHOUSE_ENTRY,
@@ -394,6 +396,7 @@ class RobotPutawayJobTest extends FeatureTestCase
         ]);
         factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stocktake->id,
+            'put_item_count' => 0,
         ]);
         $job = factory(RobotPutawayJob::class)->create([
             'source_type' => RobotPutawayJob::SOURCE_TYPE_TRANSFER,
@@ -422,3 +425,4 @@ class RobotPutawayJobTest extends FeatureTestCase
         $this->assertContains('cancel', $job->actions);
     }
 }
+// @codingStandardsIgnoreEnd

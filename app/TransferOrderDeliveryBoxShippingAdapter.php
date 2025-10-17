@@ -18,6 +18,7 @@ class TransferOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
     public $box;
     protected $channel;
 
+    public $id;
     public $orderId;
     public $warehouse_id;
     public $weight;
@@ -36,6 +37,7 @@ class TransferOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
     {
         $this->box = $box;
         $this->order = $box->order()->withTrashed()->first();
+        $this->id = $box->id;
 
         if ($this->order->isNotTransfer()) {
             throw new \LogicException(Helper::trans('bulk-outbound-order-delivery-box-shipping-adapter.construct.not-supported-operation', [

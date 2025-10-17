@@ -88,13 +88,21 @@ class WarehouseEntriesController extends BaseController
                     // 开始循环整理所有数据
                     $shelvesPreData = $stockTakeItems->groupBy('commodity_id')->map(function ($items) {
                         $first = $items->first();
-                        $first->count = $items->sum('count');
+                        // 获取储位推荐，要推荐的数量应该是清点数量 - 清点中已上架的数量
+                        $first->count = $items->sum('count') - $items->sum('put_item_count');
                         return $first;
                     })
                     ->values();
 
                     foreach ($shelvesPreData as $stockTakeItem) {
-                        $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
+                        $manager = new ShelvesManager(
+                            "",
+                            $stockTakeItem->commodity_id,
+                            $warehouseId,
+                            $stockTakeItem->count,
+                            $source,
+                            $stockTakeItem->commodity_id
+                        );
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         foreach ($shelvesStorageInfo as $key => $info) {
                             $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -125,7 +133,16 @@ class WarehouseEntriesController extends BaseController
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
-                            $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                            /** @psalm-suppress all */
+                            $stockTakeCount = $stockTakeItem->count - $stockTakeItem->put_item_count;
+                            $manager = new ShelvesManager(
+                                "",
+                                $stockTakeItem->commodity_id,
+                                $stockTakeItem->warehouse_id,
+                                $stockTakeCount,
+                                $stockTake->source,
+                                $stockTake->source_id
+                            );
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
                                 $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;

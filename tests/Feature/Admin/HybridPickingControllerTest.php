@@ -1,0 +1,328 @@
+<?php
+
+namespace Tests\Feature\Admin;
+
+use App\AdminUser;
+use App\Jobs\HybridPicking\HybridPickingCallbackJob;
+use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingOrderJobEventLog;
+use App\Models\HybridPickingOrderJobTask;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
+use Tests\FeatureTestCase;
+
+class HybridPickingControllerTest extends FeatureTestCase
+{
+    use WithFaker;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * 完成二次分拣任务 - 成功
+     * @group HybridPicking
+     */
+    public function testResortFinishSuccess()
+    {
+        Queue::fake();
+
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001'
+        ]);
+
+        $task1 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5
+        ]);
+
+        $task2 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 3
+        ]);
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => $task1->id,
+                    'job_id' => $job->id,
+                    'exec_qty' => 5,
+                    'exec_user' => 'test_user'
+                ],
+                [
+                    'id' => $task2->id,
+                    'job_id' => $job->id,
+                    'exec_qty' => 3,
+                    'exec_user' => 'test_user'
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200
+            ]);
+
+        // 验证队列任务被分发
+        Queue::assertPushed(HybridPickingCallbackJob::class, 2);
+
+        // 验证事件日志被创建
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PUT',
+            'originator' => 'WAREHOUSE'
+        ]);
+    }
+
+    /**
+     * 完成二次分拣任务 - 缺少 tasks 参数
+     * @group HybridPicking
+     */
+    public function testResortFinishMissingTasks()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            []
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u53c2\u6570 tasks \u4e0d\u80fd\u4e3a\u7a7a');
+    }
+
+    /**
+     * 完成二次分拣任务 - tasks 参数为空
+     * @group HybridPicking
+     */
+    public function testResortFinishEmptyTasks()
+    {
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            ['tasks' => null]
+        );
+
+        $response->assertStatus(422)
+            ->assertSee('\u53c2\u6570 tasks \u4e0d\u80fd\u4e3a\u7a7a');
+    }
+
+    /**
+     * 完成二次分拣任务 - 作业不存在
+     * @group HybridPicking
+     */
+    public function testResortFinishJobNotFound()
+    {
+        Queue::fake();
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => 999999999,
+                    'job_id' => 999999999,
+                    'exec_qty' => 5,
+                    'exec_user' => 'test_user'
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200
+            ]);
+
+        // 验证队列任务没有被分发（因为作业不存在）
+        Queue::assertNotPushed(HybridPickingCallbackJob::class);
+    }
+
+    /**
+     * 完成二次分拣任务 - 包含异常代码
+     * @group HybridPicking
+     */
+    public function testResortFinishWithExceptionCode()
+    {
+        Queue::fake();
+
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001'
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5
+        ]);
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => $task->id,
+                    'job_id' => $job->id,
+                    'exec_qty' => 3,
+                    'exec_user' => 'test_user',
+                    'exception_code' => 'SHORT',
+                    'exception_reason' => '\u5546\u54c1\u7f3a\u8d27'
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200
+            ]);
+
+        // 验证队列任务被分发
+        Queue::assertPushed(HybridPickingCallbackJob::class, 1);
+
+        // 验证事件日志被创建并包含异常信息
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PUT',
+            'originator' => 'WAREHOUSE'
+        ]);
+    }
+
+    /**
+     * 完成二次分拣任务 - 重复请求处理
+     * @group HybridPicking
+     */
+    public function testResortFinishDuplicateRequest()
+    {
+        Queue::fake();
+
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001'
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5
+        ]);
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => $task->id,
+                    'job_id' => $job->id,
+                    'exec_qty' => 5,
+                    'exec_user' => 'test_user'
+                ]
+            ]
+        ];
+
+        // 第一次请求
+        $response1 = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData
+        );
+
+        $response1->assertStatus(200);
+
+        // 获取第一次请求创建的事件日志
+        $eventLog = HybridPickingOrderJobEventLog::where([
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PUT',
+            'originator' => 'WAREHOUSE'
+        ])->first();
+
+        $this->assertNotNull($eventLog);
+
+        // 验证队列任务被分发了一次
+        Queue::assertPushed(HybridPickingCallbackJob::class, 1);
+    }
+
+    /**
+     * 完成二次分拣任务 - 验证数据格式
+     * @group HybridPicking
+     */
+    public function testResortFinishDataFormat()
+    {
+        Queue::fake();
+
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL001',
+            'job_method' => 'STANDARD'
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'order_sn' => 'ORDER123',
+            'order_line_id' => 'LINE001',
+            'order_task_id' => 'TASK001',
+            'cust_owner' => 'zipto',
+            'site_id' => 'SITE001',
+            'task_type' => 'PICK',
+            'task_location' => 'A-01-01',
+            'task_qty' => 5,
+            'item_no' => 'ITEM001'
+        ]);
+
+        $admin = factory(AdminUser::class)->create(['name' => 'test_admin']);
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => $task->id,
+                    'job_id' => $job->id,
+                    'exec_qty' => 5,
+                    'exec_user' => 'test_user'
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn($admin)->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData
+        );
+
+        $response->assertStatus(200);
+
+        // 验证队列任务被分发
+        Queue::assertPushed(HybridPickingCallbackJob::class, 1);
+
+        // 验证事件日志被创建
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PUT',
+            'originator' => 'WAREHOUSE'
+        ]);
+    }
+}

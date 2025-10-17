@@ -21,6 +21,7 @@ class V3ApiERPNetsuiteStrategy implements ModifyStrategy
      * 7.创建出库单
      * 8.出库单详情
      * 9.废作出库单
+     * 10. 创建出库单-批量中转类型
      */
     protected array $disabledRoutesWithField = [
         // 1. 仓库列表
@@ -45,6 +46,8 @@ class V3ApiERPNetsuiteStrategy implements ModifyStrategy
         'api.v3.outboundOrders.destroy',
         // 11. 出库单列表
         'api.v3.outboundOrders.index',
+        // 12. 创建出库单-批量中转类型
+        'api.v3.outboundOrders.storeTransfer',
     ];
 
     /**

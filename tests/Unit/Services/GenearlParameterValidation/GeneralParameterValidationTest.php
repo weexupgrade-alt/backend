@@ -55,7 +55,7 @@ class GeneralParameterValidationTest extends TestCase
             ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',

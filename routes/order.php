@@ -19,6 +19,8 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     // 批量删除
     Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
+    // 草稿订单批量修改包材信息
+    Route::patch('outbound-orders/update-order-package-type', 'OutboundOrdersController@updateOrderPackageType')->name('home.outbound-orders.update-order-package-type');
 
     // 更改状态：小包确认/取消确认 也走这里
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('home.outbound-orders.change-state');

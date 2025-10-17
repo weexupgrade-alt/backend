@@ -81,8 +81,7 @@ trait ImagesToPdf
                 $fileExtension = image_type_to_extension(getimagesize($filePath)[2]);
                 rename($filePath, $filePath . $fileExtension);
 
-                //set image dpi to 300
-                $shell_command = "convert -units PixelsPerInch \"{$filePath}{$fileExtension}\" -colorspace Gray -density 300  \"{$filePath}.jpeg\"";
+                $shell_command = "convert -units PixelsPerInch \"{$filePath}{$fileExtension}\" -background white -alpha remove -colorspace Gray -density 300  \"{$filePath}.jpeg\"";
 
                 Log::info($index . 'exec command: ' . $shell_command);
 

@@ -105,6 +105,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $processing_charge_discount
  * @property string|float|null $packing_charge
  * @property string|null $label_image_url
+ * @property string|null $label
  * @property array|null $price_table
  * @property string|null $cn22_form_url
  * @property string|null $shop_name
@@ -838,6 +839,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } else {
             parent::getLabel();
+
+            $this->refresh();
+            if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
+                // 图片转 pdf
+                $this->labelImageToPdfByKafka();
+            }
         }
         return true;
     }
@@ -981,7 +988,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        $url = $this->sort_image_url;
+        $rawUrl = $this->getRawOriginal('label_image_url');
+        $url = Helper::ossUrl($rawUrl);
 
         if ($url == null) {
             Helper::WriteLog(
@@ -990,6 +998,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
             return false;
         }
+
+        // 转换前增加裁剪参数 https://cdn-assets.iannil.net/label-of-images/2023/11/label-image-of-1071-R825282311060017?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800
+        $url .= '?' . $this->labelCropParams();
 
         $taskHash = hash('sha256', 'outboundorder_label' . $url);
 
@@ -1383,6 +1394,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getLabelImageUrlAttribute()
     {
+        if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
+            if (str_contains($this->attributes['label_image_url'], 'images-to-pdf')) {
+                return $this->attributes['label_image_url'];
+            }
+        }
+
         $imageUrl = parent::getLabelImageUrlAttribute();
 
         if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
@@ -1852,8 +1869,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->shipping_channel_detail = $this->getShippingChannel();
         $this->label = null;
         if ($this->label_image_url) {
-            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') || $this->isUserDefinedChannelOrder() ? $this->getLabelImageUrlAttribute() :
-                route('images-to-pdf', ['image-urls' => $this->printLabelImages()]);
+            $this->label = $this->getLabelImageUrlAttribute();
+            if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
+                $this->label_image_url = route('images-to-pdf', ['image-urls' => [$this->label_image_url]]);
+                $this->label = $this->label_image_url;
+            }
         }
         foreach ($this->items as &$item) {
             $item->commodity->totalCountByWarehouse = $item->commodity->totalCountByWarehouse($this->warehouse_id);
@@ -2836,10 +2856,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 try {
                     if (in_array($extension, ['png', 'jpg'])) {
-                        // 如果传递的是图片，那么则转化为pdf
-                        $pdfPath = $this->base64ToPdf($base64Data);
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                        // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
+                        // 如果传递的是图片，那么直接存储
+                        $pdfPath = $base64Data;
+                        $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . rand(1000, 9999) . '-' . $this->orderId . '.png';
+                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     } else {
                         // 如果是pdf 那么则直接存储
@@ -2857,11 +2878,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ]));
                 } catch (\Exception $e) {
                     // @codingStandardsIgnoreLine
-                    Log::info("图片转PDF失败:", [$e->getMessage()]);
+                    Log::info("label 处理失败:", [$e->getMessage()]);
                     Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                         Feishu::TAG_EXCEPTION
                     ]);
-                    throw new LogicException(Helper::trans('outbound-order.pdf.process-error'));
+                    throw new LogicException(Helper::trans('outbound-order.label.process-error'));
                 }
             }
         }
@@ -2870,31 +2891,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $extension = Helper::getBase64Extension($label_image_base64);
             $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
-            try {
-                // 指定ERP上传图片转PDF
-                if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
-                    $extension = Helper::getBase64Extension($label_image_base64);
-                    if (!in_array($extension, ['png', 'jpg'])) {
-                        throw new LogicException(Helper::trans('outbound-order.label.unsupported-format', ['extension' => $extension]));
-                    }
-                    $pdfPath = $this->base64ToPdf($label_image_base64);
-                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
-                    Helper::writeLog('debug', $processedLabelImageUrl);
-                }
-            } catch (LogicException $e) {
-                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                    Feishu::TAG_EXCEPTION
-                ]);
-                throw new LogicException(Helper::trans("exceptions.common.message", [
-                    'message' => $e->getMessage()
-                ]));
-            } catch (\Exception $e) {
-                Log::info("图片转PDF失败:$key", [$e->getMessage()]);
-                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                    Feishu::TAG_EXCEPTION
-                ]);
-            }
+
+            // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
         }
 
 
@@ -3101,7 +3099,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
                     OutboundOrderDeliveryTempItem::insert($rows);  // 建立临时分箱产品数据
 
-                    $this->autoSubbox($packages, null, 'large');
+                    $this->autoSubbox($packages, 'large');
 
                     OutboundOrderDeliveryTempBox::where('order_id', $this->id)->chunk(
                         100,
@@ -3124,25 +3122,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $packageWeight = $weight;
                                     $packing_material_id = null;
                                 }
-
-                                $deliverBoxId = SnowflakeService::getInstance()->snowflake->id();
-                                $deliverBoxes[] = [
-                                    'id' => $deliverBoxId,
-                                    'order_id' => $this->id,
-                                    'packing_material_id' => $packing_material_id,
-                                    'type' => 'box',
-                                    'weight' => $packageWeight,
-                                    'created_at' => Carbon::now(),
-                                    'updated_at' => Carbon::now(),
-                                ];
+                                $box = new OutboundOrderDeliveryBox([
+                                     'order_id' => $this->id,
+                                     'packing_material_id' => $packing_material_id,
+                                     'type' => 'box',
+                                     'weight' => $packageWeight,
+                                ]);
+                                $box->save();
                                 foreach ($meta as $val) {
-                                    $r['commodity_id'] = $val->commodity_id;
-                                    $r['box_id'] = $deliverBoxId;
-                                    $r['count'] = $val->count;
-                                    $r['created_at'] = Carbon::now();
-                                    $r['updated_at'] = Carbon::now();
-                                    $r['id'] = SnowflakeService::getInstance()->snowflake->id();
-                                    $itemsData[] = $r;
+                                    $box->items()->create([
+                                        'commodity_id' => $val->commodity_id,
+                                        'count' => $val->count,
+                                    ]);
                                 }
                             }
                             OutboundOrderDeliveryBox::insert($deliverBoxes);
@@ -3169,7 +3160,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
-    public function autoSubbox($packages, $deliveries, $type)
+    public function autoSubbox($packages, $type)
     {
         $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
@@ -3178,10 +3169,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($commodites == 0) {
             return;
         }
-        $this->fillboexes(null, $packages, $type, $this->sub_box_type);
+        $this->fillboexes($packages, $type, $this->sub_box_type);
     }
 
-    public function fillboexes($deliveryId, $packages, $type, $sub_box_type)
+    public function fillboexes($packages, $type, $sub_box_type)
     {
         $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
@@ -3335,9 +3326,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($flag) {
-                $this->fillboexes($deliveryId, $packages, 'medium', $sub_box_type);
+                $this->fillboexes($packages, 'medium', $sub_box_type);
             } else {
-                $this->fillboexes($deliveryId, $packages, 'large', $sub_box_type);
+                $this->fillboexes($packages, 'large', $sub_box_type);
             }
         }
     }

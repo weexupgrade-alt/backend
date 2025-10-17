@@ -2,6 +2,8 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
+use App\Console\Commands\Ones\UniUniZoneToDb;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -60,6 +62,7 @@ use App\Console\Commands\Ones\Acl\AddWarehouseStorageTransferLogsRole;
 use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
+use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\Acl\AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
@@ -99,6 +102,8 @@ use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
 use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
+use App\Console\Commands\Sys\AsyncTask\KillQueueTask;
+use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
@@ -218,6 +223,7 @@ class Kernel extends ConsoleKernel
         InitWarehouse::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
+        InitShippingZoneAndPriceTable::class,
 
         // 同步
         SyncEbayOrderByExcel::class,
@@ -313,6 +319,8 @@ class Kernel extends ConsoleKernel
         AddHybridPickingPermissionsToAdminRole20250608::class,
         AddRefreshItemCountPermissionsToAdminRole20250816::class,
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
+        // 二次分拣权限
+        AddHybridPickingResortPermissionsToAdminRole20250923::class,
         AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
@@ -462,6 +470,10 @@ class Kernel extends ConsoleKernel
         // 检查用户的 erp_names 字段是符合预期，并且检查映射是否符合预期
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
+
+        UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
+        KillQueueTask::class, //手动处理异步超时任务
+        QueueMonitorCommand::class, //队列积压监控和告警
     ];
 
     /**
@@ -568,7 +580,7 @@ class Kernel extends ConsoleKernel
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
 
-        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('21:00');
+        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
@@ -594,6 +606,9 @@ class Kernel extends ConsoleKernel
         $schedule->command(HybridOrderJobCheck::class)->hourly();
         $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
         $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
+
+        // 定时间查异步队列积压情况脚本 1分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
+        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyMinute()->runInBackground();
     }
 
     /**

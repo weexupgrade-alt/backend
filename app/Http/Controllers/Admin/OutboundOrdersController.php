@@ -264,7 +264,6 @@ class OutboundOrdersController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryState = $request->input('queryState');
         $queryChannel = $request->input('queryChannel');
-        $queryShopName = $request->input('queryShopName');
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
         $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
@@ -274,7 +273,6 @@ class OutboundOrdersController extends BaseController
         $isTransport = $request->input('isTransport');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $customChannel = $request->input('custom_channel', null);
-        $exportExcel = $request->input('exportExcel', false);
         $isOutOfStock = $request->input('isOutOfStock', null);
 
         // 精准查询移除时间限制
@@ -284,13 +282,6 @@ class OutboundOrdersController extends BaseController
         if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
             $ordersQuery->orderBy('outbound_orders.deleted_at', 'desc')
                 ->orderBy('outbound_orders.created_at', 'desc');
-        }
-        if ($exportExcel) {
-            $queryContactName = $request->input('queryContactName');
-            if ($queryContactName && $queryUserId) {
-                $ordersQuery->contactName($queryContactName, $queryUserId);
-                $removeTime = true;
-            }
         }
         $ordersQuery->when($isTransport !== null, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport ? true : false);
@@ -312,28 +303,10 @@ class OutboundOrdersController extends BaseController
         // 没有传时间的情况下，默认查询最近三个月的订单
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $fromDate->copy()->endOfDay()->floatDiffInMonths($toDate) > 3 && !$removeTime) {
-                throw new LogicException(Helper::trans("outbound-orders.index.export-time-range-exceeded"));
-            }
-        }
-        $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
-
-        if ($SKU) {
-            $ordersQuery->bySKU($SKU, $fromDate, $toDate);
-        }
 
         if ($queryMultiOrderId) {
             $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId);
             $removeTime = true;
-        }
-
-        if ($queryShopName) {
-            $ordersQuery->where('shop_name', 'like', '%' . $queryShopName . '%');
         }
 
         if ($queryUserId) {
@@ -360,11 +333,28 @@ class OutboundOrdersController extends BaseController
 
         if ($queryRefNo) {
             $ordersQuery->refNo($queryRefNo);
+            $removeTime = true;
         }
 
         if ($queryTrackingStatus) {
             $ordersQuery->where('outbound_orders.state', 'finished')
                 ->where('delivery_info', $queryTrackingStatus);
+        }
+
+        if ($SKU) {
+            $ordersQuery->bySKU($SKU, $removeTime ? null : $fromDate, $removeTime ? null : $toDate);
+        }
+
+        if (!$removeTime) {
+            if ($queryDateRange) {
+                [$startDate, $endDate] = explode(' - ', $queryDateRange);
+                $fromDate = Carbon::parse($startDate)->startOfDay();
+                $toDate = Carbon::parse($endDate)->endOfDay();
+                if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                    throw new LogicException(Helper::trans('outbound-orders.deal-common-queries.time-range-exceeded'));
+                }
+            }
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
         }
 
         $ordersQuery->outOfStock($isOutOfStock);

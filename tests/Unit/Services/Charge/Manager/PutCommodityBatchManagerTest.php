@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\Charge\Manager;
 use App\Commodity;
 use App\Helper;
 use App\PutawayWarehouseCommodityBatch;
+use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Business\Charge\Schedule\ScheduleCommodityStorage;
 use App\User;
@@ -370,55 +371,9 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
     public function testGetStorageChargeFromUserPanel()
     {
         // @codingStandardsIgnoreStart
-        $this->mockUserPanel(['getChargePackages' => ['return' => [
-            [
-                "name" => "仓储旺季附加费",
-                "base" => 0,
-                "discount" => null,
-                "meta" => [
-                    "length" => 26,
-                    "width" => 18,
-                    "height" => 8,
-                    "weight" => 437,
-                    "user_id" => 80050,
-                    "barcode" => "8005006100",
-                    "warehouse_code" => "IL1",
-                    "commodity_type" => "T_STD",
-                    "origin_price" => 0.1,
-                    "message" => "",
-                ],
-            ],
-            [
-                "name" => "仓储费",
-                "base" => 0,
-                "discount" => null,
-                "meta" => [
-                    "log_meta" => [
-                        [
-                            "length" => 26,
-                            "width" => 18,
-                            "height" => 8,
-                            "weight" => 437,
-                            "origin_volume" => 0.003744,
-                            "commodity_type" => "T_STD",
-                            "user_id" => 80050,
-                            "warehouse_id" => 1,
-                            "volume" => 0.004,
-                            "count" => 26,
-                            "total_volume" => 0.104,
-                            "put_on_days" => 263,
-                            "origin_price" => 1.5,
-                            "discount" => "0",
-                            "charge" => 0.156,
-                            "final_charge" => 0,
-                            "start_paid_at" => "2024-11-30",
-                            "detail" => "单商品原始体积（立方米）： 0.003744, 单商品计算后体积 : ceil(0.003744 *1000) / 1000 = 0.004, 总体积： ceil(0.004 * 26) =  0.104 ,金额计算 round(1.5 * 0.104 ,2) = 0.156",
-                        ],
-                    ],
-                    "message" => "8005006100, 在IL1, 2024-11-30~2025-08-19, 数量:26, 仓租:0",
-                    "eng_message" => "8005006100, At IL1, 2024-11-30~2025-08-19, Count: 26, Storage Charge: 0",
-                ],
-            ],
+        $this->mockUserPanel([],['getChargePackages' => ['return' => [
+            new ChargeItem("仓储旺季附加费",0),
+            new ChargeItem("仓储费",0),
         ]]]);
         // @codingStandardsIgnoreEnd
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();

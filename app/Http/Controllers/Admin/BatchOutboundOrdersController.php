@@ -42,7 +42,6 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
 use App\ShippingChannel;
-use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
@@ -58,7 +57,6 @@ use Milon\Barcode\Facades\DNS1DFacade;
 
 class BatchOutboundOrdersController extends BaseController
 {
-    use ImagesToPdf;
     use RobotCommonTrait;
 
     /**

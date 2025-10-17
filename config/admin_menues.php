@@ -253,6 +253,18 @@ return [
                 'name_en' => 'Complete hybrid pickup'
             ],
             [
+                'key' => 'hybrid-picking-job-resort',
+                'path' => '/admin/hybrid-pickup/resort',
+                'name' => '开始二次分拣',
+                'name_en' => 'Hybrid picking job resort'
+            ],
+            [
+                'key' => 'hybrid-picking-job-resort-finish',
+                'path' => '/admin/hybrid-pickup/resort-finish',
+                'name' => '完成二次分拣',
+                'name_en' => 'Finish Hybrid picking job resort'
+            ],
+            [
                 'key' => 'hybrid-picking-job-list',
                 'path' => '/admin/hybrid-pickup/list',
                 'name' => '混合拣货作业列表',

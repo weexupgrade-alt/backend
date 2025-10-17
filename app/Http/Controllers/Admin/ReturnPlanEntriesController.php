@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -21,17 +22,18 @@ use App\Http\Requests\Admin\ReturnPlanEntryController\ShowBoxRequest;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
+use App\Jobs\Kafka\AdminImagesToPdf;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
+use App\Services\Business\BackendTask\BTaskAdminImagesToPdf;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
-use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -45,8 +47,6 @@ use Illuminate\Validation\ValidationException;
 // @codingStandardsIgnoreStart
 class ReturnPlanEntriesController extends BaseController
 {
-    use ImagesToPdf;
-
     /**
      * @throws LogicException
      * @throws ValidationException
@@ -677,6 +677,7 @@ class ReturnPlanEntriesController extends BaseController
     public function printLabel($id, $type, PrintLabelRequest $request)
     {
         $imageUrls = [];
+        $ordreId = null;
         if ($type == 1) {
             /** @var ReturnPlanEntry $order */
             $order = ReturnPlanEntry::find($id);
@@ -684,14 +685,60 @@ class ReturnPlanEntriesController extends BaseController
             foreach ($boxes as $box) {
                 $imageUrls = array_merge($imageUrls, $order->getSortImage($box));
             }
+            $ordreId = $order->id;
         } else {
             $box = WarehouseStorageBox::where('tracking_no', $id)->first();
             $imageUrls = $box->entryBox->entry->getSortImage($box, true);
+            $ordreId = $box->entryBox->entry->id;
         }
 
-        $file = $this->imagesToPdf($imageUrls);
+        $logIDs = json_encode($imageUrls);
+        Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | start');
 
-        return redirect('/labels-dir/' . basename($file));
+        // 生成任务指纹
+        $taskHash = hash('sha256', BTaskAdminImagesToPdf::TYPE . $ordreId);
+
+        // 检查重复任务
+        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
+
+        //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
+        if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | force retried by host , task id : ' . $task->id);
+            $task->delete();
+            $task = null;
+        }
+
+        if ($task) {
+            return $this->response(['task' => $task, 'error' => '']);
+        }
+
+        $error = '';
+        try {
+            // 创建后台任务
+            BTaskAdminImagesToPdf::makeNew(
+                $imageUrls,
+                auth('admin')->user(),
+                [
+                    'taskHash' => $taskHash,
+                    'concurrency' => BTaskAdminImagesToPdf::$concurrency
+                ]
+            )->trySaveTaskStarted();
+
+            // 分发Kafka消息
+            AdminImagesToPdf::dispatch([
+                'taskHash' => $taskHash,
+                'taskType' => BTaskAdminImagesToPdf::TYPE,
+                'apiType' => 'pdf-merge',
+                'fileUrls' => $imageUrls,
+            ]);
+
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | dispatched');
+        } catch (\Exception $e) {
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | error: ' . $e->getMessage());
+            $error = $e->getMessage();
+        }
+
+        return $this->response(['task' => null, 'error' => $error]);
     }
 }
 // @codingStandardsIgnoreEnd

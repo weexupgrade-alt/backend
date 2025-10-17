@@ -7,6 +7,7 @@ use App\ChargeSchedules;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\RangeMatcher;
 use App\Services\Business\Charge\AddtionChargeItem;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Schedule\ScheduleServer;
@@ -860,19 +861,10 @@ class ChargeManager
     }
 
     /**
-     * 获取旺季附加费基础价格
+     * 获取旺季附加费超大超重价格
      */
-    public function getBusySeasonPrice($type)
+    public function getBusySeasonOverPrice($channelPrice, $type)
     {
-        $channel = $this->chargeable->getShippingChannel();
-
-        if (!$channel) {
-            // @codingStandardsIgnoreLine
-            throw new ChargeException("getBusySeasonPrice {$type} 渠道不存在");
-        }
-
-        $channelPrice = $channel->getBusySeasonPrice();
-
         if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
             foreach ($channelPrice['stages'] as $stage) {
                 if (!isset($stage['>=']) || !isset($stage['<']) || !isset($stage[$type])) {
@@ -892,6 +884,37 @@ class ChargeManager
         }
 
         return $channelPrice[$type];
+    }
+
+    /**
+     * 获取旺季附加费按重量计费
+     */
+    public function getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote)
+    {
+        $charge = 0;
+        $foreachWeightRange = function ($weightRange) use ($shippingWeight) {
+            foreach ($weightRange as $rangeKey => $rangeVal) {
+                $matcher = new RangeMatcher($rangeKey);
+                if ($matcher->matching($shippingWeight)) {
+                    return $rangeVal;
+                }
+            }
+            // @codingStandardsIgnoreLine
+            throw new ChargeException("旺季附加费计费重量超出范围");
+        };
+        if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
+            foreach ($channelPrice['stages'] as $keyRange => $stageVal) {
+                if ($keyRange == 'remote' && $isRemote) {
+                    $charge += $foreachWeightRange($stageVal);
+                    continue;
+                }
+                $rangeMatcher = new RangeMatcher($keyRange);
+                if ($rangeMatcher->matching($shippingZone)) {
+                    $charge += $foreachWeightRange($stageVal);
+                }
+            }
+        }
+        return $charge;
     }
 
     // 旺季附加费
@@ -1039,7 +1062,7 @@ class ChargeManager
         $parallel = [];
         $parallelArr = [];
         $parallelSum = 0;
-        $originSum = $originTotalPrice;
+        $originSum = round($originTotalPrice, 2);
         $threshold = 0;
         $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
 
@@ -1065,6 +1088,7 @@ class ChargeManager
             $parallelSum = round(array_sum(data_get($parallelArr, '*.price', 0)), 2);
 
             if ($originSum != $parallelSum) { // 若原始价格与并行计算的对不上，则重新获取一遍原始计算价格
+                Helper::writeLog('compare_charge', $message."第一次比较有误:原始计算总价:{$originSum},并行计算总价:{$parallelSum}");
                 if ($this->isAtOnce()) {
                     $origin = $this->chargeItemsAtOnce();
                 }

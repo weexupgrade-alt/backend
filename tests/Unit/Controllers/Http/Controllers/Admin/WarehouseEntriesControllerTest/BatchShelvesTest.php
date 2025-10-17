@@ -17,6 +17,7 @@ use App\WarehouseStorageBoxCommodity;
 use Mockery\MockInterface;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class BatchShelvesTest extends UnitTestCase
 {
     /**
@@ -95,6 +96,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem1->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem1->box_id,
+            'put_item_count' => 0,
         ]);
         $stockTakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake2->id,
@@ -103,6 +105,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem2->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem2->box_id,
+            'put_item_count' => 0,
         ]);
 
         // 整理出来两个储位 来进行上架
@@ -269,6 +272,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem1->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem1->box_id,
+            'put_item_count' => 0,
         ]);
         $stockTakeItem2 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake1->id,
@@ -277,6 +281,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem2->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem2->box_id,
+            'put_item_count' => 0,
         ]);
 
         $stockTakeItem3 = factory(InboundOrderStocktakeItem::class)->create([
@@ -286,6 +291,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem3->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem3->box_id,
+            'put_item_count' => 0,
         ]);
         $stockTakeItem4 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake2->id,
@@ -294,6 +300,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem4->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem4->box_id,
+            'put_item_count' => 0,
         ]);
 
         $stockTakeItem5 = factory(InboundOrderStocktakeItem::class)->create([
@@ -303,6 +310,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem5->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem5->box_id,
+            'put_item_count' => 0,
         ]);
         $stockTakeItem6 = factory(InboundOrderStocktakeItem::class)->create([
             'stocktake_id' => $stockTake3->id,
@@ -311,6 +319,7 @@ class BatchShelvesTest extends UnitTestCase
             'count' => $returnPlanBoxItem6->count,
             'user_id' => $userId,
             'box_id' => $returnPlanBoxItem6->box_id,
+            'put_item_count' => 0,
         ]);
 
         // 触发下错误
@@ -385,3 +394,4 @@ class BatchShelvesTest extends UnitTestCase
         $this->assertCount(6, $boxItem);
     }
 }
+// @codingStandardsIgnoreEnd
