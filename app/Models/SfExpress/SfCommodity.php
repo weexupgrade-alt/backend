@@ -330,4 +330,18 @@ class SfCommodity extends Model implements Auditable
     {
         return $this->hasOne(Commodity::class, 'id', 'commodity_id');
     }
+
+    /**
+     * 用于顺丰汇总账号使用方式-根据 SKU 模糊查询
+     *
+     * 1. 产品列表 （单 SKU 查询目前支持模糊查询则不额外处理）
+     * 2. 入库单列表 （需要额外处理）
+     * 3. 库存列表 （单 SKU 查询目前支持模糊查询则不额外处理）
+     * 4. 出入库记录 （需要额外处理）
+     * 5. 出库单列表（单 SKU 查询目前支持模糊查询则不额外处理）
+     */
+    public static function sFBySKU($query, $SKU)
+    {
+        return $query->where('SKU', 'like', '%' . $SKU . '%');
+    }
 }

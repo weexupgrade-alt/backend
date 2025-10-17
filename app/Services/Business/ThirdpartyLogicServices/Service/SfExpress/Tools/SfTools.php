@@ -638,4 +638,16 @@ class SfTools
             $root->getName() => $convert($root)
         ];
     }
+
+    /**
+     * 判断 当前 client 端用户是否是顺丰用户
+     *
+     * @return bool
+     */
+    public static function isSfUser(): bool
+    {
+        $userId = auth()->id();// client用户ID
+        $sfUserId = self::getSfUserId();
+        return $userId == $sfUserId;
+    }
 }
