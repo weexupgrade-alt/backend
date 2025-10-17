@@ -153,8 +153,9 @@ class SfInboundOrderDetailPush implements ShouldQueue
      */
     private function formatOrderDetails(SfInboundOrder $sfInboundOrder): array
     {
-        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder);
+        [$commodityMap, $stockTakeCountMap, , $unqualifiedCountMap] = InboundLogic::getPutAwayData($sfInboundOrder);
         $skuRemainMap = $stockTakeCountMap; // 可分配数
+        $unqualifiedSkuRemainMap = $unqualifiedCountMap; // 不合格可分配数
         // 组装产品信息
         $detail = array_map(function ($item) use ($commodityMap, &$skuRemainMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
@@ -167,6 +168,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                 'LotAttr1'        => Carbon::now()->format('Y-m-d'),
             ];
         }, $sfInboundOrder->details['detail']);
+
         // 遍历剩余可分配数,分配剩余
         foreach ($skuRemainMap as $commodityId => $remain) {
             if ($remain <= 0) {
@@ -192,6 +194,22 @@ class SfInboundOrderDetailPush implements ShouldQueue
             }
             unset($detailWrapper); // 释放引用
         }
+
+        // 不合格的
+        $detailUnqualified = array_filter(array_map(function ($item) use ($commodityMap, &$unqualifiedSkuRemainMap) {
+            $commodityId = $commodityMap[$item['sku_no']] ?? null;
+            $quantity = $this->boxStrategy($unqualifiedSkuRemainMap, $commodityId, $item);
+            return $quantity > 0 ? [
+                'ErpOrderLineNum' => $item['erp_order_line_num'] ?? '',
+                'SkuNo'           => $item['sku_no'] ?? '',
+                'ActualQty'       => $quantity,
+                'InventoryStatus' => 20,
+            ] : null;
+        }, $sfInboundOrder->details['detail']), fn($v) => !is_null($v));
+
+        // 上架 + 不合格 合并
+        $detail = array_merge($detail, $detailUnqualified);
+
         return ['Detail' => $detail];
     }
 }

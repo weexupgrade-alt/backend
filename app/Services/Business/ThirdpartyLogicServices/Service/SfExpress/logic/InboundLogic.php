@@ -30,13 +30,21 @@ class InboundLogic
             $stockTakeItems->whereIn('stocktake_id', $stockTakeIds);
         }
         $stockTakeItems = $stockTakeItems->where('warehouse_id', $sfInboundOrder->inboundOrder->warehouse_id)
-            ->get(['commodity_id', 'put_item_count']);
+            ->get(['commodity_id', 'put_item_count', 'unqualified_count', 'count']);
 
         // commodity_id => put_item_count 汇总
         $stockTakeCountMap = $stockTakeItems
             ->groupBy('commodity_id')
             ->map(fn($items) => $items->sum('put_item_count'))
             ->toArray();
-        return [$commodityMap, $stockTakeCountMap, array_sum($stockTakeCountMap)];
+        // unqualified_count => put_item_count 不合格产品 汇总
+        $unqualifiedCountMap = $stockTakeItems
+            ->groupBy('commodity_id')
+            ->map(fn($items) => $items->sum('unqualified_count'))
+            ->toArray();
+        // 所有产品数量
+        $totalCount = array_sum($stockTakeCountMap) + array_sum($unqualifiedCountMap);
+
+        return [$commodityMap, $stockTakeCountMap, $totalCount, $unqualifiedCountMap];
     }
 }
