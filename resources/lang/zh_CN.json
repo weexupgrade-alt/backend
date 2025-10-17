@@ -1055,6 +1055,7 @@
   "admin-warehouse-entries.spread-batch-common-deal.targets-too-many": "当前可执行的该类订单数目为:count，数目过大，请缩小筛选范围。",
   "admin-warehouse-entries.search.not-found": "没有查找到对应记录",
   "admin-warehouse-entries.search.cannot-putaway": "当前头程状态 :state 无法上架",
+  "admin-warehouse-entries.search.cannot-putaway-sf-closed": "当前订单为三方合作顺丰入库单，入库单已关单无法上架",
   "admin-warehouse-entries.print.deleted": "入库单已删除，无法打印",
   "robot-totes-admin.detail.not-found": "未找到料箱",
   "robot-putaway-jobs.get-job.not-found": "没有找到对应记录",

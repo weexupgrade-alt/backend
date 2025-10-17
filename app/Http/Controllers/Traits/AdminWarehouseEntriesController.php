@@ -479,6 +479,12 @@ trait AdminWarehouseEntriesController
             ]));
         }
 
+        // 顺丰判断逻辑-顺丰单如果是已关单状态-不允许上架 - 2025-10-17 会议确定
+        /** @var InboundOrder $entry */
+        if ($entry->isSfOrder() && $entry->sfInboundOrder->isClosed()) {
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway-sf-closed'));
+        }
+
         // 这里进行一个判断，如果是快递相关头程， 则必须填写箱子号
 //        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS) {
 //            if (is_null($boxId)) {

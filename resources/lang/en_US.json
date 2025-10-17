@@ -1148,6 +1148,7 @@
   "admin-warehouse-entries.spread-batch-common-deal.targets-too-many": "The number of executable orders is :count, which is too large. Please narrow down the scope.",
   "admin-warehouse-entries.search.not-found": "No matching record found",
   "admin-warehouse-entries.search.cannot-putaway": "Current inbound order status :state cannot be put away",
+  "admin-warehouse-entries.search.cannot-putaway-sf-closed": "The current order is a third-party SF order, the order has been closed, cannot be put away",
   "admin-warehouse-entries.print.deleted": "The inbound order has been deleted and cannot be printed",
   "robot-totes-admin.detail.not-found": "Tote not found",
   "robot-putaway-jobs.get-job.not-found": "Record not found",
