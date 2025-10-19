@@ -75,9 +75,19 @@ class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
         $batchMock->shouldReceive('add')
             ->andReturnSelf();
 
+        // 添加对onQueue方法的验证，确保使用了正确的队列名
+        $batchMock->shouldReceive('onQueue')
+            ->with('sync_order_logistics_status')
+            ->once()
+            ->andReturnSelf();
+
+        $batchMock->shouldReceive('name')
+            ->with('sync_order_logistics_status')
+            ->once()
+            ->andReturnSelf();
+
         // 模拟Bus的batch方法并设置期望
         Bus::shouldReceive('batch')
-            ->with([])
             ->once() // 期望batch方法被调用一次
             ->andReturn($batchMock);
 
@@ -115,13 +125,20 @@ class SyncOrderLogisicsStatusV3Test extends FeatureTestCase
     {
         // 模拟批次对象
         $batchMock = \Mockery::mock(PendingBatch::class);
-        $batchMock->shouldReceive('add')
-            ->times(1) // 修改为1次，因为现在是批量添加作业数组
+
+        // 添加对onQueue方法的验证，确保使用了正确的队列名
+        $batchMock->shouldReceive('onQueue')
+            ->with('sync_order_logistics_status')
+            ->once()
+            ->andReturnSelf();
+
+        $batchMock->shouldReceive('name')
+            ->with('sync_order_logistics_status')
+            ->once()
             ->andReturnSelf();
 
         // 模拟Bus的batch方法并设置期望
         Bus::shouldReceive('batch')
-            ->with([])
             ->once() // 期望batch方法被调用一次
             ->andReturn($batchMock);
 

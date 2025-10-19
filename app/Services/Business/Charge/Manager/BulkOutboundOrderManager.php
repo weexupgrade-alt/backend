@@ -322,8 +322,7 @@ class BulkOutboundOrderManager extends ChargeManager
                     $extraData = $this->getExtraPriceByBox($box, $channel);
                     $shippingZone = array_get($extraData, 'chargeable.zone');
                     $shippingWeight = array_get($extraData, 'chargeable.weight');
-                    $isRemote = $extraData['remote_extra_price'] > 0;
-                    $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote);
+                    $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight);
                     if ($charge > 0) {
                         $boxChargeItem = new ChargeItem(
                             static::getChargeName('CHARGE_NAME_BUSY_SEASON'),

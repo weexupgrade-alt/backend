@@ -1395,7 +1395,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function setLabelImageUrlAttribute($value): void
     {
-        $this->attributes['label_image_url'] = Helper::ossPath($value);
+        // app/OutboundOrder.php appendShowAttribute 方法，为 label_image_url 临时赋值为「同步图片转 PDF 链接」时，不转换为相对路径
+        if (str_contains($value, 'images-to-pdf')) {
+            $this->attributes['label_image_url'] = $value;
+        } else {
+            $this->attributes['label_image_url'] = Helper::ossPath($value);
+        }
     }
 
     /**
