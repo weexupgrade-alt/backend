@@ -49,7 +49,7 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
         // 确保箱子不能重复清点
         $boxIds = array_column($this->boxes, 'id');
         $entryBoxes = InboundOrderBox::query()->whereIn('id', $boxIds)
-            ->where('state', '!=', InboundOrderBox::STATE_WAIT)
+            ->whereNotIn('state', [InboundOrderBox::STATE_WAIT, InboundOrderBox::STATE_RECEIVED])
             ->get();
         if ($entryBoxes->isNotEmpty()) {
             throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.box-already-stocktaken', [
