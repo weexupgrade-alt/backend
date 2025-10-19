@@ -66,7 +66,7 @@ class DhlEcExpChannel extends ShippingChannel
                 '1-8' => [
                     '0-450)' => 0.62
                 ],
-                'remote' => [
+                '9' => [
                     '0-450)' => 0.67
                 ]
             ]

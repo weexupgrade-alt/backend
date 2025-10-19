@@ -3,7 +3,6 @@
 namespace App\Console;
 
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
-use App\Console\Commands\Ones\UniUniZoneToDb;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -158,6 +157,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\Ones\ChannelsZoneToDb;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
@@ -469,7 +469,7 @@ class Kernel extends ConsoleKernel
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
-        UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
+        ChannelsZoneToDb::class, //手动把指定渠道分区表csv数据表更到数据库表channels_zone_table
         KillQueueTask::class, //手动处理异步超时任务
         QueueMonitorCommand::class, //队列积压监控和告警
     ];
