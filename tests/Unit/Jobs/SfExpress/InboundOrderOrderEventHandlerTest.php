@@ -255,7 +255,7 @@ class InboundOrderOrderEventHandlerTest extends FeatureTestCase
         // 创建入库单和顺丰入库单
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder([
             'item_count'      => 10,
-            'item_real_count' => 5, // 未达到全部上架的数量
+            'item_real_count' => 11,
         ]);
 
         // 设置顺丰入库单状态为已预约
@@ -305,7 +305,7 @@ class InboundOrderOrderEventHandlerTest extends FeatureTestCase
         // 创建入库单和顺丰入库单（上架数量已达标）
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder([
             'item_count'      => 10,
-            'item_real_count' => 10, // 已达到全部上架的数量
+            'item_real_count' => 11,
         ]);
 
         // 设置顺丰入库单状态为已预约

@@ -46,7 +46,7 @@ class CustomerLabelOrdersController extends SfExpressController
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
         }
 
-        $userId = Auth::id() ?? 0;
+        $userId = (int) (Auth::id() ?? 0);
 
         $SaleOrders = $requestData['Body']['DownloadSaleOrderRequest']['SaleOrders']['SaleOrder'] ?? [];
 

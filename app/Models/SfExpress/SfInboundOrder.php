@@ -377,14 +377,6 @@ class SfInboundOrder extends Model implements Auditable
     }
 
     /**
-     * 关联取消记录
-     */
-    public function cancel(): HasOne
-    {
-        return $this->hasOne(SfInboundOrdersCancel::class, 'original_inbound_order_id', 'id');
-    }
-
-    /**
      * @return HasOne
      *
      * 关联至美通入库单

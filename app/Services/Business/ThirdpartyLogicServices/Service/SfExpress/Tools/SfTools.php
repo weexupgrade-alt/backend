@@ -199,6 +199,7 @@ class SfTools
         // 获取图片base64
         $pdfData = Helper::curl($labelUrl, false, false, true);
         if ($pdfData === false) {
+            // @codingStandardsIgnoreLine
             Feishu::sendNotifyText('sf_label_image_url 下载失败，原地址' . $labelUrl, Feishu::LEVEL_ERROR, [Feishu::TAG_TIMEOUT]);
             throw new LogicException('Sf label image download failed: ' . $labelUrl);
         }

@@ -163,6 +163,58 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
 
     /**
      * @group SfExpress
+     * test - 验证卸货状态推送数据
+     */
+    public function testUnloadStatusPushBuildsCorrectPayload(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_UNLOAD,
+            $stockTakeId
+        );
+
+        $job->setTestFunc(function (array $request, array $logAppend, string $pushType, string $uri) use ($sfInboundOrder, $inboundOrder) {
+            // 验证 pushType 与 uri
+            $this->assertSame(config('sf_express.common_service.inbound-order-status-change.push_type'), $pushType);
+            $this->assertSame(config('sf_express.common_service.inbound-order-status-change.uri'), $uri);
+
+            // 解析 XML
+            $arr = SfTools::xmlToArray($request['logistics_interface']);
+            $req = $arr['Request'] ?? [];
+            $bodyKey = config('sf_express.common_service.inbound-order-status-change.body');
+            $body = $req['Body'][$bodyKey] ?? [];
+
+            // 验证状态
+            $this->assertSame(SfInboundOrder::STATE_SF_UNLOAD, $body['Status'] ?? '');
+            $this->assertSame($sfInboundOrder->company_code, $body['CompanyCode'] ?? null);
+            $this->assertSame($sfInboundOrder->warehouse_code, $body['WarehouseCode'] ?? null);
+
+            // 验证卸货特定数据
+            $feedbackData = $body['FeedbackData'] ?? [];
+            $this->assertNotEmpty($feedbackData);
+            $this->assertArrayHasKey('InboundBatchNumber', $feedbackData);
+            $this->assertArrayHasKey('UnloadTime', $feedbackData);
+            $this->assertArrayHasKey('ErpOrder', $feedbackData);
+            $this->assertArrayHasKey('ReceivedCartonQuantity', $feedbackData);
+
+            // 验证日志附加字段
+            $this->assertSame($sfInboundOrder->company_code, $logAppend['sf_company_code'] ?? null);
+            $this->assertEquals($inboundOrder->user_id, $logAppend['user_id'] ?? null);
+
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
+    }
+
+    /**
+     * @group SfExpress
      * test - 验证上架状态推送数据
      */
     public function testShelvedStatusPushBuildsCorrectPayload(): void
@@ -178,7 +230,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
             $stockTakeId
         );
 
-        $job->setTestFunc(function (array $request, array $logAppend, string $pushType, string $uri) use ($sfInboundOrder, $stockTakeId) {
+        $job->setTestFunc(function (array $request) use ($stockTakeId) {
             // 解析 XML
             $arr = SfTools::xmlToArray($request['logistics_interface']);
             $req = $arr['Request'] ?? [];
@@ -246,6 +298,230 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
 
         $job->handle();
         $this->assertTrue($job->called);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：剩余数量足够时完全分配
+     */
+    public function testBoxStrategyWithSufficientRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：剩余数量 10，需求数量 5
+        $skuRemainMap = [100 => 10]; // commodity_id => 剩余数量
+        $commodityId = 100;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 0,
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 5
+        $this->assertEquals(5, $result);
+        // 断言：剩余数量应该减少到 5
+        $this->assertEquals(5, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：剩余数量不足时全部分配
+     */
+    public function testBoxStrategyWithInsufficientRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：剩余数量 3，需求数量 5
+        $skuRemainMap = [100 => 3];
+        $commodityId = 100;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 0,
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 3（全部剩余）
+        $this->assertEquals(3, $result);
+        // 断言：剩余数量应该为 0
+        $this->assertEquals(0, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：已经分完时返回 0
+     */
+    public function testBoxStrategyWithZeroRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：剩余数量 0，需求数量 5
+        $skuRemainMap = [100 => 0];
+        $commodityId = 100;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 0,
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量保持 0
+        $this->assertEquals(0, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：commodityId 为空时返回 0
+     */
+    public function testBoxStrategyWithNullCommodityId(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：commodityId 为 null
+        $skuRemainMap = [100 => 10];
+        $commodityId = null;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 0,
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量不变
+        $this->assertEquals(10, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：已上架数量达到需求时返回 0
+     */
+    public function testBoxStrategyWhenAlreadyPutAwayEnough(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：需求 5，已上架 5
+        $skuRemainMap = [100 => 10];
+        $commodityId = 100;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 5, // 已上架数量等于需求
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0（因为已经上架够了）
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量不变
+        $this->assertEquals(10, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：部分已上架时只分配剩余需求
+     */
+    public function testBoxStrategyWithPartialPutAway(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：需求 10，已上架 3，剩余需要上架 7，库存充足 20
+        $skuRemainMap = [100 => 20];
+        $commodityId = 100;
+        $item = [
+            'qty'            => 10,
+            'put_away_count' => 3, // 已上架 3
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 7（10 - 3）
+        $this->assertEquals(7, $result);
+        // 断言：剩余数量应该减少 7
+        $this->assertEquals(13, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：已上架超过需求时返回 0
+     */
+    public function testBoxStrategyWhenPutAwayExceedsQuantity(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED
+        );
+
+        // 准备测试数据：需求 5，已上架 8（超出）
+        $skuRemainMap = [100 => 10];
+        $commodityId = 100;
+        $item = [
+            'qty'            => 5,
+            'put_away_count' => 8, // 已上架超过需求
+        ];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量不变
+        $this->assertEquals(10, $skuRemainMap[100]);
     }
 }
 

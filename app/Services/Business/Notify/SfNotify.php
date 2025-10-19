@@ -10,7 +10,9 @@ use Throwable;
 
 class SfNotify extends NotifyServer
 {
+    // @codingStandardsIgnoreLine
     protected static string $pushError = '【sf-zipto推送变更信息异常】';
+    // @codingStandardsIgnoreLine
     protected static string $confirmWarn = '【sf-zipto异步确认订单异常】';
 
 
@@ -41,8 +43,10 @@ class SfNotify extends NotifyServer
      */
     public static function sfConfirmWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
+        // @codingStandardsIgnoreLine
         $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
         if ($level == Feishu::LEVEL_CRITICAL) {
+            // @codingStandardsIgnoreLine
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
         }
         self::sendInfo($msg, [Feishu::TAG_SF_CONFIRM_WARN], $level);

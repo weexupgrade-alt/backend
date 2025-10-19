@@ -6,7 +6,6 @@ use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 // @codingStandardsIgnoreStart
@@ -34,7 +33,6 @@ class InboundClosingTimeoutCheck extends Command
     /**
      * 获取超时的入库单
      *
-     * @return Collection
      */
     protected function getExpiredOrders()
     {
@@ -50,7 +48,6 @@ class InboundClosingTimeoutCheck extends Command
     /**
      * 处理超时的入库单（推送关单Job）
      *
-     * @param Collection $expiredOrders
      * @return void
      */
     protected function processExpiredOrders($expiredOrders): void
@@ -70,7 +67,6 @@ class InboundClosingTimeoutCheck extends Command
     /**
      * 发送飞书通知
      *
-     * @param Collection $expiredOrders
      * @return void
      */
     protected function sendNotification($expiredOrders): void

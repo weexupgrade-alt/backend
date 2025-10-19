@@ -136,6 +136,7 @@ trait SfHttp
             'origin_host' => $sgHost,
             'append'      => $logAppend,
             'request'     => $request,
+            // @codingStandardsIgnoreLine
             'response'    => ['error' => 'http链接错误: ' . $e->getMessage()],
             'push_id'     => TemuTools::makeUniqueJobId(),
         ];
@@ -203,6 +204,7 @@ trait SfHttp
             'origin_host' => $sgHost,
             'append'      => $logAppend,
             'request'     => $request,
+            // @codingStandardsIgnoreLine
             'response'    => ['error' => 'curl错误or代码异常: ' . $e->getTraceAsString()],
             'push_id'     => TemuTools::makeUniqueJobId(),
         ];

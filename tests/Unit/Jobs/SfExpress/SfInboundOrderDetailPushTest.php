@@ -178,6 +178,279 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
         $sfInboundOrder->refresh();
         $this->assertNotNull($sfInboundOrder->close_date);
     }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：剩余数量足够时完全分配
+     */
+    public function testBoxStrategyWithSufficientRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 准备测试数据：剩余数量 10，需求数量 5
+        $skuRemainMap = [100 => 10]; // commodity_id => 剩余数量
+        $commodityId = 100;
+        $item = ['qty' => 5];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 5
+        $this->assertEquals(5, $result);
+        // 断言：剩余数量应该减少到 5
+        $this->assertEquals(5, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：剩余数量不足时全部分配
+     */
+    public function testBoxStrategyWithInsufficientRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 准备测试数据：剩余数量 3，需求数量 5
+        $skuRemainMap = [100 => 3];
+        $commodityId = 100;
+        $item = ['qty' => 5];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 3（全部剩余）
+        $this->assertEquals(3, $result);
+        // 断言：剩余数量应该为 0
+        $this->assertEquals(0, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：已经分完时返回 0
+     */
+    public function testBoxStrategyWithZeroRemain(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 准备测试数据：剩余数量 0
+        $skuRemainMap = [100 => 0];
+        $commodityId = 100;
+        $item = ['qty' => 5];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量保持 0
+        $this->assertEquals(0, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：commodityId 为空时返回 0
+     */
+    public function testBoxStrategyWithNullCommodityId(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 准备测试数据：commodityId 为 null
+        $skuRemainMap = [100 => 10];
+        $commodityId = null;
+        $item = ['qty' => 5];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量不变
+        $this->assertEquals(10, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 boxStrategy 方法：SKU 不在剩余数量映射中时返回 0
+     */
+    public function testBoxStrategyWithUnmappedSku(): void
+    {
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 准备测试数据：commodityId 不在 skuRemainMap 中
+        $skuRemainMap = [100 => 10];
+        $commodityId = 200; // 不存在的 commodity_id
+        $item = ['qty' => 5];
+
+        // 调用方法
+        $result = $this->invokePrivateMethod($job, 'boxStrategy', [&$skuRemainMap, $commodityId, $item]);
+
+        // 断言：应该分配 0
+        $this->assertEquals(0, $result);
+        // 断言：剩余数量不变
+        $this->assertEquals(10, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：返回正确的数据结构
+     */
+    public function testFormatOrderDetailsReturnsCorrectStructure(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：返回的结构包含 Detail 键
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('Detail', $result);
+
+        // 断言：Detail 应该是数组且不为空
+        $this->assertIsArray($result['Detail']);
+        $this->assertNotEmpty($result['Detail']);
+
+        // 验证第一条明细的结构
+        $firstDetail = $result['Detail'][0];
+        $this->assertArrayHasKey('ErpOrderLineNum', $firstDetail);
+        $this->assertArrayHasKey('SkuNo', $firstDetail);
+        $this->assertArrayHasKey('ActualQty', $firstDetail);
+        $this->assertArrayHasKey('InventoryStatus', $firstDetail);
+        $this->assertArrayHasKey('LotAttr1', $firstDetail);
+
+        // 验证 SKU 和行号
+        $this->assertEquals($sfCommodity->sku_no, $firstDetail['SkuNo']);
+        $this->assertEquals('10', $firstDetail['ErpOrderLineNum']);
+
+        // 验证库存状态为 10（正常库存）
+        $this->assertEquals(10, $firstDetail['InventoryStatus']);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：处理多条明细
+     */
+    public function testFormatOrderDetailsWithMultipleItems(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        // 创建第二个商品
+        $commodity2 = factory(\App\Commodity::class)->create(['user_id' => $this->userId]);
+        $sfCommodity2 = factory(SfCommodity::class)->create([
+            'sf_user_id'     => $this->sfUser->id,
+            'user_id'        => $this->userId,
+            'commodity_id'   => $commodity2->id,
+            'transaction_id' => SfTools::makeUniqueTransactionId(),
+            'company_code'   => $this->companyCode,
+            'sku_no'         => 'SKU' . $this->faker->unique()->randomNumber(6, true),
+            'state'          => SfCommodity::STATE_ACCEPTED,
+        ]);
+
+        // 更新 details 包含两条明细
+        $sfInboundOrder->details = [
+            'detail' => [
+                [
+                    'sku_no'             => $sfCommodity->sku_no,
+                    'qty'                => 10,
+                    'erp_order_line_num' => '10',
+                ],
+                [
+                    'sku_no'             => $sfCommodity2->sku_no,
+                    'qty'                => 5,
+                    'erp_order_line_num' => '20',
+                ],
+            ],
+        ];
+        $sfInboundOrder->save();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：应该有至少 2 条明细（可能有不合格品）
+        $this->assertGreaterThanOrEqual(2, count($result['Detail']));
+
+        // 验证两条明细的 SKU
+        $skuNos = array_column($result['Detail'], 'SkuNo');
+        $this->assertContains($sfCommodity->sku_no, $skuNos);
+        $this->assertContains($sfCommodity2->sku_no, $skuNos);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：正确处理剩余数量分配
+     */
+    public function testFormatOrderDetailsDistributesRemaining(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        // 修改入库单实际上架数量大于订单需求
+        $inboundOrder->item_real_count = 15; // 实际上架 15
+        $inboundOrder->save();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：Detail 包含数据
+        $this->assertNotEmpty($result['Detail']);
+
+        // 找到对应 SKU 的明细
+        $detail = null;
+        foreach ($result['Detail'] as $item) {
+            if ($item['SkuNo'] === $sfCommodity->sku_no && $item['InventoryStatus'] === 10) {
+                $detail = $item;
+                break;
+            }
+        }
+
+        // 验证找到了对应的明细
+        $this->assertNotNull($detail);
+    }
 }
 
 // @codingStandardsIgnoreStart
