@@ -486,7 +486,7 @@ class SfInboundOrder extends Model implements Auditable
      *
      * 判断条件：
      * 1. 是否是顺丰单
-     * 2. 是否已经关单，如果关单-不需要推送 ps:todo 需要确定关单后是否还允许仓库入库单上架
+     * 2. 是否已经关单，如果关单-不需要推送
      *
      * 关单条件：
      *
@@ -496,7 +496,7 @@ class SfInboundOrder extends Model implements Auditable
     {
         # 判断是否已经关单
         if ($this->isClosed()) {
-            return;// todo 需要确定关单情况下怎么处理
+            return;
         }
         $inboundOrder = $this->inboundOrder;
         SfInboundOrderStatusChange::dispatch(

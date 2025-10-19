@@ -18,7 +18,7 @@ class CreateSfInboundOrdersTable extends Migration
             $table->string('transaction_id', 225)->comment('事务ID，去重用');
             $table->string('company_code', 225)->comment('货主编码');
             $table->string('warehouse_code', 225)->comment('仓库编码');
-            $table->timestamp('close_date')->comment('关单时间');
+            $table->timestamp('close_date')->nullable()->comment('关单时间');
             $table->string('delete_reason', 255)->nullable()->comment('删除原因');
             $table->text('abnormal_reason')->nullable()->comment('异常原因');
             $table->string('monthly_account', 225)->nullable()->comment('月结账号');

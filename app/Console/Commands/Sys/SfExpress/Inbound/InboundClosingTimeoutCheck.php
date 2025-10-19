@@ -6,8 +6,10 @@ use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
+// @codingStandardsIgnoreStart
 class InboundClosingTimeoutCheck extends Command
 {
     protected $signature = 'sys:sf:check:inbound-closing-timeout';
@@ -19,19 +21,40 @@ class InboundClosingTimeoutCheck extends Command
 
     public function handle(): void
     {
-        $cutoffDate = now()->subDays($this->timeoutDays)->toDateString();// 截止日期
-
-        // 查找未关单且上架日期早于截止日期的订单，并且已经上架过一次
-        $expiredOrders = SfInboundOrder::query()
-            ->whereNull('close_date')
-            ->whereNotNull('put_away_date')
-            ->where('put_away_date', '<', $cutoffDate)
-            ->get();
+        $expiredOrders = $this->getExpiredOrders();
 
         if ($expiredOrders->isEmpty()) {// 无需处理
             return;
         }
 
+        $this->processExpiredOrders($expiredOrders);
+        $this->sendNotification($expiredOrders);
+    }
+
+    /**
+     * 获取超时的入库单
+     *
+     * @return Collection
+     */
+    protected function getExpiredOrders()
+    {
+        $cutoffDate = now()->subDays($this->timeoutDays)->toDateString();
+
+        return SfInboundOrder::query()
+            ->whereNull('close_date')
+            ->whereNotNull('put_away_date')
+            ->where('put_away_date', '<', $cutoffDate)
+            ->get();
+    }
+
+    /**
+     * 处理超时的入库单（推送关单Job）
+     *
+     * @param Collection $expiredOrders
+     * @return void
+     */
+    protected function processExpiredOrders($expiredOrders): void
+    {
         DB::transaction(function () use ($expiredOrders) {
             $expiredOrders->each(function (SfInboundOrder $order) {
                 // 触发顺丰关单推送
@@ -39,15 +62,24 @@ class InboundClosingTimeoutCheck extends Command
                     $order->inboundOrder,
                     SfInboundOrder::STATE_RESERVED,
                     SfInboundOrder::STATE_ON_SHELVES
-                )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
+                )->onQueue('sf-express:customer-inbound-order-detail-push');
             });
         });
+    }
 
-        // 组装飞书提醒内容
+    /**
+     * 发送飞书通知
+     *
+     * @param Collection $expiredOrders
+     * @return void
+     */
+    protected function sendNotification($expiredOrders): void
+    {
         $msgLines = $expiredOrders->map(fn($order) =>
-        "入库单号：{$order->inboundOrder->orderId} 超过 {$this->timeoutDays} 天未关单，系统已自动推送关单请求")->implode("\n");
+            "入库单号：{$order->inboundOrder->orderId} 超过 {$this->timeoutDays} 天未关单，系统已自动推送关单请求"
+        )->implode("\n");
 
-        // 发送飞书通知
         Feishu::sendNotifyText($msgLines, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);
     }
 }
+// @codingStandardsIgnoreEnd

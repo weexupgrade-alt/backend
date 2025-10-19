@@ -48,8 +48,6 @@ class InventoryController extends SfExpressController
      */
     public function inventoryList(Request $request): array
     {
-        // 日志记录参数
-        Helper::writeLog("debug", 'SF-inventoryList: ' . json_encode($request->all(), JSON_UNESCAPED_UNICODE));
         // 验证请求参数
         $params = $request->all();
         $validator = validator($params, $this->requestValidator->rules(), $this->requestValidator->messages());
@@ -64,17 +62,16 @@ class InventoryController extends SfExpressController
         // 获取仓库ID
         $warehouseId = $this->getWarehouseIdFromCode($requestParams['warehouseCode']);
         if (is_null($warehouseId)) {
-            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($requestParams));
+            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($params));
         }
 
         // 获取顺丰商品数据
         $sfCommodityData = $this->getSfCommodityData($requestParams);
         if ($sfCommodityData['items']->isEmpty()) {
-            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($requestParams));
+            return $this->formatSuccessResponse(SfInventoryLogic::buildNoDataExceptionResponse($params));
         }
-
         // 根据搜索类型处理库存数据
-        $inventoryData = $requestParams['searchType'] === $this->requestValidator::SEARCH_TYPE_BATCH
+        $inventoryData = $requestParams['searchType'] == $this->requestValidator::SEARCH_TYPE_BATCH
             ? SfInventoryLogic::processBatchInventory($sfCommodityData, $warehouseId, $params)
             : SfInventoryLogic::processSkuInventory($sfCommodityData, $warehouseId, $params);
 

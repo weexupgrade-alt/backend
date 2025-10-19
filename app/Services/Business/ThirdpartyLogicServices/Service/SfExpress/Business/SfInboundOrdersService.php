@@ -33,7 +33,7 @@ class SfInboundOrdersService extends SfService
         $boxes = [];
         // 获取仓库 ID
         $warehouseId = SfTools::getWarehouse($sfInboundOrder->warehouse_code)->id;
-        $trackingNumber = $sfInboundOrder->receipt_id;//  TODO: ReceiptId 顺丰-入库单号代替运单号
+        $trackingNumber = $sfInboundOrder->erp_order;
 
         // 拿出顺丰订单中的订单明细
         $orderDetails = $sfInboundOrder->details['detail'];

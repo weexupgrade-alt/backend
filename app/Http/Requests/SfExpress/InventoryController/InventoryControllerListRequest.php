@@ -22,9 +22,9 @@ class InventoryControllerListRequest extends FormRequest
             'param'               => ['required', 'array'],// 参数
             'param.companyCode'   => ['required', 'string', 'max:255'],// 货主编码
             'param.warehouseCode' => ['required', 'string', 'max:255'],// 仓库编码
-            'param.invRecDate'    => ['nullable', 'string'],// todo 入库日期(上架日期) 暂定批次查询可用
+            'param.invRecDate'    => ['nullable'],// todo 入库日期(上架日期) 暂定批次查询可用
             'param.searchType'    => ['required', 'in:' . self::SEARCH_TYPE_SKU . ',' . self::SEARCH_TYPE_BATCH],// 查询类型
-            'param.itemCode'      => ['nullable', 'string', 'max:255'],// 商品SKU
+            'param.itemCode'      => ['nullable'],// 商品SKU
         ];
     }
 
