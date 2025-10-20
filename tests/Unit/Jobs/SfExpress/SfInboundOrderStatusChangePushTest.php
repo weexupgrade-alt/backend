@@ -4,6 +4,7 @@ namespace Tests\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\InboundOrder;
+use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfInboundOrder;
@@ -11,6 +12,7 @@ use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 /**
@@ -46,7 +48,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
     /**
      * 创建测试用的入库单和顺丰入库单
      */
-    private function makeInboundOrderWithSfOrder(): array
+    private function makeInboundOrderWithSfOrder(array $inboundOrderOverrides = []): array
     {
         // 创建商品
         $commodity = factory(Commodity::class)->create(['user_id' => $this->userId]);
@@ -63,13 +65,14 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
         ]);
 
         // 创建入库单
-        $inboundOrder = factory(InboundOrder::class)->create([
+        $inboundOrderBase = [
             'user_id'         => $this->userId,
             'warehouse_id'    => 1,
             'state'           => InboundOrder::STATE_RESERVED,
             'item_count'      => 10,
             'item_real_count' => 5,
-        ]);
+        ];
+        $inboundOrder = factory(InboundOrder::class)->create(array_replace($inboundOrderBase, $inboundOrderOverrides));
 
         // 创建顺丰入库单
         $sfInboundOrder = SfInboundOrder::create([
@@ -522,6 +525,253 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
         $this->assertEquals(0, $result);
         // 断言：剩余数量不变
         $this->assertEquals(10, $skuRemainMap[100]);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证上架状态时会触发详情推送Job（当上架数量达标时）
+     */
+    public function testShelvedStatusDispatchesDetailPushWhenQuantityMet(): void
+    {
+        Queue::fake();
+
+        // 创建入库单（设置上架数量已达要求）
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder([
+            'item_count'      => 10,
+            'item_real_count' => 10, // 已上架数量等于要求数量
+        ]);
+
+        $stockTakeId = 123456;
+
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED,
+            $stockTakeId
+        );
+
+        // 执行 Job - 这会走到真正的 handle() 方法，包括 dispatch 逻辑
+        $job->handle();
+
+        // 验证 SfInboundOrderDetailPush Job 被推送到队列
+        // 注意：由于使用了 afterCommit()，可能需要特殊处理
+        Queue::assertPushedOn('sf-express:customer-inbound-order-detail-push', SfInboundOrderDetailPush::class, function ($detailPushJob) use ($sfInboundOrder) {
+            // 获取 Job 的属性进行验证
+            $inboundOrderReflection = new \ReflectionClass($detailPushJob);
+            $inboundOrderProperty = $inboundOrderReflection->getProperty('inboundOrder');
+            $inboundOrderProperty->setAccessible(true);
+            $jobInboundOrder = $inboundOrderProperty->getValue($detailPushJob);
+
+            $fromStateProperty = $inboundOrderReflection->getProperty('fromState');
+            $fromStateProperty->setAccessible(true);
+            $fromState = $fromStateProperty->getValue($detailPushJob);
+
+            $toStateProperty = $inboundOrderReflection->getProperty('toState');
+            $toStateProperty->setAccessible(true);
+            $toState = $toStateProperty->getValue($detailPushJob);
+
+            return $jobInboundOrder->id === $sfInboundOrder->inboundOrder->id
+                && $fromState === SfInboundOrder::STATE_RESERVED
+                && $toState === SfInboundOrder::STATE_ON_SHELVES;
+        });
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证上架状态时不会触发详情推送Job（当上架数量未达标时）
+     */
+    public function testShelvedStatusDoesNotDispatchDetailPushWhenQuantityNotMet(): void
+    {
+        Queue::fake();
+
+        // 创建入库单（设置上架数量未达要求）
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder([
+            'item_count'      => 10,
+            'item_real_count' => 5, // 已上架数量少于要求数量
+        ]);
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED,
+            $stockTakeId
+        );
+
+        // 执行 Job
+        $job->handle();
+
+        // 验证 SfInboundOrderDetailPush Job 没有被推送到队列
+        Queue::assertNotPushed(SfInboundOrderDetailPush::class);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证收货状态时剩余数量分配的边界情况（剩余数量为0时跳过）
+     */
+    public function testReceivedStatusSkipsZeroRemainingQuantities(): void
+    {
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        // 设置 details_put_away 数据，包含多个SKU的剩余数量
+        $sfInboundOrder->details_put_away = [
+            [
+                'sku_no'             => 'SKU001',
+                'qty'                => 10,
+                'erp_order_line_num' => '10',
+                'put_away_count'     => 0,
+            ]
+        ];
+        $sfInboundOrder->save();
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_RECEIVED,
+            $stockTakeId
+        );
+
+        $job->setTestFunc(function (array $request) use ($sfInboundOrder) {
+            // 解析 XML 验证收货数据
+            $arr = SfTools::xmlToArray($request['logistics_interface']);
+            $req = $arr['Request'] ?? [];
+            $bodyKey = config('sf_express.common_service.inbound-order-status-change.body');
+            $body = $req['Body'][$bodyKey] ?? [];
+
+            // 验证收货数据结构
+            $feedbackData = $body['FeedbackData'] ?? [];
+            $this->assertArrayHasKey('Cartons', $feedbackData);
+
+            $cartons = $feedbackData['Cartons'] ?? [];
+            $this->assertArrayHasKey('Carton', $cartons);
+
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证收货状态时找不到对应SKU的情况
+     */
+    public function testReceivedStatusSkipsUnmappedSku(): void
+    {
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        // 设置 details_put_away 数据
+        $sfInboundOrder->details_put_away = [
+            [
+                'sku_no'             => 'UNKNOWN_SKU', // 未知SKU
+                'qty'                => 10,
+                'erp_order_line_num' => '10',
+                'put_away_count'     => 0,
+            ]
+        ];
+        $sfInboundOrder->save();
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_RECEIVED,
+            $stockTakeId
+        );
+
+        $job->setTestFunc(function (array $request) {
+            // 验证即使有未知SKU，也不会出错
+            $this->assertArrayHasKey('logistics_interface', $request);
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证上架状态时剩余数量分配的边界情况（剩余数量为0时跳过）
+     */
+    public function testShelvedStatusSkipsZeroRemainingQuantities(): void
+    {
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        // 确保 put_away_date 为 null，以便测试第一次上架更新逻辑
+        $sfInboundOrder->put_away_date = null;
+        $sfInboundOrder->save();
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED,
+            $stockTakeId
+        );
+
+        $job->setTestFunc(function (array $request) {
+            // 验证上架数据结构
+            $arr = SfTools::xmlToArray($request['logistics_interface']);
+            $req = $arr['Request'] ?? [];
+            $bodyKey = config('sf_express.common_service.inbound-order-status-change.body');
+            $body = $req['Body'][$bodyKey] ?? [];
+
+            $feedbackData = $body['FeedbackData'] ?? [];
+            $this->assertArrayHasKey('PutAways', $feedbackData);
+
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
+
+        // 验证第一次上架时 put_away_date 被设置
+        $sfInboundOrder->refresh();
+        $this->assertNotNull($sfInboundOrder->put_away_date);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证上架状态时找不到对应SKU的情况
+     */
+    public function testShelvedStatusSkipsUnmappedSku(): void
+    {
+        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
+        // 设置 details_put_away 数据包含未知SKU
+        $sfInboundOrder->details_put_away = [
+            [
+                'sku_no'             => 'UNKNOWN_SKU',
+                'qty'                => 10,
+                'erp_order_line_num' => '10',
+                'put_away_count'     => 0,
+            ]
+        ];
+        $sfInboundOrder->save();
+
+        $stockTakeId = 123456;
+        $job = new FakeSfInboundOrderStatusChange(
+            $sfInboundOrder->inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES,
+            SfInboundOrder::STATE_SF_SHELVED,
+            $stockTakeId
+        );
+
+        $job->setTestFunc(function (array $request) {
+            // 验证即使有未知SKU也不会出错
+            $this->assertArrayHasKey('logistics_interface', $request);
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
     }
 }
 

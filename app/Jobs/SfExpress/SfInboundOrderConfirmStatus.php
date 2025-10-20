@@ -50,7 +50,7 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
     public function handle(): void
     {
         // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
-        if (SfCustomerLabelOrder::onlyTrashed()->find($this->sfInboundOrder->id)) {
+        if (SfInboundOrder::onlyTrashed()->find($this->sfInboundOrder->id)) {
             return;
         }
 
@@ -77,7 +77,6 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
             // 标记异常原因 && 至美通订单回滚草稿 && SF 回滚草稿
             $this->sfInboundOrder->abnormal_reason = SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
             $this->sfInboundOrder->save();
-            $this->sfInboundOrder->runEvent('approve_failed');
         }
     }
 }

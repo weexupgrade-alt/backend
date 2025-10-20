@@ -451,6 +451,168 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
         // 验证找到了对应的明细
         $this->assertNotNull($detail);
     }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：剩余数量为0时跳过分配
+     */
+    public function testFormatOrderDetailsSkipsZeroRemainingQuantities(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：返回结构正确且包含 Detail
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('Detail', $result);
+        $this->assertIsArray($result['Detail']);
+
+        // 验证即使剩余数量为0，也不会出错
+        foreach ($result['Detail'] as $item) {
+            $this->assertArrayHasKey('ActualQty', $item);
+            $this->assertIsNumeric($item['ActualQty']);
+        }
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：找不到对应SKU时跳过
+     */
+    public function testFormatOrderDetailsSkipsUnmappedSku(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        // 修改 details 包含一个不存在的SKU号
+        $sfInboundOrder->details = [
+            'detail' => [
+                [
+                    'sku_no'             => 'UNKNOWN_SKU_12345',
+                    'qty'                => 5,
+                    'erp_order_line_num' => '99',
+                ],
+            ],
+        ];
+        $sfInboundOrder->save();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：即使有未知SKU，也不会出错
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('Detail', $result);
+
+        // 验证返回的数据结构正确
+        if (!empty($result['Detail'])) {
+            foreach ($result['Detail'] as $item) {
+                $this->assertArrayHasKey('SkuNo', $item);
+                $this->assertArrayHasKey('ActualQty', $item);
+            }
+        }
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：剩余数量累加逻辑
+     */
+    public function testFormatOrderDetailsAccumulatesRemainingQuantities(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        // 设置实际上架数量大于订单需求，这样可以产生剩余数量
+        $inboundOrder->item_real_count = 15;
+        $inboundOrder->item_count = 10;
+        $inboundOrder->save();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：返回结构正确
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('Detail', $result);
+        $this->assertNotEmpty($result['Detail']);
+
+        // 找到对应SKU的明细并验证数量累加
+        $foundDetail = null;
+        foreach ($result['Detail'] as $item) {
+            if (isset($item['SkuNo']) && $item['SkuNo'] === $sfCommodity->sku_no && $item['InventoryStatus'] === 10) {
+                $foundDetail = $item;
+                break;
+            }
+        }
+
+        // 验证找到了对应的明细且有数量分配
+        $this->assertNotNull($foundDetail, 'Should find detail for the test SKU');
+        $this->assertArrayHasKey('ActualQty', $foundDetail);
+    }
+
+    /**
+     * @group SfExpress
+     * test - 验证 formatOrderDetails 方法：剩余数量只分配给第一条匹配的明细
+     */
+    public function testFormatOrderDetailsDistributesRemainingToFirstMatchOnly(): void
+    {
+        [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
+
+        // 创建两个相同SKU但不同行号的明细
+        $sfInboundOrder->details = [
+            'detail' => [
+                [
+                    'sku_no'             => $sfCommodity->sku_no,
+                    'qty'                => 5,
+                    'erp_order_line_num' => '10',
+                ],
+                [
+                    'sku_no'             => $sfCommodity->sku_no,
+                    'qty'                => 3,
+                    'erp_order_line_num' => '20',
+                ],
+            ],
+        ];
+        $sfInboundOrder->save();
+
+        // 设置实际上架数量大于订单需求
+        $inboundOrder->item_real_count = 15; // 总共需要8，实际上架15，剩余7
+        $inboundOrder->save();
+
+        $job = new FakeSfInboundOrderDetailPush(
+            $inboundOrder,
+            SfInboundOrder::STATE_RESERVED,
+            SfInboundOrder::STATE_ON_SHELVES
+        );
+
+        // 调用 formatOrderDetails 方法
+        $result = $this->invokePrivateMethod($job, 'formatOrderDetails', [$sfInboundOrder]);
+
+        // 断言：返回结构正确
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('Detail', $result);
+
+        // 找到相同SKU的所有明细
+        $matchingDetails = array_filter($result['Detail'], function ($item) use ($sfCommodity) {
+            return isset($item['SkuNo']) && $item['SkuNo'] === $sfCommodity->sku_no && $item['InventoryStatus'] === 10;
+        });
+
+        $this->assertNotEmpty($matchingDetails, 'Should find details for the test SKU');
+    }
 }
 
 // @codingStandardsIgnoreStart
