@@ -3,11 +3,14 @@
 
 namespace Tests\Api\SfExpress;
 
+use App\Commodity;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfUser;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\ShippingOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -85,7 +88,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         $base = [
             'TransactionId'          => SfTools::makeUniqueTransactionId(),
             'CompanyCode'            => $this->companyCode,
-            'WarehouseCode'          => 'IL1',
+            'WarehouseCode'          => 'ZIPTO_IL1',
             'SfOrderType'            => '10',
             'ErpOrder'               => 'ERP' . $this->faker->unique()->randomNumber(6, true),
             'ShipmentId'             => $shipmentId,
@@ -207,7 +210,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
     }
 
     /** @group SfExpress
-     * 一个成功一个失败 (部分成功)
+     * 一个成功幂等一个失败没有产品
      */
     public function testOrderCreateWithLabelPartialSuccess(): void
     {
@@ -232,6 +235,48 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
         $this->assertStringContainsString('<Result>1</Result>', $content);
         $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 创建成功
+     */
+    public function testOrderCreateWithLabelSuccess(): void
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 生成 SF SKU 关联的 SKU
+        factory(SfCommodity::class)->create([
+            'sku_no'       => $commodity->SKU,
+            'user_id'      => 80000,
+            'sf_user_id'   => SfUser::where('company_code', $this->companyCode)->value('id'),
+            'company_code' => $this->companyCode,
+            'commodity_id' => $commodity->id,
+        ]);
+        $ok = $this->makeSaleOrder([
+            'OrderDetails' => [
+                'OrderDetail' => [
+                    [
+                        'ErpOrderLineNum' => '1',
+                        'SkuNo'           => $commodity->SKU,
+                        'ItemQuantity'    => 1,
+                    ]
+                ]
+            ]
+        ]);
+
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$ok]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>OK</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>0</RejectedTransactions>', $content);
+        $this->assertStringContainsString('<Result>1</Result>', $content);
     }
 
     /** @group SfExpress
@@ -345,7 +390,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
     }
 
     /** @group SfExpress
-     * 取消成功
+     * 订单已取消，幂等成功
      */
     public function testOrderCancelAlreadyCancelledIsAccepted(): void
     {
@@ -541,4 +586,102 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         $this->assertStringContainsString('<Result>2</Result>', $content);
     }
 
+    /** @group SfExpress
+     * 订单不可取消（ERROR_ORDER_CANNOT_CANCEL）
+     */
+    public function testOrderCancelCannotCancel(): void
+    {
+        $orderCode = 'OCNC' . $this->faker->unique()->randomNumber(6, true);
+
+        // 创建一个不可删除状态(sorted)的出库单，并关联到顺丰订单
+        $outbound = factory(OutboundOrder::class)->create([
+            'order_type' => ShippingOrder::TYPE_CUSTOMER_LABEL,
+            'state'      => 'sorted', // 不可删除
+            'user_id'    => 80000,    // 确保数据访问范围内
+        ]);
+        // 强制将状态更新为明确不可删除的状态，避免模型事件干预
+        $outbound->state = 'finished';
+        $outbound->save();
+
+        $sfOrder = SfCustomerLabelOrder::create([
+            'outbound_order_id' => $outbound->id,
+            'sf_user_id'        => SfUser::where('company_code', $this->companyCode)->value('id') ?? 1,
+            'user_id'           => 80000,
+            'state'             => 'draft',
+            'transaction_id'    => SfTools::makeUniqueTransactionId(),
+            'company_code'      => $this->companyCode,
+            'warehouse_code'    => 'IL1',
+            'sf_order_type'     => '10',
+            'erp_order'         => 'ERP_' . $this->faker->randomNumber(5, true),
+            'shipment_id'       => $orderCode,
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+
+        // 断言不可删除（调试辅助）
+        $this->assertFalse($sfOrder->outboundOrder->canDelete(), '预期 OutboundOrder 不可删除');
+
+        $xml = $this->buildOrderCancelXml('DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE', [
+            $this->makeCancelOrder($orderCode),
+        ]);
+        $resp = $this->post(route('sf.order-cancel'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_ORDER_CANNOT_CANCEL['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 订单成功取消
+     */
+    public function testOrderCancelSuccess(): void
+    {
+        $orderCode = 'OCOK' . $this->faker->unique()->randomNumber(6, true);
+
+        // 创建一个可删除状态(draft)的出库单，并关联到顺丰订单
+        $outbound = factory(OutboundOrder::class)->create([
+            'order_type' => ShippingOrder::TYPE_CUSTOMER_LABEL,
+            'state'      => 'draft', // 可删除
+            'user_id'    => 80000,   // 确保数据访问范围内
+        ]);
+
+        SfCustomerLabelOrder::create([
+            'outbound_order_id' => $outbound->id,
+            'sf_user_id'        => SfUser::where('company_code', $this->companyCode)->value('id') ?? 1,
+            'user_id'           => 80000,
+            'state'             => 'draft',
+            'transaction_id'    => SfTools::makeUniqueTransactionId(),
+            'company_code'      => $this->companyCode,
+            'warehouse_code'    => 'IL1',
+            'sf_order_type'     => '10',
+            'erp_order'         => 'ERP_' . $this->faker->randomNumber(5, true),
+            'shipment_id'       => $orderCode,
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+
+        $xml = $this->buildOrderCancelXml('DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE', [
+            $this->makeCancelOrder($orderCode),
+        ]);
+        $resp = $this->post(route('sf.order-cancel'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>OK</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<Result>1</Result>', $content);
+    }
 }
