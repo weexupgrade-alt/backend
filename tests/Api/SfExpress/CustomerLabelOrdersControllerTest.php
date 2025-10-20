@@ -5,6 +5,7 @@ namespace Tests\Api\SfExpress;
 
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
@@ -163,6 +164,21 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
             'receiver_address'  => '123 Test Street',
         ]);
         $order->delete(); // 软删除
+    }
+
+    private function insertSfCommodityForSku(string $skuNo): void
+    {
+        $sfUser = SfUser::where('company_code', $this->companyCode)->firstOrFail();
+        SfCommodity::create([
+            'sf_user_id'     => $sfUser->id,
+            'user_id'        => 80000,
+            'commodity_id'   => 1,
+            'transaction_id' => SfTools::makeUniqueTransactionId(),
+            'company_code'   => $this->companyCode,
+            'sku_no'         => $skuNo,
+            'item_name'      => 'Test Item',
+            'state'          => 'created',
+        ]);
     }
 
     // ============== 创建接口（3.6）================
@@ -385,4 +401,144 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         $this->assertStringContainsString('<Error code="00001">', $content);
         $this->assertStringContainsString('logistics_interface missing', $content);
     }
+
+
+    /** @group SfExpress
+     * 顺丰用户不存在（SF user not found）
+     */
+    public function testOrderCreateWithLabelSfUserNotFound(): void
+    {
+        $sale = $this->makeSaleOrder([
+            'CompanyCode'   => 'NOT_EXIST',
+            'WarehouseCode' => 'ZIPTO_IL1', // 映射为 IL1
+        ]);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 仓库代码不支持（ERROR_WAREHOUSE_CODE_NOT_SUPPORTED）
+     */
+    public function testOrderCreateWithLabelUnsupportedWarehouse(): void
+    {
+        $sale = $this->makeSaleOrder([
+            'WarehouseCode'  => 'ZIPTO_NC1', // 映射为 NC1，配置中不支持
+            'CarrierProduct' => 'US_USPS_GA',
+        ]);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * 承运商/承运商产品不支持（ERROR_CARRIER_NOT_SUPPORTED）
+     */
+    public function testOrderCreateWithLabelUnsupportedCarrier(): void
+    {
+        $sale = $this->makeSaleOrder([
+            'WarehouseCode'  => 'ZIPTO_IL1', // 合法映射
+            'CarrierProduct' => 'NOT_SUPPORTED',
+        ]);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * Sku 不存在（ERROR_SF_SKU_NOT_FOUND）
+     */
+    public function testOrderCreateWithLabelMissingSku(): void
+    {
+        $sku = 'SKU_MISS_' . $this->faker->randomNumber(5, true);
+        $sale = $this->makeSaleOrder([
+            'WarehouseCode'  => 'ZIPTO_IL1',
+            'CarrierProduct' => 'US_USPS_GA',
+            'OrderDetails'   => [
+                'OrderDetail' => [
+                    [
+                        'ErpOrderLineNum' => '1',
+                        'SkuNo'           => $sku,
+                        'ItemQuantity'    => 1,
+                    ]
+                ]
+            ],
+        ]);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
+    /** @group SfExpress
+     * ItemQuantity 为小数，触发 ERROR_ITEM_QUANTITY_INVALID
+     */
+    public function testOrderCreateWithLabelInvalidItemQuantityDecimal(): void
+    {
+        $sku = 'SKU_DEC_' . $this->faker->randomNumber(5, true);
+        // 先插入一个商品，使得不会命中 Missing SKU 分支
+        $this->insertSfCommodityForSku($sku);
+
+        $sale = $this->makeSaleOrder([
+            'WarehouseCode'  => 'ZIPTO_IL1',
+            'CarrierProduct' => 'US_USPS_GA',
+            'OrderDetails'   => [
+                'OrderDetail' => [
+                    [
+                        'ErpOrderLineNum' => '1',
+                        'SkuNo'           => $sku,
+                        'ItemQuantity'    => 1.5, // 小数
+                    ]
+                ]
+            ],
+        ]);
+        $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$sale]);
+        $resp = $this->post(route('sf.order-create-with-label'), [
+            'logistics_interface' => $xml,
+            'sys_code'            => 'ZMT',
+            'data_digest'         => SfTools::makeSign($xml),
+        ]);
+        $resp->assertStatus(200);
+        $content = $resp->getContent();
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString(SfExpressController::ERROR_ITEM_QUANTITY_INVALID['message'], $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+    }
+
 }
