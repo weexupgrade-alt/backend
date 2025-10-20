@@ -1,12 +1,12 @@
 <?php
-// phpcs:ignoreFile
 
-namespace Api\SfExpress;
+namespace SfExpress;
 
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
 use Imagick;
+use ImagickException;
 use ImagickPixel;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
@@ -48,6 +48,7 @@ class SfToolsControllerTest extends FeatureTestCase
     /**
      * @group SfExpress
      * test - 验证 resizeAndRotatePdfImage 方法处理带数据头部的 base64 图片
+     * @throws ImagickException
      */
     public function testResizeAndRotatePdfImageWithDataHeader(): void
     {
