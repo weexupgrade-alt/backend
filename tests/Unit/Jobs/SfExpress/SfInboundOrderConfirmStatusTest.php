@@ -149,15 +149,24 @@ class SfInboundOrderConfirmStatusTest extends FeatureTestCase
      */
     public function testHandleCatchesThrowableAndHandlesErrorCorrectly(): void
     {
-        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+        [$InboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
-        $fakeJob = new FakeSfInboundOrderConfirmStatus($sfInboundOrder);
+        // Mock 异常情况
+        DB::shouldReceive('transaction')
+            ->once()
+            ->andThrow(new \Exception('Test Exception'));
 
-        // 设置测试函数，模拟事务抛出异常
-        $fakeJob->setShouldThrowException(true);
+        // Mock SfNotify::sfConfirmWarn 静态方法
+        $sfNotifyMock = Mockery::mock('alias:' . SfNotify::class);
+        $sfNotifyMock->expects('sfConfirmWarn')
+            ->with(
+                Mockery::type('string'), // JSON 字符串
+                Mockery::type(\Exception::class), // 异常对象
+                'inbound-order-confirm-fail' // pushType
+            );
 
-        // 执行 Job，应该捕获异常并处理
-        $fakeJob->handle();
+        $job = new SfInboundOrderConfirmStatus($sfInboundOrder);
+        $job->handle();
 
         // 验证异常处理后的状态更新
         $sfInboundOrder->refresh();
@@ -170,60 +179,3 @@ class SfInboundOrderConfirmStatusTest extends FeatureTestCase
         parent::tearDown();
     }
 }
-
-// @codingStandardsIgnoreStart
-class FakeSfInboundOrderConfirmStatus extends SfInboundOrderConfirmStatus
-{
-    private bool $shouldThrowException = false;
-    private SfInboundOrder $sfInboundOrder;
-
-    public function __construct(SfInboundOrder $sfInboundOrder)
-    {
-        $this->sfInboundOrder = $sfInboundOrder;
-        parent::__construct($sfInboundOrder);
-    }
-
-    public function setShouldThrowException(bool $shouldThrow): void
-    {
-        $this->shouldThrowException = $shouldThrow;
-    }
-
-    public function handle(): void
-    {
-        // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
-        if (SfInboundOrder::onlyTrashed()->find($this->sfInboundOrder->id)) {
-            return;
-        }
-
-        /** @var InboundOrder $inboundOrder */
-        $inboundOrder = $this->sfInboundOrder->inboundOrder;
-
-        try {
-            if ($this->shouldThrowException) {
-                // 模拟抛出异常
-                throw new \Exception('Test transaction exception');
-            }
-            
-            DB::transaction(function () use ($inboundOrder) {
-                $inboundOrder->runEvent('confirm_shipping');
-            });
-        } catch (Throwable $th) {
-            $businessData = [
-                'TransactionId' => SfTools::makeUniqueTransactionId(),
-                'CompanyCode'   => $this->sfInboundOrder->company_code,
-                'WarehouseCode' => $this->sfInboundOrder->warehouse_code,
-                'ErpOrder'      => $this->sfInboundOrder->erp_order,
-                'ShipmentId'    => $this->sfInboundOrder->receipt_id,
-                'ProcessTime'   => now()->toDateTimeString(),
-                'DataStatus'    => 99
-            ];
-            $pushType = 'inbound-order-confirm-fail'; // 异步确认入库单失败
-            // 飞书告警
-            SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
-            // 标记异常原因 && 至美通订单回滚草稿 && SF 回滚草稿
-            $this->sfInboundOrder->abnormal_reason = SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
-            $this->sfInboundOrder->save();
-        }
-    }
-}
-// @codingStandardsIgnoreEnd

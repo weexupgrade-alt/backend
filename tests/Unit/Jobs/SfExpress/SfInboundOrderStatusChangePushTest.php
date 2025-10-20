@@ -632,7 +632,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      */
     public function testReceivedStatusSkipsZeroRemainingQuantities(): void
     {
-        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+        [, $sfInboundOrder, , $stockTake] = $this->makeInboundOrderWithSfOrder();
 
         // 设置 details_put_away 数据，包含多个SKU的剩余数量
         $sfInboundOrder->details_put_away = [
@@ -645,7 +645,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
         ];
         $sfInboundOrder->save();
 
-        $stockTakeId = 123456;
+        $stockTakeId = $stockTake->id;
         $job = new FakeSfInboundOrderStatusChange(
             $sfInboundOrder->inboundOrder,
             SfInboundOrder::STATE_RESERVED,

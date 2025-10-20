@@ -186,6 +186,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
         $entryId = $this->inboundOrder->entryId;
         $now = now()->toDateTimeString();
         $skuRemainMap = $stockTakeCountMap; // 可分配数
+
         // 组装产品信息
         $products = array_map(function ($item) use ($commodityMap, &$skuRemainMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
