@@ -4,6 +4,8 @@ namespace Tests\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\InboundOrder;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Models\SfExpress\SfCommodity;
@@ -110,7 +112,24 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
             ],
         ]);
 
-        return [$inboundOrder, $sfInboundOrder, $sfCommodity];
+        // 创建两个盘点记录
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'source_id' => $inboundOrder->id,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'user_id' => $this->userId,
+        ]);
+
+        // 为第一个盘点创建明细
+        factory(InboundOrderStocktakeItem::class)->create([
+            'stocktake_id' => $stockTake->id,
+            'commodity_id' => $sfCommodity->commodity_id,
+            'warehouse_id' => $inboundOrder->warehouse_id,
+            'count' => 12,
+            'put_item_count' => 12,
+            'unqualified_count' => 2,
+        ]);
+
+        return [$inboundOrder, $sfInboundOrder, $sfCommodity, $stockTake];
     }
 
     /**
@@ -700,13 +719,13 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      */
     public function testShelvedStatusSkipsZeroRemainingQuantities(): void
     {
-        [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+        [$inboundOrder, $sfInboundOrder, , $stockTake] = $this->makeInboundOrderWithSfOrder();
 
         // 确保 put_away_date 为 null，以便测试第一次上架更新逻辑
         $sfInboundOrder->put_away_date = null;
         $sfInboundOrder->save();
 
-        $stockTakeId = 123456;
+        $stockTakeId = $stockTake->id;
         $job = new FakeSfInboundOrderStatusChange(
             $sfInboundOrder->inboundOrder,
             SfInboundOrder::STATE_RESERVED,

@@ -300,16 +300,18 @@ class SfInboundOrderStatusChange implements ShouldQueue
      */
     protected function getShelvedInfo(SfInboundOrder $sfInboundOrder): array
     {
-        [$commodityMap, $stockTakeCountMap] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
+        [$commodityMap, $stockTakeCountMap, , $unqualifiedCountMap] = InboundLogic::getPutAwayData($sfInboundOrder, $this->stockTakeId);
         $skuRemainMap = $stockTakeCountMap; // 可分配数
+        $unqualifiedSkuRemainMap = $unqualifiedCountMap; // 不合格可分配数
 
-        $products = DB::transaction(function () use ($sfInboundOrder, $commodityMap, &$skuRemainMap) {
+        $products = DB::transaction(function () use ($sfInboundOrder, $commodityMap, &$skuRemainMap, $unqualifiedSkuRemainMap) {
             $details = $sfInboundOrder->details_put_away;
             $updates = [];
             $products = [];
 
             foreach ($details as $item) {
                 $commodityId = $commodityMap[$item['sku_no']] ?? null;
+
                 $quantity = $this->boxStrategy($skuRemainMap, $commodityId, $item);
 
                 $item['put_away_count'] = ($item['put_away_count'] ?? 0) + $quantity;// 需要更新上架数量
@@ -351,6 +353,25 @@ class SfInboundOrderStatusChange implements ShouldQueue
             }
             unset($productWrapper);
 
+            // 不合格的
+            $detailUnqualified = array_filter(array_map(function ($item) use ($commodityMap, &$unqualifiedSkuRemainMap) {
+                $commodityId = $commodityMap[$item['sku_no']] ?? null;
+                $quantity = InboundLogic::boxStrategy($unqualifiedSkuRemainMap, $commodityId, $item);
+                return $quantity > 0 ?  [
+                    'LineNo'            => $item['erp_order_line_num'],
+                    'Sku'               => $item['sku_no'],
+                    'PutAwayTime'       => now()->toDateTimeString(),
+                    'PutAwayQuantities' => [
+                        'PutAwayQuantity' => [
+                            'Quantity'        => $quantity,
+                            'InventoryStatus' => 20,
+                        ],
+                    ],
+                ] : null;
+            }, $sfInboundOrder->details['detail']), fn($v) => !is_null($v));
+
+            // 上架 + 不合格 合并
+            $products = array_merge($products, $detailUnqualified);
 
             $sfInboundOrder->details_put_away = $updates;
             $sfInboundOrder->save();

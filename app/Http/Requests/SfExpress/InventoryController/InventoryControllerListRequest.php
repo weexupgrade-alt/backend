@@ -18,7 +18,7 @@ class InventoryControllerListRequest extends FormRequest
     {
         return [
             'currentPage'         => ['nullable', 'integer', 'min:1'],// 当前页码
-            'pageSize'            => ['nullable', 'integer', 'max:50'],// 每页数量
+            'pageSize'            => ['nullable', 'integer', 'max:100'],// 每页数量
             'param'               => ['required', 'array'],// 参数
             'param.companyCode'   => ['required', 'string', 'max:255'],// 货主编码
             'param.warehouseCode' => ['required', 'string', 'max:255'],// 仓库编码

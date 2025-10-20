@@ -22,6 +22,7 @@ class UsersControllerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         // 设置货主下发接口路由
         $this->api = 'sf.users-store';
+        config(['sf_express.test.user_id' => 80000]);
     }
 
     /**

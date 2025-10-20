@@ -112,38 +112,6 @@ class SfInboundOrderDetailPush implements ShouldQueue
     }
 
     /**
-     * @param $skuRemainMap  // SKU 可分配数量(实际上架数量)
-     * @param $commodityId   // 商品 ID
-     * @param $item          // 顺丰箱子信息
-     *
-     * @return int
-     * 获取 SKU 上架分配箱子策略
-     * 1. 优先分配 SKU 剩余数量
-     * 2. 剩余数量不够时，
-     */
-    protected function boxStrategy(&$skuRemainMap, $commodityId, $item): int
-    {
-        if ($commodityId && !empty($skuRemainMap[$commodityId])) {
-            $remain = $skuRemainMap[$commodityId]; // 当前 SKU 剩余可分配上架数
-            $boxQty = (int)$item['qty']; // 当前订单行需要的 sku 的数量
-
-            if ($remain >= $boxQty) { // 剩余数量足够
-                $quantity = $boxQty;
-                $skuRemainMap[$commodityId] -= $boxQty; // 扣除分配的数量
-            } elseif ($remain > 0) { // 剩余数量不够订单行需要的数量 就直接全部给这个订单行
-                $quantity = $remain;
-                $skuRemainMap[$commodityId] = 0;
-            } else { // 已经分完
-                $quantity = 0;
-            }
-        } else {
-            $quantity = 0;
-        }
-
-        return $quantity;
-    }
-
-    /**
      * 格式化订单明细
      *
      * @param  SfInboundOrder  $sfInboundOrder
@@ -159,7 +127,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
         // 组装产品信息
         $detail = array_map(function ($item) use ($commodityMap, &$skuRemainMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
-            $quantity = $this->boxStrategy($skuRemainMap, $commodityId, $item);
+            $quantity = InboundLogic::boxStrategy($skuRemainMap, $commodityId, $item);
             return [
                 'ErpOrderLineNum' => $item['erp_order_line_num'] ?? '',
                 'SkuNo'           => $item['sku_no'] ?? '',
@@ -168,7 +136,6 @@ class SfInboundOrderDetailPush implements ShouldQueue
                 'LotAttr1'        => Carbon::now()->format('Y-m-d'),
             ];
         }, $sfInboundOrder->details['detail']);
-
         // 遍历剩余可分配数,分配剩余
         foreach ($skuRemainMap as $commodityId => $remain) {
             if ($remain <= 0) {
@@ -198,7 +165,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
         // 不合格的
         $detailUnqualified = array_filter(array_map(function ($item) use ($commodityMap, &$unqualifiedSkuRemainMap) {
             $commodityId = $commodityMap[$item['sku_no']] ?? null;
-            $quantity = $this->boxStrategy($unqualifiedSkuRemainMap, $commodityId, $item);
+            $quantity = InboundLogic::boxStrategy($unqualifiedSkuRemainMap, $commodityId, $item);
             return $quantity > 0 ? [
                 'ErpOrderLineNum' => $item['erp_order_line_num'] ?? '',
                 'SkuNo'           => $item['sku_no'] ?? '',

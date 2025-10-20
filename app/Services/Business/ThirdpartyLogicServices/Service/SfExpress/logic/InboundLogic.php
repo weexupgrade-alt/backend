@@ -47,4 +47,36 @@ class InboundLogic
 
         return [$commodityMap, $stockTakeCountMap, $totalCount, $unqualifiedCountMap];
     }
+
+    /**
+     * @param $skuRemainMap  // SKU 可分配数量(实际上架数量)
+     * @param $commodityId   // 商品 ID
+     * @param $item          // 顺丰箱子信息
+     *
+     * @return int
+     * 获取 SKU 上架分配箱子策略
+     * 1. 优先分配 SKU 剩余数量
+     * 2. 剩余数量不够时，
+     */
+    public static function boxStrategy(&$skuRemainMap, $commodityId, $item): int
+    {
+        if ($commodityId && !empty($skuRemainMap[$commodityId])) {
+            $remain = $skuRemainMap[$commodityId]; // 当前 SKU 剩余可分配上架数
+            $boxQty = (int)$item['qty']; // 当前订单行需要的 sku 的数量
+
+            if ($remain >= $boxQty) { // 剩余数量足够
+                $quantity = $boxQty;
+                $skuRemainMap[$commodityId] -= $boxQty; // 扣除分配的数量
+            } elseif ($remain > 0) { // 剩余数量不够订单行需要的数量 就直接全部给这个订单行
+                $quantity = $remain;
+                $skuRemainMap[$commodityId] = 0;
+            } else { // 已经分完
+                $quantity = 0;
+            }
+        } else {
+            $quantity = 0;
+        }
+
+        return $quantity;
+    }
 }

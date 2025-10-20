@@ -71,7 +71,6 @@ class SfXmlRequestMiddleware
             $request->merge(['request' => $xmlArray['Request'] ?? ['request' => []]]);
 
             $userId = SfTools::getSfUserId();
-            $userId = 80000;
 
             // 获取该用户
             $user = $this->getSfUser($userId);
