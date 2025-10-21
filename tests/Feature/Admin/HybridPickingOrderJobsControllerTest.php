@@ -575,6 +575,65 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertNotNull($task2->resort_batch_id);
         $this->assertEquals($task1->resort_batch_id, $task2->resort_batch_id);
         $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
+
+        // PDA 查询未完成的历史数据
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            [
+                'barcode' => 'TEST001',
+                'deviceType' => 'pda'
+            ]
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('resort_batch_id_dns1', $data);
+
+
+        // 验证任务数据
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertNotNull($task1->resort_batch_id);
+        $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
+
+        // PDA 创建新任务，只创建并返回一个任务
+        $task1->resort_batch_id = null;
+        $task1->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+        $task1->resort_user_id = null;
+        $task1->save();
+        $task2->resort_batch_id = null;
+        $task2->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+        $task2->resort_user_id = null;
+        $task2->save();
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            [
+                'barcode' => 'TEST001',
+                'deviceType' => 'pda'
+            ]
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('resort_batch_id_dns1', $data);
+
+        // 验证任务数据
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+
+        // 验证数据库中的 resort_batch_id 已更新
+        $task1->refresh();
+        $task2->refresh();
+        $this->assertNotNull($task1->resort_batch_id);
+        $this->assertNull($task2->resort_batch_id);
+        $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
     }
 
     /**
@@ -683,6 +742,18 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertEquals('TEST001', $data['tasks'][1]['item_upc']);
         $this->assertEquals($resortBatchId, $data['tasks'][0]['resort_batch_id']);
         $this->assertEquals($resortBatchId, $data['tasks'][1]['resort_batch_id']);
+
+        // 手持设备只返回第一个任务
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            ['resort_batch_id' => $resortBatchId, 'deviceType' => 'pda']
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertEquals($resortBatchId, $data['tasks'][0]['resort_batch_id']);
     }
 
     /**
