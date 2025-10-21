@@ -293,6 +293,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->groupBy('task.item_upc')
             ->orderByDesc('total')
             ->paginate($perPage);
@@ -321,6 +322,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.item_upc', $barcode);
 
         // 查询未完成的历史数据
@@ -395,6 +397,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.resort_batch_id', $resortBatchId)
             ->orderByDesc('task.exec_qty');
 

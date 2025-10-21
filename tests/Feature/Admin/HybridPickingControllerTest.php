@@ -51,6 +51,19 @@ class HybridPickingControllerTest extends FeatureTestCase
             'exec_qty' => 3
         ]);
 
+        $job2 = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'label_sn' => 'LABEL002',
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE
+        ]);
+
+        $task3 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job2->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST002',
+            'exec_qty' => 2
+        ]);
+
         $requestData = [
             'tasks' => [
                 [
@@ -64,7 +77,13 @@ class HybridPickingControllerTest extends FeatureTestCase
                     'job_id' => $job->id,
                     'exec_qty' => 3,
                     'exec_user' => 'test_user'
-                ]
+                ],
+                [
+                    'id' => $task3->id,
+                    'job_id' => $job2->id,
+                    'exec_qty' => 2,
+                    'exec_user' => 'test_user'
+                ],
             ]
         ];
 
@@ -79,7 +98,7 @@ class HybridPickingControllerTest extends FeatureTestCase
             ]);
 
         // 验证队列任务被分发
-        Queue::assertPushed(HybridPickingCallbackJob::class, 2);
+        Queue::assertPushed(HybridPickingCallbackJob::class, 3);
 
         // 验证事件日志被创建
         $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
