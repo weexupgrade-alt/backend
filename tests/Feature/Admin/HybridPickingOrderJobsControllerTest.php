@@ -410,6 +410,51 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     }
 
     /**
+     * 通过出库单订单号获取对应出库单 - 成功
+     * @group HybridPicking
+     */
+    public function testHybridPickingSearchOutboundOrderByOrderIdSuccess()
+    {
+        $task = factory(HybridPickingOrderJobTask::class)->create();
+        $job = HybridPickingOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = HybridPickingOrderJobTask::STATE_SORTED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $admin1 = factory(AdminUser::class)->create();
+        $admin2 = factory(AdminUser::class)->create();
+
+        $this->adminSignIn($admin1)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => false]);
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
+        // 第二次扫描，可以扫出同一单
+        $this->adminSignIn($admin1)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => true]); // 重复扫描到被锁定的单
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
+        // 第二次扫描,不同管理员提示订单已被锁定
+        $this->adminSignIn($admin2)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(422)
+        ->assertSee($order->orderId)// 订单被其他管理员锁定。
+        ->assertSee($admin1->name, false);  // 管理员名称
+    }
+
+    /**
      * 通过商品条码获取对应出库单，作业类型为 single_unit - 成功
      * @group HybridPicking
      */

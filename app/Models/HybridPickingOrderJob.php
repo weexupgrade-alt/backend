@@ -638,11 +638,11 @@ class HybridPickingOrderJob extends Model implements Auditable
                         $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
-                        $orderJob->save();
-
-                        // 作业结束释放料箱-料格
-                        $orderJob->releaseToteBin();
                     }
+                    $orderJob->save();
+
+                    // 作业结束释放料箱-料格
+                    $orderJob->releaseToteBin();
                 });
                  // 检查作业所属批次的拣货作业是否全部完成
                 /** @var OutboundOrderPickingBatch $batchOutboundOrder */
@@ -819,10 +819,6 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 [Feishu::TAG_HYBRID_PICKING]
                             );
                         }
-
-                        $orderJob->save();
-                        // 作业结束释放料箱-料格
-                        $orderJob->releaseToteBin();
                     // 有未完成 task
                     } else {
                         // 没有「totefull」处理中的任务，肯定有失败的任务
@@ -846,6 +842,10 @@ class HybridPickingOrderJob extends Model implements Auditable
                             }
                         }
                     }
+                    $orderJob->save();
+
+                    // 作业结束释放料箱-料格
+                    $orderJob->releaseToteBin();
                 });
 
                 // 检查作业所属批次的拣货作业是否全部完成

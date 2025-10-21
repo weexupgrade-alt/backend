@@ -118,9 +118,10 @@ class HybridPickingOrderJobsController extends Controller
     {
         $query = $request->input('query');
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
+        $searchOrderId = OutboundOrder::where('orderId', $query)->exists();
         $adminId = auth()->user()->id;
         $data = null;
-        DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
+        DB::transaction(function () use ($query, $searchLabelSn, $searchOrderId, $adminId, &$data) {
             $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)
                 ->whereIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_SCANNED]);
 
@@ -133,6 +134,9 @@ class HybridPickingOrderJobsController extends Controller
                 $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
                     return $sub->where('label_sn', $query);
                 });
+            // 按出库订单号匹配
+            } elseif ($searchOrderId) {
+                $taskQuery = $taskQuery->where('order_sn', $query);
             } else {
                 $taskQuery = $taskQuery->whereHas('job', function ($sub) {
                     return $sub->where('single_unit', true);
