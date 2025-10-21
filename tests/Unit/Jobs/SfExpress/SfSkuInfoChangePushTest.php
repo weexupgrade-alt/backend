@@ -64,6 +64,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
      */
     public function testHandleSendsRequestWithCorrectPayload(): void
     {
+        // @codingStandardsIgnoreStart
         $newData = [
             'declareChineseName' => '测试商品',
             'length'             => 12.3,
@@ -71,6 +72,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
             'height'             => 6.7,
             'weight'             => 1500, // g -> 1.5 kg
         ];
+        // @codingStandardsIgnoreEnd
         $updateData = $newData;
 
         $job = new FakeSfSkuInfoChangePush($this->commodity->id, $this->userId, $updateData, $newData);
@@ -101,7 +103,9 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
             $this->assertNotEmpty($item);
             $this->assertSame($this->sfCommodity->company_code, $item['CompanyCode'] ?? null);
             $this->assertSame($this->sfCommodity->sku_no, $item['SkuNo'] ?? null);
+            // @codingStandardsIgnoreStart
             $this->assertSame('测试商品', $item['ItemName'] ?? null);
+            // @codingStandardsIgnoreEnd
             // 长宽高
             $this->assertEquals(12.3, (float)($item['Length'] ?? 0));
             $this->assertEquals(4.5, (float)($item['Width'] ?? 0));
@@ -136,6 +140,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
         SfCommodity::where('id', $this->sfCommodity->id)->delete();
 
         $called = false;
+        // @codingStandardsIgnoreStart
         $newData = [
             'declareChineseName' => '无效',
             'length'             => 1,
@@ -143,6 +148,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
             'height'             => 1,
             'weight'             => 100,
         ];
+        // @codingStandardsIgnoreEnd
         $updateData = $newData;
 
         $job = new FakeSfSkuInfoChangePush($this->commodity->id, $this->userId, $updateData, $newData);
@@ -163,6 +169,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
     public function testWeightConversionAppliedInXml(): void
     {
         $grams = 3456; // 3.456 kg
+        // @codingStandardsIgnoreStart
         $newData = [
             'declareChineseName' => '重量校验',
             'length'             => 1,
@@ -170,6 +177,7 @@ class SfSkuInfoChangePushTest extends FeatureTestCase
             'height'             => 1,
             'weight'             => $grams,
         ];
+        // @codingStandardsIgnoreEnd
         $updateData = $newData;
 
         $seenWeight = null;

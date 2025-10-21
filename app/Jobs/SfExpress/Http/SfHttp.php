@@ -90,10 +90,10 @@ trait SfHttp
      * @param  string    $host
      * @param  string    $sgHost
      *
-     * @return array|null
+     * @return null
      * @throws LogicException
      */
-    private function handleLogicError(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost): ?array
+    private function handleLogicError(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost)
     {
         $message = [
             'push_type'   => $pushType,
@@ -126,9 +126,9 @@ trait SfHttp
      * @param  string               $host
      * @param  string               $sgHost
      *
-     * @return array|null
+     * @return null
      */
-    private function handleConnectionError(ConnectionException $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost): ?array
+    private function handleConnectionError(ConnectionException $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost)
     {
         $message = [
             'push_type'   => $pushType,
@@ -158,9 +158,9 @@ trait SfHttp
      * @param  string            $host
      * @param  string            $sgHost
      *
-     * @return array|null
+     * @return null
      */
-    private function handleRequestError(RequestException $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost): ?array
+    private function handleRequestError(RequestException $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost)
     {
         $logResponse = [
             'status' => $e->response->status(),
@@ -194,9 +194,9 @@ trait SfHttp
      * @param  string     $host
      * @param  string     $sgHost
      *
-     * @return array|null
+     * @return null
      */
-    private function handleGeneralError(Exception $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost): ?array
+    private function handleGeneralError(Exception $e, array $request, array $logAppend, string $pushType, string $host, string $sgHost)
     {
         $message = [
             'push_type'   => $pushType,

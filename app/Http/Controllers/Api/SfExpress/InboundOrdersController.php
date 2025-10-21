@@ -55,7 +55,7 @@ class InboundOrdersController extends SfExpressController
         $rejected = 0;
         $purchaseResults = [];
         foreach ($purchases as $purchase) {
-            $transactionId = $vendor['TransactionId'] ?? '';
+            $transactionId = $purchase['TransactionId'] ?? '';
             try {
                 DB::beginTransaction();
                 $service = SfService::getService(SfInboundOrder::class);

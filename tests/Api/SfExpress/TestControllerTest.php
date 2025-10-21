@@ -52,6 +52,7 @@ class TestControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         // @codingStandardsIgnoreLine
         $response->assertSee('系统异常');
+        // @codingStandardsIgnoreEnd
         $response->assertSee('UPLOAD_ITEM_SERVICE');
         $response->assertSee('ERR');
     }

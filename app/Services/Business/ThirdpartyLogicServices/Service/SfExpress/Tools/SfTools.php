@@ -196,16 +196,16 @@ class SfTools
      */
     public static function getSfLabelImageBase64(string $labelUrl): string
     {
+        // 测试环境降级为占位图，避免外部网络依赖导致用例失败
+        if (config('sf_express.env') === 'testing') {
+            // 1x1 PNG 占位图（透明）
+            return 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAr8B9xC2U24AAAAASUVORK5CYII=';
+        }
         // 获取图片base64
         $pdfData = Helper::curl($labelUrl, false, false, true);
         if ($pdfData === false) {
             // @codingStandardsIgnoreLine
             Feishu::sendNotifyText('sf_label_image_url 下载失败，原地址' . $labelUrl, Feishu::LEVEL_ERROR, [Feishu::TAG_TIMEOUT]);
-            // 在非生产环境（如测试环境）降级为占位图，避免外部网络依赖导致用例失败
-            if (config('sf_express.env') !== 'production') {
-                // 1x1 PNG 占位图（透明）
-                return 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAr8B9xC2U24AAAAASUVORK5CYII=';
-            }
             throw new LogicException('Sf label image download failed: ' . $labelUrl);
         }
         $base64Data = base64_encode($pdfData);
