@@ -2,11 +2,8 @@
 
 namespace App\Jobs\SfExpress;
 
-use App\Exceptions\LogicException;
-use App\InboundOrder;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
-use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Business\Notify\SfNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
@@ -45,7 +42,6 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
      * Execute the job.
      *
      * @return void
-     * @throws LogicException
      */
     public function handle(): void
     {
@@ -54,7 +50,6 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
             return;
         }
 
-        /** @var InboundOrder $inboundOrder */
         $inboundOrder = $this->sfInboundOrder->inboundOrder;
 
         try {

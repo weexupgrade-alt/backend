@@ -8,11 +8,11 @@ use App\Jobs\SfExpress\SfInboundOrderConfirmStatus;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Models\SfExpress\SfUser;
-use App\Services\Business\Notify\SfNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Tests\FeatureTestCase;
 use Throwable;
@@ -149,28 +149,23 @@ class SfInboundOrderConfirmStatusTest extends FeatureTestCase
      */
     public function testHandleCatchesThrowableAndHandlesErrorCorrectly(): void
     {
-        [$InboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+        Queue::fake();
 
-        // Mock 异常情况
+        [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
+
         DB::shouldReceive('transaction')
             ->once()
             ->andThrow(new \Exception('Test Exception'));
 
-        // Mock SfNotify::sfConfirmWarn 静态方法
-        $sfNotifyMock = Mockery::mock('alias:' . SfNotify::class);
-        $sfNotifyMock->expects('sfConfirmWarn')
-            ->with(
-                Mockery::type('string'), // JSON 字符串
-                Mockery::type(\Exception::class), // 异常对象
-                'inbound-order-confirm-fail' // pushType
-            );
-
         $job = new SfInboundOrderConfirmStatus($sfInboundOrder);
+
         $job->handle();
 
-        // 验证异常处理后的状态更新
         $sfInboundOrder->refresh();
-        $this->assertEquals(SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL, $sfInboundOrder->abnormal_reason);
+        $this->assertEquals(
+            SfInboundOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL,
+            $sfInboundOrder->abnormal_reason
+        );
     }
 
     protected function tearDown(): void

@@ -55,16 +55,16 @@ class BTaskAdminWarehouseEntriesDelete extends BackendTaskService
 
         $query = InboundOrder::query();
         $entry = $query->find($entryId);
-        /** @var InboundOrder $entry */
-        if ($entry->isPlatformOrder()) {
-            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
-        }
         if (!$entry) {
             //算任务结束。
             null;
         } elseif (!in_array($entry->state, InboundOrder::adminCanDeleteStates())) {
             throw new LogicException(Helper::trans('task-admin-warehouse-entries-delete.do-job.state-not-allowed-delete'));
         } else {
+            /** @var InboundOrder $entry */
+            if ($entry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $entry->delete();
         }
 
