@@ -161,7 +161,7 @@ class SfInventoryLogic
                 'batchNum'    => $batchItem->storage_batch_id,//  todo 暂定储位批次号
                 'mfgDate'     => null,
                 'expDate'     => null,
-                'recDate'     => $batchItem->put_on_at,// 批次上架时间
+                'recDate'     => $batchItem->put_on_at ? Carbon::parse($batchItem->put_on_at)->format('Y-m-d') : null,// 批次上架时间
                 'lotAttr01'   => null,// todo 文档说必填，但是也没说要填什么
             ]
         ];
