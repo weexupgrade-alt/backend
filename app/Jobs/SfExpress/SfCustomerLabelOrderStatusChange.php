@@ -74,6 +74,7 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
             'DataStatus'    => $sfCustomerLabelOrder->status
         ];
 
+        $bodyKey = (string)config('sf_express.common_service.customer-label-order-status-change.body', 'UploadOrderStatusRequest');
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
             [
@@ -84,7 +85,7 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
                         'Checkword'  => SfTools::getSfCheckWord(),
                     ],
                     'Body'  => [
-                        config('sf_express.common_service.customer-label-order-status-change.body') => [
+                        $bodyKey => [
                             'SysCode'    => SfTools::getSfSysCode(),
                             'SaleOrders' => [
                                 'SaleOrder' => $businessData

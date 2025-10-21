@@ -95,6 +95,7 @@ class SfInventoryChangePush implements ShouldQueue
         }
 
         // 构建顺丰xml请求参数
+        $bodyKey = (string)config('sf_express.common_service.sf-inventory-change-push.body', 'UploadInventoryTransRequest');
         $xml = SfTools::arrayToXml([
             'Request' => [
                 '_attr' => ['service' => $service],
@@ -102,7 +103,7 @@ class SfInventoryChangePush implements ShouldQueue
                     'AccessCode' => SfTools::getSfAccessCode(),
                     'Checkword'  => SfTools::getSfCheckWord(),
                 ],
-                'Body'  => [config('sf_express.common_service.sf-inventory-change-push.body') => $inventoryBody],
+                'Body'  => [$bodyKey => $inventoryBody],
             ],
         ]);
 

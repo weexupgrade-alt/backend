@@ -29,7 +29,7 @@ use Throwable;
  * @property int          $id
  * @property int          $user_id                           所属至美通用户ID
  * @property int          $sf_user_id                        关联 sf_users 表的 id 字段
- * @property string       $inbound_order_id                  关联的至美通入库单ID
+ * @property int       $inbound_order_id                  关联的至美通入库单ID
  * @property string       $state                             订单状态
  * @property string       $transaction_id                    事务ID，去重用
  * @property string       $company_code                      货主编码
@@ -56,12 +56,12 @@ use Throwable;
  * @property float|null   $total_volume                      总体积(cm3)
  * @property float|null   $tay_num                           预报总托数
  * @property float|null   $box_num                           预报总箱数
- * @property string|null  $transport_type                    运输方式
+ * @property int          $transport_type                    运输方式
  * @property bool|null    $need_clearance_doc                是否需要清关文件
  * @property string|null  $vat                               税号
  * @property array|null   $details                           入库单箱子详情
  * @property array|null   $details_put_away                  入库单箱子详情上架情况
- * @property array|null   $put_away_date                     首次上架时间
+ * @property Date|null    $put_away_date                     首次上架时间
  * @property string|null  $international_type                国际系统来源
  * @property string|null  $abnormal_reason                   异常原因
  * @property string|null  $delete_reason                     删除原因

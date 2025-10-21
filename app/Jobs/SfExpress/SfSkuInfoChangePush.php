@@ -77,6 +77,7 @@ class SfSkuInfoChangePush implements ShouldQueue
             'Weight'        => SfTools::transferWeight($this->newData['weight']),
         ];
 
+        $bodyKey = (string)config('sf_express.common_service.sku-change-info-push.body', 'UploadOmsItemRequest');
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
             [
@@ -87,7 +88,7 @@ class SfSkuInfoChangePush implements ShouldQueue
                         'Checkword'  => SfTools::getSfCheckWord(),
                     ],
                     'Body'  => [
-                        config('sf_express.common_service.sku-change-info-push.body') => [
+                        $bodyKey => [
                             'SysCode' => SfTools::getSfSysCode(),
                             'Items'   => [
                                 'Item' => $businessData

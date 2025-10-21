@@ -65,6 +65,8 @@ class SfInboundOrderDetailPush implements ShouldQueue
             'CloseDate'     => Carbon::now()->format('Y-m-d\TH:i:sO'),// 关单时间- 商品齐了 -就关单 - 只回调一次
             'Details'       => $this->formatOrderDetails($sfInboundOrder)
         ];
+
+        $bodyKey = (string)config('sf_express.common_service.sf-inbound-order-detail-push.body', 'UploadPurchaseOrderRequest');
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
             [
@@ -75,7 +77,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                         'Checkword'  => SfTools::getSfCheckWord(),
                     ],
                     'Body'  => [
-                        config('sf_express.common_service.sf-inbound-order-detail-push.body') => [
+                        $bodyKey => [
                             'SysCode'        => SfTools::getSfSysCode(),
                             'PurchaseOrders' => [
                                 'PurchaseOrder' => $businessData
@@ -104,7 +106,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
         ], $pushType, $uri);
 
         // 关单时间赋值
-        $sfInboundOrder->close_date = Carbon::now();
+        $sfInboundOrder->close_date = Carbon::now()->toDateTimeString();
         $sfInboundOrder->save();
         if ($sfInboundOrder->canRunEvent('finished')) {
             $sfInboundOrder->runEvent('finished');

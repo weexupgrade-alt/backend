@@ -70,6 +70,7 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
             'Containers'         => $this->formatOrderContainers($sfCustomerLabelOrder),
         ];
 
+        $bodyKey = (string)config('sf_express.common_service.customer-label-order-detail-push.body', 'UploadSaleOrderRequest');
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
             [
@@ -80,7 +81,7 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
                         'Checkword'  => SfTools::getSfCheckWord(),
                     ],
                     'Body'  => [
-                        config('sf_express.common_service.customer-label-order-detail-push.body') => [
+                        $bodyKey => [
                             'SysCode'    => SfTools::getSfSysCode(),
                             'SaleOrders' => [
                                 'SaleOrder' => $businessData

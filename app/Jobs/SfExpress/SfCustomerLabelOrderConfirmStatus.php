@@ -61,7 +61,7 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
         try {
             DB::transaction(function () use ($bulkOutboundOrder) {
                 // 检查库存是否足够
-                $orderItems = $bulkOutboundOrder->items()->get();
+                $orderItems = $bulkOutboundOrder->items;
                 $commodityNeeds = $orderItems->groupBy('commodity_id')->map(function ($items) {
                     return $items->sum('count');
                 });

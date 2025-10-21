@@ -89,6 +89,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
             'FeedbackData'  => $feedbackData
         ];
 
+        $bodyKey = (string)config('sf_express.common_service.inbound-order-status-change.body', 'UploadPurchaseOrderStatusRequest');
         // 构建顺丰xml请求参数
         $xml = SfTools::arrayToXml(
             [
@@ -99,7 +100,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
                         'Checkword'  => SfTools::getSfCheckWord(),
                     ],
                     'Body'  => [
-                        config('sf_express.common_service.inbound-order-status-change.body') => $businessData
+                        $bodyKey => $businessData
                     ]
                 ]
             ]
@@ -358,7 +359,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
             $detailUnqualified = array_filter(array_map(function ($item) use ($commodityMap, &$unqualifiedSkuRemainMap) {
                 $commodityId = $commodityMap[$item['sku_no']] ?? null;
                 $quantity = InboundLogic::boxStrategy($unqualifiedSkuRemainMap, $commodityId, $item);
-                return $quantity > 0 ?  [
+                return $quantity > 0 ? [
                     'LineNo'            => $item['erp_order_line_num'],
                     'Sku'               => $item['sku_no'],
                     'PutAwayTime'       => now()->toDateTimeString(),

@@ -55,7 +55,7 @@ class SfInboundOrdersService extends SfService
         if (is_array($orderDetails)) {
             foreach ($orderDetails as $key => $sfBoxDetail) {
                 $boxes[] = [
-                    'box_id' => $sfBoxDetail['erp_order_line_num'] ?? $key + 1,
+                    'box_id' => $sfBoxDetail['erp_order_line_num'] ?? ((is_numeric($key) ? (int)$key + 1 : $key)),
                     'items'  => [
                         [
                             'id'    => $zipToCommodity[$sfBoxDetail['sku_no']],
