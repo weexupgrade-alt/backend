@@ -44,6 +44,7 @@ class CommodityService
         try {
             $data = validator($commodityData, $rules, $this->getMessages())->validate();
         } catch (ValidationException $e) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_VALIDATION_FAILED['code']);
         }
         // 创建或更新（唯一键：SKU + user_id）

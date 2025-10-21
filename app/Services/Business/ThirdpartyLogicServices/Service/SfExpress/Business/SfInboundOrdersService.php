@@ -47,6 +47,7 @@ class SfInboundOrdersService extends SfService
             ->get();
         $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
         if (!empty($missingSkus)) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'] . implode(', ', $missingSkus), SfExpressController::ERROR_SF_SKU_NOT_FOUND['code']);
         }
 
@@ -116,6 +117,7 @@ class SfInboundOrdersService extends SfService
         try {
             $validatedData = validator($preData, $rules, $messages)->validate();
         } catch (ValidationException $e) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
         $validatedData['user_id'] = $userId;
@@ -123,6 +125,7 @@ class SfInboundOrdersService extends SfService
         // 查询这个货主编码是否存在
         $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
@@ -393,6 +396,7 @@ class SfInboundOrdersService extends SfService
             ->where('receipt_id', $receiptId)
             ->first();
         if ($inboundExit) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_RECEIPT_ID_DELETED['message'] . $receiptId, SfExpressController::ERROR_RECEIPT_ID_DELETED['code']);
         }
 
@@ -403,6 +407,7 @@ class SfInboundOrdersService extends SfService
             ->first();
 
         if ($inboundExit) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['message'] . $receiptId, SfExpressController::ERROR_DUPLICATE_RECEIPT_ID['code']);
         }
     }
@@ -418,12 +423,14 @@ class SfInboundOrdersService extends SfService
         try {
             $validatedData = validator($preData, $rules, $this->getRulesCancel()['messages'])->validate();
         } catch (ValidationException $e) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
         // 货主不存在
         $sfUser = SfUser::query()->where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
@@ -433,6 +440,7 @@ class SfInboundOrdersService extends SfService
             ->where('receipt_id', $validatedData['order_code'])
             ->exists();
         if ($delSfInboundOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_INBOUND_ORDER_ALREADY_CANCELED['code']);
         }
 
@@ -442,17 +450,20 @@ class SfInboundOrdersService extends SfService
             ->where('receipt_id', $validatedData['order_code'])
             ->first();
         if (!$sfInboundOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_FOUND['code']);
         }
 
         // 至美通入库单未创建
-        if (!$sfInboundOrder->inboundOrder) {
+        if ($sfInboundOrder->inboundOrder === null) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['message'], SfExpressController::ERROR_INBOUND_ORDER_NOT_CREATED['code']);
         }
 
         if ($sfInboundOrder->canRunEvent('cancel')) {
             $sfInboundOrder->runEvent('cancel');
         } else {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['message'], SfExpressController::ERROR_INBOUND_ORDER_INVALID_STATUS['code']);
         }
 

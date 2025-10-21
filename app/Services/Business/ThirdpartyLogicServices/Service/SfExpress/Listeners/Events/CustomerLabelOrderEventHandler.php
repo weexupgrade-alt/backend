@@ -32,10 +32,10 @@ class CustomerLabelOrderEventHandler
             $fromState = json_encode($fromState);
         }
 
-        /** @var SfCustomerLabelOrder $sfCustomerLabelOrder */
+        /** @var SfCustomerLabelOrder|null $sfCustomerLabelOrder */
         /** @var OutboundOrder $model */
         $sfCustomerLabelOrder = $model->sfCustomerLabelOrder;
-        // 若不是关联的Temu订单，不触发事件
+        // 若不是关联的顺丰订单，不触发事件
         if ($model->isSmallOrder() || !$sfCustomerLabelOrder) {
             return;
         }

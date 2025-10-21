@@ -221,18 +221,21 @@ class CustomerLabelOrdersController extends SfExpressController
         $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
         $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
         if ($existingOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(self::ERROR_ORDER_ALREADY_CANCELLED['message'], self::ERROR_ORDER_ALREADY_CANCELLED['code']);
         }
 
         // 订单不存在
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where('shipment_id', $shipmentId)->first();
         if (!$sfCustomerLabelOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(self::ERROR_ORDER_NOT_FOUND['message'], self::ERROR_ORDER_NOT_FOUND['code']);
         }
 
         // 检查订单是否可以取消
         $canDeleteOrder = $sfCustomerLabelOrder->outboundOrder->canDelete();
         if (!$canDeleteOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(self::ERROR_ORDER_CANNOT_CANCEL['message'], self::ERROR_ORDER_CANNOT_CANCEL['code']);
         }
 

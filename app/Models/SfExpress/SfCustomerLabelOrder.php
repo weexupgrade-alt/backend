@@ -129,6 +129,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null        $updated_at
  * @property string|null        $deleted_at
  * @property OutboundOrder|null $outboundOrder
+ * @property-read int           $status
  */
 class SfCustomerLabelOrder extends Model implements Auditable
 {

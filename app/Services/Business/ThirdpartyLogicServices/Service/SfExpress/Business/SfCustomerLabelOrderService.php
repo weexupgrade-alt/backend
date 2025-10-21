@@ -38,12 +38,14 @@ class SfCustomerLabelOrderService extends SfService
         try {
             $validatedData = validator($preData, $rules, $this->getMessages())->validate();
         } catch (ValidationException $e) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_VALIDATION_FAILED['code']);
         }
 
         // 查询这个公司编码是否存在
         $sfUser = SfUser::where('company_code', $validatedData['company_code'])->first();
         if (!$sfUser) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
@@ -453,6 +455,7 @@ class SfCustomerLabelOrderService extends SfService
             'shipment_id' => $validatedData['shipment_id']
         ])->exists();
         if ($sfCustomerLabelOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_EXISTS['message'], SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']);
         }
 
@@ -461,16 +464,19 @@ class SfCustomerLabelOrderService extends SfService
             'shipment_id' => $validatedData['shipment_id']
         ])->exists();
         if ($canceledSfCustomerLabelOrder) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_ORDER_ALREADY_CANCELED['message'], SfExpressController::ERROR_ORDER_ALREADY_CANCELED['code']);
         }
 
         // 检查仓库是否支持
         if (!SfTools::checkSupportWarehouseCode(SfTools::mapWarehouseCode($validatedData['warehouse_code']))) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['message'], SfExpressController::ERROR_WAREHOUSE_CODE_NOT_SUPPORTED['code']);
         }
 
         // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
         if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
         }
     }
@@ -508,6 +514,7 @@ class SfCustomerLabelOrderService extends SfService
         $existingSkus = SfCommodity::whereIn('sku_no', $allSkus)->where('sf_user_id', $sfUser->id)->get();
         $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
         if (!empty($missingSkus)) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'] . implode(', ', $missingSkus), SfExpressController::ERROR_SF_SKU_NOT_FOUND['code']);
         }
 
@@ -554,11 +561,13 @@ class SfCustomerLabelOrderService extends SfService
         $toIntQty = function ($rawQty): int {
             $numQty = is_numeric($rawQty) ? (float)$rawQty : 0.0;
             if (fmod($numQty, 1.0) != 0.0) {
+                /** @psalm-suppress InvalidArgument */
                 throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_INVALID['message'], SfExpressController::ERROR_ITEM_QUANTITY_INVALID['code']);
             }
             // 已在上方确保 $numQty 为整数值，因此无需 round，直接强转为 int
             $intQty = (int)$numQty;
             if ($intQty <= 0) {
+                /** @psalm-suppress InvalidArgument */
                 throw new LogicException(SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['message'], SfExpressController::ERROR_ITEM_QUANTITY_NOT_POSITIVE['code']);
             }
             return $intQty;

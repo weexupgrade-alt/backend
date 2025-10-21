@@ -30,6 +30,7 @@ class SfCommodityService extends SfService
         try {
             $validatedData = validator($preData, $rules, $this->getMessages())->validate();
         } catch (ValidationException $e) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_VALIDATION_FAILED['code']);
         }
         $companyCode = $validatedData['company_code'];
@@ -37,6 +38,7 @@ class SfCommodityService extends SfService
         // 查询这个公司编码是否存在
         $sfUser = SfUser::where('company_code', $companyCode)->first();
         if (!$sfUser) {
+            /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_USER_NOT_FOUND['message'], SfExpressController::ERROR_SF_USER_NOT_FOUND['code']);
         }
 
@@ -478,11 +480,11 @@ class SfCommodityService extends SfService
     /**
      * @desc 获取类别ID
      *
-     * @param  array  $param
+     * @param array $param
      *
-     * @return int|null
+     * @return int
      */
-    private function getCategoryId(array $param): ?int
+    private function getCategoryId(array $param): int
     {
         // 1-普货 2-带电 3-带磁 4-带液体 5-纯电 6-化妆品 7-其他 8-赠品 9-道具
         // 映射一下

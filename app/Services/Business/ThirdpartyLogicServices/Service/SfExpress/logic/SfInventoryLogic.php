@@ -117,7 +117,7 @@ class SfInventoryLogic
             ->get()
             ->keyBy('batch_id');
 
-        foreach ($batchItems as $item) {
+        foreach ($batchItems->items() as $item) {
             if (!isset($sfCommodityData['commodityMap'][$item->commodity_id])) {
                 continue;
             }
@@ -209,7 +209,7 @@ class SfInventoryLogic
         $commodities = Commodity::query()
             ->whereIn('id', $sfCommodityData['commodityIds'])
             ->with([
-                'warehouses' => fn(Relation $query) => $query
+                'warehouses' => fn($query) => $query
                     ->where('warehouse_id', $warehouseId)
                     ->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])
             ])
@@ -217,7 +217,7 @@ class SfInventoryLogic
             ->paginate($params['pageSize'], ['*'], 'page', $params['currentPage']);
 
         $pageList = null;
-        foreach ($commodities as $commodity) {
+        foreach ($commodities->items() as $commodity) {
             if (!isset($sfCommodityData['commodityMap'][$commodity->id])) {
                 continue;
             }
@@ -250,7 +250,7 @@ class SfInventoryLogic
             'itemCode'      => $sfCommodityData['sku_no'],
             'itemName'      => $sfCommodityData['item_name'],
             'totalQty'      => $warehouseStock->total_mounted_count ?? 0,
-            'availableQty'  => ($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0) ?? 0,
+            'availableQty'  => (($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0)),
             'holdQty'       => $warehouseStock->sorting_count,
             'lotSeq'        => null,
             'grossWeight'   => SfTools::transferWeight($commodity->weight),

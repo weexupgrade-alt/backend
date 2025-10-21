@@ -52,7 +52,7 @@ class InventoryLogsController extends BaseController
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 if (SfTools::isSfUser() && count($multiSkuOrBarCode) == 1) {//如果是顺丰账户-支持单个 SKU 模糊查询
-                    $singleSKU = array_values($multiSkuOrBarCode)[0];
+                    $singleSKU = $multiSkuOrBarCode[0];
                     $query->where(function (Builder $query) use ($singleSKU) {
                         $query = SfCommodity::sFBySKU($query, $singleSKU);
                         $query->orWhere('barCode', $singleSKU);

@@ -213,14 +213,12 @@ class SfInboundOrderStatusChange implements ShouldQueue
                 continue; // 未找到对应 SKU
             }
             foreach ($products as &$productWrapper) {
-                if (isset($productWrapper['Products']['Product'])) {
-                    if (($productWrapper['Products']['Product']['Sku'] ?? null) === $sku) {
-                        $currentQty = $productWrapper['Products']['Product']['Quantity'] ?? 0;
-                        // 数量累加
-                        $productWrapper['Products']['Product']['Quantity'] = $currentQty + $remain;
-                        $skuRemainMap[$commodityId] = 0;
-                        break; // 只分配给第一条
-                    }
+                if (($productWrapper['Products']['Product']['Sku'] ?? null) === $sku) {
+                    $currentQty = $productWrapper['Products']['Product']['Quantity'];
+                    // 数量累加
+                    $productWrapper['Products']['Product']['Quantity'] = $currentQty + $remain;
+                    $skuRemainMap[$commodityId] = 0;
+                    break; // 只分配给第一条
                 }
             }
         }
@@ -342,11 +340,8 @@ class SfInboundOrderStatusChange implements ShouldQueue
                     continue; // 未找到对应 SKU
                 }
                 foreach ($products as &$productWrapper) {
-                    if (!isset($productWrapper['PutAwayQuantities']['PutAwayQuantity'])) {
-                        continue;
-                    }
                     if (($productWrapper['Sku'] ?? null) === $sku) {
-                        $currentQty = $productWrapper['PutAwayQuantities']['PutAwayQuantity']['Quantity'] ?? 0;
+                        $currentQty = $productWrapper['PutAwayQuantities']['PutAwayQuantity']['Quantity'];
                         $productWrapper['PutAwayQuantities']['PutAwayQuantity']['Quantity'] = $currentQty + $remain;
                         $skuRemainMap[$commodityId] = 0;
                         break; // 只分配给第一条
@@ -379,7 +374,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
             $sfInboundOrder->save();
             // 如果是第一次上架则更新 SF 入库单第一次上架时间
             if (!$sfInboundOrder->put_away_date) {
-                $sfInboundOrder->put_away_date = now()->toDateTimeString();
+                $sfInboundOrder->put_away_date = now();
                 $sfInboundOrder->save();
             }
             return $products;

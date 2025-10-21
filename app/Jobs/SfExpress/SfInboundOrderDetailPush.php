@@ -106,7 +106,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
         ], $pushType, $uri);
 
         // 关单时间赋值
-        $sfInboundOrder->close_date = Carbon::now()->toDateTimeString();
+        $sfInboundOrder->close_date = now();
         $sfInboundOrder->save();
         if ($sfInboundOrder->canRunEvent('finished')) {
             $sfInboundOrder->runEvent('finished');
@@ -150,7 +150,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
             }
             foreach ($detail as &$detailWrapper) {
                 if (
-                    isset($detailWrapper['ActualQty'])
+                    $detailWrapper['ActualQty']
                 ) {
                     if (($detailWrapper['SkuNo'] ?? null) === $sku) {
                         $currentQty = $detailWrapper['ActualQty'];

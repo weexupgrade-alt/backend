@@ -61,7 +61,7 @@ use Throwable;
  * @property string|null  $vat                               税号
  * @property array|null   $details                           入库单箱子详情
  * @property array|null   $details_put_away                  入库单箱子详情上架情况
- * @property Date|null    $put_away_date                     首次上架时间
+ * @property Carbon|null  $put_away_date                   首次上架时间
  * @property string|null  $international_type                国际系统来源
  * @property string|null  $abnormal_reason                   异常原因
  * @property string|null  $delete_reason                     删除原因
@@ -88,7 +88,7 @@ use Throwable;
  * @property Carbon|null  $created_at
  * @property Carbon|null  $updated_at
  * @property Carbon|null  $deleted_at
- * @property Date|null    $close_date                        关单时间
+ * @property Carbon|null  $close_date                        关单时间
  *
  *
  * @property InboundOrder $inboundOrder
@@ -216,6 +216,7 @@ class SfInboundOrder extends Model implements Auditable
         'order_date'             => 'datetime',
         'put_away_date'          => 'datetime',
         'scheduled_receipt_date' => 'datetime',
+        'close_date'             => 'datetime',
         'details'                => 'array',
         'details_put_away'       => 'array',
         'cabinets'               => 'array',
@@ -427,11 +428,7 @@ class SfInboundOrder extends Model implements Auditable
      */
     public function afterAccept(): void
     {
-        if ($this->inboundOrder) {
-            SfInboundOrderConfirmStatus::dispatch($this)->onQueue('sf-express:inbound-order-confirm-status')->afterCommit();
-        } else {
-            throw new LogicException('SfInboundOrder has no related InboundOrder');
-        }
+        SfInboundOrderConfirmStatus::dispatch($this)->onQueue('sf-express:inbound-order-confirm-status')->afterCommit();
     }
 
     /**
@@ -440,9 +437,7 @@ class SfInboundOrder extends Model implements Auditable
      */
     public function afterRollback(): void
     {
-        if ($this->inboundOrder) {
-            $this->inboundOrder->runEvent('approve_failed');// 回滚草稿
-        }
+        $this->inboundOrder->runEvent('approve_failed');// 回滚草稿
     }
 
     /**

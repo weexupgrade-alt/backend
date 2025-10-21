@@ -28,7 +28,7 @@ class InboundOrderOrderEventHandler
             $fromState = json_encode($fromState);
         }
 
-        /** @var SfInboundOrder $sfInboundOrder */
+        /** @var SfInboundOrder|null $sfInboundOrder */
         /** @var InboundOrder $model */
         $sfInboundOrder = $model->sfInboundOrder;
         // 若不是关联的SF订单，不触发事件
