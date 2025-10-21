@@ -623,7 +623,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         ]);
 
         // 断言不可删除（调试辅助）
-        $this->assertFalse($sfOrder->outboundOrder->canDelete(), '预期 OutboundOrder 不可删除');
+        $this->assertFalse($sfOrder->outboundOrder->canDelete(), 'OutboundOrder can not be deleted');
 
         $xml = $this->buildOrderCancelXml('DOWNLOAD_BATCH_CANCEL_ORDER_SERVICE', [
             $this->makeCancelOrder($orderCode),
