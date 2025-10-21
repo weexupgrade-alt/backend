@@ -11,6 +11,7 @@ use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTool
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorageBoxCommodity;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
 class SfInventoryLogic
@@ -95,12 +96,8 @@ class SfInventoryLogic
         // invRecDate 可能为 null，或者为数组/逗号分隔的日期范围，只有在有效的时候才加 whereBetween
         $invRecDate = $params['param']['invRecDate'] ?? null;
         if (!is_null($invRecDate)) {
-            if (is_array($invRecDate) && count($invRecDate) === 2) {
-                $batchQuery->whereBetween('put_on_at', $invRecDate);
-            } elseif (is_string($invRecDate) && str_contains($invRecDate, ',')) {
-                [$start, $end] = array_map('trim', explode(',', $invRecDate));
-                $batchQuery->whereBetween('put_on_at', [$start, $end]);
-            }
+            $date = Carbon::createFromFormat('Ymd', $invRecDate);
+            $batchQuery->whereBetween('put_on_at', [$date->startOfDay()->toDateTimeString(), $date->endOfDay()->toDateTimeString()]);
         }
         $batchItems = $batchQuery
             ->with('commodity:id,weight,length,width,height,declareValue')

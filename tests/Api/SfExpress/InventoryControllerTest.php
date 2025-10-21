@@ -245,10 +245,7 @@ class InventoryControllerTest extends FeatureTestCase
         $sfCommodity1 = $this->inventoryListWithCommodity();
         $sfCommodity2 = $this->inventoryListWithCommodity(11);
         $body = $this->inventoryParams();
-        $body['param']['itemCode'] = [
-            (string)$sfCommodity1->sku_no,
-            (string)$sfCommodity2->sku_no,
-        ];
+        $body['param']['itemCode'] = (string)$sfCommodity1->sku_no . ',' . (string)$sfCommodity2->sku_no;
         $response = $this->post(route($this->api), $body);
         $response->assertStatus(200);
         $responseData = $response->json();
@@ -344,8 +341,8 @@ class InventoryControllerTest extends FeatureTestCase
 
         $body = $this->inventoryParams();
         $body['param']['searchType'] = 2;
-        $body['param']['itemCode'] = $sfCommodity->sku_no;
-        $body['param']['invRecDate'] = '2025-10-19 00:00:00,2025-10-19 23:59:59';
+        $body['param']['itemCode'] = (string)$sfCommodity->sku_no;
+        $body['param']['invRecDate'] = '20251019';
         $response = $this->post(route($this->api), $body);
         $response->assertStatus(200);
         $responseData = $response->json();
@@ -441,8 +438,8 @@ class InventoryControllerTest extends FeatureTestCase
 
         $body = $this->inventoryParams();
         $body['param']['searchType'] = 2;
-        $body['param']['itemCode'] = $sfCommodity->sku_no;
-        $body['param']['invRecDate'] = ['2025-10-19 00:00:00', '2025-10-19 23:59:59'];
+        $body['param']['itemCode'] = (string)$sfCommodity->sku_no;
+        $body['param']['invRecDate'] = '20251019';
         $response = $this->post(route($this->api), $body);
         $response->assertStatus(200);
         $responseData = $response->json();

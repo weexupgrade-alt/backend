@@ -130,7 +130,7 @@ class InventoryController extends SfExpressController
 
     /**
      * SKU解析
-     * 兼容批量查询，支持数组、逗号分割字符串
+     * 兼容批量查询，逗号分割字符串
      *
      * @param $itemCode  //SF-SKU
      *
@@ -138,9 +138,6 @@ class InventoryController extends SfExpressController
      */
     public function getItemCode($itemCode): array
     {
-        if (is_array($itemCode)) {
-            return $itemCode;
-        }
         if (is_string($itemCode) && str_contains($itemCode, ',')) {
             return array_map('trim', explode(',', $itemCode));
         }
