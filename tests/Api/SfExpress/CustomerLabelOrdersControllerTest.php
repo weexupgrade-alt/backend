@@ -13,6 +13,7 @@ use App\ShippingOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
+use Mockery;
 
 class CustomerLabelOrdersControllerTest extends FeatureTestCase
 {
@@ -263,13 +264,15 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
                 ]
             ]
         ]);
-
+        // 通过配置开关 mock SfTools::getSfLabelImageBase64，避免真实外部请求与 Mockery alias 冲突
+        config(['sf_express.env' => 'testing']);
         $xml = $this->buildOrderCreateXml('DOWNLOAD_SALE_ORDER_SERVICE', [$ok]);
         $resp = $this->post(route('sf.order-create-with-label'), [
             'logistics_interface' => $xml,
             'sys_code'            => 'ZMT',
             'data_digest'         => SfTools::makeSign($xml),
         ]);
+        config(['sf_express.env' => env('APP_ENV')]);
         $resp->assertStatus(200);
         $content = $resp->getContent();
         $this->assertStringContainsString('<Head>OK</Head>', $content);
