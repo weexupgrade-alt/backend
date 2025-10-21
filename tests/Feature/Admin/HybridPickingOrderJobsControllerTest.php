@@ -509,7 +509,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task1 = factory(HybridPickingOrderJobTask::class)->create([
@@ -576,6 +577,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -719,7 +721,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建已有分拣批次ID的任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -749,6 +752,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -840,7 +844,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建状态不正确的任务
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task = factory(HybridPickingOrderJobTask::class)->create([

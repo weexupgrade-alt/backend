@@ -180,7 +180,9 @@ class ToteService
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
             ->with('tasks', function ($query) {
-                $query->with('picks');
+                $query->with('picks')
+                    // 只查询未提交的任务
+                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKED]);
             })
             ->get();
     }

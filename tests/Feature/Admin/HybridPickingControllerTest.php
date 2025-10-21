@@ -34,6 +34,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -98,7 +99,7 @@ class HybridPickingControllerTest extends FeatureTestCase
             ]);
 
         // 验证队列任务被分发
-        Queue::assertPushed(HybridPickingCallbackJob::class, 3);
+        Queue::assertPushed(HybridPickingCallbackJob::class, 2);
 
         // 验证事件日志被创建
         $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
@@ -183,6 +184,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -239,6 +241,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -293,6 +296,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001',
             'job_method' => 'STANDARD'
         ]);
