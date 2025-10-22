@@ -126,6 +126,7 @@ class AddSaveUserPaymentTermsPermissionsToAdminUser20251022 extends Command
 
             $updatePermissions = [];
             // 按仓库添加
+            /** @var Warehouse $wareHouse */
             foreach ($wareHouses as $wareHouse) {
                 $this->handelMsg("仓库：" . $wareHouse->id);
                 // 当前管理员权限没有该仓库则直接添加
