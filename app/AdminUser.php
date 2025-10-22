@@ -279,7 +279,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                             ->where('warehouse_id', $adminUserPermission->warehouse_id)
                                             ->where('id', '<>', $adminUserPermission->id)
                                             ->where('permission', $adminUserPermission->permission)
-                                            ->where('ismenu', true)
+                                            ->where('ismenu', false)
                                             ->where('effect', $adminUserPermission->effect)
                                             ->exists()
                                     ) {
@@ -340,7 +340,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                                     ->where('warehouse_id', $adminUserPermission->warehouse_id)
                                                     ->where('id', '<>', $adminUserPermission->id)
                                                     ->where('permission', $adminUserPermission->permission)
-                                                    ->where('ismenu', true)
+                                                    ->where('ismenu', false)
                                                     ->where('effect', $adminUserPermission->effect)
                                                     ->exists()
                                             ) {
