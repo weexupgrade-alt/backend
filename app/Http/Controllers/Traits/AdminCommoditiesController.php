@@ -319,11 +319,6 @@ trait AdminCommoditiesController
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
                 SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
             }
-            // 顺丰商品信息变更推送-管理端
-            if (SfTools::getSfUserId() == $commodity->user_id) {
-                /** @psalm-suppress UndefinedMagicPropertyFetch */
-                SfSkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray())->onQueue('sf-express:sku-info-change');
-            }
         } catch (LogicException $ex) {
             $errorMessage = $ex->getMessage();
         }

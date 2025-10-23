@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
 use App\Helper;
 use App\Interfaces\PrintAble;
+use App\Jobs\SfExpress\SfSkuInfoChangePush;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -18,6 +19,7 @@ use App\Services\Business\Inventory\CurrentWarehouse;
 use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Business\Inventory\WarehouseManager;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
@@ -948,6 +950,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
             RobotTrait::checkBarcodeIsReserve($model->barCode);
             HybridPickingTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+        });
+        self::updated(function ($model) {
+            // 顺丰商品信息变更推送-管理端
+            if (SfTools::getSfUserId() == $model->user_id) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
+                SfSkuInfoChangePush::dispatch($model->id, $model->user_id, $model->toArray(), $model->toArray())->onQueue('sf-express:sku-info-change')->afterCommit();
+            }
         });
 
         Commodity::observe(UserDisableObserver::class);
