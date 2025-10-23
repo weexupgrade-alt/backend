@@ -53,8 +53,14 @@ class UserStatementsController extends BaseController
         }
         return $order;
     }
+
+    /**
+     * @deprecated
+     * 实际上金额流水是走 app/Http/Controllers/Admin/UserPanelController.php -> takeStatementsTransfer 方法 的
+     */
     public function index(IndexRequest $request)
     {
+        Helper::deprecatedLog("UserStatementsController@index");
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryStatementId = $request->input('queryStatementId');
