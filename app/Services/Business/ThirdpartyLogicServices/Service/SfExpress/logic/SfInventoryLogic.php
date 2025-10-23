@@ -12,7 +12,6 @@ use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Relations\Relation;
 
 class SfInventoryLogic
 {

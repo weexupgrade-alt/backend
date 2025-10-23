@@ -13,7 +13,6 @@ use App\ShippingOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
-use Mockery;
 
 class CustomerLabelOrdersControllerTest extends FeatureTestCase
 {

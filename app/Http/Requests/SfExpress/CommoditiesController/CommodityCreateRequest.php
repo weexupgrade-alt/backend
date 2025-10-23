@@ -5,7 +5,6 @@ namespace App\Http\Requests\SfExpress\CommoditiesController;
 use App\Http\Requests\SfExpress\CommonRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
-// phpcs:ignoreFile
 class CommodityCreateRequest extends FormRequest
 {
     use CommonRequest;

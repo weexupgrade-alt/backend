@@ -5,7 +5,6 @@ namespace App\Http\Requests\SfExpress\InboundOrdersController;
 use App\Http\Requests\SfExpress\CommonRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
-// phpcs:ignoreFile
 class InboundOrdersCancelRequest extends FormRequest
 {
     use CommonRequest;

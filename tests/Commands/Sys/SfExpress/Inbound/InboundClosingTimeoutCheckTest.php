@@ -2,6 +2,7 @@
 
 namespace Tests\Commands\Sys\SfExpress\Inbound;
 
+use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\InboundOrder;
 use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Models\SfExpress\SfInboundOrder;
@@ -135,7 +136,7 @@ class InboundClosingTimeoutCheckTest extends FeatureTestCase
         ]);
 
         // 创建命令实例并调用 getExpiredOrders 方法
-        $command = new \App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck();
+        $command = new InboundClosingTimeoutCheck();
         $expiredOrders = $this->invokePrivateMethod($command, 'getExpiredOrders');
 
         // 断言 - 应该只有1个超时订单
@@ -162,7 +163,7 @@ class InboundClosingTimeoutCheckTest extends FeatureTestCase
         ]);
 
         // 创建命令实例并调用 getExpiredOrders 方法
-        $command = new \App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck();
+        $command = new InboundClosingTimeoutCheck();
         $expiredOrders = $this->invokePrivateMethod($command, 'getExpiredOrders');
 
         // 断言 - 应该只有1个未关单的订单
@@ -183,7 +184,7 @@ class InboundClosingTimeoutCheckTest extends FeatureTestCase
         ]);
 
         // 创建命令实例并调用 getExpiredOrders 方法
-        $command = new \App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck();
+        $command = new InboundClosingTimeoutCheck();
         $expiredOrders = $this->invokePrivateMethod($command, 'getExpiredOrders');
 
         // 断言 - 应该没有订单

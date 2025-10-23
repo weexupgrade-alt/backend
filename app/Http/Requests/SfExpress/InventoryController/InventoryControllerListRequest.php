@@ -5,7 +5,6 @@ namespace App\Http\Requests\SfExpress\InventoryController;
 use App\Http\Requests\SfExpress\CommonRequest;
 use Illuminate\Foundation\Http\FormRequest;
 
-// phpcs:ignoreFile
 class InventoryControllerListRequest extends FormRequest
 {
     use CommonRequest;

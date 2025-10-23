@@ -92,7 +92,6 @@ use Throwable;
  * @property-read Collection|\App\InboundOrderStocktake[] $stockTake
  * @property-read int|null $stock_take_count
  * @property-read TemuQueryEntries|null $temuEntry
- *
  * @property SfInboundOrder $sfInboundOrder
  *
  */

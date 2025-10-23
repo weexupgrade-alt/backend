@@ -16,7 +16,6 @@ class SfToolsControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
-    private string $companyCode;
     private SfUser $sfUser;
 
     public function setUp(): void
@@ -27,13 +26,13 @@ class SfToolsControllerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         // 设置测试用户ID
         config(['sf_express.test.user_id' => 80000]);
-        $this->companyCode = 'ZMT';
+        $companyCode = 'ZMT';
         $sfUser = factory(SfUser::class)->create([
             'user_id'        => 80000,
             'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
+            'company_code'   => $companyCode,
+            'vendor_code'    => $companyCode,
+            'vendor_name'    => $companyCode,
             'active'         => true,
         ]);
         $this->sfUser = $sfUser;

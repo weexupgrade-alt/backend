@@ -339,7 +339,7 @@ class InboundControllerTest extends FeatureTestCase
      * @group SfExpress
      * 模拟生成一条正确的入库单
      */
-    public function storeOneSuccess()
+    public function storeOneSuccess(): SfInboundOrder
     {
         // 生成一条商品
         $commodity = factory(Commodity::class)->create([

@@ -27,7 +27,6 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
-use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -783,7 +782,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete'  && !$this->isSfOrder()) {
+        if ($this->adminCanDelete() && !$this->isSfOrder()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -808,7 +807,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete' && !$this->isSfOrder()) {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && !$this->isSfOrder()) {
             $actions[] = 'delete';
         }
 

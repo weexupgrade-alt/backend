@@ -28,6 +28,7 @@ use App\Traits\RobotTrait;
 use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1354,7 +1355,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
         );
     }
 
-    public function sfCommodity()
+    public function sfCommodity(): HasOne
     {
         return $this->hasOne(SfCommodity::class, 'commodity_id', 'id');
     }

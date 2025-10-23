@@ -111,7 +111,7 @@ class BulkOutboundOrder extends OutboundOrder implements Auditable, IChargeable
         }
         $actions = ['view'];
 
-        if ($this->canAdminDelete() && $backendTaskMark['action'] !== 'delete' && !$this->isSfOrder()) {
+        if ($this->canAdminDelete() && !$this->isSfOrder()) {
             $actions[] = 'delete';
         }
 

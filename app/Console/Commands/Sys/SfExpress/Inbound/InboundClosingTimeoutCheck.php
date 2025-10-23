@@ -6,7 +6,9 @@ use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 // @codingStandardsIgnoreStart
 class InboundClosingTimeoutCheck extends Command
@@ -18,6 +20,9 @@ class InboundClosingTimeoutCheck extends Command
     # 超时时间（天）
     protected int $timeoutDays = 14;
 
+    /**
+     * @throws Throwable
+     */
     public function handle(): void
     {
         $expiredOrders = $this->getExpiredOrders();
@@ -34,7 +39,7 @@ class InboundClosingTimeoutCheck extends Command
      * 获取超时的入库单
      *
      */
-    protected function getExpiredOrders()
+    protected function getExpiredOrders(): Collection
     {
         $cutoffDate = now()->subDays($this->timeoutDays)->toDateString();
 
@@ -48,7 +53,10 @@ class InboundClosingTimeoutCheck extends Command
     /**
      * 处理超时的入库单（推送关单Job）
      *
+     * @param $expiredOrders
+     *
      * @return void
+     * @throws Throwable
      */
     protected function processExpiredOrders($expiredOrders): void
     {
@@ -67,12 +75,13 @@ class InboundClosingTimeoutCheck extends Command
     /**
      * 发送飞书通知
      *
+     * @param $expiredOrders
+     *
      * @return void
      */
     protected function sendNotification($expiredOrders): void
     {
-        $msgLines = $expiredOrders->map(fn($order) =>
-            "入库单号：{$order->inboundOrder->orderId} 超过 {$this->timeoutDays} 天未关单，系统已自动推送关单请求"
+        $msgLines = $expiredOrders->map(fn($order) => "入库单号：{$order->inboundOrder->orderId} 超过 {$this->timeoutDays} 天未关单，系统已自动推送关单请求"
         )->implode("\n");
 
         Feishu::sendNotifyText($msgLines, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);

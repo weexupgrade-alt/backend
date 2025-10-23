@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
-use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 // @codingStandardsIgnoreStart
 class SfExpressHelperExpressController extends SfExpressController

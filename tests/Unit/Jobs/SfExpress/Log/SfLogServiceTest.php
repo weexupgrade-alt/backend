@@ -5,7 +5,6 @@ namespace Tests\Unit\Jobs\SfExpress\Log;
 use App\Helper;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfPushErrorLog;
-use App\Models\SfExpress\SfPushSuccessLog;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;

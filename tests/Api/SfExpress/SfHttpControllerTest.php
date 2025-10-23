@@ -21,7 +21,6 @@ class SfHttpControllerTest extends FeatureTestCase
     use WithFaker;
 
     private int $userId = 80000;
-    private string $companyCode = 'ZMT';
     private ?SfUser $sfUser = null;
     private TestSfHttpClass $testClass;
 
@@ -32,13 +31,13 @@ class SfHttpControllerTest extends FeatureTestCase
         $this->seed(TestingSeeder::class);
         config(['sf_express.test.user_id' => $this->userId]);
 
-        $this->companyCode = 'ZMT';
+        $companyCode = 'ZMT';
         $this->sfUser = factory(SfUser::class)->create([
             'user_id'        => $this->userId,
             'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
+            'company_code'   => $companyCode,
+            'vendor_code'    => $companyCode,
+            'vendor_name'    => $companyCode,
             'active'         => true,
         ]);
 

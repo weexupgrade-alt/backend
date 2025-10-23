@@ -448,6 +448,9 @@ trait AdminWarehouseEntriesController
         return $this->response($ret);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function search(SearchRequest $request)
     {
         $entryId = $request->input('id');
@@ -557,6 +560,9 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function destroy(DestoryRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
@@ -568,6 +574,9 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function changeState(ChangeStateRequest $request)
     {
         $questionRemark = $request->input('questionRemark');

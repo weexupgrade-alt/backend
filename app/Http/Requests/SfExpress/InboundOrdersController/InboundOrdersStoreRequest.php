@@ -7,7 +7,6 @@ use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterVa
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-// phpcs:ignoreFile
 class InboundOrdersStoreRequest extends FormRequest
 {
     use CommonRequest;
