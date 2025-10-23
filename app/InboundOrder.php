@@ -5,22 +5,19 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
-use App\Helper;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
-use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\Services\Business\Notify\SfNotify;
 use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
 use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
-use App\Services\Internal\Notify\Feishu;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use App\Traits\StateMachine;
-use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -28,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use OwenIt\Auditing\Contracts\Auditable;
+use Throwable;
 
 /**
  * App\InboundOrder
@@ -924,9 +922,9 @@ class InboundOrder extends AppModel implements Auditable
         if ($this->isSfOrder()) {
             try {
                 $this->sfInboundOrder->putAwayChange($stockTakeId);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // @codingStandardsIgnoreLine
-                Feishu::sendNotifyText("顺丰-上架推送-回推顺丰-失败，入库单号：{$this->entryId}，原因：" . $e->getMessage());
+                SfNotify::putAwayError($this->entryId, $e);
             }
         }
         // 暂时注释未对接的temu推送

@@ -8,7 +8,6 @@ use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\OutboundOrder;
 use App\Services\Business\Notify\SfNotify;
-use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
@@ -139,7 +138,7 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             // ], $pushType, $uri);
         } catch (Throwable $th) {
             DB::rollBack();
-            TemuNotify::temuConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
+            SfNotify::sfConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
         }
     }
 }

@@ -8,12 +8,12 @@ use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Client\ConnectionException;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class SfNotify extends NotifyServer
 {
-    // @codingStandardsIgnoreLine
     protected static string $pushError = '【sf-zipto推送变更信息异常】';
-    // @codingStandardsIgnoreLine
     protected static string $confirmWarn = '【sf-zipto异步确认订单异常】';
+    protected static string $putAwayError = '【sf-zipto推送上架单异常】';
 
 
     /**
@@ -29,6 +29,21 @@ class SfNotify extends NotifyServer
     {
         $msg = self::$pushError . "\n" . $content;
         self::sendInfo($msg, [$e instanceof ConnectionException ? Feishu::TAG_SF_ZIPTO_PUSH_TIME_OUT : Feishu::TAG_SF_ZIPTO_PUSH], $level);
+    }
+
+    /**
+     * @desc 发送顺丰上架单推送异常通知
+     *
+     * @param             $entityId
+     * @param  Throwable  $e
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function putAwayError($entityId, Throwable $e, string $level = Feishu::LEVEL_ERROR): void
+    {
+        $msg = self::$putAwayError . "\n" . '推送上架单异常，请及时处理！入库单号：entryId' . $entityId . ',原因:' . $e->getMessage();
+        self::sendInfo($msg, [Feishu::TAG_SF_ZIPTO_PUT_AWAY], Feishu::LEVEL_ERROR);
     }
 
     /**
@@ -68,3 +83,4 @@ class SfNotify extends NotifyServer
         ], 'warning');
     }
 }
+// @codingStandardsIgnoreEnd
