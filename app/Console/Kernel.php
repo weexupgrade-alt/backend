@@ -6,7 +6,6 @@ use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
-use App\Console\Commands\Ones\UniUniZoneToDb;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -161,6 +160,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\Ones\ChannelsZoneToDb;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
@@ -472,7 +472,7 @@ class Kernel extends ConsoleKernel
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
-        UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
+        ChannelsZoneToDb::class, //手动把指定渠道分区表csv数据表更到数据库表channels_zone_table
         KillQueueTask::class, //手动处理异步超时任务
         QueueMonitorCommand::class, //队列积压监控和告警
 
@@ -613,8 +613,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
         $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
 
-        // 定时间查异步队列积压情况脚本 1分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
-        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyMinute()->runInBackground();
+        // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
+        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
     }
 

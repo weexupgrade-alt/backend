@@ -1537,17 +1537,25 @@ class ShippingChannel
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
         // 获取渠道的配置信息 从数据库获取
-        $channelsConfig =  ChannelsConfig::query()->get();
-        $channelsConfig = $channelsConfig->keyBy('key')->toArray();
-        if (!isset($channelsConfig[$key])) {
-            if ($noException) {
-                return null;
-            } else {
-                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+        // 从中心缓存渠道表数据，会直接从缓存中读取到数据
+        $channelConfig = ChannelsConfig::query()->where('key', $key)->first();
+        if ($channelConfig) {
+            $channelConfig = $channelConfig->toArray();
+        } else {
+            $channelsConfig = Cache::remember('channels_config', 1, function () {
+                return ChannelsConfig::query()->get();
+            });
+            $channelsConfig = $channelsConfig->keyBy('key')->toArray();
+            if (!isset($channelsConfig[$key])) {
+                if ($noException) {
+                    return null;
+                } else {
+                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+                }
             }
-        }
 
-        $channelConfig = $channelsConfig[$key];
+            $channelConfig = $channelsConfig[$key];
+        }
         $channelConfig['key'] = $key;
 
         // 获取面板配置

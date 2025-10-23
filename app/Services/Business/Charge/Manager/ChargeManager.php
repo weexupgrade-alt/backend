@@ -896,7 +896,7 @@ class ChargeManager
     /**
      * 获取旺季附加费按重量计费
      */
-    public function getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote)
+    public function getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight)
     {
         $charge = 0;
         $foreachWeightRange = function ($weightRange) use ($shippingWeight) {
@@ -911,13 +911,10 @@ class ChargeManager
         };
         if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
             foreach ($channelPrice['stages'] as $keyRange => $stageVal) {
-                if ($keyRange == 'remote' && $isRemote) {
-                    $charge += $foreachWeightRange($stageVal);
-                    continue;
-                }
                 $rangeMatcher = new RangeMatcher($keyRange);
                 if ($rangeMatcher->matching($shippingZone)) {
-                    $charge += $foreachWeightRange($stageVal);
+                    $charge = $foreachWeightRange($stageVal);
+                    break;
                 }
             }
         }

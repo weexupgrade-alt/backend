@@ -671,8 +671,7 @@ class OutboundOrderManager extends ChargeManager
                 $shippingResult = $this->chargeable->getShippingPrice(true);
                 $shippingZone = array_get($shippingResult, 'chargeable.zone');
                 $shippingWeight = array_get($shippingResult, 'chargeable.weight');
-                $isRemote = $this->getRemotePrice()->price() > 0;
-                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote);
+                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight);
                 return new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
                     $charge

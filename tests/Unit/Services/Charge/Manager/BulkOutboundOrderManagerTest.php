@@ -409,7 +409,7 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
         $testList = [
             ['charge_base' => 0.62,'currency' => 'USD','shipping_channel' => 'DHL_EC_EXP','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>10,'date_time' => '2025-10-01'],
             ['charge_base' => 0.77,'currency' => 'USD','shipping_channel' => 'DHL_EC_MAX','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-01'],
-            ['charge_base' => 0.77,'currency' => 'USD','shipping_channel' => 'DHL_EC_EXP_PLUS','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '02568','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-01'],
+            ['charge_base' => 1.07,'currency' => 'USD','shipping_channel' => 'DHL_EC_EXP_PLUS','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '006','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-01'],
             ['charge_base' => 0.45,'currency' => 'USD','shipping_channel' => 'ZIPTO_EXP','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>10,'date_time' => '2025-10-05'],
             ['charge_base' => 0.55,'currency' => 'USD','shipping_channel' => 'ZIPTO_EXP_PLUS','boxes_count' => 1,'box_items_count'=>1,'postal_code'=> '600','length' => 30,'width'=>20,'height'=>10,'weight'=>1350,'date_time' => '2025-10-05'],
         ];
