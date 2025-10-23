@@ -39,7 +39,7 @@ class InboundClosingTimeoutCheck extends Command
      * 获取超时的入库单
      *
      */
-    protected function getExpiredOrders(): Collection
+    protected function getExpiredOrders()
     {
         $cutoffDate = now()->subDays($this->timeoutDays)->toDateString();
 
