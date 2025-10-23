@@ -10,8 +10,52 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Tests\Unit\UnitTestCase;
 
+// @codingStandardsIgnoreStart
 class CommoditiesControllerTest extends UnitTestCase
 {
+    public function testIndexLikeName(): void
+    {
+        factory(Commodity::class)->create([
+            'declareChineseName' => '中文名称',
+            'declareEnglishName' => 'english name',
+            'user_id' => 80000,
+        ]);
+        // 进行登陆
+        $user = User::query()->where(['id' => 80000])->first();
+        $this->signIn($user);
+
+        $response = $this->get('/home/commodities');
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 进行搜索
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'name' => '不相干的名称',
+            ]));
+        $this->assertCount(0, $response->json()['data']['data']);
+
+        // 模糊搜索中文名称
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'name' => '文名',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 中文全称搜索
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'name' => '中文名称',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 英文模糊搜索
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'name' => 'ish na',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 英文全称搜索
+        $response = $this->get('/home/commodities?' . http_build_query([
+                'name' => 'english name',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+    }
+
     /**
      * @test
      * @group zpc-060411
@@ -124,3 +168,4 @@ class CommoditiesControllerTest extends UnitTestCase
         $response->assertStatus(400)->assertJson(['message' => '重量必须在 0.01 到 999999.99 之间']);
     }
 }
+// @codingStandardsIgnoreEnd
