@@ -272,7 +272,7 @@ class ShippingChannel
         $extraPrice = 0;
 
         //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
-        $provinceExtraPrice = $this->getAttribute('province_extra_price');
+        $provinceExtraPrice = $this->getProvinceExtraPriceValue();
 
         if (!$provinceExtraPrice) {
             return $extraPrice;

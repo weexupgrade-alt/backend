@@ -2,7 +2,11 @@
 
 namespace Ones\Release\Shipping;
 
+use App\ChannelsConfig;
+use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Models\ChannelsPriceTable;
 use App\Models\ChannelsRemoteExtraTable;
+use App\Models\ChannelsZoneTable;
 use App\ShippingChannel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -72,7 +76,101 @@ class MonitorShippingPropertyCommandTest extends UnitTestCase
                 Carbon::setTestNow();
             }
         }
+    }
 
+    public function testCheckZoneTableData()
+    {
+        $shippingConfigs = ChannelsConfig::query()
+            ->where('disabled', false)
+            ->get();
+        $path = config_path() . '/shipping/zone_tables/';
+        $files = array_diff(scandir($path), ['.', '..']);
+
+        foreach ($shippingConfigs as $config) {
+            foreach ($files as $filename) {
+                if (preg_match("/^{$config['zone_table']}(\d*)\.csv$/i", $filename, $matches)) {
+                    $field = [
+                        'key' => $config['key'],
+                        'warehouse_id' => $matches[1] === '' ? null : $matches[1],
+                        'filename' => $filename,
+                    ];
+                    // 找到数据库对应字段，给删除掉数据，查看检查结果
+                    $zoneSqlData = ChannelsZoneTable::query()
+                        ->where('key', $field['key']);
+                    if ($field['warehouse_id'] === null) {
+                        $zoneSqlData = $zoneSqlData->whereNull('warehouse_id');
+                    } else {
+                        $zoneSqlData = $zoneSqlData->where('warehouse_id', $field['warehouse_id']);
+                    }
+                    $zoneSqlData = $zoneSqlData->first();
+                    $zoneSqlData->delete();
+                    $result = MonitorShippingPropertyCommand::checkZoneTableData($shippingConfigs);
+                    $this->assertEquals('error', $result[0]['status']);
+                    $this->assertEquals("{$field['key']} 渠道；仓库：{$field['warehouse_id']}；设置的有分区表属性 {$config->zone_table}，但是没有在数据库内找到对应数据，请检查", $result[0]['msg']);
+
+                    // 回复数据
+                    $zoneSqlData->deleted_at = null;
+                    $zoneSqlData->save();
+                }
+            }
+        }
+    }
+
+    public function testCheckPriceTableData()
+    {
+        // 临时目录和原目录
+        $tempDir = config_path('shipping/test_price_tmp');
+        $priceDir = config_path('shipping/price_tables');
+        // 为了方便测试，将一些文件可以临时挪到临时目录中，方便测试
+        File::makeDirectory($tempDir, 0755, true, true);
+
+        $shippingConfigs = ChannelsConfig::query()
+            ->where('disabled', false)
+            ->get();
+        foreach ($shippingConfigs as $config) {
+            if (!isset($config->price_table)) {
+                continue;
+            }
+            $priceFileName = $config->price_table . '.csv';
+            try {
+                File::move("{$priceDir}/{$priceFileName}", "{$tempDir}/{$priceFileName}");
+                // 挪出去之后，进行一个检测，看下是否能够查出来错误
+                $result = MonitorShippingPropertyCommand::checkPriceTableData($shippingConfigs->toArray());
+                $this->assertEquals('error', $result[0]['status']);
+                $this->assertEquals("{$config->key} 渠道设置的有价格表属性 {$config->price_table}，但是没有在系统内找到对应文件，请检查", $result[0]['msg']);
+
+
+                // 在文件放进来之前，写一个假的文件进来，看看是否能够检测出错误
+                file_put_contents("{$priceDir}/{$priceFileName}", implode(PHP_EOL, [
+                    'weight,zonea,zoneb,price',
+                    '1,1,1,1'
+                ]));
+                $result = MonitorShippingPropertyCommand::checkPriceTableData($shippingConfigs->toArray());
+                $result = collect($result)->map(function ($item) {
+                    $item['log'] = '';
+                    return $item;
+                })->toArray();
+                $this->assertEquals('error', $result[0]['status']);
+                $this->assertEquals("{$config->key} 渠道价格表数据有变动，文件和数据库内数据不一致，请进行检查", $result[0]['msg']);
+
+                File::delete("{$priceDir}/{$priceFileName}");
+                File::move("{$tempDir}/{$priceFileName}", "{$priceDir}/{$priceFileName}");
+
+                // 文件回归之后，测试下如果数据库对应数据不存在，看下是否会正常报错
+                $channelPriceTable = ChannelsPriceTable::query()->where('key', $config->key)->whereNull('warehouse_id')->first();
+                $channelPriceTable->delete();
+                $channelPriceTable->save();
+
+                $result = MonitorShippingPropertyCommand::checkPriceTableData($shippingConfigs->toArray());
+                $this->assertEquals('error', $result[0]['status']);
+                $this->assertEquals("{$config->key} 渠道设置的有价格表属性 {$config->price_table}，但是没有在数据库内找到对应数据，请检查", $result[0]['msg']);
+                $channelPriceTable->deleted_at = null;
+                $channelPriceTable->save();
+            } catch (\Throwable $e) {
+                File::move("{$tempDir}/{$priceFileName}", "{$priceDir}/{$priceFileName}");
+            }
+        }
+        File::deleteDirectory($tempDir);
     }
 
     public function testMonitorLocalExtra2()

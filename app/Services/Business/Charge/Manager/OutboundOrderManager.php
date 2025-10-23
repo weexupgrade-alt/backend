@@ -212,7 +212,7 @@ class OutboundOrderManager extends ChargeManager
         }
 
         // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
-        $hasLowest = $channel->getAttribute('lowest_price');
+        $hasLowest = $channel->getLowestPrice();
         $zone = $channel->getAttribute('zone');
         if ($hasLowest && $zone) {
             $shippingCharge = ($shippingCharge > $hasLowest["z{$zone}"]) ? $shippingCharge : $hasLowest["z{$zone}"];
@@ -399,7 +399,7 @@ class OutboundOrderManager extends ChargeManager
             $packingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $channel = $this->chargeable->getShippingChannel();
-            $channelPackingCharge = $channel->getAttribute('charge_packing');
+            $channelPackingCharge = $channel->getChargePacking();
             $packingCharge = $channelPackingCharge !== null ? $channelPackingCharge : $this->chargeable->packing_charge;
 
             // 如果渠道指定了包材费，即使订单没有选择包材也需要算折扣
@@ -426,7 +426,7 @@ class OutboundOrderManager extends ChargeManager
     private function getLongestSideExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }
@@ -449,7 +449,7 @@ class OutboundOrderManager extends ChargeManager
     private function getPostalCodeExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }

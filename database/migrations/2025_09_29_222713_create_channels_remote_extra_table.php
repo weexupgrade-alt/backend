@@ -18,7 +18,7 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->string('key')->comment('渠道key');
             $table->bigInteger('warehouse_id')->nullable()->comment('对应仓库，可以为null，为null的话按系统逻辑则是全仓库通用');
-            $table->jsonb('remote_extra')->comment('偏远地区邮编表，json格式');
+            $table->jsonb('remote_extra')->comment('偏远地区邮编分区表，json格式');
             $table->timestamps();
             $table->softDeletes();
         });

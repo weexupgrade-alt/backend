@@ -4,7 +4,11 @@ namespace App\Console\Commands\Manuals\Shipping;
 
 use App\ChannelsConfig;
 use App\Helper;
+use App\Models\ChannelsPriceTable;
+use App\Models\ChannelsRemoteAreaTable;
 use App\Models\ChannelsRemoteExtraTable;
+use App\Models\ChannelsZoneTable;
+use App\Models\WarehouseShippingChannel;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
@@ -14,7 +18,7 @@ use Illuminate\Support\Arr;
 // @codingStandardsIgnoreStart
 class MonitorShippingPropertyCommand extends Command
 {
-    protected $signature = 'manuals:shipping:monitor-shipping-property';
+    protected $signature = 'manuals:shipping:monitor-shipping-property {--type=default}';
 
     /**
      * 此脚本 正常为1分钟运行一次，保证某些属性需要精确到分钟来进行数据修改，
@@ -25,17 +29,27 @@ class MonitorShippingPropertyCommand extends Command
 
     public function handle(): void
     {
+        $type = $this->option('type');
+        $this->line('type：' . $type);
+
+        $rawConfig = ChannelsConfig::query()->get()->toArray();
         // 每分钟执行
-        $this->minutely();
+        $this->minutely($rawConfig);
+        // 强制执行 所有时间段的检查或操作
+        if ($type == 'force') {
+            $this->everyTenMinutes($rawConfig);
+            $this->hourly($rawConfig);
+            return;
+        }
 
         // 每10分钟执行
         if ($this->shouldRun('10min')) {
-            $this->everyTenMinutes();
+            $this->everyTenMinutes($rawConfig);
         }
 
         // 每小时执行
         if ($this->shouldRun('hourly')) {
-            $this->hourly();
+            $this->hourly($rawConfig);
         }
     }
 
@@ -48,30 +62,54 @@ class MonitorShippingPropertyCommand extends Command
         };
     }
 
-    protected function recordChange($project, $msgBody, $level): void
+    protected function recordChange($project, $msgBodys, $level): void
     {
-        // 写入日志，发送飞书推送
-        // 整理消息内容
-        $msg = implode(PHP_EOL, $msgBody['msg']);
-        $log = implode(PHP_EOL, $msgBody['log']);
-        Feishu::sendNotifyText($msg);
-        Helper::writeLog('monitor-shipping-property', "$level $project " . PHP_EOL . $log);
+        // 飞书不同错误整合推送
+        $feiShuMsg = [
+            'info' => [],
+            'error' => [],
+        ];
+        foreach ($msgBodys as $msgBody) {
+            // 检测通过跳过。
+            if ($msgBody['status'] == 'success') {
+                return;
+            }
+            // 指定错误级别
+            $feiShuLevel = match ($msgBody['status']) {
+                'error' => 'error',
+                'change' => 'info',
+                default => 'info'
+            };
+            // 写入日志，发送飞书推送
+            $feiShuMsg[$feiShuLevel][] = $msgBody['msg'];
+            Helper::writeLog('monitor-shipping-property', "$level $project " . PHP_EOL . $msgBody['log']);
+        }
+        // 整合推送飞书
+        foreach ($feiShuMsg as $feiShuLevel => $msgArr) {
+            if (count($msgArr) == 0) {
+                continue;
+            }
+            $msg = implode(PHP_EOL, $msgArr);
+            Feishu::sendNotifyText($msg, $feiShuLevel);
+            // 输出命令行显示
+            $this->line($feiShuLevel . '：');
+            $this->line($msg);
+            $this->line(PHP_EOL);
+        }
     }
 
-    protected function minutely(): void
+    protected function minutely($rawConfig): void
     {
         $level = 'minutely';
         // 此处监控偏远地区邮编表的变动，issues:https://github.com/zipto/backend-app/issues/3755
-        $result = $this->monitorRemoteExtra();
-        if ($result['status'] === 'change') {
-            $this->recordChange('remote_extra_table_change', $result, $level);
-        }
+        $result = self::monitorRemoteExtra($rawConfig);
+        $this->recordChange('remote_extra_table_change', $result, $level);
     }
 
     /**
      * 每10分钟执行
      */
-    protected function everyTenMinutes(): void
+    protected function everyTenMinutes($rawConfig): void
     {
         // pass
     }
@@ -79,22 +117,191 @@ class MonitorShippingPropertyCommand extends Command
     /**
      * 每小时执行
      */
-    protected function hourly(): void
+    protected function hourly($rawConfig): void
     {
-        // pass
+        // 在这里进行一个检测，检测系统内的数据是否和配置文件一致，不一致则先进行报错，待处理
+        $level = 'hourly';
+        $result = self::checkPriceTableData($rawConfig);
+        $this->recordChange('check_price_table_data', $result, $level);
+
+        $result = self::checkZoneTableData($rawConfig);
+        $this->recordChange('check_zone_table_data', $result, $level);
+
+        $result = self::checkRemoteAreaData($rawConfig);
+        $this->recordChange('check_remote_area_data', $result, $level);
+    }
+
+    // 检测一下系统内所有的偏远地区邮编表本地文件是否和数据库数据不一致
+    public static function checkRemoteAreaData($rawConfig): array
+    {
+        $result = [];
+        $remoteAreaSqlData = ChannelsRemoteAreaTable::query()->get()->keyBy('key');
+
+        // 检查偏远地区邮编表
+        $remoteAreaFile = config('remote_area_zone');
+        collect($rawConfig)->filter(function ($config) {
+            return isset($config->remote_zone_table);
+        })
+            ->pluck('remote_zone_table')
+            ->unique()
+            ->each(function ($config) use ($remoteAreaSqlData, $remoteAreaFile, &$result) {
+                // 开始挨着检测
+                $remoteZoneTable = $config->remote_zone_table;
+                $remoteAreaFileData = $remoteAreaFile[$remoteZoneTable];
+
+                $remoteAreaSql = $remoteAreaSqlData->where('key', $remoteZoneTable)->first();
+                if (!isset($remoteAreaSql->remote_zone_table)) {
+                    $result[] = [
+                        'status' => 'error',
+                        'log' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
+                        'msg' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
+                    ];
+                    return;
+                }
+                // 开始进行数据检查
+                $remoteAreaSql = $remoteAreaSql->remote_zone_table;
+                if (Arr::sortRecursive($remoteAreaFileData) !== Arr::sortRecursive($remoteAreaSql)) {
+                    // 记录相关日志
+                    $result[] = [
+                        'status' => 'error',
+                        'log' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，文件数据为：' . json_encode($remoteAreaFileData) . '， 数据库数据为：' . json_encode($remoteAreaSql),
+                        'msg' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，请进行检查',
+                    ];
+                }
+            });
+        return $result;
+    }
+
+    // 检测一下系统内所有的分区表本地文件是否和数据库数据不一致
+    public static function checkZoneTableData($rawConfig): array
+    {
+        $result = [];
+        $zoneTableSqlData = ChannelsZoneTable::query()->get();
+
+        // 这里去拿下仓库渠道绑定关系数据，看下渠道都有哪些仓库开通了，如果渠道使用仓库来进行分区表的情况下， 对应文件要存在
+        // 返回启用的渠道数据
+        $warehouseShippingChannel = WarehouseShippingChannel::query()
+            ->where('status', true)
+            ->get();
+        // 检查分区表
+        foreach ($rawConfig as $config) {
+            $key = $config['key'];
+            // 检查分区表
+            if (!isset($config['zone_table'])) {
+                continue;
+            }
+            // 直接去查所有的分区表，去数据库中去找对应，找不到则报错
+            $path = config_path() . '/shipping/zone_tables/';
+            $files = array_diff(scandir($path), ['.', '..']);
+            // 区分仓库获取分区表， 那么查看下对应仓库的分区表文件是否存在
+            if ($config['use_warehouse_zone']) {
+                $channelWarehouseIds = $warehouseShippingChannel->filter(function ($item) use ($key) {
+                    return $item->channel_key == $key;
+                })
+                    ->pluck('warehouse_id')
+                    ->toArray();
+                foreach ($channelWarehouseIds as $channelWarehouseId) {
+                    $channelWarehouseZoneFileName = $config['zone_table'] . $channelWarehouseId . '.csv';
+                    if (!in_array($channelWarehouseZoneFileName, $files)) {
+                        $result[] = [
+                            'status' => 'error',
+                            'log' => $key . ' 渠道；仓库：' . $channelWarehouseId . '；设置的有分区表属性 ' . $config['zone_table'] . '，但是没有在系统内文件中没有找到对应文件',
+                            'msg' => $key . ' 渠道；仓库：' . $channelWarehouseId . '；设置的有分区表属性 ' . $config['zone_table'] . '，但是没有在系统内文件中没有找到对应文件',
+                        ];
+                    }
+                }
+            }
+            foreach ($files as $filename) {
+                if (preg_match("/^{$config['zone_table']}(\d*)\.csv$/i", $filename, $matches)) {
+                    $field = [
+                        'key' => $config['key'],
+                        'warehouse_id' => $matches[1] === '' ? null : $matches[1],
+                        'filename' => $filename,
+                    ];
+                    $zoneFileData = ShippingChannel::readCsv($path . $field['filename']);
+                    $zoneSqlData = $zoneTableSqlData->where('key', $field['key']);
+                    if ($field['warehouse_id'] === null) {
+                        $zoneSqlData = $zoneSqlData->whereNull('warehouse_id');
+                    } else {
+                        $zoneSqlData = $zoneSqlData->where('warehouse_id', $field['warehouse_id']);
+                    }
+                    $zoneSqlData = $zoneSqlData->first();
+                    if (!isset($zoneSqlData->zone_table)) {
+                        $result[] = [
+                            'status' => 'error',
+                            'log' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；设置的有分区表属性 ' . $config['zone_table'] . '，但是没有在数据库内找到对应数据，请检查',
+                            'msg' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；设置的有分区表属性 ' . $config['zone_table'] . '，但是没有在数据库内找到对应数据，请检查',
+                        ];
+                        continue;
+                    }
+                    // 开始进行比对
+                    $zoneSqlDataFileContent = $zoneSqlData->zone_table;
+                    if (Arr::sortRecursive($zoneFileData) !== Arr::sortRecursive($zoneSqlDataFileContent)) {
+                        // 记录相关日志
+                        $result[] = [
+                            'status' => 'error',
+                            'log' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($zoneFileData) . '， 数据库数据为：' . json_encode($zoneSqlDataFileContent),
+                            'msg' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，请进行检查',
+                        ];
+                    }
+                }
+            }
+
+        }
+        return $result;
+    }
+
+    // 检测一下系统内所有的价格表本地文件是否和数据库数据不一致
+    public static function checkPriceTableData($rawConfig): array
+    {
+        $result = [];
+        $priceTableSqlData = ChannelsPriceTable::query()->get()->keyBy('key');
+
+        // 检查价格表
+        foreach ($rawConfig as $config) {
+            $key = $config['key'];
+            if (!isset($config['price_table'])) {
+                continue;
+            }
+            $priceTableFilePath = config_path() . '/shipping/price_tables/' . $config['price_table'] . '.csv';
+            if (!file_exists($priceTableFilePath)) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在系统内找到对应文件，请检查',
+                    'msg' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在系统内找到对应文件，请检查'
+                ];
+                continue;
+            }
+            $priceFileData = ShippingChannel::readCsv($priceTableFilePath);
+            if (!isset($priceTableSqlData[$key]->price_table)) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在数据库内找到对应数据，请检查',
+                    'msg' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在数据库内找到对应数据，请检查'
+                ];
+                continue;
+            }
+            $priceSqlData = $priceTableSqlData[$key]->price_table;
+
+            if (Arr::sortRecursive($priceFileData) !== Arr::sortRecursive($priceSqlData)) {
+                // 记录相关日志
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
+                    'msg' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，请进行检查'
+                ];
+            }
+        }
+
+        return $result;
     }
 
 
-    // 此处监控偏远地区邮编表的变动，issues:https://github.com/zipto/backend-app/issues/3755
-    protected function monitorRemoteExtra(): array
+    // 此处监控偏远地区邮编分区表的变动，issues:https://github.com/zipto/backend-app/issues/3755
+    public static function monitorRemoteExtra($rawConfig): array
     {
-        $result = [
-            'status' => 'success',
-            'log' => [],
-            'msg' => [],
-        ];
+        $result = [];
 
-        $rawConfig = ChannelsConfig::query()->get()->toArray();
         $rawRemoteExtraTable = ChannelsRemoteExtraTable::query()->get()->keyBy('key');
         foreach ($rawConfig as $config) {
             // 如果没有设置, 则跳过 不进行处理
@@ -124,9 +331,11 @@ class MonitorShippingPropertyCommand extends Command
                 $sqlData->save();
 
                 // 记录相关日志
-                $result['status'] = 'change';
-                $result['log'][] = $key . ' 偏远地区邮编表数据有变动，原始数据为：' . json_encode($sqlCsv) . '， 新数据为：' . json_encode($fileCsv);
-                $result['msg'][] = $key . ' 偏远地区邮编表数据有变动，已经同步更新数据库';
+                $result[] = [
+                    'status' => 'change',
+                    'log' => $key . ' 偏远地区邮编分区表数据有变动，数据库数据为：' . json_encode($sqlCsv) . '， 文件数据为：' . json_encode($fileCsv),
+                    'msg' => $key . ' 偏远地区邮编分区表数据有变动，已经同步更新数据库',
+                ];
             }
         }
         return $result;

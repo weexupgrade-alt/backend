@@ -54,7 +54,7 @@ class UpsGrdChannel extends ShippingChannel
         // 使用 UPS Ground 渠道退件 价格固定加 1.5
         $class = get_class($order);
         if (ReturnOrder::class == $class || strpos($class, 'ReturnOrder') !== false) {
-            $shippingCharge += 1.5;
+            $shippingCharge += $this->getAttribute('extra_params')['return_addition_price'] ?? 0;
         }
 
         return $shippingCharge;
