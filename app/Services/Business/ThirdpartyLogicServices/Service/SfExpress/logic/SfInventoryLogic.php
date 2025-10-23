@@ -143,20 +143,24 @@ class SfInventoryLogic
         // 批次-锁定库存
         $lockCommodityBackLog = $lockCommodityBackLogs->get($batchItem->id)->lock_count ?? 0;
         return [
-            'companyCode'   => $sfCommodity['company_code'],
-            'warehouseCode' => $params['param']['warehouseCode'],
-            'itemCode'      => $sfCommodity['sku_no'],
-            'itemName'      => $sfCommodity['item_name'],
-            'totalQty'      => $batchItem->mounted_count ?? 0,
-            'availableQty'  => ($batchItem->mounted_count ?? 0) - $lockCommodityBackLog,
-            'holdQty'       => $lockCommodityBackLog,
-            'lotSeq'        => null,
-            'grossWeight'   => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
-            'netWeight'     => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
+            'companyCode'        => $sfCommodity['company_code'],
+            'warehouseCode'      => $params['param']['warehouseCode'],
+            'itemCode'           => $sfCommodity['sku_no'],
+            'itemName'           => $sfCommodity['item_name'],
+            'totalQty'           => $batchItem->mounted_count ?? 0,
+            'availableQty'       => ($batchItem->mounted_count ?? 0) - $lockCommodityBackLog,
+            'holdQty'            => $lockCommodityBackLog,
+            'lotSeq'             => null,
+            'grossWeight'        => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
+            'netWeight'          => $commodity ? SfTools::transferWeight($commodity->weight) : 0,
             // todo 暂定 长*宽*高
-            'volume'        => $commodity ? (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', '') : 0.0,
-            'price'         => $commodity->declareValue ?? 0.00,// 申报价值
-            'lotAttrVO'     => [
+            'volume'             => $commodity ? (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', '') : 0.0,
+            'price'              => $commodity->declareValue ?? 0.00,// 申报价值
+            'qualifyHoldQty'     => 0,//正品冻结数量 暂时为0
+            'disqualifyHoldQty'  => 0,//残品冻结数量 暂时为0
+            'qualifyTotalQty'    => $batchItem->mounted_count,// 批次总数
+            'disqualifyTotalQty' => 0,
+            'lotAttrVO'          => [
                 'goodsStatus' => self::GOODS_STATUS_NORMAL,
                 'batchNum'    => $batchItem->storage_batch_id,//  todo 暂定储位批次号
                 'mfgDate'     => null,
@@ -245,19 +249,23 @@ class SfInventoryLogic
     private static function buildSkuInventoryItem(array $sfCommodityData, $commodity, $warehouseStock, $params): array
     {
         return [
-            'companyCode'   => $sfCommodityData['company_code'],
-            'warehouseCode' => $params['param']['warehouseCode'],
-            'itemCode'      => $sfCommodityData['sku_no'],
-            'itemName'      => $sfCommodityData['item_name'],
-            'totalQty'      => $warehouseStock->total_mounted_count ?? 0,
-            'availableQty'  => (($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0)),
-            'holdQty'       => $warehouseStock->sorting_count,
-            'lotSeq'        => null,
-            'grossWeight'   => SfTools::transferWeight($commodity->weight),
-            'netWeight'     => SfTools::transferWeight($commodity->weight),
-            'volume'        => (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', ''),// todo 暂定 长*宽*高
-            'price'         => $commodity->declareValue ?? 0.00,// 申报价值
-            'lotAttrVO'     => [
+            'companyCode'        => $sfCommodityData['company_code'],
+            'warehouseCode'      => $params['param']['warehouseCode'],
+            'itemCode'           => $sfCommodityData['sku_no'],
+            'itemName'           => $sfCommodityData['item_name'],
+            'totalQty'           => $warehouseStock->total_mounted_count ?? 0,
+            'availableQty'       => (($warehouseStock->total_mounted_count ?? 0) - ($warehouseStock->sorting_count ?? 0)),
+            'holdQty'            => $warehouseStock->sorting_count,
+            'lotSeq'             => null,
+            'grossWeight'        => SfTools::transferWeight($commodity->weight),
+            'netWeight'          => SfTools::transferWeight($commodity->weight),
+            'volume'             => (float)number_format(((float)$commodity->length * (float)$commodity->width * (float)$commodity->height), 3, '.', ''),// todo 暂定 长*宽*高
+            'price'              => $commodity->declareValue ?? 0.00,// 申报价值
+            'qualifyHoldQty'     => 0,//正品冻结数量 暂时为0
+            'disqualifyHoldQty'  => 0,//残品冻结数量 暂时为0
+            'qualifyTotalQty'    => $warehouseStock->total_mounted_count,// 批次总数
+            'disqualifyTotalQty' => 0,
+            'lotAttrVO'          => [
                 'goodsStatus' => self::GOODS_STATUS_NORMAL,
             ]
         ];
