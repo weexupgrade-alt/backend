@@ -8,8 +8,10 @@ use App\Helper;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use OwenIt\Auditing\AuditableObserver;
 
 class CommodityService
 {
@@ -46,6 +48,11 @@ class CommodityService
         } catch (ValidationException $e) {
             /** @psalm-suppress InvalidArgument */
             throw new LogicException($e->validator->errors()->first(), SfExpressController::ERROR_VALIDATION_FAILED['code']);
+        }
+        if ($existing) {
+            // 顺丰主动更新时 不触发 updated 事件 但是需要触发审计
+            Event::forget('eloquent.updated: ' . Commodity::class);
+            Commodity::observe(AuditableObserver::class);
         }
         // 创建或更新（唯一键：SKU + user_id）
         $commodity = Commodity::updateOrCreate(
