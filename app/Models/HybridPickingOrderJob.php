@@ -646,9 +646,9 @@ class HybridPickingOrderJob extends Model implements Auditable
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
                     } elseif (
-                        // 没有处理中的任务，且有失败的任务时，作业标记为失败
+                        // 没有处理中的任务，没有 pickcompleted 的任务，且有失败的任务时，作业标记为失败
                         0 == $orderJob->tasks()
-                            ->where('state', HybridPickingOrderJobTask::STATE_PROCESSING)
+                            ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
                             ->count()
                         && 0 != $orderJob->tasks()
                             ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
