@@ -12,7 +12,6 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 // @codingStandardsIgnoreStart
 class HybridPickingController extends Controller
@@ -350,7 +349,6 @@ class HybridPickingController extends Controller
                         $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
                         $hybridPickingOrderJobEventLog->save();
                     } else {
-                        Log::info('混合拣货回调：' . json_encode($requestData));
                         HybridPickingCallbackJob::dispatch([
                             'hybrid_picking_order_job_id' => $orderJob->id,
                             'requestData' => $requestData,

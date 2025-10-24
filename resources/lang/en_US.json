@@ -594,6 +594,7 @@
   "outbound-orders.waiting_for_confirm_sub_box": "Waiting for Confirm Sub Box",
   "outbound-orders.waiting_for_tracking": "Waiting for Tracking",
   "outbound-orders.waiting_for_packing_slip": "Waiting for Packing Slip",
+  "outbound-orders.waiting_for_measurement": "Waiting for Measurement",
   "pagination.previous": "&laquo; Previous",
   "pagination.next": "Next &raquo;",
   "passwords.password": "Passwords must be at least six characters and match the confirmation.",

@@ -464,6 +464,7 @@
   "outbound-orders.waiting_for_confirm_sub_box": "等待确认分箱",
   "outbound-orders.waiting_for_tracking": "等待tracking",
   "outbound-orders.waiting_for_packing_slip": "等待上传箱唛",
+  "outbound-orders.waiting_for_measurement": "等待测量",
   "return-orders.create-new-return-order": "创建退件订单",
   "return-orders.return-order-information-upload": "批量创建",
   "return-orders.product-information": "产品信息",

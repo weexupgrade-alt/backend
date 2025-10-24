@@ -519,9 +519,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(1, $task->picks()->count());
                 $this->assertEquals(OutboundOrder::STATE_SORTING, $task->orderable->state);
             }
-            if ($jobKey == 0) {
-                continue;
-            }
+
             $this->assertEquals($jobKey == 0 ? HybridPickingOrderJob::STATE_FAILED : HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
