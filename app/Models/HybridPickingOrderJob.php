@@ -638,6 +638,16 @@ class HybridPickingOrderJob extends Model implements Auditable
                         $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                    } elseif (
+                        // 没有处理中的任务，且有失败的任务时，作业标记为失败
+                        0 == $orderJob->tasks()
+                            ->where('state', HybridPickingOrderJobTask::STATE_PROCESSING)
+                            ->count()
+                        && 0 != $orderJob->tasks()
+                            ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
+                            ->count()
+                    ) {
+                        $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
                     }
                     $orderJob->save();
 
@@ -825,10 +835,15 @@ class HybridPickingOrderJob extends Model implements Auditable
                         if (!$hasToteFullException && $orderJob->tasks()
                         ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
                         ->count() > 0 ) {
-                            // 有失败的任务，标记作业失败
-                            $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
-                            $orderJob->save();
+                            // 标准作业「STANDARD」有失败任务时-不标记作业失败
+                            // 其他作业类型「SINGLE」有失败任务时-标记作业失败
+                            if (HybridPickingOrderJob::JOB_METHOD_STANDARD != $orderJob->job_method) {
+                                // 有失败的任务，标记作业失败
+                                $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                $orderJob->save();
+                            }
 
+                            // 不管什么类型的作业
                             // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业取消，并将作业订单退回到等待分拣状态
                             if (
                                 0 == $orderJob->tasks()
