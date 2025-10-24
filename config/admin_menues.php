@@ -277,6 +277,12 @@ return [
                 'name_en' => 'Hybrid Picking Failed List'
             ],
             [
+                'key' => 'hybrid-picking-wait-scan',
+                'path' => '/admin/hybrid-pickup/wait-scan',
+                'name' => '等待扫描出库',
+                'name_en' => 'Hybrid picking wait scan'
+            ],
+            [
                 'key' => 'hybrid-picking-scan',
                 'path' => '/admin/hybrid-pickup/scan',
                 'name' => '扫描出库',
