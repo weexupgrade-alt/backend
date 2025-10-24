@@ -441,6 +441,7 @@ class StorageManager
             $query->withoutGlobalScopes($withoutGlobalScopes);
         }
         $query->whereNull('commodity_id')
+            ->whereNull('user_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)
