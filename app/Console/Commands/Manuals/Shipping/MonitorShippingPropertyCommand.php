@@ -32,6 +32,9 @@ class MonitorShippingPropertyCommand extends Command
         $type = $this->option('type');
         $this->line('type：' . $type);
 
+        $is10Min = $this->shouldRun('10min');
+        $isHourly = $this->shouldRun('hourly');
+
         $rawConfig = ChannelsConfig::query()->get()->toArray();
         // 每分钟执行
         $this->minutely($rawConfig);
@@ -43,12 +46,12 @@ class MonitorShippingPropertyCommand extends Command
         }
 
         // 每10分钟执行
-        if ($this->shouldRun('10min')) {
+        if ($is10Min) {
             $this->everyTenMinutes($rawConfig);
         }
 
         // 每小时执行
-        if ($this->shouldRun('hourly')) {
+        if ($isHourly) {
             $this->hourly($rawConfig);
         }
     }
@@ -187,7 +190,7 @@ class MonitorShippingPropertyCommand extends Command
         foreach ($rawConfig as $config) {
             $key = $config['key'];
             // 检查分区表
-            if (!isset($config['zone_table'])) {
+            if (!isset($config['zone_table']) || $config['disabled']) {
                 continue;
             }
             // 直接去查所有的分区表，去数据库中去找对应，找不到则报错
@@ -260,7 +263,7 @@ class MonitorShippingPropertyCommand extends Command
         // 检查价格表
         foreach ($rawConfig as $config) {
             $key = $config['key'];
-            if (!isset($config['price_table'])) {
+            if (!isset($config['price_table']) || $config['disabled']) {
                 continue;
             }
             $priceTableFilePath = config_path() . '/shipping/price_tables/' . $config['price_table'] . '.csv';
@@ -304,8 +307,8 @@ class MonitorShippingPropertyCommand extends Command
 
         $rawRemoteExtraTable = ChannelsRemoteExtraTable::query()->get()->keyBy('key');
         foreach ($rawConfig as $config) {
-            // 如果没有设置, 则跳过 不进行处理
-            if (!isset($config['remote_extra_table'])) {
+            // 如果没有设置，或者渠道已经被禁用, 则跳过 不进行处理
+            if (!isset($config['remote_extra_table']) || $config['disabled']) {
                 continue;
             }
             // 查看数据是否有变动
