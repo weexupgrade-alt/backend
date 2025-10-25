@@ -471,6 +471,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             // 模拟一个 single 拣货作业
             if ($key == 0) {
                 $orderJob->job_method = HybridPickingOrderJob::JOB_METHOD_SINGLE;
+                $orderJob->single_unit = true;
                 $orderJob->save();
             }
 
@@ -480,7 +481,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
             ];
 
             $orderJobResultTasks = [];
-            foreach ($orderJob->tasks as $key => $orderJobTask) {
+            foreach ($orderJob->tasks as $taskKey => $orderJobTask) {
                 $orderJobResultTasks[] = [
                     'id'       => $orderJobTask->id,
                     'exec_qty' => 0,
@@ -489,10 +490,17 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     'exception_reason' => '',
                 ];
 
+                // 模拟一个只拣了一部分的任务
+                if (1 == $taskKey) {
+                    $orderJobTask->task_qty += 1;
+                    $orderJobTask->save();
+                    $orderJobResultTasks[$taskKey]['exec_qty'] = $orderJobTask->task_qty - 1;
+                }
+
                 // 模拟部分不缺货的任务
-                if (0 == $key % 2) {
-                    $orderJobResultTasks[$key]['exec_qty'] = $orderJobTask->task_qty;
-                    $orderJobResultTasks[$key]['exception_code'] = '';
+                if (0 == $taskKey % 2) {
+                    $orderJobResultTasks[$taskKey]['exec_qty'] = $orderJobTask->task_qty;
+                    $orderJobResultTasks[$taskKey]['exception_code'] = '';
                 }
             }
 
@@ -513,11 +521,40 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         foreach ($batchOutboundOrder->hybridPickingOrderJobs as $jobKey => $orderJob) {
             $orderJob->refresh();
 
-            foreach ($orderJob->tasks()->withTrashed()->get() as $key => $task) {
-                $this->assertNotEquals(null, $task->exec_user);
-                $this->assertNotEquals(null, $task->exec_date);
-                $this->assertEquals(1, $task->picks()->count());
-                $this->assertEquals(OutboundOrder::STATE_SORTING, $task->orderable->state);
+            // SINGLE
+            if (0 == $jobKey) {
+                foreach ($orderJob->tasks()->withTrashed()->get() as $key => $task) {
+                    $this->assertNotEquals(null, $task->exec_user);
+                    $this->assertNotEquals(null, $task->exec_date);
+                    $this->assertEquals(1, $task->picks()->count());
+                    if (0 == $key % 2) {
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task->state);
+                    } else {
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
+                    }
+                    $this->assertEquals(OutboundOrder::STATE_SORTING, $task->orderable->state);
+                }
+            } else {
+                // 标准作业
+                foreach ($orderJob->tasks()->withTrashed()->get() as $key => $task) {
+                    $this->assertNotEquals(null, $task->exec_user);
+                    $this->assertNotEquals(null, $task->exec_date);
+                    $this->assertEquals(1, $task->picks()->count());
+                    // 完整拣货
+                    if (0 == $key % 2) {
+                        $this->assertEquals($task->task_qty, $task->exec_qty);
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task->state);
+                    } elseif (1 == $key) {
+                        // 部分拣货
+                        $this->assertEquals($task->task_qty - 1, $task->exec_qty);
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task->state);
+                    } else {
+                        // 一个都没拣到
+                        $this->assertEquals(0, $task->exec_qty);
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
+                    }
+                    $this->assertEquals(OutboundOrder::STATE_SORTING, $task->orderable->state);
+                }
             }
 
             $this->assertEquals($jobKey == 0 ? HybridPickingOrderJob::STATE_FAILED : HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);

@@ -618,9 +618,16 @@ class HybridPickingOrderJob extends Model implements Auditable
                             if ( $hybridPickingOrderJobTask->state ==  HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
                             {
                                 // 更新 jobTask
-                                $hybridPickingOrderJobTask->resorted_at = Carbon::now();
-                                $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
-                                $hybridPickingOrderJobTask->save();
+                                // 拣货数量一致， 标记为已拣货
+                                if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
+                                    $hybridPickingOrderJobTask->resorted_at = Carbon::now();
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    $hybridPickingOrderJobTask->save();
+                                } else {
+                                    // 拣货数量不一致， 标记为失败
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                    $hybridPickingOrderJobTask->save();
+                                }
                             }
                         }
                     }
@@ -748,7 +755,14 @@ class HybridPickingOrderJob extends Model implements Auditable
 
                                     // 不是 TOTEFULL 标记失败
                                     if (HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
-                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                        // 标准拣货作业，且已拣数量大于0 时不标记任务失败
+                                        if (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method && 0 != $hybridPickingOrderJobTask->exec_qty) {
+                                            // 标准拣货作业，且已拣数量大于0 时不标记任务失败
+                                            $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+                                        } else {
+                                            // 其他异常标记失败「single 拣货作业或标准拣货作业已拣数量为0」
+                                            $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                        }
                                     }
 
                                     // SHORT DAMAGED 标记对应的出库单拣货失败

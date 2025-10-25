@@ -44,7 +44,9 @@ class HybridPickingControllerTest extends FeatureTestCase
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
             'item_upc' => 'TEST001',
-            'exec_qty' => 5
+            'task_qty' => 5,
+            'exec_qty' => 5,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK,
         ]);
         $order1 = $task1->orderable;
         $order1->state = OutboundOrder::STATE_SORTING;
@@ -54,11 +56,11 @@ class HybridPickingControllerTest extends FeatureTestCase
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
             'item_upc' => 'TEST001',
-            'exec_qty' => 3
+            'task_qty' => 3,
+            'exec_qty' => 3,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK,
+            'orderable_id' => $order1->id,
         ]);
-        $order2 = $task2->orderable;
-        $order2->state = OutboundOrder::STATE_SORTING;
-        $order2->save();
 
         $job2 = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
@@ -70,7 +72,9 @@ class HybridPickingControllerTest extends FeatureTestCase
             'job_id' => $job2->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
             'item_upc' => 'TEST002',
-            'exec_qty' => 2
+            'task_qty' => 2,
+            'exec_qty' => 2,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK,
         ]);
         $order3 = $task3->orderable;
         $order3->state = OutboundOrder::STATE_SORTING;
@@ -119,6 +123,33 @@ class HybridPickingControllerTest extends FeatureTestCase
             'event_name' => 'PUT',
             'originator' => 'WAREHOUSE'
         ]);
+
+        // 验证任务状态更新
+        $task1->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task1->state);
+
+        $task2->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SORTED, $task2->state);
+
+        // SINGLE 作业的子任务，会被跳过，所以状态不会变
+        $task3->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task3->state);
+
+        // 验证作业状态更新
+        $job->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $job->state);
+
+        // SINGLE 作业会被跳过，所以状态不会变
+        $job2->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $job2->state);
+
+        // 订单状态
+        $order1->refresh();
+        $this->assertEquals(OutboundOrder::STATE_SORTED, $order1->state);
+
+        // SINGLE 作业的子任务，会被跳过，所以订单状态不会变
+        $order3->refresh();
+        $this->assertEquals(OutboundOrder::STATE_SORTING, $order3->state);
     }
 
     /**
@@ -201,7 +232,9 @@ class HybridPickingControllerTest extends FeatureTestCase
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
             'item_upc' => 'TEST001',
-            'exec_qty' => 5
+            'task_qty' => 5,
+            'exec_qty' => 3,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK
         ]);
         $order = $task->orderable;
         $order->state = OutboundOrder::STATE_SORTING;
@@ -212,7 +245,7 @@ class HybridPickingControllerTest extends FeatureTestCase
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_FAILED,
             'item_upc' => 'TEST001',
-            'exec_qty' => 5,
+            'exec_qty' => 0,
             'orderable_id' => $order->id,
         ]);
 
@@ -246,6 +279,9 @@ class HybridPickingControllerTest extends FeatureTestCase
             'event_name' => 'PUT',
             'originator' => 'WAREHOUSE'
         ]);
+
+        $task->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
 
         $job->refresh();
         $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $job->state);
