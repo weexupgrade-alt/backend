@@ -5,6 +5,7 @@ namespace Tests\Unit\Controllers\Http\Controllers\Admin\BatchOutboundOrdersContr
 use App\Models\Robot;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
+use App\Models\RobotToteBin;
 use App\OutboundOrder;
 
 // @codingStandardsIgnoreStart
@@ -564,6 +565,166 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 
         $batchOutboundOrder->refresh();
         $this->assertEquals(false, $batchOutboundOrder->hybrid_completed);
+    }
+
+    /**
+     * orderJobResult PICKCOMPLETE - WITH PROCESSING AND PICKCOMPLETED TASK - SOME - SHORT
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testPickCompleteWithProcessingAndPickcompletedTaskSomeShortException()
+    {
+        $toteBin = factory(RobotToteBin::class)->create([
+            'occupied' => true,
+        ]);
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'label_sn' => $toteBin->label_sn,
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'task_qty' => 5,
+            'exec_qty' => 3,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK
+        ]);
+        $order = $task->orderable;
+        $order->state = OutboundOrder::STATE_SORTING;
+        $order->save();
+
+        $task1 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PROCESSING,
+            'item_upc' => 'TEST001',
+            'task_qty' => 5,
+            'exec_qty' => 0,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK
+        ]);
+
+        // 增加一个 processing 任务，方便标记作业失败
+        $task2 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PROCESSING,
+            'item_upc' => 'TEST001',
+            'task_qty' => 5,
+            'exec_qty' => 0,
+            'orderable_id' => $order->id,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK
+        ]);
+
+        $requestData = [
+            'order_jobs' => [
+                [
+                    'id' => $job->id,
+                    'tasks' => [
+                        [
+                            'id' => $task2->id,
+                            'exec_qty' => 0,
+                            'exec_user' => 'test_user',
+                            'exception_code' => 'SHORT',
+                            'exception_reason' => '\u5546\u54c1\u7f3a\u8d27'
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.order-job-result"),
+            $requestData
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200
+            ]);
+
+        // 验证事件日志被创建并包含异常信息
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PICKCOMPLETE',
+            'originator' => 'WAREHOUSE'
+        ]);
+
+        // 状态不变
+        $task->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task->state);
+
+        $task1->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_PROCESSING, $task1->state);
+
+        // 任务失败
+        $task2->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task2->state);
+
+        // 因为存在 processing 和 pickcompleted 任务，所以作业状态不变
+        $job->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $job->state);
+
+        $task->state = HybridPickingOrderJobTask::STATE_FAILED;
+        $task->save();
+
+        $task1->state = HybridPickingOrderJobTask::STATE_COMPLETED;
+        $task1->save();
+
+        $task2->state = HybridPickingOrderJobTask::STATE_SORTED;
+        $task2->save();
+
+        // 没有 processing 和 pickcompleted 任务，作业状态变为失败
+        $task3 = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PROCESSING,
+            'item_upc' => 'TEST001',
+            'task_qty' => 5,
+            'exec_qty' => 0,
+            'task_type' => HybridPickingOrderJobTask::TASK_TYPE_PICK
+        ]);
+
+        $requestData = [
+            'order_jobs' => [
+                [
+                    'id' => $job->id,
+                    'tasks' => [
+                        [
+                            'id' => $task3->id,
+                            'exec_qty' => 0,
+                            'exec_user' => 'test_user',
+                            'exception_code' => 'SHORT',
+                            'exception_reason' => '\u5546\u54c1\u7f3a\u8d27'
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.order-job-result"),
+            $requestData
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200
+            ]);
+
+        // 验证事件日志被创建并包含异常信息
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $job->id,
+            'event_name' => 'PICKCOMPLETE',
+            'originator' => 'WAREHOUSE'
+        ]);
+
+        $task3->refresh();
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task3->state);
+
+        $job->refresh();
+        $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $job->state);
     }
 
     /**

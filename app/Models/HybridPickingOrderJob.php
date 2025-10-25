@@ -849,12 +849,23 @@ class HybridPickingOrderJob extends Model implements Auditable
                         if (!$hasToteFullException && $orderJob->tasks()
                         ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
                         ->count() > 0 ) {
-                            // 标准作业「STANDARD」有失败任务时-不标记作业失败
-                            // 其他作业类型「SINGLE」有失败任务时-标记作业失败
-                            if (HybridPickingOrderJob::JOB_METHOD_STANDARD != $orderJob->job_method) {
+                            // 「SINGLE」作业有失败任务时-标记作业失败
+                            if (HybridPickingOrderJob::JOB_METHOD_SINGLE == $orderJob->job_method) {
                                 // 有失败的任务，标记作业失败
                                 $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
                                 $orderJob->save();
+                            } elseif (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method) {
+                                // 标准作业「STANDARD」
+                                // 1. 有进行中、PICKCOMPLETED 任务时-不标记作业失败
+                                // 2. 没有进行中、PICKCOMPLETED 任务时-标记作业失败
+                                if (0 == $orderJob->tasks()
+                                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
+                                    ->count()
+                                ) {
+                                    // 没有进行中、PICKCOMPLETED 任务时-标记作业失败
+                                    $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                    $orderJob->save();
+                                }
                             }
 
                             // 不管什么类型的作业
