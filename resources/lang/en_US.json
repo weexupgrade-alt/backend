@@ -1149,6 +1149,7 @@
   "admin-warehouse-entries.spread-batch-common-deal.targets-too-many": "The number of executable orders is :count, which is too large. Please narrow down the scope.",
   "admin-warehouse-entries.search.not-found": "No matching record found",
   "admin-warehouse-entries.search.cannot-putaway": "Current inbound order status :state cannot be put away",
+  "admin-warehouse-entries.search.cannot-putaway-sf-closed": "The current order is a third-party SF order, the order has been closed, cannot be put away",
   "admin-warehouse-entries.print.deleted": "The inbound order has been deleted and cannot be printed",
   "robot-totes-admin.detail.not-found": "Tote not found",
   "robot-putaway-jobs.get-job.not-found": "Record not found",
@@ -3046,5 +3047,6 @@
   "warehouse.no_enough_stocktake_count": "Commodity :barCode, corresponding inventory has been fully listed, unable to continue listing",
   "warehouse.no_count_stocktake_count": "Commodity :barCode, corresponding to the remaining number of items that can be listed being less than the number that needs to be listed, cannot continue to be listed",
   "warehouse.no_stocktake_data_found": "Inventory receipt: :entryId, corresponding inventory data does not exist",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "sf.platform-order-cannot-delete-here": "The order has been sent to a third-party partner platform and cannot be modified.",
+  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

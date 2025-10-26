@@ -156,5 +156,11 @@ return [
         'dispatch_check_order_logs',
         'outbound_price_table_cache',
         'monitor-shipping-property', // 监控渠道属性变动日志
+        'sf-zipto-confirm-warn',
+        'sf-zipto-push-success',
+        'sf-zipto-push-fail',
+        'sf-zipto-push-logic_error',
+        'sf-zipto-push-error',
+        'sf-request-response',
     ],
 ];

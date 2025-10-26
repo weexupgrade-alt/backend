@@ -448,6 +448,9 @@ trait AdminWarehouseEntriesController
         return $this->response($ret);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function search(SearchRequest $request)
     {
         $entryId = $request->input('id');
@@ -477,6 +480,12 @@ trait AdminWarehouseEntriesController
             throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway', [
                 'state' => $entry->state
             ]));
+        }
+
+        // 顺丰判断逻辑-顺丰单如果是已关单状态-不允许上架 - 2025-10-17 会议确定
+        /** @var InboundOrder $entry */
+        if ($entry->isSfOrder() && $entry->sfInboundOrder->isClosed()) {
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway-sf-closed'));
         }
 
         // 这里进行一个判断，如果是快递相关头程， 则必须填写箱子号
@@ -551,14 +560,23 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function destroy(DestoryRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
+        if ($warehouseEntry->isPlatformOrder()) {
+            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+        }
         $warehouseEntry->delete();
 
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function changeState(ChangeStateRequest $request)
     {
         $questionRemark = $request->input('questionRemark');
@@ -578,6 +596,9 @@ trait AdminWarehouseEntriesController
         }
 
         if ($eventName == 'approve_failed') {
+            if ($warehouseEntry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $warehouseEntry->questionRemark = $questionRemark;
             $warehouseEntry->trackingNumber = $trackingNumber;
             $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;

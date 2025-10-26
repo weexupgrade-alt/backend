@@ -265,6 +265,13 @@ class InboundOrderService
         if ($inboundInfo->state != InboundOrder::STATE_DRAFT) {
             throw new ApiV3Exception(Helper::trans('inbound-order.update.not-draft-state'));
         }
+
+        if (
+            $inboundInfo->isPlatformOrder() &&
+            in_array($inboundInfo->state, [InboundOrder::STATE_DRAFT, InboundOrder::STATE_SHIPPING])
+        ) {
+            throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+        }
         DB::transaction(function () use ($inboundInfo, $request) {
             $inboundInfo->update($request);
             $inboundInfo->items()->delete();
@@ -311,6 +318,9 @@ class InboundOrderService
         $inboundInfo = InboundOrder::query()->where('entryId', $entryId)->first();
         if (!$inboundInfo) {
             throw new ApiV3Exception(Helper::trans('inbound-order.destroy.not-exist'));
+        }
+        if ($inboundInfo->isPlatformOrder()) {
+            throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
         }
         $inboundInfo->delete();
         return $inboundInfo;
