@@ -118,9 +118,10 @@ class HybridPickingOrderJobsController extends Controller
     {
         $query = $request->input('query');
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
+        $searchOrderId = OutboundOrder::where('orderId', $query)->exists();
         $adminId = auth()->user()->id;
         $data = null;
-        DB::transaction(function () use ($query, $searchLabelSn, $adminId, &$data) {
+        DB::transaction(function () use ($query, $searchLabelSn, $searchOrderId, $adminId, &$data) {
             $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)
                 ->whereIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_SCANNED]);
 
@@ -133,6 +134,9 @@ class HybridPickingOrderJobsController extends Controller
                 $taskQuery = $taskQuery->whereHas('picks', function ($sub) use ($query) {
                     return $sub->where('label_sn', $query);
                 });
+            // 按出库订单号匹配
+            } elseif ($searchOrderId) {
+                $taskQuery = $taskQuery->where('order_sn', $query);
             } else {
                 $taskQuery = $taskQuery->whereHas('job', function ($sub) {
                     return $sub->where('single_unit', true);
@@ -289,6 +293,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->groupBy('task.item_upc')
             ->orderByDesc('total')
             ->paginate($perPage);
@@ -304,6 +309,9 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入商品条码");
         }
 
+        // 设备类型 web/网页, pda/手持设备
+        $deviceType = $request->input('deviceType', 'web');
+
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
 
@@ -314,20 +322,35 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.item_upc', $barcode);
 
         // 查询未完成的历史数据
-        $remainTasks = (clone $baseQuery)
+        $remainTasksQuery = (clone $baseQuery)
             ->where('task.resort_user_id', auth()->user()->id)
-            ->orderByDesc('task.exec_qty')
-            ->get();
+            ->orderByDesc('task.exec_qty');
+
+        // 手持设备只返回第一个任务
+        if ('pda' === $deviceType) {
+            $remainTasks = $remainTasksQuery->limit(1)->get();
+        } else {
+            $remainTasks = $remainTasksQuery->get();
+        }
+
         if ($remainTasks->isNotEmpty()) {
+            /** @psalm-suppress InvalidPropertyFetch */
             $resortBatchId = $remainTasks->first()->resort_batch_id;
             $tasks = $remainTasks;
         } else {
-            $tasks = (clone $baseQuery)->whereNull('task.resort_batch_id')
-                ->orderByDesc('task.exec_qty')
-                ->get();
+            $tasksQuery = (clone $baseQuery)->whereNull('task.resort_batch_id')
+                ->orderByDesc('task.exec_qty');
+
+            if ($deviceType === 'pda') {
+                $tasks = $tasksQuery->limit(1)->get();
+            } else {
+                $tasks = $tasksQuery->get();
+            }
+
             if ($tasks->isEmpty()) {
                 // @codingStandardsIgnoreLine
                 throw new LogicException("未找到可二次分拣的任务");
@@ -344,6 +367,7 @@ class HybridPickingOrderJobsController extends Controller
                 );
             });
         }
+        /** @psalm-suppress UndefinedDocblockClass */
         $data = [
             'resort_batch_id' => $resortBatchId,
             'tasks' => $tasks,
@@ -361,18 +385,29 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入二次分拣批次ID");
         }
 
+        // 设备类型 web/网页, pda/手持设备
+        $deviceType = $request->input('deviceType', 'web');
+
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
-        $tasks = DB::table($orderJobTaskTableName . ' as task')
+        $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
             ->select(
                 ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.resort_batch_id', $resortBatchId)
-            ->orderByDesc('task.exec_qty')
-            ->get();
+            ->orderByDesc('task.exec_qty');
+
+        // 手持设备只返回第一个任务
+        if ('pda' === $deviceType) {
+            $tasks = $tasksQuery->limit(1)->get();
+        } else {
+            $tasks = $tasksQuery->get();
+        }
+
         if ($tasks->isEmpty()) {
             // @codingStandardsIgnoreLine
             throw new LogicException("未找到对应批次的二次分拣的任务");

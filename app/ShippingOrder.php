@@ -732,6 +732,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 return trans('outbound-orders.waiting_for_tracking');
             case self::STATE_WAITING_FOR_PACKING_SLIP: // 等待上传箱唛
                 return trans('outbound-orders.waiting_for_packing_slip');
+            case self::STATE_WAITING_FOR_MEASUREMENT: // 等待测量
+                return trans('outbound-orders.waiting_for_measurement');
         }
     }
 
