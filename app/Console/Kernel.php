@@ -62,6 +62,8 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
+use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
@@ -356,6 +358,9 @@ class Kernel extends ConsoleKernel
         AssignMenuesToRoles::class,
 
         HandleInboundBoxTrackingAt::class,
+
+        RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022::class,
+        AddSaveUserPaymentTermsPermissionsToAdminUser20251022::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
