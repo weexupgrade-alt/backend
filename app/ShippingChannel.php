@@ -4,6 +4,8 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\ChannelsPriceTable;
+use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
@@ -34,6 +36,8 @@ class ShippingChannel
         'enabled_parameters',
         'disabled',
         'warehouse_id',
+        'extra_params', // 附加参数
+        'over_extra_price_and_rules', // 附加费计算公式
     ];
 
     /**
@@ -268,7 +272,7 @@ class ShippingChannel
         $extraPrice = 0;
 
         //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
-        $provinceExtraPrice = $this->getAttribute('province_extra_price');
+        $provinceExtraPrice = $this->getProvinceExtraPriceValue();
 
         if (!$provinceExtraPrice) {
             return $extraPrice;
@@ -379,13 +383,13 @@ class ShippingChannel
             return false;
         }
 
-        $codeList = config('shipping.remote_area_zone');
         $remoteKey = $this->getRemoteZoneTable();
+        $remoteArea = ChannelsRemoteAreaTable::getData($remoteKey);
 
         if (
-            in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey])
+            in_array(substr($customPostalCode, 0, 5), $remoteArea)
             ||
-            in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])
+            in_array(substr($customPostalCode, 0, 3), $remoteArea)
         ) {
             return true;
         }
@@ -894,8 +898,9 @@ class ShippingChannel
     public function getRemoteExtraZoneTable()
     {
         $zoneTableName = $this->getRemoteExtraZoneTableName();
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
-        return static::readCsv($zoneTableFilePath);
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
+        return ChannelsRemoteExtraTable::getData($key, $warehouseId, $zoneTableName);
     }
 
     /**
@@ -1182,7 +1187,7 @@ class ShippingChannel
      */
     public function getBusySeasonPrice()
     {
-        return [];
+        return $this->getAttribute('busy_season_price') ?? null;
     }
 
     /**
@@ -1190,7 +1195,7 @@ class ShippingChannel
      */
     public function getBusySeasonTimeSlot()
     {
-        return [];
+        return $this->getAttribute('busy_season_time_slot');
     }
 
     /**
@@ -1207,7 +1212,7 @@ class ShippingChannel
      */
     public function getResidentialExtraTime()
     {
-        return [];
+        return $this->getAttribute('residential_extra_time') ?? null;
     }
 
     /**
@@ -1224,8 +1229,7 @@ class ShippingChannel
 
     public function getSigconPrice()
     {
-        $apiParams = $this->getApiParams();
-        return isset($apiParams['sigconPrice']) ? $apiParams['sigconPrice'] : null;
+        return $this->getAttribute('sigcon_price') ?? null;
     }
 
     public function isPlusPackage()
@@ -2171,7 +2175,7 @@ class ShippingChannel
      */
     public function getLowestPrice()
     {
-        return null;
+        return $this->getAttribute('lowest_price') ?? null;
     }
 
     /**
@@ -2180,7 +2184,7 @@ class ShippingChannel
      */
     public function getChargePacking()
     {
-        return null;
+        return $this->getAttribute('charge_packing') ?? null;
     }
 
     /**
@@ -2190,7 +2194,7 @@ class ShippingChannel
      */
     public function getChargeService()
     {
-        return null;
+        return $this->getAttribute('charge_service') ?? null;
     }
 
     /**
@@ -2216,7 +2220,7 @@ class ShippingChannel
      */
     public function getProvinceExtraPriceValue()
     {
-        return null;
+        return $this->getAttribute('province_extra_price') ?? null;
     }
 
     public function getEnabledParameters()
@@ -2332,12 +2336,38 @@ class ShippingChannel
      */
     public function getRemoteExtraZoneTableJson()
     {
+        // 从数据库or缓存拿取价格表
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
         $zoneTableName = $this->getRemoteExtraZoneTableName();
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
-        if (!file_exists($zoneTableFilePath)) {
+
+        // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
+        if (ChannelsRemoteExtraTable::$isUserPanelGetDataForFile) {
+            $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
+            if (!file_exists($zoneTableFilePath)) {
+                return [];
+            }
+
+            return file_get_contents($zoneTableFilePath);
+        }
+        $zoneTableFilePath = ChannelsRemoteExtraTable::getData($key, $warehouseId, $zoneTableName);
+        if (!$zoneTableFilePath) {
             return [];
         }
-        return file_get_contents($zoneTableFilePath);
+
+        $strTitle = '';
+        $str = '';
+        foreach ($zoneTableFilePath as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
     /**
      * 将偏远地区表的数据以原始格式返回
@@ -2348,7 +2378,18 @@ class ShippingChannel
         if (!$this->isUseRemoteZone()) {
             return [];
         }
-        return config('shipping.remote_area_zone');
+        // 如果用户面板从文件获取数据的话，直接返回
+        if (ChannelsRemoteAreaTable::$isUserPanelGetDataForFile) {
+            return config('shipping.remote_area_zone');
+        }
+        // 从数据库拿取偏远地区表
+        return ChannelsRemoteAreaTable::query()
+            ->get()
+            ->keyBy('key')
+            ->map(function ($item) {
+                return $item->remote_area;
+            })
+            ->toArray();
     }
     /**
      * 将附加参数的数据以 Array 格式返回
@@ -2356,7 +2397,7 @@ class ShippingChannel
      */
     public function getExtraParamsJson()
     {
-        return [];
+        return $this->getAttribute('extra_params') ?? [];
     }
 
     /**
@@ -2365,7 +2406,7 @@ class ShippingChannel
      */
     public function getOverExtraPriceJson()
     {
-        return [
+        return $this->getAttribute('over_extra_price_and_rules') ?? [
             'over_long_rule'    => [],
             'over_long_price'   => [],
             'over_weight_rule'  => [],

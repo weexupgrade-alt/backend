@@ -818,17 +818,24 @@ class ChargeManager
         }
 
         $channelResidentialExtraTime = $channel->getResidentialExtraTime();
-        $start = Carbon::parse($channelResidentialExtraTime['start_at']);
-        $end = Carbon::parse($channelResidentialExtraTime['end_at']);
+        if (
+            isset($channelResidentialExtraTime) &&
+            is_array($channelResidentialExtraTime) &&
+            count($channelResidentialExtraTime) > 0
+        ) {
+            $start = Carbon::parse($channelResidentialExtraTime['start_at']);
+            $end = Carbon::parse($channelResidentialExtraTime['end_at']);
 
-        /**
-         * 开始时间 进行 startOfDay() 转化，拿取到当天的第一毫秒，防止毫秒级判断出问题
-         * 结束时间 进行 endOfDay() 转化，拿取到当天的第后一毫秒，防止毫秒级判断出问题
-         */
-        if (!Carbon::now()->isBetween($start->startOfDay(), $end->endOfDay())) {
-            return false;
+            /**
+             * 开始时间 进行 startOfDay() 转化，拿取到当天的第一毫秒，防止毫秒级判断出问题
+             * 结束时间 进行 endOfDay() 转化，拿取到当天的第后一毫秒，防止毫秒级判断出问题
+             */
+            if (!Carbon::now()->isBetween($start->startOfDay(), $end->endOfDay())) {
+                return false;
+            }
+            return true;
         }
-        return true;
+        return false;
     }
 
     /**

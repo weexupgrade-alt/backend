@@ -29,6 +29,13 @@ class ChannelsConfig extends Model implements Auditable
         'enabled_parameters' => 'array',
         'label_image_params' => 'array',
         'label_watermark_params' => 'array',
+        'lowest_price' => 'array',
+        'busy_season_time_slot' => 'array',
+        'busy_season_price' => 'array',
+        'charge_service' => 'array',
+        'province_extra_price' => 'array',
+        'residential_extra_time' => 'array',
+        'over_extra_price_and_rules' => 'array',
     ];
 
     /**
