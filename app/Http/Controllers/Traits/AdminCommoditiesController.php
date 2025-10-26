@@ -189,8 +189,8 @@ trait AdminCommoditiesController
 
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', $name)
-                      ->orWhere('declareEnglishName', $name);
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                      ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
             });
         }
 
@@ -248,6 +248,7 @@ trait AdminCommoditiesController
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
+                        // @codingStandardsIgnoreLine
                         CommoditiesHostExcelWriter::$name . "异常信息 {$message}",
                         Feishu::LEVEL_WARN,
                         [
@@ -256,6 +257,7 @@ trait AdminCommoditiesController
                     );
                     Helper::writeLog(
                         'async_excel_writer_log',
+                        // @codingStandardsIgnoreLine
                         CommoditiesHostExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
                     );
                     throw new LogicException($e->getMessage());
