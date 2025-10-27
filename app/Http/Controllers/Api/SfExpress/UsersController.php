@@ -2,90 +2,71 @@
 
 namespace App\Http\Controllers\Api\SfExpress;
 
+use App\Exceptions\LogicException;
+use App\Http\Requests\SfExpress\UsersController\UsersControllerRequest;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfUserService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
 use App\Models\SfExpress\SfUser;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
-use Throwable;
 
 class UsersController extends SfExpressController
 {
     /**
-     * @desc 创建供应商信息
+     * @desc 创建｜删除 WMS货主同步接口
      *
-     * 3.2 供应商下发接口 DOWNLOAD_VENDOR_SERVICE
+     * 3.32 WMS货主同步接口 TRANSFER_ORDER_SERVICE
      *
-     * @param  Request  $request
-     *
+     * @param Request $request
      * @return array
-     * @throws Throwable
+     *
+     * @example 请求示例:
+     *  {
+     *    "companyCode": "ZMT", // 货主编码
+     *    "warehouseCode": "ZIPTO_CA1", // 仓库编码
+     *    "operatorType": "create" // 创建｜删除
+     *  }
      */
     public function store(Request $request): array
     {
-        $requestData = $request->input('request');
-        $routeName = Route::currentRouteName() ?? '';
+        $params = $request->all();
+        $userId = SfTools::getSfUserId();
+        $requestValidator = new UsersControllerRequest();
+        try {
+            $validator = validator($params, $requestValidator->rules(), $requestValidator->messages());
+            if ($validator->fails()) {
+                throw new LogicException($validator->errors()->first());
+            }
 
-        // 校验服务名称
-        $serviceName = $requestData['_attr']['service'] ?? 'UNKNOWN_SERVICE';
-        $shouldServiceName = self::getServiceNameByRoute($routeName);
-        if ($serviceName !== $shouldServiceName) {
-            return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
-        }
-
-        $userId = (int)(Auth::id() ?? 0);
-        $vendors = $requestData['Body']['DownloadVendorRequest']['Vendors']['Vendor'] ?? [];
-
-        $accepted = 0;
-        $rejected = 0;
-        $vendorResults = [];
-
-        foreach ($vendors as $vendor) {
-            $transactionId = $vendor['TransactionId'] ?? '';
-            try {
-                DB::beginTransaction();
+            $response = DB::transaction(function () use ($params, $userId) {
                 $service = SfService::getService(SfUser::class);
                 /** @var SfUserService $service */
-                $service->storeSfUser($vendor, $userId);
-                DB::commit();
+                return $service->storeSfUser($params, $userId);
+            });
 
-                $accepted++;
-                $vendorResults[] = [
-                    'TransactionId' => $transactionId,
-                    'Result'        => self::SUCCESS_CODE,
-                    'Note'          => 'success'
+            if ($response) {
+                return [
+                    'result' => true,
+                    'code' => '1',
+                    'data' => [],
+                    'message' => ''
                 ];
-            } catch (Throwable $th) {
-                DB::rollBack();
-                $rejected++;
-                $vendorResults[] = [
-                    'TransactionId' => $transactionId,
-                    'Result'        => self::ERROR_CODE,
-                    'Note'          => $th->getMessage()
+            } else {
+                return [
+                    'result' => false,
+                    'code' => '2',
+                    'data' => [],
+                    'message' => ''
                 ];
             }
+        } catch (\Throwable $e) {
+            return [
+                'result' => false,
+                'code' => '2',
+                'data' => [],
+                'message' => $e->getMessage()
+            ];
         }
-        $head = ($rejected > 0) ? 'PART' : 'OK';
-        $message = sprintf('Vendor success: %d fail: %d', $accepted, $rejected);
-
-        return [
-            'Response' => [
-                '_attr' => ['service' => $serviceName],
-                'Head'  => $head,
-                'Body'  => [
-                    'DownloadVendorResponse' => [
-                        'AcceptedTransactions' => $accepted,
-                        'RejectedTransactions' => $rejected,
-                        'Message'              => $message,
-                        'Vendors'              => [
-                            'Vendor' => $vendorResults
-                        ]
-                    ]
-                ]
-            ]
-        ];
     }
 }

@@ -13,7 +13,7 @@ class UsersControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
-    private string $api;// 下发
+    private string $api;
 
     public function setUp(): void
     {
@@ -27,218 +27,117 @@ class UsersControllerTest extends FeatureTestCase
 
     /**
      * @group SfExpress
-     * 供应商下发接口 - 字段验证失败
+     * 货主下发接口 - 字段验证失败 operatorType 类型错误
      */
     public function testUsersStoreFieldValidateFail()
     {
-        $vendor[] = [
-            'TransactionId' => '', // 为空，触发验证失败
-            'CompanyCode'   => 'SCCTEST3',
-            'VendorCode'    => 'SCCTEST3',
-            'VendorName'    => 'SCCTEST3',
-            'IsActive'      => 'Y',
+        $params = [
+            'companyCode'   => 'SCCTEST3',
+            'warehouseCode' => 'SCCTEST3',
+            'operatorType'  => 'SCCTEST3',
         ];
-        $xml = $this->buildData('DOWNLOAD_VENDOR_SERVICE', $vendor);
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
-        ]);
+        $response = $this->post(route($this->api), $params);
         $response->assertStatus(200);
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
-        $this->assertStringContainsString('<Message>Vendor success: 0 fail: 1</Message>', $content);
-        $this->assertStringContainsString('<Note>The given data was invalid.</Note>', $content);
-        $this->assertStringContainsString('<TransactionId></TransactionId>', $content);
+        $response->assertJson([
+            'result' => false,
+            'code' => '2',
+            'data' => [],
+            'message' => 'Operation type must be either create or delete'
+        ]);
     }
 
     /**
      * @group SfExpress
-     * 供应商下发接口 - 服务名称不匹配
+     * 货主下发接口 - 仓库编码不存在
      */
-    public function testUsersStoreServiceNameNotMatch()
+    public function testUsersStoreFieldValidateFail2()
     {
-        $request = [
-            'Request' => [
-                '_attr' => ['service' => 'error', 'lang' => 'en_US'],
-                'Head'  => [
-                    'AccessCode' => SfTools::getSfAccessCode(),
-                    'Checkword'  => SfTools::getSfCheckWord(),
-                ],
-                'Body'  => [
-                    'error' => [
-                        'Vendors' => [
-                            'Vendor' => [],
-                        ],
-                    ],
-                ],
-            ],
+        $params = [
+            'companyCode'   => 'SCCTEST3',
+            'warehouseCode' => 'SCCTEST3',
+            'operatorType'  => 'create',
         ];
-        $xml = SfTools::arrayToXml($request);
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
-        ]);
+        $response = $this->post(route($this->api), $params);
         $response->assertStatus(200);
-        // 断言 xml 结构
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_SERVICE_MISMATCH['code'] . '">' . SfExpressController::ERROR_SERVICE_MISMATCH['message'] . '</Error>', $content);
+        $response->assertJson([
+            'result' => false,
+            'code' => '2',
+            'data' => [],
+            'message' => 'No mapped warehouse code for: SCCTEST3'
+        ]);
     }
 
     /**
      * @group SfExpress
-     * transaction_id 重复请求
+     * 货主下发接口 - 新增货主
      */
-    public function testUsersStoreTransactionIdRepeat()
+    public function testUsersStoreCreate()
     {
-        $vendor[] = [
-            'TransactionId' => 'SCCTEST3',
-            'CompanyCode'   => 'SCCTEST3',
-            'VendorCode'    => 'SCCTEST3',
-            'VendorName'    => 'SCCTEST3',
-            'IsActive'      => 'Y',
+        $params = [
+            'companyCode'   => 'SCCTEST',
+            'warehouseCode' => array_key_first(SfTools::$warehouseCodeMap),
+            'operatorType'  => 'create',
         ];
-        $xml = $this->buildData('DOWNLOAD_VENDOR_SERVICE', $vendor);
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
-        ]);
-        $response->assertStatus(200);
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<RejectedTransactions>0</RejectedTransactions>', $content);
-        $this->assertStringContainsString('<Message>Vendor success: 1 fail: 0</Message>', $content);
 
-        // 重复请求
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
-        ]);
+        $response = $this->post(route($this->api), $params);
         $response->assertStatus(200);
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
-        $this->assertStringContainsString('<Message>Vendor success: 0 fail: 1</Message>', $content);
-        $this->assertStringContainsString('<TransactionId>SCCTEST3</TransactionId>', $content);
-        $this->assertStringContainsString('<Note>Duplicate TransactionId: SCCTEST3</Note>', $content);
+        $response->assertJson([
+            'result' => true,
+            'code' => '1',
+            'data' => [],
+            'message' => ''
+        ]);
+        // 查询数据库断言是否存在
+        $sfUser = SfUser::query()->where([
+                'user_id'       => config('sf_express.test.user_id'),
+                'warehouse_code' => $params['warehouseCode'],
+                'company_code'   => $params['companyCode'],
+            ])->exists();
+        $this->assertTrue($sfUser);
     }
 
     /**
      * @group SfExpress
-     * 插入 2 条记录 2条成功
+     * 货主下发接口 - 删除货主
      */
-    public function testUsersStoreInsertTwoRecord()
+    public function testUsersStoreDelete()
     {
-        $vendor[] = [
-            'TransactionId' => 'SCCTEST3',
-            'CompanyCode'   => 'SCCTEST3',
-            'VendorCode'    => 'SCCTEST3',
-            'VendorName'    => 'SCCTEST3',
-            'IsActive'      => 'Y',
-        ];
-        $vendor[] = [
-            'TransactionId' => 'SCCTEST4',
-            'CompanyCode'   => 'SCCTEST4',
-            'VendorCode'    => 'SCCTEST4',
-            'VendorName'    => 'SCCTEST4',
-            'Active'      => 'Y',
-        ];
-        $xml = $this->buildData('DOWNLOAD_VENDOR_SERVICE', $vendor);
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
+        // 先新增一个货主
+        $warehouseCode = array_key_first(SfTools::$warehouseCodeMap);
+        SfUser::query()->create([
+            'user_id' => config('sf_express.test.user_id'),
+            'warehouse_code' => $warehouseCode,
+            'company_code'   => 'SCCTEST',
         ]);
-        $response->assertStatus(200);
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<RejectedTransactions>0</RejectedTransactions>', $content);
-        $this->assertStringContainsString('<Message>Vendor success: 2 fail: 0</Message>', $content);
-        $this->assertStringContainsString('<TransactionId>SCCTEST3</TransactionId>', $content);
-        $this->assertStringContainsString('<TransactionId>SCCTEST4</TransactionId>', $content);
-        $this->assertStringContainsString('<Note>success</Note>', $content);
-        // 检查数据库是否有数据
-        $data = SfUser::query()->whereIn('transaction_id', ['SCCTEST3', 'SCCTEST4'])->get()->toArray();
-        $this->assertCount(2, $data);
-        $this->assertEquals('SCCTEST3', $data[0]['transaction_id']);
-        $this->assertEquals('SCCTEST3', $data[0]['company_code']);
-        $this->assertEquals('SCCTEST3', $data[0]['vendor_code']);
-        $this->assertEquals('SCCTEST3', $data[0]['vendor_name']);
-        $this->assertEquals('SCCTEST4', $data[1]['transaction_id']);
-        $this->assertEquals('SCCTEST4', $data[1]['company_code']);
-        $this->assertEquals('SCCTEST4', $data[1]['vendor_code']);
-    }
 
-    /**
-     * @group SfExpress
-     * 插入 2 条记录 1条成功 1条失败（缺少参数）
-     */
-    public function testUsersStoreInsertTwoRecordOneFail()
-    {
-        $vendor[] = [
-            'TransactionId' => 'SCCTEST3',
-            'CompanyCode'   => 'SCCTEST3',
-            'VendorCode'    => 'SCCTEST3',
-            'VendorName'    => 'SCCTEST3',
-            'IsActive'      => 'Y',
-        ];
-        $vendor[] = [
-            'TransactionId' => '',
-            'CompanyCode'   => 'SCCTEST4',
-            'VendorCode'    => 'SCCTEST4',
-            'VendorName'    => 'SCCTEST4',
-        ];
-        $xml = $this->buildData('DOWNLOAD_VENDOR_SERVICE', $vendor);
-        $response = $this->post(route($this->api), [
-            'logistics_interface' => $xml,
-            'sys_code'            => 'ZMT',
-            'data_digest'         => SfTools::makeSign($xml),
+        // 断言数据库查询是否存在
+        $this->assertDatabaseHas('sf_users', [
+            'user_id' => config('sf_express.test.user_id'),
+            'warehouse_code' => $warehouseCode,
+            'company_code' => 'SCCTEST',
         ]);
-        $response->assertStatus(200);
-        $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
-        $this->assertStringContainsString('<AcceptedTransactions>1</AcceptedTransactions>', $content);
-        $this->assertStringContainsString('<Message>Vendor success: 1 fail: 1</Message>', $content);
-        $this->assertStringContainsString('<TransactionId>SCCTEST3</TransactionId>', $content);
-        $this->assertStringContainsString('<Result>1</Result>', $content);
-        $this->assertStringContainsString('<Note>success</Note>', $content);
-        $this->assertStringContainsString('<TransactionId></TransactionId>', $content);
-        $this->assertStringContainsString('<Result>2</Result>', $content);
-        $this->assertStringContainsString('<Note>The given data was invalid.</Note>', $content);
-    }
 
-    /**
-     * 设置货主下发结构
-     *
-     * @param string $serviceName
-     * @param array  $vendor
-     *
-     * @return string
-     */
-    private function buildData(string $serviceName, array $vendor): string
-    {
-        $request = [
-            'Request' => [
-                '_attr' => ['service' => $serviceName, 'lang' => 'en_US'],
-                'Head'  => [
-                    'AccessCode' => SfTools::getSfAccessCode(),
-                    'Checkword'  => SfTools::getSfCheckWord(),
-                ],
-                'Body'  => [
-                    'DownloadVendorRequest' => [
-                        'Vendors' => [
-                            'Vendor' => $vendor,
-                        ],
-                    ],
-                ],
-            ],
-        ];
-        return SfTools::arrayToXml($request);
+        // 然后走接口删除货主
+        $response = $this->post(route($this->api), [
+            'companyCode'   => 'SCCTEST',
+            'warehouseCode' => $warehouseCode,
+            'operatorType'  => 'delete',
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJson([
+            'result' => true,
+            'code' => '1',
+            'data' => [],
+            'message' => ''
+        ]);
+
+        // 查询数据库断言是否已删除
+        $sfUser = SfUser::query()->where([
+            'user_id'       => config('sf_express.test.user_id'),
+            'warehouse_code' => $warehouseCode,
+            'company_code'   => 'SCCTEST',
+        ])->exists();
+        $this->assertFalse($sfUser);
     }
 }

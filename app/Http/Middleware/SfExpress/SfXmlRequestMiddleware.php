@@ -17,7 +17,6 @@ class SfXmlRequestMiddleware
 {
     private array $xmlRequest = [
         'sf.commodity-create',
-        'sf.users-store',
         'sf.order-create-with-label',
         'sf.inbound-order-store',
         'sf.inbound-order-cancel',
@@ -26,7 +25,6 @@ class SfXmlRequestMiddleware
 
     private array $alwaysArrayKeysMap = [
         'sf.commodity-create'        => ['Item', 'Container'],
-        'sf.users-store'             => ['Vendor'],
         'sf.order-create-with-label' => ['SaleOrder', 'OrderAddedService', 'CarrierAddedService', 'OrderInvoice', 'OrderFee', 'OrderParcelCustomer', 'OrderShopInfo', 'OrderDetail'],
         'sf.inbound-order-store'     => ['PurchaseOrder', 'Detail', 'SerialNumber', 'Cabinet', 'Vehicle'],
         'sf.order-cancel'            => ['Order'],
