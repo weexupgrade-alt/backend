@@ -63,6 +63,12 @@ return [
             'body'      => 'UploadPurchaseOrderStatusRequest',
             'uri'       => 'inboundjavaprocess/nwms/statuscallbackapi'
         ],
+        'customer-label-order-delete-status' => [                       // 3.33 出库单删除回传接口
+            'push_type' => '',
+            'service'   => 'STANDARD_TRANSPARENT_TRANSMISSION',
+            'body'      => '',
+            'uri'       => 'outbound/nwms/nwmscallbackapi'
+        ],
     ],
     'supported_warehouses'                => [
         'IL1',                          // 目前顺丰只支持这个仓库

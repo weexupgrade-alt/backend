@@ -3,6 +3,7 @@
 namespace App\Jobs\SfExpress\Http;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Services\Business\Notify\SfNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
@@ -32,9 +33,16 @@ trait SfHttp
         $sgHost = $hostArr['sg_host'];
 
         try {
+            $uuid = Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '';
+            if (is_object($uuid)) {
+                $uuid = $uuid->toString();
+            }
             $response = Http::timeout(20)
                 ->retry(3, 1000)
                 ->asForm()
+                ->withHeaders([
+                    'z-request-id' => $uuid,
+                ])
                 ->post($host, $request);
 
             // 这里只做单条推送所以返回也是单条
@@ -58,6 +66,54 @@ trait SfHttp
     }
 
     /**
+     * @desc 发起推送请求-json
+     *
+     * @param  array   $request
+     * @param  array   $logAppend
+     * @param  string  $pushType
+     * @param  string  $uri
+     *
+     * @return array|null
+     */
+    public function sendRequestJson(array $request, array $logAppend, string $pushType, string $uri): ?array
+    {
+        $hostArr = $this->getHost($uri);
+        $host = $hostArr['host'];
+        $sgHost = $hostArr['sg_host'];
+
+        try {
+            $uuid = Helper::getCurrentRequestUUidAndUserAndRoleName()['uuid'] ?? '';
+            if (is_object($uuid)) {
+                $uuid = $uuid->toString();
+            }
+            $response = Http::timeout(20)
+                ->retry(3, 1000)
+                ->withHeaders([
+                    'Content-Type' => 'application/json',
+                    'z-request-id' => $uuid,
+                ])
+                ->post($host, $request);
+
+            $res = $response->json();
+
+            // 成功：A1000
+            // 失败：A1001
+            if ($res['apiResultCode'] == 'A1000' && $res['apiResultData']['code'] == 1) {
+                $this->logSuccess($response, $request, $logAppend, $pushType, $host, $sgHost, 'json');
+                return ['success' => true, 'message' => 'success'];
+            } else {
+                return $this->handleLogicError($response, $request, $logAppend, $pushType, $host, $sgHost, 'json');
+            }
+        } catch (ConnectionException $e) {
+            return $this->handleConnectionError($e, $request, $logAppend, $pushType, $host, $sgHost);
+        } catch (RequestException $e) {
+            return $this->handleRequestError($e, $request, $logAppend, $pushType, $host, $sgHost);
+        } catch (Exception $e) {
+            return $this->handleGeneralError($e, $request, $logAppend, $pushType, $host, $sgHost);
+        }
+    }
+
+    /**
      * @desc 记录成功日志
      *
      * @param  Response  $response
@@ -66,15 +122,17 @@ trait SfHttp
      * @param  string    $pushType
      * @param  string    $host
      * @param  string    $sgHost
+     * @param  string    $protocol
      *
      * @throws LogicException
      */
-    private function logSuccess(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost): void
+    private function logSuccess(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost, string $protocol = 'xml'): void
     {
+        $bodyArray = $protocol === 'xml' ? SfTools::xmlToArray($response->body()) : $response->json();
         $logResponse = [
             'status'     => $response->status(),
             'body'       => $response->body(),
-            'body_array' => SfTools::xmlToArray($response->body()),
+            'body_array' => $bodyArray,
         ];
 
         $this->saveSuccessLog($request, $logResponse, $logAppend, $pushType, $host, $sgHost);
@@ -89,12 +147,14 @@ trait SfHttp
      * @param  string    $pushType
      * @param  string    $host
      * @param  string    $sgHost
+     * @param  string    $protocol
      *
      * @return null
      * @throws LogicException
      */
-    private function handleLogicError(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost)
+    private function handleLogicError(Response $response, array $request, array $logAppend, string $pushType, string $host, string $sgHost, string $protocol = 'xml')
     {
+        $bodyArray = $protocol === 'xml' ? SfTools::xmlToArray($response->body()) : $response->json();
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,
@@ -104,7 +164,7 @@ trait SfHttp
             'response'    => [
                 'status'     => $response->status(),
                 'body'       => $response->body(),
-                'body_array' => SfTools::xmlToArray($response->body()),
+                'body_array' => $bodyArray,
             ],
             'push_id'     => TemuTools::makeUniqueJobId(),
         ];

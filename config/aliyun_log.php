@@ -162,5 +162,6 @@ return [
         'sf-zipto-push-logic_error',
         'sf-zipto-push-error',
         'sf-request-response',
+        'sf-zipto-admin-delete-order-warn',
     ],
 ];

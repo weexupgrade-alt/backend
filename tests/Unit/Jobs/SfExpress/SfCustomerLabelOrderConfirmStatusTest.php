@@ -111,14 +111,19 @@ class SfCustomerLabelOrderConfirmStatusTest extends FeatureTestCase
         $job = new SfCustomerLabelOrderConfirmStatus($sfOrder);
         $job->handle();
 
-        // 断言：回滚到 draft；写入异常原因；异常中包含 SKU 关键信息
-        $fresh = $sfOrder->fresh();
-        $this->assertEquals(SfCustomerLabelOrder::STATE_DRAFT, $fresh->state, 'state should rollback to draft after confirm_fail');
+        // 断言：取消并软删除；写入异常与删除原因；异常中包含 SKU 关键信息
+        $fresh = SfCustomerLabelOrder::withTrashed()->find($sfOrder->id);
+        $this->assertNotNull($fresh->deleted_at, 'sf order should be soft deleted after confirm_fail');
+        $this->assertEquals(SfCustomerLabelOrder::STATE_CANCELLED, $fresh->state, 'state should change to cancelled after confirm_fail');
         $this->assertNotEmpty($fresh->abnormal_reason, 'abnormal_reason should be set');
+        $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL, $fresh->delete_reason, 'delete_reason should be confirm_fail');
         $this->assertTrue(
             str_contains($fresh->abnormal_reason, (string)$c1->SKU) || str_contains($fresh->abnormal_reason, (string)$c2->SKU),
             'abnormal_reason should mention at least one insufficient SKU'
         );
+        // 关联的出库单也会被软删除
+        $freshOutbound = OutboundOrder::withTrashed()->find($bulkOrder->id);
+        $this->assertNotNull($freshOutbound->deleted_at, 'bulk outbound order should be soft deleted after confirm_fail');
     }
 
     /**
@@ -144,4 +149,91 @@ class SfCustomerLabelOrderConfirmStatusTest extends FeatureTestCase
 
         Queue::assertPushedOn('sf-express:bulk-order-confirm-status', SfCustomerLabelOrderConfirmStatus::class);
     }
+
+    /**
+     * @group SfExpress
+     * 确认失败时应构建正确地推送数据并发送：校验 pushType、uri、业务数据与日志附加字段
+     * @throws LogicException
+     */
+    public function testConfirmFailBuildsAndSendsCorrectPayload(): void
+    {
+        // 出库单（客户标签类型），仓库固定为 1，构造库存不足场景
+        $bulkOrder = factory(OutboundOrder::class)->create([
+            'user_id'      => $this->userId,
+            'order_type'   => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => 1,
+        ]);
+
+        $c1 = factory(Commodity::class)->create(['user_id' => $this->userId]);
+        $c2 = factory(Commodity::class)->create(['user_id' => $this->userId]);
+        $bulkOrder->items()->create(['commodity_id' => $c1->id, 'count' => 1]);
+        $bulkOrder->items()->create(['commodity_id' => $c2->id, 'count' => 1]);
+
+        $sfOrder = $this->makeSfOrder($bulkOrder, [
+            'state' => SfCustomerLabelOrder::STATE_ACCEPTED,
+        ]);
+        $sfOrder->state = SfCustomerLabelOrder::STATE_ACCEPTED;
+        $sfOrder->save();
+
+        $job = new FakeSfCustomerLabelOrderConfirmStatus($sfOrder);
+        $job->setTestFunc(function (array $request, array $logAppend, string $pushType, string $uri) use ($sfOrder, $bulkOrder, $c1, $c2) {
+            // pushType 与 uri
+            $this->assertSame('sf-customer-label-order-confirm-fail', $pushType);
+            $this->assertSame(config('sf_express.common_service.customer-label-order-delete-status.uri'), $uri);
+
+            // 业务数据结构
+            $this->assertSame(config('sf_express.common_service.customer-label-order-delete-status.service'), $request['serviceCode'] ?? '');
+            $this->assertNotEmpty($request['requestId'] ?? null);
+
+            $reqData = $request['requestData'] ?? [];
+            $this->assertSame($sfOrder->company_code, $reqData['companyCode'] ?? null);
+            $this->assertSame('ISCO_ORDER_CANCEL', $reqData['portalFunctionType'] ?? null);
+
+            $input = $reqData['inputData'] ?? [];
+            $this->assertSame($sfOrder->warehouse_code, $input['warehouseCode'] ?? null);
+            $this->assertSame($sfOrder->erp_order, $input['erpNo'] ?? null);
+            $this->assertNotEmpty($input['cancelReason'] ?? null);
+            $this->assertTrue(
+                str_contains($input['cancelReason'], (string)$c1->SKU) || str_contains($input['cancelReason'], (string)$c2->SKU),
+                'cancelReason should mention at least one insufficient SKU'
+            );
+
+            // 日志附加
+            $this->assertSame($pushType, $logAppend['push_type'] ?? null);
+            $this->assertSame($sfOrder->company_code, $logAppend['sf_company_code'] ?? null);
+            $this->assertEquals($bulkOrder->user_id, $logAppend['user_id'] ?? null);
+            $this->assertEquals($bulkOrder->id, $logAppend['outbound_order_id'] ?? null);
+            $this->assertEquals($sfOrder->id, $logAppend['sf_customer_label_order_id'] ?? null);
+
+            return ['success' => true];
+        });
+
+        $job->handle();
+        $this->assertTrue($job->called);
+        $this->assertNotEmpty($job->seen);
+    }
 }
+
+// @codingStandardsIgnoreStart
+class FakeSfCustomerLabelOrderConfirmStatus extends SfCustomerLabelOrderConfirmStatus
+{
+    public bool $called = false;
+    public array $seen = [];
+    private $testFunc;
+
+    public function sendRequestJson(array $request, array $logAppend, string $pushType, string $uri): ?array
+    {
+        $this->called = true;
+        $this->seen = compact('request', 'logAppend', 'pushType', 'uri');
+        if (is_callable($this->testFunc)) {
+            return call_user_func($this->testFunc, $request, $logAppend, $pushType, $uri);
+        }
+        return ['success' => true];
+    }
+
+    public function setTestFunc($func): void
+    {
+        $this->testFunc = $func;
+    }
+}
+// @codingStandardsIgnoreEnd

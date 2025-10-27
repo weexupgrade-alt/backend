@@ -61,81 +61,48 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
         }
 
         $pushType = 'customer-label-order-system-rollback';
-        // $service = config('sf_express.common_service.customer-label-order-status-change.service');
-        // $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
+        $uri = config('sf_express.common_service.customer-label-order-delete-status.uri');
+        $service = config('sf_express.common_service.customer-label-order-delete-status.service');
         $sfCustomerLabelOrder = $this->bulkOutboundOrder->sfCustomerLabelOrder;
 
         try {
             DB::beginTransaction();
-
             $errorMessage = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_ROLLBACK;
-            // 业务数据（供日志/告警使用）
+            // 业务数据
             $businessData = [
-                'TransactionId' => SfTools::makeUniqueTransactionId(),
-                'CompanyCode'   => $sfCustomerLabelOrder->company_code,
-                'WarehouseCode' => $sfCustomerLabelOrder->warehouse_code,
-                'ErpOrder'      => $sfCustomerLabelOrder->erp_order,
-                'ShipmentId'    => $sfCustomerLabelOrder->shipment_id,
-                'ProcessTime'   => now()->toDateTimeString(),
-                'DataStatus'    => 99
+                'serviceCode' => $service,
+                'requestId'   => SfTools::makeUniqueTransactionId(),
+                'requestData' => [
+                    'companyCode'        => $sfCustomerLabelOrder->company_code,
+                    'portalFunctionType' => 'ISCO_ORDER_CANCEL',
+                    'inputData'          => [
+                        'warehouseCode' => $sfCustomerLabelOrder->warehouse_code, //仓库编码
+                        'erpNo'         => $sfCustomerLabelOrder->erp_order, //出库单 erpNo
+                        'cancelReason'  => $errorMessage //取消原因
+                    ]
+                ]
             ];
 
-            // 先落库，确保即使告警失败也不会回滚业务字段
+            // 飞书告警
+            SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('With label: ' . $errorMessage), $pushType);
+
+            // 删除sf订单 && 标记删除原因 && 删除至美通订单
             $sfCustomerLabelOrder->abnormal_reason = $errorMessage;
+            $sfCustomerLabelOrder->delete_reason = $errorMessage;
             $sfCustomerLabelOrder->save();
-            // 回滚下顺丰抽象层订单状态
-            $sfCustomerLabelOrder->runEvent('confirm_fail');
+            $sfCustomerLabelOrder->runEvent('cancel');
 
+            // 发送请求
+            $this->sendRequestJson($businessData, [
+                'push_type'                 => $pushType,
+                'sf_company_code'            => $sfCustomerLabelOrder->company_code,
+                'user_id'                    => $this->bulkOutboundOrder->user_id,
+                'outbound_order_id'          => $this->bulkOutboundOrder->id,
+                'sf_customer_label_order_id' => $sfCustomerLabelOrder->id,
+                'fromState'                  => $this->fromState,
+                'toState'                    => $this->toState,
+            ], $pushType, $uri);
             DB::commit();
-
-            // 数据提交后再做告警，避免外部告警失败导致事务回滚
-            try {
-                SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), new LogicException('With label: ' . $errorMessage), $pushType);
-            } catch (Throwable $notifyEx) {
-                // 告警失败不影响主流程
-            }
-
-            // 删除出库单逻辑层
-            // $sfCustomerLabelOrder->delete_reason = $errorMessage;
-            // $sfCustomerLabelOrder->save();
-            // $sfCustomerLabelOrder->runEvent('cancel');
-
-            // $xml = SfTools::arrayToXml(
-            //     [
-            //         'Request' => [
-            //             '_attr' => ['service' => $service],
-            //             'Head'  => [
-            //                 'AccessCode' => SfTools::getSfAccessCode(),
-            //                 'Checkword'  => SfTools::getSfCheckWord(),
-            //             ],
-            //             'Body'  => [
-            //                 config('sf_express.common_service.customer-label-order-status-change.body') => [
-            //                     'SysCode'    => SfTools::getSfSysCode(),
-            //                     'SaleOrders' => [
-            //                         'SaleOrder' => $businessData
-            //                     ]
-            //                 ]
-            //             ]
-            //         ]
-            //     ]
-            // );
-            //
-            // // 最终请求参数
-            // $request = [
-            //     'logistics_interface' => $xml,
-            //     'sys_code'            => SfTools::getSfSysCode(),
-            //     'data_digest'         => SfTools::makeSign($xml)
-            // ];
-            //
-            // // 发送请求
-            // $this->sendRequest($request, [
-            //     'sf_company_code'            => $sfCustomerLabelOrder->company_code,
-            //     'user_id'                    => $this->bulkOutboundOrder->user_id,
-            //     'outbound_order_id'          => $this->bulkOutboundOrder->id,
-            //     'sf_customer_label_order_id' => $sfCustomerLabelOrder->id,
-            //     'fromState'                  => $this->fromState,
-            //     'toState'                    => $this->toState,
-            // ], $pushType, $uri);
         } catch (Throwable $th) {
             DB::rollBack();
             SfNotify::sfConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);

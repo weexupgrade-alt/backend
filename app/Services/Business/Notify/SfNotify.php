@@ -14,6 +14,7 @@ class SfNotify extends NotifyServer
     protected static string $pushError = '【sf-zipto推送变更信息异常】';
     protected static string $confirmWarn = '【sf-zipto异步确认订单异常】';
     protected static string $putAwayError = '【sf-zipto推送上架单异常】';
+    protected static string $deleteOrderWarn = '【sf-zipto管理员异步删除订单通知】';
 
 
     /**
@@ -46,6 +47,27 @@ class SfNotify extends NotifyServer
         self::sendInfo($msg, [Feishu::TAG_SF_ZIPTO_PUT_AWAY], Feishu::LEVEL_ERROR);
     }
 
+
+    /**
+     * @desc 管理员删除sf订单通知
+     *
+     * @param             $content
+     * @param  Throwable  $e
+     * @param  string     $pushType
+     * @param  string     $level
+     *
+     * @return void
+     */
+    public static function sfDeleteOrderWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
+    {
+        $msg = self::$deleteOrderWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
+        if ($level == Feishu::LEVEL_CRITICAL) {
+            $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
+        }
+        self::sendInfo($msg, [Feishu::TAG_SF], $level);
+        self::saveDeleteOrderWarn($msg, $pushType);
+    }
+
     /**
      * @desc 发送顺丰出库单异步确认失败通知
      *
@@ -58,14 +80,27 @@ class SfNotify extends NotifyServer
      */
     public static function sfConfirmWarn($content, Throwable $e, string $pushType, string $level = Feishu::LEVEL_WARN): void
     {
-        // @codingStandardsIgnoreLine
         $msg = self::$confirmWarn . "\n" . '推送类型：' . $pushType . "\n" . '请求数据：' . $content . "\n" . '请求id：' . SnowflakeService::getInstance()->getRequestId() . "\n" . '异常信息：' . $e->getMessage();
         if ($level == Feishu::LEVEL_CRITICAL) {
-            // @codingStandardsIgnoreLine
             $msg .= "\n" . '异常堆栈：' . $e->getTraceAsString();
         }
         self::sendInfo($msg, [Feishu::TAG_SF_CONFIRM_WARN], $level);
         self::saveConfirmWarn($msg, $pushType);
+    }
+
+
+    /**
+     * @desc 保存管理员删除sf订单通知
+     *
+     * @param  string  $content
+     * @param  string  $pushType
+     */
+    public static function saveDeleteOrderWarn(string $content, string $pushType): void
+    {
+        Helper::writeLog('sf-zipto-admin-delete-order-warn', [
+            'append'  => ['push_id' => SnowflakeService::getInstance()->getRequestId(), 'push_type' => $pushType],
+            'content' => $content,
+        ], 'warning');
     }
 
 
