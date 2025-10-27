@@ -6,14 +6,14 @@ use App\Commodity;
 use App\InboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
 class StoreTest extends TestCase
 {
     // 重置数据
-    use DatabaseTransactions;
+    use RefreshDatabase;
     // 方便登陆
     use SignIn;
 
@@ -46,139 +46,6 @@ class StoreTest extends TestCase
         $this->artisan('migrate');
     }
 
-    /**
-     * @test
-     * 测试批量创建入库单 item_count 写入是否正常
-     * @group test-warehouse-entry-batch-store-item-count-ok
-     * @group zpc-test-231227
-     */
-//    public function testWarehouseEntryBatchStoreItemCountOk(): void
-//    {
-//        $user = User::query()->find(80000);
-//        $url = route('home.warehouse-entries.batch-store');
-//        // 整理一下数据
-//        $commodity1 = factory(Commodity::class)->create([
-//            'user_id' => 80000,
-//        ]);
-//        $commodity2 = factory(Commodity::class)->create([
-//            'user_id' => 80000,
-//        ]);
-//        // 整理导入的xlsx文件
-//        $fileName = 'batch-warehouse-entry.xlsx';
-//        $filePath = storage_path($fileName);
-//        // 创建一个空文件
-//        file_put_contents($filePath, '');
-//        // 创建excel文件
-//        $headers = [
-//            '运单号',
-//            '仓库代码',
-//            '是否至美通承运',
-//            '发货类型',
-//            '备注',
-//            'SKU',
-//            '数量',
-//            '箱号',
-//        ];
-//        $data = [
-//            $headers,
-//            [
-//                'zxczxc',
-//                'IL1',
-//                '否',
-//                '快递',
-//                '',
-//                $commodity1->SKU,
-//                5,
-//                'box1'
-//            ],
-//            [
-//                '',
-//                '',
-//                '',
-//                '',
-//                '',
-//                $commodity2->SKU,
-//                5,
-//                'box2'
-//            ]
-//        ];
-//        // 创建xlsx文件类，准备进行数据写入
-//        $excelContentTemp = new class ($headers) implements FromCollection, WithTitle {
-//            private $headers;
-//
-//            public function __construct($headers)
-//            {
-//                $this->headers = [$headers];
-//            }
-//
-//            public function collection()
-//            {
-//                return collect(
-//                    $this->headers,
-//                );
-//            }
-//
-//            public function title(): string
-//            {
-//                return '模板说明页';
-//            }
-//        };
-//        $excelContent = new class ($data) implements FromCollection, WithTitle {
-//            private $data;
-//
-//            public function __construct($data)
-//            {
-//                $this->data = $data;
-//            }
-//
-//            public function collection()
-//            {
-//                return collect(
-//                    $this->data,
-//                );
-//            }
-//
-//            public function title(): string
-//            {
-//                return '实际填写上传页';
-//            }
-//        };
-//
-//        // 生成不同的 sheet
-//        $excelSheet = new class ($excelContent, $excelContentTemp) implements WithMultipleSheets {
-//            use Exportable;
-//
-//            private $excelCount;
-//            private $excelCountTemp;
-//
-//            public function __construct($excelCount, $excelCountTemp)
-//            {
-//                $this->excelCount = $excelCount;
-//                $this->excelCountTemp = $excelCountTemp;
-//            }
-//
-//            // 指定两个 sheet
-//            public function sheets(): array
-//            {
-//                $sheet = [];
-//                $sheet[] = $this->excelCountTemp;
-//                $sheet[] = $this->excelCount;
-//                return $sheet;
-//            }
-//        };
-//
-//        // 创建excel文件
-//        Excel::store($excelSheet, $filePath);
-//
-//        $response = $this->signIn($user)->postJson($url, [
-//            'file' => new UploadedFile($filePath, $fileName),
-//        ]);
-//        $response->assertOk();
-//        // 拿取订单出来看下
-//        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
-//        // 断言一下数量
-//        $this->assertEquals(10, $entry->item_count);
-//    }
 
     /**
      * @test
@@ -207,9 +74,11 @@ class StoreTest extends TestCase
                 'commercialInvoiceUrl' => null,
                 'packingListUrl' => null,
                 'customsFileUrl' => null,
+                'warehouseId' => 1,
                 'boxes' => [
                     [
                         'box_id' => 1,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity1->id,
@@ -219,6 +88,7 @@ class StoreTest extends TestCase
                     ],
                     [
                         'box_id' => 2,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity2->id,
@@ -246,9 +116,11 @@ class StoreTest extends TestCase
                 'commercialInvoiceUrl' => null,
                 'packingListUrl' => null,
                 'customsFileUrl' => null,
+                'warehouseId' => 1,
                 'boxes' => [
                     [
                         'box_id' => 1,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity1->id,
@@ -258,6 +130,7 @@ class StoreTest extends TestCase
                     ],
                     [
                         'box_id' => 2,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity2->id,

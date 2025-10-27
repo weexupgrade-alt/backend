@@ -13,7 +13,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Inbound\InboundOr
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
@@ -21,7 +21,7 @@ use Tests\FeatureTestCase;
 // @codingStandardsIgnoreStart
 class InboundReaderTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
 
     protected int $userId;
 
@@ -73,6 +73,8 @@ class InboundReaderTest extends FeatureTestCase
             'SKU'                 => '202506081',
             'count'               => 50,
             'box_id'              => 'box1',
+            'box_count'           => 1,
+            'box_identifier'      => 1,
             'identifier'          => 2,
             'commodities'         => [
                 [
@@ -127,6 +129,8 @@ class InboundReaderTest extends FeatureTestCase
                 'box_id'              => 'box1',
                 'is_transport'        => false,
                 'identifier'          => 2,
+                'box_count'           => 1,
+                'box_identifier'      => 1,
                 'commodities'         => [
                     [
                         'SKU'          => $commodity->SKU,
@@ -154,6 +158,8 @@ class InboundReaderTest extends FeatureTestCase
                 'box_id'              => 'box1',
                 'is_transport'        => false,
                 'identifier'          => 2,
+                'box_count'           => 1,
+                'box_identifier'      => 1,
                 'commodities'         => [
                     [
                         'SKU'          => $commodity->SKU,
@@ -195,7 +201,7 @@ class InboundReaderTest extends FeatureTestCase
         $this->assertEquals($trackingNumber, $inboundOrder->trackingNumber);
         $this->assertEquals($data[0]['is_transport'], $inboundOrder->is_transport);
         $this->assertEquals($data[0]['remark'], $inboundOrder->remark);
-        $this->assertEquals($inboundOrder->items->count(), 4);
+        $this->assertEquals($inboundOrder->items->count(), 2);
     }
 
     /**
@@ -274,6 +280,8 @@ class InboundReaderTest extends FeatureTestCase
             'count'               => 50,
             'box_id'              => 'box1',
             'identifier'          => 2,
+            'box_count'           => 1,
+            'box_identifier'      => 1,
             'commodities'         => [
                 [
                     'SKU'         => $commodity->SKU,
@@ -285,7 +293,7 @@ class InboundReaderTest extends FeatureTestCase
                     'SKU'         => $commodity2->SKU,
                     'count'       => 60,
                     'box_id'      => 'box2',
-                    'commodity_id' => $commodity2->id
+                    'commodity_id' => $commodity2->id,
                 ]
             ],
             'user_id'             => '80000',

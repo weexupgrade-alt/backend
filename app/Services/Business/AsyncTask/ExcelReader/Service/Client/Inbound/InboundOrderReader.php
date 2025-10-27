@@ -29,9 +29,10 @@ class InboundOrderReader extends ExcelReader
             (string)__('warehouse-commodities.shipping-type') => 'entry_type',
             (string)__('warehouse-commodities.container-loading-type') => 'load_type',
             (string)__('warehouse-commodities.remark') => 'remark',
+            (string)__('warehouse-commodities.box-identifier') => 'box_identifier',
+            (string)__('warehouse-commodities.box-count') => 'box_count',
             'SKU' => 'SKU',
             (string)__('warehouse-commodities.quantity') => 'count',
-            (string)__('warehouse-commodities.box-number') => 'box_id',
         ];
     }
 
@@ -138,15 +139,22 @@ class InboundOrderReader extends ExcelReader
             }
 
             $item_count = 0;
+
+            $this->warehouseEntry->boxes()->each(function ($box) {
+                $box->delete();
+            });
+
             foreach ($data['commodities'] as $row) {
-                $boxId = $row['box_id'];
-                $box = $this->warehouseEntry->boxes()->updateOrCreate(['boxId' => $boxId], ['boxId' => $boxId]);
-                $box->items()->create([
-                    'commodity_id' => $row['commodity_id'],
-                    'count'        => $row['count']
-                ]);
-                //更新入库单商品的总数量
-                $item_count += $row['count'];
+                for ($index = 0; $index < $data['box_count']; $index++) {
+                    $boxIdentifier = $data['box_identifier']  . ($index + 1);  #whj-note: 需要回看
+                    $box = $this->warehouseEntry->boxes()->firstOrCreate(['boxId' => $boxIdentifier], ['boxId' => $boxIdentifier]);
+                    $box->items()->create([
+                        'commodity_id' => $row['commodity_id'],
+                        'count'        => $row['count']
+                    ]);
+                    //更新入库单商品的总数量
+                    $item_count += $row['count'];
+                }
             }
             // 更新入库单商品的总数量
             $this->warehouseEntry->item_count += $item_count;

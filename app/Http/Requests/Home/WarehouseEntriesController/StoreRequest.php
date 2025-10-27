@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\WarehouseEntriesController;
 
 use App\Helper;
 use App\InboundOrder;
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,6 +13,11 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'data.warehouseId' => [
+                'required',
+                'numeric',
+                Rule::in(Warehouse::canInboundWarehouseList()),
+            ],
             'data.isOfficialShipper' => 'required|boolean',
             'data.entryType' => 'required|string',
             'data.trackingNumber' => [
@@ -28,6 +34,9 @@ class StoreRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     $boxes = collect($value)->filter(function ($box) {
                         if (!isset($box['items']) || count($box['items']) < 1) {
+                            return false;
+                        }
+                        if (!isset($box['count']) || $box['count'] < 1) {
                             return false;
                         }
                         $firstItem = $box['items'][0];
@@ -76,6 +85,8 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'data.warehouseId.required' => Helper::trans('warehouse-entries.store.warehouse-id-required'),
+            'data.warehouseId.in' => Helper::trans('warehouse-entries.store.invalid-warehouse-id'),
             'data.isOfficialShipper.required' => Helper::trans('warehouse-entries.store.official-shipper-required'),
             'data.entryType.required' => Helper::trans('warehouse-entries.store.entry-type-required'),
             'data.trackingNumber.required_if' => Helper::trans('warehouse-entries.store.tracking-number-required'),

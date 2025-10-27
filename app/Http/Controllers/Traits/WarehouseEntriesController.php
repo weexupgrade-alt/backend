@@ -12,6 +12,8 @@ use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\Imports\InboundOrderBoxes;
+use App\Imports\ScatterImport;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -36,6 +38,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
@@ -421,20 +424,20 @@ trait WarehouseEntriesController
             // 记录item 总数
             $itemCount = 0;
             foreach ($data['boxes'] as $index => $value) {
-                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                $box->entry_id = $warehouseEntry->id;
-                $box->save();
-
-                foreach ($value['items'] as $item) {
-                    $boxItem = new $warehouseEntryBoxItemModelName([
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]);
-                    $itemCount += $item['count'];
-                    $box->items()->save($boxItem);
+                for ($i = 0; $i < $value['count']; $i++) {
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $i + 1]);
+                    $box->entry_id = $warehouseEntry->id;
+                    $box->save();
+                    foreach ($value['items'] as $item) {
+                        $boxItem = new $warehouseEntryBoxItemModelName([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $itemCount += $item['count'];
+                        $box->items()->save($boxItem);
+                    }
+                    $warehouseEntry->boxes()->save($box);
                 }
-
-                $warehouseEntry->boxes()->save($box);
             }
             // 保存 item 总数
             $warehouseEntry->item_count = $itemCount;
@@ -464,21 +467,22 @@ trait WarehouseEntriesController
 
             // 记录 item 总数
             $itemCount = 0;
-            foreach ($data['boxes'] as $index => $value) {
-                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                $box->entry_id = $warehouseEntry->id;
-                $box->save();
+            foreach ($data['boxes'] as $value) {
+                for ($i = 0; $i < $value['count']; $i++) {
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $i + 1]);
+                    $box->entry_id = $warehouseEntry->id;
+                    $box->save();
 
-                foreach ($value['items'] as $item) {
-                    $boxItem = new $warehouseEntryBoxItemModelName([
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]);
-                    $itemCount += $item['count'];
-                    $box->items()->save($boxItem);
+                    foreach ($value['items'] as $item) {
+                        $boxItem = new $warehouseEntryBoxItemModelName([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $itemCount += $item['count'];
+                        $box->items()->save($boxItem);
+                    }
+                    $warehouseEntry->boxes()->save($box);
                 }
-
-                $warehouseEntry->boxes()->save($box);
             }
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
@@ -736,5 +740,324 @@ trait WarehouseEntriesController
     protected function getWarehouseEntryBoxItemModelName()
     {
         return InboundOrderBoxItem::class;
+    }
+
+    /**
+     * 入库单批量导入装箱单
+     */
+    public function batchStoreBox(Request $request)
+    {
+        if (!$request->hasFile('file')) {
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
+        }
+
+        $sheets = Excel::toArray(new InboundOrderBoxes(), $request->file('file'));
+        $data = $sheets[0];
+        // 去掉第一行，因为第一行是表头
+        array_shift($data);
+
+        // $data 是一个数组，每个元素是一行数据的数组， 结构是这样的： 0 => 标识号； 1 => 箱数 ；2 => sku ; 3 => 单箱数量；
+        // 增加校验： 1. sku 必须存在； 2.按照标识号合并，必须一致，且必须大于 0； 3. 同标识号下的 sku 不能重复
+
+        $url = $this->validateBoxData($data);
+        if ($url) {
+            return $this->response([
+                'success' => false,
+                'errorFileUrl' => $url
+            ], null, 422);
+        }
+
+        // 如果没有错误， 则按照 标识号进行分组， 返回分组后的数据
+        $groupedData = $this->groupDataByIdentifier($data);
+
+        return $this->response([
+            'success' => true,
+            'data' => $groupedData
+        ]);
+    }
+
+    /**
+     * 校验装箱单数据
+     *
+     * @param array $data Excel数据数组，每行格式：[0 => 标识号, 1 => 箱数, 2 => sku, 3 => 单箱数量]
+     * @throws LogicException
+     */
+    protected function validateBoxData(array $data)
+    {
+        if (empty($data)) {
+            throw new LogicException('File is empty or has no data rows.');
+        }
+
+        // 收集所有错误信息
+        $errors = $this->collectValidationErrors($data);
+
+        // 如果有错误，生成错误Excel并抛出异常
+        if (!empty($errors)) {
+            $errorFileUrl = $this->generateErrorExcel($errors, $data);
+            return $errorFileUrl;
+        }
+        return null;
+    }
+
+    /**
+     * 收集所有校验错误
+     *
+     * @param array $data Excel数据数组
+     * @return array 错误信息数组
+     */
+    protected function collectValidationErrors(array $data): array
+    {
+        $errors = [];
+        $groupedData = [];
+        $allSkus = [];
+        $rowData = []; // 存储每行的详细信息，用于后续校验
+
+        // 第一遍：基础格式校验和数据收集
+        foreach ($data as $index => $row) {
+            $rowIndex = (int)$index + 2; // Excel行号（从2开始，因为第1行是表头）
+
+            // 检查数据完整性
+            if (count($row) < 4) {
+                $errors[] = "第{$rowIndex}行：数据不完整，需要4列数据（标识号、箱数、SKU、单箱数量）";
+                continue;
+            }
+
+            $identifier = trim($row[0] ?? '');
+            $boxCount = trim($row[1] ?? '');
+            $sku = trim($row[2] ?? '');
+            $quantityPerBox = trim($row[3] ?? '');
+
+            // 检查必填字段
+            if (empty($identifier)) {
+                $errors[] = "第{$rowIndex}行：标识号不能为空";
+                continue;
+            }
+
+            if (empty($boxCount) || !is_numeric($boxCount) || $boxCount <= 0) {
+                $errors[] = "第{$rowIndex}行：箱数必须是大于0的数字";
+                continue;
+            }
+
+            if (empty($sku)) {
+                $errors[] = "第{$rowIndex}行：SKU不能为空";
+                continue;
+            }
+
+            if (empty($quantityPerBox) || !is_numeric($quantityPerBox) || $quantityPerBox <= 0) {
+                $errors[] = "第{$rowIndex}行：单箱数量必须是大于0的数字";
+                continue;
+            }
+
+            // 按标识号分组，并检查箱数是否一致
+            if (!isset($groupedData[$identifier])) {
+                $groupedData[$identifier] = [
+                    'box_count' => $boxCount,
+                    'box_count_rows' => [$rowIndex], // 记录该箱数对应的行号
+                    'skus' => [],
+                    'rows' => [],
+                    'sku_rows' => [] // 记录每个SKU对应的行号
+                ];
+            } else {
+                // 检查同标识号下箱数是否一致
+                if ($groupedData[$identifier]['box_count'] != $boxCount) {
+                    $previousRows = implode('、', $groupedData[$identifier]['box_count_rows']);
+                    $errors[] = "第{$rowIndex}行：标识号'{$identifier}'的箱数({$boxCount})与第{$previousRows}行的箱数({$groupedData[$identifier]['box_count']})不一致";
+                } else {
+                    // 箱数一致，添加行号到记录中
+                    $groupedData[$identifier]['box_count_rows'][] = $rowIndex;
+                }
+            }
+
+            // 检查同标识号下SKU是否重复
+            if (in_array($sku, $groupedData[$identifier]['skus'])) {
+                $errors[] = "第{$rowIndex}行：标识号'{$identifier}'下，SKU {$sku}重复";
+                continue;
+            }
+
+            $groupedData[$identifier]['skus'][] = $sku;
+            $groupedData[$identifier]['rows'][] = $rowIndex;
+            $groupedData[$identifier]['sku_rows'][$sku] = $rowIndex;
+            $allSkus[] = $sku;
+            $rowData[$rowIndex] = [
+                'identifier' => $identifier,
+                'sku' => $sku,
+                'box_count' => $boxCount,
+                'row_index' => $rowIndex
+            ];
+        }
+
+        // 第二遍：SKU存在性校验
+        $skuErrors = $this->validateSkusExist($allSkus, $rowData);
+        $errors = array_merge($errors, $skuErrors);
+
+        return $errors;
+    }
+
+    /**
+     * 校验SKU是否存在
+     * @return array 错误信息数组
+     */
+    protected function validateSkusExist(array $skus, mixed $rowData): array
+    {
+        $errors = [];
+
+        if (empty($skus)) {
+            return $errors;
+        }
+
+        /** @psalm-suppress NoInterfaceProperties */
+        $existingSkus = Commodity::query()
+            ->where('user_id', Auth::user()->id)
+            ->whereIn('SKU', $skus)
+            ->pluck('SKU')
+            ->toArray();
+
+        $nonExistingSkus = array_diff($skus, $existingSkus);
+
+        foreach ($nonExistingSkus as $sku) {
+            // 找到该SKU对应的行号
+            $rowIndex = null;
+            foreach ($rowData as $row) {
+                if ($row['sku'] === $sku) {
+                    $rowIndex = $row['row_index'];
+                    break;
+                }
+            }
+
+            if ($rowIndex) {
+                $errors[] = "第{$rowIndex}行：[SKU:{$sku}]该SKU不存在";
+            }
+        }
+
+        return $errors;
+    }
+
+    /**
+     * 生成错误Excel文件
+     *
+     * @param array $errors 错误信息数组
+     * @param array $originalData 原始Excel数据
+     * @return string|null OSS文件URL
+     * @throws LogicException
+     */
+    // @codingStandardsIgnoreStart
+    protected function generateErrorExcel(array $errors, array $originalData)
+    {
+        try {
+            // 准备Excel数据 - 显示所有原始数据，并在错误行标记错误原因
+            $excelData = [];
+            $headerRow = ['*标识号', '*箱数', '*SKU', '*单箱数量', '错误原因']; // 表头
+
+            // 将错误信息按行号分组，方便后续查找
+            $errorsByRow = [];
+            foreach ($errors as $error) {
+                if (preg_match('/第(\d+)行：(.+)/', $error, $matches)) {
+                    $excelRow = intval($matches[1]); // Excel行号（从1开始）
+                    $errorMessage = $matches[2];
+                    $errorsByRow[$excelRow] = $errorMessage;
+                }
+            }
+
+            // 遍历所有原始数据行，为每行检查是否有错误
+            foreach ($originalData as $index => $originalRow) {
+                $excelRow = (int)$index + 2; // 转换为Excel行号（第1行是表头，数据从第2行开始）
+                $errorMessage = $errorsByRow[$excelRow] ?? ''; // 获取该行的错误信息，如果没有则为空
+
+                // 构建数据行，保留原始数据，第5列显示错误原因
+                $row = [
+                    $originalRow[0] ?? '', // 标识号
+                    $originalRow[1] ?? '', // 箱数
+                    $originalRow[2] ?? '', // SKU
+                    $originalRow[3] ?? '', // 单箱数量
+                    $errorMessage // 错误原因（如果没有错误则为空）
+                ];
+
+                $excelData[] = $row;
+            }
+
+            // 生成Excel文件
+            $fileName = '装箱单导入错误报告_' . date('Y-m-d_H-i-s') . '.xlsx';
+
+            // 使用Vtiful\Kernel\Excel生成Excel
+            $excel = new \Vtiful\Kernel\Excel(['path' => storage_path('app')]);
+            $filePath = $excel->fileName($fileName)
+                ->header($headerRow)
+                ->data($excelData)
+                ->output();
+
+            // 上传到OSS
+            $ossKey = 'excel_errors/' . date('Y/m/d') . '/' . $fileName;
+            $ossUrl = Helper::uploadOss($filePath, $ossKey, 'excel');
+
+            if (!$ossUrl) {
+                throw new LogicException('错误Excel文件上传失败');
+            }
+
+            // 删除临时文件
+            if (file_exists($filePath)) {
+                unlink($filePath);
+            }
+
+            return Helper::ossUrl($ossUrl);
+        } catch (\Exception $e) {
+            Helper::writeLog('box_import_error', [
+                'message' => '生成错误Excel文件失败',
+                'error' => $e->getMessage(),
+                'errors' => $errors
+            ]);
+            throw new LogicException('生成错误报告失败：' . $e->getMessage());
+        }
+    }
+    // @codingStandardsIgnoreEnd
+
+
+    /**
+     * 获取指定行的原始数据
+     *
+     * @param int $rowIndex 行索引（0基）
+     * @param array $originalData 原始Excel数据
+     * @return array|null 原始数据行，如果找不到返回null
+     */
+    protected function getOriginalDataRow(int $rowIndex, array $originalData): ?array
+    {
+        if ($rowIndex >= 0 && $rowIndex < count($originalData)) {
+            return $originalData[$rowIndex];
+        }
+        return null;
+    }
+
+    /**
+     * 按标识号分组数据
+     *
+     * @param array $data Excel数据数组，每行格式：[0 => 标识号, 1 => 箱数, 2 => sku, 3 => 单箱数量]
+     * @return array 按标识号分组的数据
+     */
+    protected function groupDataByIdentifier(array $data): array
+    {
+        $groupedData = [];
+
+        foreach ($data as $row) {
+            $identifier = trim($row[0] ?? '');
+            $boxCount = (int) trim($row[1] ?? '');
+            $sku = trim($row[2] ?? '');
+            $count = (int) trim($row[3] ?? '');
+
+            // 初始化标识号分组
+            if (!isset($groupedData[$identifier])) {
+                $groupedData[$identifier] = [
+                    'identifier' => $identifier,
+                    'box_count' => $boxCount,
+                    'items' => []
+                ];
+            }
+
+            // 添加商品明细
+            $groupedData[$identifier]['items'][] = [
+                'sku' => $sku,
+                'count' => $count
+            ];
+        }
+
+        return array_values($groupedData); // 重新索引数组，返回索引数组
     }
 }
