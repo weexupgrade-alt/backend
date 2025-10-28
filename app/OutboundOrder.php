@@ -782,7 +782,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->adminCanDelete() && !$this->isSfOrder()) {
+        if ($this->adminCanDelete()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -807,7 +807,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && !$this->isSfOrder()) {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates())) {
             $actions[] = 'delete';
         }
 
