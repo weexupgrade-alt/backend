@@ -67,7 +67,7 @@ return [
             'push_type' => '',
             'service'   => 'STANDARD_TRANSPARENT_TRANSMISSION',
             'body'      => '',
-            'uri'       => 'outbound/nwms/nwmscallbackapi'
+            'uri'       => 'java-outbound-core/zmtwms/accept'
         ],
     ],
     'supported_warehouses'                => [
