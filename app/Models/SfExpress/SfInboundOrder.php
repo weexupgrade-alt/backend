@@ -135,10 +135,10 @@ class SfInboundOrder extends Model implements Auditable
 
     // 顺丰运输类型 - 至美通运输类型映射 //partly:散卡 express:快递 full:整柜
     public const SF_TRANSPORT_TYPE_MAP = [
-        '1' => 'full', // 空运 - // todo 不确定-先暂时用整柜替代
+        '1' => 'express', // 空运
         '2' => 'full', // 海运整柜
         '3' => 'partly', // 海运散货
-        '4' => 'full', // 陆运
+        '4' => 'express', // 陆运
         '5' => 'full', // 陆运整柜
         '6' => 'express', // 快递
         '7' => 'partly', // 铁运散货
