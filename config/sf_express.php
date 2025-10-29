@@ -6,7 +6,7 @@ return [
         'sign_key'               => '123456',
         'access_code'            => 'TEST123456',
         'check_word'             => 'TEST123456',
-        'user_id'                => 84471,
+        'user_id'                => 84472,
         'sys_code'               => 'ZMT',
         'environment_value_enum' => ['local', 'develop', 'grey'],
         'sg'                     => [
