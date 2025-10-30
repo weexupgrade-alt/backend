@@ -40,31 +40,7 @@ class InventoryController extends TemuController
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
-
-            //-------------全局中心缓存处理
-            //组装出所有全局中心缓存对应KEY
-            $warehouseUserCommodityIds = [];
-            $temuWarehousesIds = TemuTools::getConfigWarehouseIds();
-            foreach ($cwSkuCodeList as $cwSkuCode) {
-                foreach ($temuWarehousesIds as $temuWarehousesId) {
-                    $warehouseUserCommodityIds[] = [
-                        'SKU' => $cwSkuCode,
-                        'warehouse_id' => $temuWarehousesId,
-                        'user_id' => $userId,
-                    ];
-                }
-            }
-            //数据库真实可用库存数据组装
-            $modelResultCollection = collect([]);
-            $inStock->map(function (Commodity $commodity) use ($modelResultCollection) {
-                $commodity->warehouses->map(function (CommodityWarehouse $commodityWarehouse) use ($modelResultCollection) {
-                    $modelResultCollection->push($commodityWarehouse);
-                });
-            });
-            //全局中心缓存可用库存和数据库数据对比
-            CommodityWarehouse::totalMountedSortingCountCompare($warehouseUserCommodityIds, $modelResultCollection, true);
-            //-------------全局中心缓存处理结束
-
+            
             // 所有货物id
             $commodityIds = $inStock->pluck('id')->toArray();
 
