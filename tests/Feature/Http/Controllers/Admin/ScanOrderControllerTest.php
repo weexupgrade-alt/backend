@@ -439,6 +439,46 @@ class ScanOrderControllerTest extends FeatureTestCase
     }
 
     /**
+     * 测试包材币种和仓库币种不匹配的情况
+     */
+    public function testUpdateWhileCurrencyDontmatch()
+    {
+        $commodity = factory(Commodity::class)->create();
+
+        $order = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'package_type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            'warehouse_id' => 1, // 仓库币种是USD
+        ]);
+        $order->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
+        $order->save();
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 2,
+        ]);
+
+        // 客户要求包材，但选择的包材币种和仓库币种不匹配，422
+        $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC', 'currency' => 'CAD']);
+        $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
+            'material_id' => $material->id,
+            'actual_weight' => 100,
+            'actual_length' => 100,
+            'actual_width' => 100,
+            'actual_height' => 100,
+            'order_items' => [
+                [
+                    'barcode' => $commodity->barCode,
+                    'count' => 2,
+                ],
+            ],
+        ]);
+        $response->assertStatus(422);
+        $this->assertStringContainsString('包材不匹配，需要选择 USD 包材', $response->json('message'));
+    }
+
+    /**
      * User: Yan
      * DateTime: 2024/10/10
      * @return

@@ -42,10 +42,6 @@ class UpsGrdChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
@@ -58,7 +54,7 @@ class UpsGrdChannel extends ShippingChannel
         // 使用 UPS Ground 渠道退件 价格固定加 1.5
         $class = get_class($order);
         if (ReturnOrder::class == $class || strpos($class, 'ReturnOrder') !== false) {
-            $shippingCharge += 1.5;
+            $shippingCharge += $this->getAttribute('extra_params')['return_addition_price'] ?? 0;
         }
 
         return $shippingCharge;
@@ -181,95 +177,5 @@ class UpsGrdChannel extends ShippingChannel
         }
 
         return $price;
-    }
-
-    /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => '2024-01-01',
-            'end_at'   => '2025-01-19', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            // 时间必须完全衔接，注意 >= 和 <
-            'stages' => [
-                [
-                    // 2024-09-30 ~ 2024-11-24
-                    '>=' => '2024-09-30 00:00:00',
-                    '<' => '2024-11-25 00:00:00',
-                    'large' => 100,  //超大旺季附加费
-                    'long_weight' => 9.15, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-11-25 ~ 2024-12-29
-                    '>=' => '2024-11-25 00:00:00',
-                    '<' => '2024-12-30 00:00:00',
-                    'large' => 117,  //超大旺季附加费
-                    'long_weight' => 11.74, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-12-29 ~ 2025-01-19
-                    '>=' => '2024-12-30 00:00:00',
-                    '<' => '2025-01-20 00:00:00',
-                    'large' => 100,  //超大旺季附加费
-                    'long_weight' => 9.15, //超长超重旺季附加费
-                ],
-            ],
-            // 如stages的时间皆未命中，则取此处的金额
-            'large' => 100,  //超大旺季附加费
-            'long_weight' => 9.15, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at' => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-
-    /**
-     * 将超长、超重、超大附加费的数据以 Array 格式返回
-     * @return array
-     */
-    public function getOverExtraPriceJson()
-    {
-        return [
-            'over_long_price'   => $this->OVER_LONG_PRICE,
-            'over_weight_price' => $this->OVER_WEIGHT_PRICE,
-            'over_large_price'  => $this->OVER_LARGE_PRICE,
-            'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
-            'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
-            'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 419']]]],
-            'over_large_weight' => $this->OVER_LARGE_WEIGHT,
-        ];
-    }
-
-    /**
-     * 将附加参数的数据以 Array 格式返回
-     * @return array
-     */
-    public function getExtraParamsJson()
-    {
-        return [
-            'return_addition_price' => 1.5
-        ];
     }
 }

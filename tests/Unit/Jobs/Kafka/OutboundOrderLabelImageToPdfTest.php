@@ -46,7 +46,7 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
                 'balance' => 10,
                 'credit' => 10,

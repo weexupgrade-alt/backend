@@ -47,7 +47,9 @@ class OutboundOrderTest extends FeatureTestCase
     public function testOutboundOrderAppendShowAttribute()
     {
         $this->mockUserPanel([]);
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'label_image_url' => '/label-of-pdfs/creat',
+        ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -71,14 +73,21 @@ class OutboundOrderTest extends FeatureTestCase
         // 测试不同情况下，label 属性的赋值
         $order->label_image_url = "/label-of-pdfs/hello";
         $order->appendShowAttribute();
+        $this->assertNotNull($order->label);
         $this->assertEquals($order->label, $order->getLabelImageUrlAttribute());
+        $this->assertNotNull($order->label_image_url);
+        $this->assertEquals($order->label_image_url, $order->getLabelImageUrlAttribute());
 
         // 测试不同情况下，label 属性的赋值
         $order->label_image_url = "abc";
         $order->appendShowAttribute();
-        $this->assertEquals($order->label, route('images-to-pdf', ['image-urls' => $order->printLabelImages()]));
+        $this->assertNotNull($order->label);
+        $this->assertEquals($order->label, $order->getLabelImageUrlAttribute());
+        $this->assertNotNull($order->label_image_url);
+        $this->assertEquals($order->label_image_url, $order->getLabelImageUrlAttribute());
 
-        $response = $this->json('GET', route('images-to-pdf'), ['image-urls' => ['https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1']]);
+        Queue::fake();
+        $response = $this->adminSignIn()->json('GET', route('images-to-pdf'), ['image-urls' => ['https://zipto-stage.oss-cn-hongkong.aliyuncs.com//commodities/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1']]);
         $response->assertStatus(302);
     }
 

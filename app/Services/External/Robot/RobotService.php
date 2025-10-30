@@ -40,6 +40,7 @@ class RobotService
                 'Accept'        => 'text/xml',
                 'Content-type'  => 'application/xml',
                 'Content-Length'  => 0,
+                'timeout' => 20,
             ]);
         }
     }
@@ -175,18 +176,21 @@ class RobotService
             $class0 = $trace[1]['class'];
             $method0 = $trace[1]['function'];
             $logMsg = [
+                // @codingStandardsIgnoreLine
                 '当前请求类' => $class0 . '：' . $method0 . '()',
             ];
 
             if (!empty($trace[2])) {
                 $class1 = $trace[2]['class'];
                 $method1 = $trace[2]['function'];
+                // @codingStandardsIgnoreLine
                 $logMsg['上一级请求类：'] = $class1 . '：' . $method1 . '()';
             }
 
             if (!empty($trace[3])) {
                 $class2 = $trace[3]['class'];
                 $method2 = $trace[3]['function'];
+                // @codingStandardsIgnoreLine
                 $logMsg['上上一级请求类：'] = $class2 . '：' . $method2 . '()';
             }
 
@@ -234,6 +238,7 @@ class RobotService
             'error'
         );
 
+        // @codingStandardsIgnoreLine
         Feishu::sendNotifyText("机器人服务异常： " . \PHP_EOL . str_limit(\json_encode($logMsg, \JSON_PRETTY_PRINT), 3000), Feishu::LEVEL_ERROR, [
             Feishu::TAG_ROBOT
         ]);

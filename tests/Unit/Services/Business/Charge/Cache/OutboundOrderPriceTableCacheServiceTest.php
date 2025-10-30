@@ -83,7 +83,7 @@ class OutboundOrderPriceTableCacheServiceTest extends FeatureTestCase
             ->method('getRelatedVersions')
             ->willReturn('related_version');
 
-        $this->assertEquals(hash('sha256', "base_version" . "related_version" . "global_version"), $cache->calculateVersion(1));
+        $this->assertEquals(hash('sha256', "base_version" . "related_version" . "global_version" . config('cache.outbound_order_cache.version')), $cache->calculateVersion(1));
     }
 
 

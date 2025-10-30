@@ -151,7 +151,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                             ->where('warehouse_id', $rolePermission->warehouse_id)
                                             ->where('id', '<>', $rolePermission->id)
                                             ->where('permission', $rolePermission->permission)
-                                            ->where('ismenu', true)
+                                            ->where('ismenu', false)
                                             ->where('effect', $rolePermission->effect)
                                             ->exists()
                                     ) {
@@ -212,7 +212,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                                     ->where('warehouse_id', $rolePermission->warehouse_id)
                                                     ->where('id', '<>', $rolePermission->id)
                                                     ->where('permission', $rolePermission->permission)
-                                                    ->where('ismenu', true)
+                                                    ->where('ismenu', false)
                                                     ->where('effect', $rolePermission->effect)
                                                     ->exists()
                                             ) {

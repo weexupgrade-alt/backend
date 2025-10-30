@@ -7,6 +7,7 @@ use App\ShippingOrder;
 use Mockery;
 use Tests\Unit\Services\UserPanelServiceTest;
 
+// @codingStandardsIgnoreStart
 class ChrageManagerTest extends UserPanelServiceTest
 {
     /**
@@ -161,21 +162,6 @@ class ChrageManagerTest extends UserPanelServiceTest
     }
 
     /**
-     * 测试获取默认旺季附加费名目
-     * @test
-     * @group Unit/Services
-     */
-    public function testGetBusySeasonPriceDefault()
-    {
-        $shippingOrder = Mockery::mock(ShippingOrder::class)->makePartial();
-        $manager = new ChargeManager($shippingOrder);
-        $this->expectExceptionMessage("getBusySeasonPrice large 渠道不存在");
-        $manager->getBusySeasonPrice('large');
-        $this->expectExceptionMessage("getBusySeasonPrice large 渠道不存在");
-        $manager->getBusySeasonPrice('long_weight');
-    }
-
-    /**
      * 测试获取Meta数据
      * @test
      * @group Unit/Services
@@ -207,3 +193,4 @@ class ChrageManagerTest extends UserPanelServiceTest
         $this->assertEquals(config('charge_manager.busyTime'), $busyTime);
     }
 }
+// @codingStandardsIgnoreEnd

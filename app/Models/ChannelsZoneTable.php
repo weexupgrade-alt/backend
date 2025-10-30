@@ -57,6 +57,9 @@ class ChannelsZoneTable extends Model implements Auditable
     {
         // 这里做个异常判断，如果拿取缓存失败，抛出异常
         try {
+            if (!config('global_cache.shipping_table')) {
+                return null;
+            }
             $warehouseId = $warehouseId === null ? '' : $warehouseId;
             $key = sprintf(self::getRedisCacheKey(), $key, $warehouseId);
             $cacheValue = Redis::get($key);

@@ -104,7 +104,7 @@ class OutboundOrderPriceTableCacheService
                 return null;
             }
 
-            $finalString = $baseVersion . $relatedVersions . $globalVersion;
+            $finalString = $baseVersion . $relatedVersions . $globalVersion . config('cache.outbound_order_cache.version');
             return hash('sha256', $finalString);
         } catch (Exception $e) {
             $message = "计算聚合版本号失败: " . $e->getMessage() . ", id: {$id}";

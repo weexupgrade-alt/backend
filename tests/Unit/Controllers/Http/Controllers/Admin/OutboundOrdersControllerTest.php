@@ -36,7 +36,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 'wallets' => [],
             ]);
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn(null);
         });

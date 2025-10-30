@@ -13,7 +13,6 @@ use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
-use App\Traits\ImagesToPdf;
 use App\Traits\OrderMaterial;
 use App\Traits\StateMachine;
 use Carbon\Carbon;
@@ -56,7 +55,6 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     use CurrencyStorage;
     use OrderMaterial;
     use HasStateTable;
-    use ImagesToPdf;
 
     protected $api;
     protected $shipping_channel;
@@ -734,6 +732,8 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
                 return trans('outbound-orders.waiting_for_tracking');
             case self::STATE_WAITING_FOR_PACKING_SLIP: // 等待上传箱唛
                 return trans('outbound-orders.waiting_for_packing_slip');
+            case self::STATE_WAITING_FOR_MEASUREMENT: // 等待测量
+                return trans('outbound-orders.waiting_for_measurement');
         }
     }
 
@@ -1397,7 +1397,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
      */
     public function setLabelImageUrlAttribute($value): void
     {
-        $this->attributes['label_image_url'] = Helper::ossPath($value);
+        // app/OutboundOrder.php appendShowAttribute 方法，为 label_image_url 临时赋值为「同步图片转 PDF 链接」时，不转换为相对路径
+        if (str_contains($value, 'images-to-pdf')) {
+            $this->attributes['label_image_url'] = $value;
+        } else {
+            $this->attributes['label_image_url'] = Helper::ossPath($value);
+        }
     }
 
     /**
@@ -1510,7 +1515,7 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         Helper::WriteLog('zipto_charging', $chargeable);
 
         if ($withChannel) {
-            return ["shipping_price" => $res, "channel" => $channel];
+            return ["shipping_price" => $res, "channel" => $channel ,"chargeable" => $chargeable];
         }
 
         return $res;

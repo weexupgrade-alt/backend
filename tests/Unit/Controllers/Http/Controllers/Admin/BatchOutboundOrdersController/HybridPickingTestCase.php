@@ -43,7 +43,7 @@ class HybridPickingTestCase extends FeatureTestCase
      * @throws BindingResolutionException
      * @throws Exception
      */
-    public function factoryOrder($batchId, $warehouseId, $storageArea)
+    public function factoryOrder($batchId, $warehouseId, $storageArea, $commodityCount = 4)
     {
         $user = \factory(User::class)->create();
         $order = factory(OutboundOrder::class)->create([
@@ -54,7 +54,7 @@ class HybridPickingTestCase extends FeatureTestCase
         $order->stock_sufficiency = true;
         $order->save();
 
-        for ($i = 0; $i < 4; $i++) {
+        for ($i = 0; $i < $commodityCount; $i++) {
             $commodity = factory(Commodity::class)->create([
                 'user_id' => $user->id,
             ]);
@@ -63,7 +63,7 @@ class HybridPickingTestCase extends FeatureTestCase
                 'orderable_id' => $order->id,
                 'orderable_type' => OutboundOrder::class,
                 'commodity_id' => $commodity->id,
-                'count' => \random_int(1, 100),
+                'count' => 1,
             ]);
             $orderItem->lock_status = OrderItem::SKU_SUFFINCIENCY;
             $orderItem->save();
@@ -165,12 +165,11 @@ class HybridPickingTestCase extends FeatureTestCase
      * @throws ExpectationFailedException
      * @throws GlobalInvalidArgumentException
      */
-    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = OutboundOrderPickingBatch::SORT_WITH_HYBRID)
+    public function storeBatchOutboundOrderSpecifySortArea($sortArea = 'rack', $sortWith = OutboundOrderPickingBatch::SORT_WITH_HYBRID, $commodityCount = 4)
     {
         $orderIds = [];
         for ($i = 0; $i < 4; $i++) {
-            $order = $this->factoryOrder(null, 1, $sortArea);
-
+            $order = $this->factoryOrder(null, 1, $sortArea, $commodityCount);
             $backLogs = WarehouseStorageCommodityBacklog::with('commodity')
                 ->where([
                     'source_id'     => $order->id,
@@ -216,10 +215,10 @@ class HybridPickingTestCase extends FeatureTestCase
      * @throws ExpectationFailedException
      * @throws ModelNotFoundException
      */
-    public function sortWithHybrid(bool $isHold = false, string $sortArea = 'rack', bool $hasDeletedOrder = false)
+    public function sortWithHybrid(bool $isHold = false, string $sortArea = 'rack', bool $hasDeletedOrder = false, $commodityCount = 4)
     {
         $warehouseId = 1;
-        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_RACK, OutboundOrderPickingBatch::SORT_WITH_HYBRID);
+        $response = $this->storeBatchOutboundOrderSpecifySortArea(OutboundOrderPickingBatch::SORT_AREA_RACK, OutboundOrderPickingBatch::SORT_WITH_HYBRID, $commodityCount);
         $response->assertOk();
 
         $batchOutboundOrder = OutboundOrderPickingBatch::query()
@@ -234,17 +233,17 @@ class HybridPickingTestCase extends FeatureTestCase
                 for ($i = 0; $i < 10; $i++) {
                     // 流通区
                     if ($i % 2 == 0) {
-                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK, $commodityCount);
                     // 密集区
                     } else {
-                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
+                        $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK, $commodityCount);
                     }
                 }
                 break;
             case OutboundOrderPickingBatch::SORT_AREA_RACK:
                 $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
                 for ($i = 0; $i < 10; $i++) {
-                    $outboundOrder = $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);
+                    $outboundOrder = $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK, $commodityCount);
                     // mock 一个已删除的订单
                     if ($hasDeletedOrder && 0 == $i) {
                         $outboundOrder->delete();
@@ -254,7 +253,7 @@ class HybridPickingTestCase extends FeatureTestCase
             case OutboundOrderPickingBatch::SORT_AREA_STACK:
                 $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
                 for ($i = 0; $i < 10; $i++) {
-                    $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK);
+                    $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK, $commodityCount);
                 }
                 break;
             default:

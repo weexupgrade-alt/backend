@@ -56,6 +56,9 @@ class ChannelsPriceTable extends Model implements Auditable
     public static function getDataForCache($key, $warehouseId)
     {
         try {
+            if (!config('global_cache.shipping_table')) {
+                return null;
+            }
             $warehouseId = $warehouseId === null ? '' : $warehouseId;
             $key = sprintf(self::getRedisCacheKey(), $key, $warehouseId);
             $cacheValue = Redis::get($key);

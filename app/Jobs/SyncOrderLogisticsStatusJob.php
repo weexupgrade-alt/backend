@@ -6,6 +6,7 @@ use App\Helper;
 use App\Models\OutboundOrderLogistics;
 use App\OutboundOrder;
 use App\Services\Internal\Logistics\LogisticsService;
+use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -18,6 +19,7 @@ class SyncOrderLogisticsStatusJob implements ShouldQueue
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
+    use Batchable;
 
     private $order;
     private $company;
@@ -124,6 +126,7 @@ class SyncOrderLogisticsStatusJob implements ShouldQueue
             return;
         }
         $order->delivery_info = $result['event_cn_description'];
+        // @codingStandardsIgnoreLine
         if ($result['event_cn_description'] == '送达') { // 送达才记录送达时间
             $order->delivered_time = $result['event_time'];
         }

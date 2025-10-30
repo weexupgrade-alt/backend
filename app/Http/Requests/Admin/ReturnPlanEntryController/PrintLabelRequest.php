@@ -23,6 +23,11 @@ class PrintLabelRequest extends FormRequest
                 'min:1',
                 'bail',
             ],
+            'retry' => [
+                'integer',
+                'min:1',
+                'bail',
+            ],
         ];
     }
 

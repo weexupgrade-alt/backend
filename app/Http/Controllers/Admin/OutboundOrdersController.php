@@ -304,10 +304,6 @@ class OutboundOrdersController extends BaseController
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
 
-        if ($SKU) {
-            $ordersQuery->bySKU($SKU, $fromDate, $toDate);
-        }
-
         if ($queryMultiOrderId) {
             $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId);
             $removeTime = true;
@@ -355,6 +351,10 @@ class OutboundOrdersController extends BaseController
                 }
             }
             $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
+        }
+
+        if ($SKU) {
+            $ordersQuery->bySKU($SKU, $removeTime ? null : $fromDate, $removeTime ? null : $toDate);
         }
 
         $ordersQuery->outOfStock($isOutOfStock);

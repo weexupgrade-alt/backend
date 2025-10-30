@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Redis;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class ShelvesStorageInfoTest extends TestCase
 {
     use DatabaseTransactions;
@@ -302,6 +303,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -337,6 +339,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
         $commodity2 = factory(Commodity::class)->create();
         $item2 = factory(InboundOrderStocktakeItem::class)->create([
@@ -344,6 +347,7 @@ class ShelvesStorageInfoTest extends TestCase
             'count' => 10,
             'stocktake_id' => $stockTake->id,
             'warehouse_id' => 1,
+            'put_item_count' => 0,
         ]);
 
         // 走推荐储位流程
@@ -445,6 +449,46 @@ class ShelvesStorageInfoTest extends TestCase
         $containers = $response->json('data.data');
         $this->assertCount(1, $containers);
         $this->assertEquals($containers[0]['storage_area'], Warehouse::AREA_STACK);
+    }
+    /**
+     * 如果一个密集区储位没有标记commodity_id，但是标记了user_id 这种情况也不能推荐出来
+     */
+    public function testRecommendStackContainerPutAwayCheck()
+    {
+        $url = route('admin.warehouse-entries.recommend');
+        $storage = WarehouseStorage::query()
+            ->whereNull('commodity_id')
+            ->where('warehouse_id', 1)
+            ->where('storage_area', 'stack')
+            ->whereIn('allow_type', ['all', 'putaway'])
+            ->first();
+        $storage->user_id = 80001;
+        $storage->commodity_id = null;
+        $storage->is_transport = true;
+        $storage->save();
+
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_STACK,
+        ]);
+        $requestData = [
+            'warehouse_id' => 1,
+            'barCode' => $commodity->barCode,
+            'count' => 2,
+            'source_type' => ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'source_id' => '123123',
+        ];
+
+        $httpBuildQuery = http_build_query($requestData);
+        $response = $this->adminSignIn()->get($url . '?' . $httpBuildQuery);
+        $response->assertOk();
+        $containers = $response->json('data.data');
+        $container = $containers[0];
+        $this->assertTrue($container['container_id'] != $storage->container_id);
     }
 
     /**
@@ -735,3 +779,4 @@ class ShelvesStorageInfoTest extends TestCase
     }
     // @codingStandardsIgnoreEnd
 }
+// @codingStandardsIgnoreEnd
