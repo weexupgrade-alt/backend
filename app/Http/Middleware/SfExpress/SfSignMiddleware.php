@@ -57,6 +57,9 @@ class SfSignMiddleware
             return SfTools::errorResponse($routeName, SfExpressController::ERROR_INVALID_SIGNATURE);
         }
 
+        // 设置顺丰的语言环境为英文
+        app()->setLocale('en_US');
+
         return $next($request);
     }
 }
