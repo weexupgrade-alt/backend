@@ -69,7 +69,8 @@ class ReturnPlanEntriesController extends BaseController
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $ordersQuery = ReturnPlanEntry::query()
-            ->orderBy('created_at', 'desc');
+            ->orderBy('created_at', 'desc')
+            ->excludeImporting();
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $ordersQuery->where('warehouse_id', $warehouseId);
