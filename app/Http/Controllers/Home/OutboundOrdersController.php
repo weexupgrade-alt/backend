@@ -1350,7 +1350,7 @@ class OutboundOrdersController extends BaseController
             ->with([
                 'items.commodity',
             ])
-            ->orderBy('id')
+            ->orderBy('id', 'desc')
             ->paginate($request->input('perPage', 50));
 
         $boxesCollect = $boxes->getCollection();
