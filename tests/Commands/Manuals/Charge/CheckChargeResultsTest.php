@@ -88,8 +88,8 @@ class CheckChargeResultsTest extends FeatureTestCase
         foreach ($checkTypes as $type) {
             $unfinishedTypes[$type] = 100;
         }
-        //执行19次，应该都返回true，要重新执行检查
-        for ($i = 0; $i < 19; $i++) {
+        //执行29次，应该都返回true，要重新执行检查
+        for ($i = 0; $i < 29; $i++) {
             foreach ($checkTypes as $type) {
                 $unfinishedTypes[$type] = $unfinishedTypes[$type] - 1;
             }
