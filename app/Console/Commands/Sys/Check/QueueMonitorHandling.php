@@ -639,7 +639,6 @@ class QueueMonitorHandling extends Command
 
         do {
             // 使用 ZSCAN 逐批遍历
-            /** @phpstan-ignore-next-line */
             [$nextCursor, $members] = Redis::zscan($key, $cursor, 'COUNT', $batchSize);
             $cursor = $nextCursor;
 
@@ -732,12 +731,10 @@ class QueueMonitorHandling extends Command
             return;
         }
         $key = "horizon:{$id}";
-        /** @phpstan-ignore-next-line */
         if (!Redis::exists($key)) {
             $this->error("❌ 未找到 key: {$key}");
             return;
         }
-        /** @phpstan-ignore-next-line */
         $data = Redis::hgetall($key);
         if (empty($data)) {
             $this->warn("⚠️ key 存在，但没有字段。");
