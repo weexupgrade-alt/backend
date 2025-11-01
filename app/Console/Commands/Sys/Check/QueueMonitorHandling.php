@@ -344,11 +344,10 @@ class QueueMonitorHandling extends Command
                 $memMB = round($rssKB / 1024, 2);
                 $etime = $parts[2] ?? '';
                 $pcpu = $parts[5] ?? '';
-                if (count($parts) > 20) {
+                if (count($parts) <= 20) {
                     $worker = ($parts[8] ?? '') . " " . ($parts[9] ?? '');
                     $queue = $parts[16] ?? '';
                     if (!$queue) {
-                        $worker = ($parts[8] ?? '') . " " . ($parts[9] ?? '');
                         $queue = $parts[10] ?? '';
                     }
                 } else {
@@ -474,11 +473,10 @@ class QueueMonitorHandling extends Command
                 $rssKB = (int)($parts[3] ?? 0);
                 $memMB = round($rssKB / 1024, 2);
                 $pcpu = $parts[5] ?? '';
-                if (count($parts) > 20) {
+                if (count($parts) <= 20) {
                     $worker = ($parts[8] ?? '') . " " . ($parts[9] ?? '');
                     $queue = $parts[16] ?? '';
                     if (!$queue) {
-                        $worker = ($parts[8] ?? '') . " " . ($parts[9] ?? '');
                         $queue = $parts[10] ?? '';
                     }
                 } else {
