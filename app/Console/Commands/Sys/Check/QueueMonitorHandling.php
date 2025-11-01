@@ -660,7 +660,7 @@ class QueueMonitorHandling extends Command
             /** @phpstan-ignore-next-line */
             $pipeline = Redis::pipeline();
             foreach ($jobIds as $jobId) {
-                $pipeline->hgetall("horizon:{$jobId}");
+                $pipeline->hgetall("horizon:" . (string)$jobId);
             }
             $results = $pipeline->execute();
 
@@ -794,7 +794,7 @@ class QueueMonitorHandling extends Command
 
             // 时间字段格式化
             if (preg_match('/_at$/', $field) && is_numeric($value)) {
-                $formatted = date('Y-m-d H:i:s', (float)$value);
+                $formatted = date('Y-m-d H:i:s', (int)$value);
                 $this->line("<fg=blue>{$fieldLabel}</>: <fg=green>{$formatted}</>  (<fg=gray>{$value}</>)    <fg=yellow>// {$desc}</>");
                 $this->line($separator);
                 continue;
