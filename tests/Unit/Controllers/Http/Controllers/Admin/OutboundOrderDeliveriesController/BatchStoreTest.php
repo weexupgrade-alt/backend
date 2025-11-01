@@ -139,6 +139,30 @@ class BatchStoreTest extends UnitTestCase
         $url = 'admin.outbound-order-delivery-boxes.get-store-box-data';
         $response = $this->adminSignIn()->get(route($url, ['order_id' => $order->id]));
         $response->assertOk();
+        foreach ($response->json() as $box) {
+            if ($box['box_count'] == 3) {
+                $this->assertEquals(null, $box['packing_material_id']);
+                $this->assertEquals('box', $box['type']);
+                $this->assertCount(1, $box['items']);
+                foreach ($box['items'] as $item) {
+                    $this->assertEquals(10, $item['count']);
+                    $this->assertEquals($commodity1->id, $item['commodity_id']);
+                }
+                $this->assertEquals('1-3', $box['box_number']);
+            } else {
+                $this->assertEquals(null, $box['packing_material_id']);
+                $this->assertEquals('box', $box['type']);
+                $this->assertCount(2, $box['items']);
+                foreach ($box['items'] as $item) {
+                    if ($item['commodity_id'] == $commodity1->id) {
+                        $this->assertEquals(5, $item['count']);
+                    } else {
+                        $this->assertEquals(6, $item['count']);
+                    }
+                }
+                $this->assertEquals('4-8', $box['box_number']);
+            }
+        }
     }
 }
 // @codingStandardsIgnoreEnd

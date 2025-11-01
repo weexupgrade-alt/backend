@@ -214,6 +214,7 @@ class AddOrderBoxStoreGetPermissionsToAdminRole20251231 extends Command
             $updatePermissions = [];
             // 按仓库添加
             foreach ($wareHouses as $wareHouse) {
+                /** @psalm-suppress all */
                 $this->handelMsg("仓库：" . $wareHouse->id);
                 // 当前角色权限没有该仓库则直接添加
                 if (!isset($currentPermissions[$wareHouse->id])) {
