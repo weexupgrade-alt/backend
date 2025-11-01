@@ -156,12 +156,10 @@ class QueueMonitorHandling extends Command
         $batchSize = 1000;  // 每批扫描的数量
         $start = 0;
         $count = 0;
-        /** @phpstan-ignore-next-line */
         $total = Redis::llen($queue);
 
         $this->info("队列 {$queue} 含 {$total} 条消息，开始扫描...");
         while ($start < $total) {
-            /** @phpstan-ignore-next-line */
             $items = Redis::lrange($queue, $start, $start + $batchSize - 1);
             if (empty($items)) {
                 break;
@@ -245,13 +243,11 @@ class QueueMonitorHandling extends Command
         $batchSize = 1000; // 每次扫描 1000 条
         $start = 0;
         $count = 0;
-        /** @phpstan-ignore-next-line */
         $total = Redis::llen($queue);
 
         $this->info("📦 队列 {$queue} 共 {$total} 条消息，开始扫描...");
 
         while ($start < $total) {
-            /** @phpstan-ignore-next-line */
             $items = Redis::lrange($queue, $start, $start + $batchSize - 1);
             if (empty($items)) {
                 break;
@@ -522,7 +518,6 @@ class QueueMonitorHandling extends Command
     {
         // 1. 读取被 Horizon 统计的队列集合
         $measuredKey = 'horizon:measured_queues';
-        /** @phpstan-ignore-next-line */
         $queues = Redis::smembers($measuredKey) ?: [];
 
         if (empty($queues)) {
@@ -556,7 +551,6 @@ class QueueMonitorHandling extends Command
             // 队列长度（queues:{queue}）
             $listQueueKey = "queues:{$endQueue}";
             try {
-                /** @phpstan-ignore-next-line */
                 $length = (int)Redis::llen($listQueueKey);
             } catch (\Exception $e) {
                 // 防护：若 Redis 没有对应list，设置为0
@@ -629,7 +623,6 @@ class QueueMonitorHandling extends Command
         $key = 'horizon:recent_failed_jobs';
 
         // 检查 Redis 键是否存在
-        /** @phpstan-ignore-next-line */
         if (!Redis::exists($key)) {
             $this->warn("⚠️ Redis 键 {$key} 不存在，最近没有失败的任务。");
             return;
@@ -657,11 +650,12 @@ class QueueMonitorHandling extends Command
             $jobIds = array_keys($members);
             $scanned += count($jobIds);
 
-            /** @phpstan-ignore-next-line */
             $pipeline = Redis::pipeline();
             foreach ($jobIds as $jobId) {
+                /** @var string|int $jobId */
                 $pipeline->hgetall("horizon:" . (string)$jobId);
             }
+            /** @phpstan-ignore-next-line */
             $results = $pipeline->execute();
 
             foreach ($results as $hash) {
