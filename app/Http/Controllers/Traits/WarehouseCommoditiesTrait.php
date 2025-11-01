@@ -328,7 +328,7 @@ trait WarehouseCommoditiesTrait
         $shippingCounts = $shippingCountsQuery->mapWithKeys(function ($item) {
             return [$item->commodity_id => $item->shipping_count];
         })->toArray();
-        
+
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = [];
         //按20来切分，分批查询。

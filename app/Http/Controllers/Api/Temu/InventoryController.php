@@ -40,7 +40,7 @@ class InventoryController extends TemuController
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
-            
+
             // 所有货物id
             $commodityIds = $inStock->pluck('id')->toArray();
 
