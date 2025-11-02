@@ -115,6 +115,7 @@ class StoreRequest extends FormRequest
             'customs_file_url' => $this->input('data.customsFileUrl'),
             'boxes' => $this->input('data.boxes'),
             'remark' => $this->input('data.remark'),
+            'warehouse_id' => $this->input('data.warehouseId'),
         ];
 
         $data['is_transport'] = !!($this->input('data.isTransport', false));

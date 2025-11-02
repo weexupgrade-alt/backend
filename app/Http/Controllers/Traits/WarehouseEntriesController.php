@@ -423,9 +423,11 @@ trait WarehouseEntriesController
 
             // 记录item 总数
             $itemCount = 0;
+            $boxId = 0;
             foreach ($data['boxes'] as $index => $value) {
                 for ($i = 0; $i < $value['count']; $i++) {
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $i + 1]);
+                    $boxId += 1;
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
                     $box->entry_id = $warehouseEntry->id;
                     $box->save();
                     foreach ($value['items'] as $item) {
@@ -467,9 +469,11 @@ trait WarehouseEntriesController
 
             // 记录 item 总数
             $itemCount = 0;
+            $boxId = 0;
             foreach ($data['boxes'] as $value) {
                 for ($i = 0; $i < $value['count']; $i++) {
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $i + 1]);
+                    $boxId += 1;
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
                     $box->entry_id = $warehouseEntry->id;
                     $box->save();
 
@@ -535,24 +539,28 @@ trait WarehouseEntriesController
 
                 // 记录商品总数
                 $itemCount = 0;
-                foreach ($data['boxes'] as $index => $value) {
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-                    // 根据头程单的状态，来确认重新创建的箱的状态
-                    $box->state = $boxState;
-                    $box->save();
+                $boxId = 0;
+                foreach ($data['boxes'] as $value) {
+                    for ($i = 0; $i < $value['count']; $i++) {
+                        $boxId += 1;
+                        $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
+                        $box->entry_id = $warehouseEntry->id;
+                        $box->save();
+                        // 根据头程单的状态，来确认重新创建的箱的状态
+                        $box->state = $boxState;
+                        $box->save();
 
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
+                        foreach ($value['items'] as $item) {
+                            $boxItem = new $warehouseEntryBoxItemModelName([
+                                'commodity_id' => $item['id'],
+                                'count' => $item['count']
+                            ]);
+                            $itemCount += $item['count'];
+                            $box->items()->save($boxItem);
+                        }
+
+                        $warehouseEntry->boxes()->save($box);
                     }
-
-                    $warehouseEntry->boxes()->save($box);
                 }
                 $warehouseEntry->item_count = $itemCount;
                 $warehouseEntry->save();
