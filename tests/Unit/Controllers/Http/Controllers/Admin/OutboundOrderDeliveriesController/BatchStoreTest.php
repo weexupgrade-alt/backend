@@ -139,7 +139,7 @@ class BatchStoreTest extends UnitTestCase
         $url = 'admin.outbound-order-delivery-boxes.get-store-box-data';
         $response = $this->adminSignIn()->get(route($url, ['order_id' => $order->id]));
         $response->assertOk();
-        foreach ($response->json() as $box) {
+        foreach ($response->json()['data'] as $box) {
             if ($box['box_count'] == 3) {
                 $this->assertEquals(null, $box['packing_material_id']);
                 $this->assertEquals('box', $box['type']);

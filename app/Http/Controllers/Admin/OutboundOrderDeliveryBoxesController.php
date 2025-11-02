@@ -107,7 +107,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             // 重置箱号
             $boxNumber += $boxCount;
         }
-        return $returnData;
+        return $this->response($returnData);
     }
 
     /**
