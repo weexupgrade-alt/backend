@@ -196,8 +196,8 @@ class CheckChargeResults extends Command
             return false;
         }
 
-        // 20次和20次以上，则不重新检查，要发送检查通知结果
-        if ($reRunCheckCount >= 19) {
+        // 30次和30次以上，则不重新检查，要发送检查通知结果
+        if ($reRunCheckCount >= 29) {
             return false;
         }
         Cache::put($reRunCheckCacheKey, $reRunCheckCount + 1, 3600 * 10);
