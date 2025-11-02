@@ -134,6 +134,8 @@ class ReturnPlanEntriesController extends BaseController
             } else {
                 $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
             }
+        } else {
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
         }
 
         if ($request->input('exportExcel')) {
