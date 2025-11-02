@@ -128,6 +128,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
+use App\Console\Commands\Sys\Check\QueueMonitorHandling;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -298,6 +299,8 @@ class Kernel extends ConsoleKernel
 
         // 混合拣货
         CancelHybridPickingOrderJobs::class,
+        // 基于Horizon队列监控辅助脚本
+        QueueMonitorHandling::class,
 
         // --- manual 手动命令 结束 ---
 
