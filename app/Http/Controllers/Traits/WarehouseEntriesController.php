@@ -16,6 +16,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
+use App\Models\SfExpress\SfCommodity;
 use App\OrderAddress;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -25,6 +26,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\ClientInb
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOrderShowExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\ImageService;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
@@ -168,12 +170,19 @@ trait WarehouseEntriesController
             $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
 
             if (!empty($multiSkuOrBarCodes)) {
-                $commodityIds = Commodity::query()
-                    ->where(function ($query) use ($multiSkuOrBarCodes) {
-                        $query->whereIn('SKU', $multiSkuOrBarCodes)
-                            ->orWhereIn('barCode', $multiSkuOrBarCodes);
-                    })
-                    ->pluck('id');
+                if (count($multiSkuOrBarCodes) == 1 && SfTools::isSfUser()) {// 顺丰用户-单个 SKU 查询- 允许模糊查询
+                    $singleSKU = array_values($multiSkuOrBarCodes)[0];
+                    $commodityIds = Commodity::query();
+                    $commodityIds = SfCommodity::sFBySKU($commodityIds, $singleSKU);
+                    $commodityIds = $commodityIds->orWhere('barCode', $singleSKU)->pluck('id');
+                } else {
+                    $commodityIds = Commodity::query()
+                        ->where(function ($query) use ($multiSkuOrBarCodes) {
+                            $query->whereIn('SKU', $multiSkuOrBarCodes)
+                                ->orWhereIn('barCode', $multiSkuOrBarCodes);
+                        })
+                        ->pluck('id');
+                }
                 if ($commodityIds->isEmpty()) {
                     // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
                     return $resourcesQuery->whereRaw('1 = 0');
@@ -511,7 +520,12 @@ trait WarehouseEntriesController
     public function updateBeforeShipping(UpdateBeforeShippingRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
-
+        if (
+            $warehouseEntry->isPlatformOrder() &&
+            in_array($warehouseEntry->state, [InboundOrder::STATE_DRAFT, InboundOrder::STATE_SHIPPING])
+        ) {
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
+        }
         $trackingNumber = $request->input('trackingNumber');
         $remark = $request->input('remark');
         $boxes = $request->input('boxes');
@@ -711,8 +725,10 @@ trait WarehouseEntriesController
     public function destroy($id, Request $request)
     {
         $warehouseEntry = $this->findResourceById($id);
-
         if ($warehouseEntry) {
+            if ($warehouseEntry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $warehouseEntry->delete();
 
             $warehouseEntryModelName = $this->getResourceModelName();
