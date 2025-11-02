@@ -176,7 +176,10 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
         $this->user = \auth()->user();
-        $ordersQuery = OutboundOrder::query()->where('user_id', \auth()->id())->with(['items', 'shipTo', 'shipOrderAddress']);
+        $ordersQuery = OutboundOrder::query()
+            ->where('user_id', \auth()->id())
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
+            ->excludeImporting();// 排除导入中的数据
         if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
             $ordersQuery->orderBy('outbound_orders.created_at', $createdAtOrder)
                 ->orderBy('id', 'desc');

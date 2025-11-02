@@ -108,9 +108,8 @@ trait WarehouseEntriesController
 
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
-            ->where('user_id', Auth::user()->id);
-
-        $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
+            ->where('user_id', Auth::user()->id)
+            ->excludeImporting();// 排除导入中的数据
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);

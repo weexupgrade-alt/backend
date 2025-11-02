@@ -106,7 +106,8 @@ class ReturnPlanEntriesController extends BaseController
         $removeTime = false;
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)
+            ->excludeImporting();
 
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', $entryId)

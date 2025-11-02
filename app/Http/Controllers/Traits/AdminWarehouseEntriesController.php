@@ -83,7 +83,8 @@ trait AdminWarehouseEntriesController
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
                 'items:count,real_count,mounted_count'
-            ]);
+            ])
+            ->excludeImporting();// 排除导入中的数据
 
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, false);
 
