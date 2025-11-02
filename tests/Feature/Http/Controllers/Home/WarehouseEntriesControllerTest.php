@@ -464,11 +464,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                     'packingListUrl' => null,
                     'customsFileUrl' => null,
                     'remark' => null,
+                    'warehouseId' => $warehouseId,
                     'boxes' =>
                         array(
                             0 =>
                                 array(
                                     'box_id' => $warehouseEntryBox->id,
+                                    'count' => 1,
                                     'items' =>
                                         array(
                                             0 =>
@@ -521,11 +523,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'packingListUrl' => null,
             'customsFileUrl' => null,
             'remark' => null,
+            'warehouseId' => $warehouseId,
             'boxes' =>
                 array(
                     0 =>
                         array(
                             'box_id' => $warehouseEntryBox->id,
+                            'count' => 1,
                             'items' =>
                                 array(
                                     0 =>
@@ -902,6 +906,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
      */
     public function testBatchStoreBoxWhileBoxCountNotEqual()
     {
+        $this->withoutExceptionHandling();
         factory(Commodity::class)->create([
             'user_id' => 80000,
             'SKU' => 'sku1',

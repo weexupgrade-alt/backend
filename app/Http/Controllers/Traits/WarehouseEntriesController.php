@@ -760,7 +760,7 @@ trait WarehouseEntriesController
         }
 
         $sheets = Excel::toArray(new InboundOrderBoxes(), $request->file('file'));
-        $data = $sheets[0];
+        $data = $sheets[1]; // 第 0 个 sheet 是填写示例，第 1 个才是实际内容
         // 去掉第一行，因为第一行是表头
         array_shift($data);
 
@@ -826,7 +826,7 @@ trait WarehouseEntriesController
 
             // 检查数据完整性
             if (count($row) < 4) {
-                $errors[] = "第{$rowIndex}行：数据不完整，需要4列数据（标识号、箱数、SKU、单箱数量）";
+                $errors[] = Helper::trans("inbound-order-box.import.data-incomplete", ["index" => $rowIndex]);
                 continue;
             }
 
@@ -837,22 +837,22 @@ trait WarehouseEntriesController
 
             // 检查必填字段
             if (empty($identifier)) {
-                $errors[] = "第{$rowIndex}行：标识号不能为空";
+                $errors[] = Helper::trans("inbound-order-box.import.identifier-not-null", ["index" => $rowIndex]);
                 continue;
             }
 
             if (empty($boxCount) || !is_numeric($boxCount) || $boxCount <= 0) {
-                $errors[] = "第{$rowIndex}行：箱数必须是大于0的数字";
+                $errors[] = Helper::trans("inbound-order-box.import.box_count_bigger_zero", ["index" => $rowIndex]);
                 continue;
             }
 
             if (empty($sku)) {
-                $errors[] = "第{$rowIndex}行：SKU不能为空";
+                $errors[] = Helper::trans("inbound-order-box.import.sku-not-null", ["index" => $rowIndex]);
                 continue;
             }
 
             if (empty($quantityPerBox) || !is_numeric($quantityPerBox) || $quantityPerBox <= 0) {
-                $errors[] = "第{$rowIndex}行：单箱数量必须是大于0的数字";
+                $errors[] = Helper::trans("inbound-order-box.import.sku-count_bigger_zero", ["index" => $rowIndex]);
                 continue;
             }
 
@@ -869,7 +869,13 @@ trait WarehouseEntriesController
                 // 检查同标识号下箱数是否一致
                 if ($groupedData[$identifier]['box_count'] != $boxCount) {
                     $previousRows = implode('、', $groupedData[$identifier]['box_count_rows']);
-                    $errors[] = "第{$rowIndex}行：标识号'{$identifier}'的箱数({$boxCount})与第{$previousRows}行的箱数({$groupedData[$identifier]['box_count']})不一致";
+                    $errors[] = Helper::trans("inbound-order-box.import.box-count-must-equal", [
+                        "index" => $rowIndex,
+                        'boxCount' => $boxCount,
+                        'identifier' => $identifier,
+                        'previousRows' => $previousRows,
+                        'previousRowsCount' => $groupedData[$identifier]['box_count']
+                    ]);
                 } else {
                     // 箱数一致，添加行号到记录中
                     $groupedData[$identifier]['box_count_rows'][] = $rowIndex;
@@ -878,7 +884,11 @@ trait WarehouseEntriesController
 
             // 检查同标识号下SKU是否重复
             if (in_array($sku, $groupedData[$identifier]['skus'])) {
-                $errors[] = "第{$rowIndex}行：标识号'{$identifier}'下，SKU {$sku}重复";
+                $errors[] = Helper::trans("inbound-order-box.import.sku-repeated", [
+                        "index" => $rowIndex,
+                        "identifier" => $identifier,
+                        'sku' => $sku,
+                    ]);
                 continue;
             }
 
@@ -933,7 +943,10 @@ trait WarehouseEntriesController
             }
 
             if ($rowIndex) {
-                $errors[] = "第{$rowIndex}行：[SKU:{$sku}]该SKU不存在";
+                $errors[] = Helper::trans("inbound-order-box.import.sku-not-exist", [
+                        "index" => $rowIndex,
+                        'sku' => $sku,
+                    ]);
             }
         }
 
@@ -954,15 +967,15 @@ trait WarehouseEntriesController
         try {
             // 准备Excel数据 - 显示所有原始数据，并在错误行标记错误原因
             $excelData = [];
-            $headerRow = ['*标识号', '*箱数', '*SKU', '*单箱数量', '错误原因']; // 表头
+            $headerRow = app()->getLocale() == 'en_US' ?
+                ["*Identifier","*Box Count",	"*SKU",	"*SKU Count"] : ['*标识号', '*箱数', '*SKU', '*单箱数量', '错误原因']; // 表头
 
             // 将错误信息按行号分组，方便后续查找
             $errorsByRow = [];
             foreach ($errors as $error) {
-                if (preg_match('/第(\d+)行：(.+)/', $error, $matches)) {
+                if (preg_match('/(\d+)/', $error, $matches)) {
                     $excelRow = intval($matches[1]); // Excel行号（从1开始）
-                    $errorMessage = $matches[2];
-                    $errorsByRow[$excelRow] = $errorMessage;
+                    $errorsByRow[$excelRow] = $error;
                 }
             }
 
@@ -984,9 +997,8 @@ trait WarehouseEntriesController
             }
 
             // 生成Excel文件
-            $fileName = '装箱单导入错误报告_' . date('Y-m-d_H-i-s') . '.xlsx';
+            $fileName = 'Inbound_Order_Box_Import_Error' . date('Y-m-d_H-i-s') . '.xlsx';
 
-            // 使用Vtiful\Kernel\Excel生成Excel
             $excel = new \Vtiful\Kernel\Excel(['path' => storage_path('app')]);
             $filePath = $excel->fileName($fileName)
                 ->header($headerRow)
@@ -998,7 +1010,7 @@ trait WarehouseEntriesController
             $ossUrl = Helper::uploadOss($filePath, $ossKey, 'excel');
 
             if (!$ossUrl) {
-                throw new LogicException('错误Excel文件上传失败');
+                throw new LogicException('Upload Error Excel Failed');
             }
 
             // 删除临时文件
@@ -1013,7 +1025,7 @@ trait WarehouseEntriesController
                 'error' => $e->getMessage(),
                 'errors' => $errors
             ]);
-            throw new LogicException('生成错误报告失败：' . $e->getMessage());
+            throw new LogicException('Failed to generate error report：' . $e->getMessage());
         }
     }
     // @codingStandardsIgnoreEnd
