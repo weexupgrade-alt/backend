@@ -95,7 +95,7 @@ class CommodityService
                 'required',
                 'min:5',
                 'max:35',
-                'regex:/^[a-zA-Z\p{N}_\-\*\x{FF0B}\x{FF0F}]+$/u',  // 顺丰要求允许字母、数字、下划线、短横线、星号、全角加号（＋）和全角斜杠（／）
+                'regex:/^[a-zA-Z\p{N}_\-\*\+\/]+$/u',  // 顺丰要求允许字母、数字、下划线、短横线、星号、+ / -
                 Rule::unique('commodities')->whereNull('deleted_at'),
             ],
             'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
