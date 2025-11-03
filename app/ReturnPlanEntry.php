@@ -3,17 +3,19 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 use OwenIt\Auditing\Contracts\Auditable;
-use App\Helper;
 
 /**
  * App\ReturnPlanEntry
@@ -71,6 +73,9 @@ use App\Helper;
  * @property-read \App\Models\Temu\TemuQueryEntries|null $temuEntry
  * @property-read \App\User $user
  * @property-read \App\InboundOrderReservation $reservation
+ * @property string $import_status 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+ * @property string|null $import_start_time 订单导入开始时间
+ * @property string|null $import_end_time 订单导入结束时间
  */
 class ReturnPlanEntry extends InboundOrder implements Auditable
 {
@@ -87,6 +92,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
     public const STATE_CHECKED = 'checked';
 
     public const SHOW_STATE_DELETED = 'deleted';
+
+    public const IMPORT_ING_ID_LIST_REDIS_KEY = Helper::REDIS_KEY_PREFIX . "import:ReturnPlanIds";
+
 
     protected $casts = [
         'price_table' => 'array',
@@ -110,6 +118,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         'warehouse_id',
         'scan_order_at',
         'state',
+        'import_status', // 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+        'import_start_time', // 订单导入开始时间
+        'import_end_time',// 订单导入结束时间
     ];
 
     protected $appends = [
@@ -552,6 +563,27 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
             }
         });
     }
+
+    /**
+     * @param $query
+     * @return mixed
+     * 排除导入中的数据
+     */
+    public function scopeExcludeImporting($query)
+    {
+        // 先查询 Redis 列表
+        $importingIds = Redis::lrange(self::IMPORT_ING_ID_LIST_REDIS_KEY, 0, -1);
+        $importingIds = array_map('intval', $importingIds);
+
+        if (!empty($importingIds)) {
+            // Redis 有缓存，优先排除这些 ID
+            return $query->whereNotIn('id', $importingIds);
+        }
+
+        // Redis 没有缓存，则根据数据库状态排除，防止缓存失效
+        return $query->where('import_status', '!=', ExcelReader::$importStatusIng);
+    }
+
 
     public function performWarehouseCommodityAndUserRelation()
     {

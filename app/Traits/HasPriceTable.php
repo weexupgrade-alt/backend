@@ -48,7 +48,7 @@ trait HasPriceTable
             return json_decode($this->attributes['price_table'], true);
         } else {
             // 出库单，尝试从缓存中获取
-            if ($this instanceof OutboundOrder && $this->isNotTransfer()) {
+            if ($this instanceof OutboundOrder && config('cache.outbound_order_cache.enabled')) {
                 // 如果用户有配置 erp，启用缓存
                 // @var \App\User $user
                 $user = $this->user;
@@ -78,6 +78,9 @@ trait HasPriceTable
                         $id = $this->id;
                         dispatch(function () use ($priceTable, $id) {
                             $order = OutboundOrder::find($id);
+                            if (!$order) {
+                                return;
+                            }
                             $cachedPriceTable = $order->getCachedPriceTable();
                             if (json_encode($cachedPriceTable) != json_encode($priceTable)) {
                                 $message = "3秒后，价格表仍然不一致, id: {$id}, 计算的价格表: " . json_encode($priceTable) . ", 缓存的价格表: " . json_encode($cachedPriceTable); //@codingStandardsIgnoreLine

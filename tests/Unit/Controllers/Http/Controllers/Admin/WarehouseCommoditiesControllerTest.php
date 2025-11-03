@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class WarehouseCommoditiesControllerTest extends TestCase
 {
     // 重置数据
@@ -33,6 +34,66 @@ class WarehouseCommoditiesControllerTest extends TestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
+    }
+
+    public function testIndexLikeName()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'declareChineseName' => '中文名称',
+            'declareEnglishName' => 'english name',
+            'user_id' => 80000,
+        ]);
+        $container1 = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        $storageBox1 = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $container1->id,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'user_id' => 80000,
+            'commodity_id' => $commodity,
+            'warehouse_id' => 1,
+            'container_id' => $container1->container_id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $storageBox1->id,
+        ]);
+        // 进行登陆
+        $this->adminSignIn();
+
+        $response = $this->get('/admin/warehouse-commodities');
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 进行搜索
+        $response = $this->get('/admin/warehouse-commodities?' . http_build_query([
+                'name' => '不相干的名称',
+            ]));
+        $this->assertCount(0, $response->json()['data']['data']);
+
+        // 模糊搜索中文名称
+        $response = $this->get('/admin/warehouse-commodities?' . http_build_query([
+                'name' => '文名',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 中文全称搜索
+        $response = $this->get('/admin/warehouse-commodities?' . http_build_query([
+                'name' => '中文名称',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 英文模糊搜索
+        $response = $this->get('/admin/warehouse-commodities?' . http_build_query([
+                'name' => 'ish na',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 英文全称搜索
+        $response = $this->get('/admin/warehouse-commodities?' . http_build_query([
+                'name' => 'english name',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
     }
 
     /**
@@ -700,3 +761,4 @@ class WarehouseCommoditiesControllerTest extends TestCase
         $this->assertEquals(50, $content['data']['data'][0]['in_stock_count_detail']['lock_total_count']);
     }
 }
+// @codingStandardsIgnoreEnd

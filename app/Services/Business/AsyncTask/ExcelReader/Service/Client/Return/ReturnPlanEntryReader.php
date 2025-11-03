@@ -123,26 +123,29 @@ class ReturnPlanEntryReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         $service->trySaveTaskStarted();// 任务开始
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:return-plan:{$id}:" . $orderData['identifier'];
-        $orderInfo = Redis::get($redisKey);
+        $orderId = Redis::get($redisKey);
         if (isset($orderData['delete']) && $orderData['delete'] === true) {
-            $this->errorDelOrder($orderInfo, $redisKey);
+            $this->errorDelOrder($orderId, $redisKey);
             return true;
         }
         try {
             DB::beginTransaction();
             $orderData['user_id'] = $userId;
-            if (!empty($orderData['identifier']) && !$orderInfo) {
+            if (!empty($orderData['identifier']) && !$orderId) {
                 $this->returnPlanEntry = new ReturnPlanEntry($orderData);
                 $this->returnPlanEntry->save();
-                // 软删除状态，表示未完成导入
-                $this->returnPlanEntry->deleted_at = now();
+
+                // 把该订单改为导入中状态（列表查询不可看） - 订单导入成功之后导入中状态修正为导入完成
+                $this->returnPlanEntry->import_status = self::$importStatusIng;
+                $this->returnPlanEntry->import_start_time = now()->toDateTimeString();
                 $this->returnPlanEntry->save();
-                // 仅在新建主单时记录 Redis 状态
                 Redis::set($redisKey, $this->returnPlanEntry->id);
+                // 新增在导入中状态的 Key list
+                Redis::lpush($this->returnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY, $this->returnPlanEntry->id);
             } else {
                 // 既然创建过订单了，则直接取出订单
                 $this->returnPlanEntry = ReturnPlanEntry::withTrashed()
-                    ->where('id', $orderInfo)
+                    ->where('id', $orderId)
                     ->first();
                 if (!$this->returnPlanEntry) {
                     DB::rollBack();
@@ -170,15 +173,22 @@ class ReturnPlanEntryReader extends ExcelReader
             DB::commit();
             // 如果end为true，则表示这一个单结束
             if (isset($orderData['end']) && $orderData['end'] === true) {
-                // 订单导出成功 解除软删状态
-                $this->returnPlanEntry->deleted_at = null;
+                // 订单导出成功 修正状态为导入完成
+                $this->returnPlanEntry->import_status = self::$importStatusEd;
+                $this->returnPlanEntry->import_end_time = now();
                 $this->returnPlanEntry->save();
                 Redis::del($redisKey);
+                // 从正在进行导入的订单ID列表中移除当前订单ID
+                Redis::lrem(
+                    $this->returnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY,
+                    0,
+                    $this->returnPlanEntry->id
+                );
             }
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
-            $this->errorDelOrder($orderInfo, $redisKey);
+            $this->errorDelOrder($orderId, $redisKey);
             $service->dealFailedJobs($orderData['identifier'], $e);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
@@ -197,35 +207,35 @@ class ReturnPlanEntryReader extends ExcelReader
                 "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             DB::rollBack();
-            $this->errorDelOrder($orderInfo, $redisKey);
-            throw new Exception(Helper::trans("exceptions.common.message", [
+            $this->errorDelOrder($orderId, $redisKey);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
     }
 
     /**
-     * @param $orderInfo
-     * @param $redisKey
+     * @param $orderId
+     * @param string $redisKey
      * @return bool
      * 清理脏数据方法
      */
-    public function errorDelOrder($orderInfo, string $redisKey): bool
+    public function errorDelOrder($orderId, string $redisKey): bool
     {
-        if (!$orderInfo) {
+        if (!$orderId) {
             Helper::writeLog('async_excel_writer_log', [
                 // @codingStandardsIgnoreLine
                 'msg' => '退货计划单-回滚失败：Redis 无记录 ' . $redisKey
             ]);
             return false;
         }
+        $this->returnPlanEntry = ReturnPlanEntry::find($orderId);
+        $returnPlanEntry = $this->returnPlanEntry;
+        DB::transaction(function () use ($returnPlanEntry) {
+            if ($returnPlanEntry) {
+                $entryId = $returnPlanEntry->id;
 
-        DB::transaction(function () use ($orderInfo) {
-            $this->returnPlanEntry = ReturnPlanEntry::find($orderInfo);
-            if ($this->returnPlanEntry) {
-                $entryId = $this->returnPlanEntry->id;
-
-                $this->returnPlanEntry->boxes->each(function ($box) use ($entryId) {
+                $returnPlanEntry->boxes->each(function ($box) use ($entryId) {
                     $box->items->each(function ($item) use ($entryId) {
                         try {
                             $item->delete();
@@ -239,11 +249,15 @@ class ReturnPlanEntryReader extends ExcelReader
                     $box->delete();
                 });
 
-                $this->returnPlanEntry->delete();
+                $returnPlanEntry->delete();
             }
         });
-
         Redis::del($redisKey);
+        Redis::lrem(
+            ReturnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY,
+            0,
+            $orderId
+        );
         return true;
     }
 }

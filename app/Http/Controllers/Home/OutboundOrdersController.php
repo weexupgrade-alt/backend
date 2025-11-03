@@ -19,6 +19,7 @@ use App\Http\Requests\Home\OutboundOrdersController\RemarkSaveRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchConfirmRequest;
 use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchDeleteRequest;
+use App\Http\Requests\Home\ReturnOrdersController\UpdateOrderPackageTypeRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -175,7 +176,10 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
         $this->user = \auth()->user();
-        $ordersQuery = OutboundOrder::query()->where('user_id', \auth()->id())->with(['items', 'shipTo', 'shipOrderAddress']);
+        $ordersQuery = OutboundOrder::query()
+            ->where('user_id', \auth()->id())
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
+            ->excludeImporting();// 排除导入中的数据
         if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
             $ordersQuery->orderBy('outbound_orders.created_at', $createdAtOrder)
                 ->orderBy('id', 'desc');
@@ -252,7 +256,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->bySKU($SKU, $from, $to);
+            $ordersQuery->bySKU($SKU, $removeTime ? null : $from, $removeTime ? null : $to);
         }
 
         if ($currentState == 'confirmed') {
@@ -1835,5 +1839,45 @@ class OutboundOrdersController extends BaseController
         return $this->response([
             'commodity' => $resources,
         ]);
+    }
+
+    /**
+     * 订单在草稿状态下批量修改订单包材
+     */
+    public function updateOrderPackageType(UpdateOrderPackageTypeRequest $request)
+    {
+        // 拿取需要修改的订单，并且循环进行修改
+        $ids = $request->input('ids');
+        $packageType = $request->input('packageType', null);
+        $orders = OutboundOrder::query()->whereIn('id', $ids)->get();
+
+        $orders->each(function ($order) use ($packageType) {
+            // 判断下订单类型，只有在 一件代发、平台自提（上传）、平台自提（直连）类型出库单
+            // 以及草稿状态下的出库单才可以修改
+            if (
+                !in_array($order->order_type, [
+                    OutboundOrder::TYPE_OUTBOUND_ORDER,
+                    OutboundOrder::TYPE_CUSTOMER_LABEL,
+                    OutboundOrder::TYPE_BILL_TO_THIRD,
+                ])
+            ) {
+                throw new LogicException(
+                    Helper::trans('outbound-orders.update-package-type.invalid-order-type', [
+                        'orderId' => $order->orderId,
+                        'orderType' => $order->order_type,
+                    ])
+                );
+            }
+            if ($order->state != OutboundOrder::STATE_DRAFT) {
+                throw new LogicException(
+                    Helper::trans('outbound-orders.update-package-type.invalid-order-status', [
+                        'orderId' => $order->orderId,
+                    ])
+                );
+            }
+            $order->package_type = $packageType;
+            $order->save();
+        });
+        return $this->response();
     }
 }

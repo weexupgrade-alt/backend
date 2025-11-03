@@ -182,6 +182,11 @@ class ScanOrderController extends BaseController
                     'selected' => "{$material->getNameByLanguage()}($material->barcode)"
                 ]), 422);
             }
+            if (!$order->isMaterialMatchCurrency($material)) {
+                return $this->response([], Helper::trans('scan-order.update.package-currency-mismatch', [
+                    'currency' => $order->warehouse->currency,
+                ]), 422);
+            }
         }
 
         \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
@@ -296,6 +301,11 @@ class ScanOrderController extends BaseController
                     ]),
                     422
                 );
+            }
+            if (!$order->isMaterialMatchCurrency($material)) {
+                return $this->response([], Helper::trans('scan-order.update.package-currency-mismatch', [
+                    'currency' => $order->warehouse->currency,
+                ]), 422);
             }
         }
         DB::transaction(function () use (

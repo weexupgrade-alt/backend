@@ -93,7 +93,8 @@ return [
             'GOFO Ground',
             'GOFO Standard',
             'UniUni Standard',
-            'YANWEN Express Standard'
+            'YANWEN Express Standard',
+            'SwiftX Standard',
         ],
         'CA1' => [
             'UPS Ground',
@@ -113,7 +114,9 @@ return [
             'GOFO Ground',
             'GOFO Standard',
             'UniUni Standard',
-            'YANWEN Express Standard'
+            'YANWEN Express Standard',
+            'OnTrac Ground',
+            'SwiftX Standard',
         ],
         'NC1' => [
             'UPS Ground',
@@ -133,7 +136,8 @@ return [
             'GOFO Ground',
             'GOFO Standard',
             'UniUni Standard',
-            'YANWEN Express Standard'
+            'YANWEN Express Standard',
+            'SwiftX Standard',
         ],
         'TX1' => [
             'UPS Ground',
@@ -153,7 +157,8 @@ return [
             'GOFO Ground',
             'GOFO Standard',
             'UniUni Standard',
-            'YANWEN Express Standard'
+            'YANWEN Express Standard',
+            'SwiftX Standard',
         ],
     ],
     'supported_warehouses' => [

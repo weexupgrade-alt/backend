@@ -175,7 +175,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',
@@ -1383,7 +1383,7 @@ class OutboundOrderTest extends FeatureTestCase
             $mock->shouldReceive('charge')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
                 [
                     'key' => 'CHARGE_NAME_SHIPPING',

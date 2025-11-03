@@ -62,6 +62,21 @@ trait OrderMaterial
         return false;
     }
 
+    /**
+     * 判断用户选择的包材，是否和订单币种匹配
+     * 规则：USD 只能选择 USD 包材， CAD 只能选择 CAD 包材
+     */
+    public function isMaterialMatchCurrency($material)
+    {
+        /** @psalm-suppress UndefinedThisPropertyFetch */
+        $warehouse = $this->warehouse;
+        if (!$warehouse) {
+            return true;
+        }
+        $currency = $warehouse->currency;
+        return $currency == $material->currency;
+    }
+
     /*
      * 获得 package_type 字段的中文解释
      * 以便错误提示能更友好

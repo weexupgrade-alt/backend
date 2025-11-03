@@ -192,8 +192,8 @@ trait WarehouseCommoditiesTrait
             })
             ->when($name, function ($query, $name) {
                 return $query->where(function ($query) use ($name) {
-                    $query->where('declareChineseName', $name)
-                        ->orWhere('declareEnglishName', $name);
+                    $query->where('declareChineseName', 'like', '%' . $name . '%')
+                        ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
                 });
             });
 
@@ -328,29 +328,6 @@ trait WarehouseCommoditiesTrait
         $shippingCounts = $shippingCountsQuery->mapWithKeys(function ($item) {
             return [$item->commodity_id => $item->shipping_count];
         })->toArray();
-
-        //-------------全局中心缓存处理
-        //组装出所有全局中心缓存对应KEY
-        $warehouseUserCommodityIds = [];
-        foreach ($commodityIds as $commodityId) {
-            $warehouseUserCommodity = [
-                'commodity_id' => $commodityId,
-                'warehouse_id' => $warehouseId,
-            ];
-            if ($isUser) {
-                $warehouseUserCommodity['user_id'] = $userId;
-            }
-            $warehouseUserCommodityIds[] = $warehouseUserCommodity;
-        }
-        //数据库真实可用库存数据组装
-        $modelResultCollection = collect([]);
-        $shippingCountsQuery->map(function ($item) use ($modelResultCollection, $warehouseId) {
-            $item->warehouse_id = $warehouseId;
-            $modelResultCollection->push((object)collect((array)$item)->toArray());
-        });
-        //全局中心缓存可用库存和数据库数据对比
-        InboundOrder::shippingCountCompare($warehouseUserCommodityIds, $modelResultCollection, true);
-        //-------------全局中心缓存处理结束
 
         // 计算 need_count，包括小包出库单和大宗非转运出库单的需求总数
         $needCounts = [];

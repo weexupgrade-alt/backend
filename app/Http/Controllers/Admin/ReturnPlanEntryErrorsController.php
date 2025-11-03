@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ChangeBarcodePutAwayRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\IndexRequest;
@@ -29,6 +30,13 @@ class ReturnPlanEntryErrorsController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
+        // 精确查询移除时间限制
+        $removeTime = false;
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $errorsQuery = ReturnPlanEntryError::query();
 
         if ($warehouseId) {
@@ -41,20 +49,28 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         if ($queryTrackingNo) {
             $errorsQuery->where('return_plan_entry_errors.tracking', $queryTrackingNo);
+            // 根据跟踪号查询，属于精确查询，不用限制时间了
+            $removeTime = true;
         }
 
         if ($queryUserId) {
             $errorsQuery->where('return_plan_entry_errors.user_id', $queryUserId);
         }
 
-        $startDate = null;
-        $endDate = null;
-
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$from, $to]);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('return-plan-entry-errors.index.time-range-exceeded'));
+            }
+        }
+
+        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$fromDate, $toDate]);
         }
 
         $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')
@@ -71,7 +87,7 @@ class ReturnPlanEntryErrorsController extends BaseController
     /**
      * 大宗异常货物换标上架
      * @param ChangeBarcodePutAwayRequest $request
-     * @throws \App\Exceptions\LogicException
+     * @throws LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
     public function changeBarcodePutAway(ChangeBarcodePutAwayRequest $request)

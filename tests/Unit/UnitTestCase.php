@@ -32,7 +32,7 @@ class UnitTestCase extends TestCase
             $mock->shouldReceive('getUsers')->withAnyArgs();
             $mock->shouldReceive('pay')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
             $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn($this->getChargeNamesMockData());
         });
         if (!defined('LARAVEL_START')) {

@@ -356,6 +356,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-storage/set-storage-allow-type',
         'WarehouseStorageController@setStorageAllowType'
     )->name('admin.warehouse-storage.set-storage-allow-type');
+    // 关于pda上架相关
+    Route::get(
+        'warehouse-storage/get-stock-barcode-recommend',
+        'WarehouseStorageController@getStockBarcodeRecommend'
+    )->name('admin.warehouse-storage.get-stock-barcode-recommend');
+    Route::post(
+        'warehouse-entries/pda-put-away',
+        'WarehouseEntriesController@pdaPutAway'
+    )->name('admin.warehouse-entries.pda-put-away');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');

@@ -95,6 +95,8 @@ class HybridPickingOrderJobTask extends Model implements Auditable
 
     public const STATE_CREATED = 'CREATED';
     public const STATE_PROCESSING = 'PROCESSING';
+    public const STATE_PICKED = 'PICKED'; // // 已取货
+    public const STATE_PICKCOMPLETED = 'PICKCOMPLETED'; // 多件订单，拣货完成，需要二次分拣
     public const STATE_SORTED = 'SORTED'; // 已拣货
     public const STATE_SCANNED = 'SCANNED'; // 已扫描
     public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
@@ -104,6 +106,7 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     public const STATE_CANCELED = 'CANCELED';
 
     public const TASK_TYPE_PICK = 'PICK';
+    public const TASK_TYPE_PUT = 'PUT';
     public const TASK_TYPE_PACK = 'PACK';
 
 
@@ -182,6 +185,7 @@ class HybridPickingOrderJobTask extends Model implements Auditable
         return [
             self::STATE_CREATED,
             self::STATE_PROCESSING,
+            self::STATE_PICKED,
             self::STATE_SORTED,
             self::STATE_SCANNED,
             self::STATE_OUTBOUND,
@@ -308,5 +312,27 @@ class HybridPickingOrderJobTask extends Model implements Auditable
             // 拣货作业检查是否都已完成
             $task->job->checkTaskCompleted();
         }
+    }
+
+    public function canPick()
+    {
+        return in_array($this->state, [
+            self::STATE_PROCESSING
+        ]);
+    }
+
+    public function canPickComplete()
+    {
+        return in_array($this->state, [
+            self::STATE_PROCESSING,
+            self::STATE_PICKED
+        ]);
+    }
+
+    public function canPut()
+    {
+        return in_array($this->state, [
+            self::STATE_PICKCOMPLETED
+        ]);
     }
 }

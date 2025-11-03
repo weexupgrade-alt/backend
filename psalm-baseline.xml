@@ -2806,6 +2806,11 @@
       <code>$originPrice == 0</code>
     </RedundantCondition>
   </file>
+  <file src="app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php">
+   <TooManyArguments occurrences="1">
+      <code>select</code>
+    </TooManyArguments>
+  </file>
   <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
     <UndefinedClass occurrences="1">
       <code>\Auth</code>

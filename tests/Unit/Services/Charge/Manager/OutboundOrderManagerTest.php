@@ -28,8 +28,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function getChargeTestData($name)
     {
-        // $filePath = 'tests/files/ChargeManager/OutboundOrder.csv'; // 旺季时用这个
-        $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy.csv'; // 非旺季用这个
+        $filePath = 'tests/files/ChargeManager/OutboundOrder.csv'; // 旺季时用这个
         $data = Helper::readCsv($filePath);
         return collect($data)->where('name', $name)->toArray();
     }
@@ -87,8 +86,8 @@ class OutboundOrderManagerTest extends FeatureTestCase
      */
     public function testGetHandleCharge()
     {
-        // 10月1日之前沿用历史处理费
-        Carbon::setTestNow('2025-09-30');
+        // 2026年1月1日之前沿用历史处理费
+        Carbon::setTestNow('2025-12-31');
 
         $filePath = 'tests/files/ChargeManager/OutboundOrderNotBusy_old.csv';
         $data = Helper::readCsv($filePath);
@@ -107,7 +106,7 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
 
-        Carbon::setTestNow('2025-10-01');
+        Carbon::setTestNow('2026-01-01');
 
         foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
@@ -412,9 +411,9 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
             $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
             $address = Mockery::mock(OrderAddress::class)->makePartial();
-            $manager->shouldReceive('isBusySeason')->andReturn(true);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
+            $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $order->shipTo = $address;
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
@@ -424,10 +423,18 @@ class OutboundOrderManagerTest extends FeatureTestCase
             $order->warehouse_id = $item['warehouse_id'];
             $order->currency = $item['currency'];
             $manager->chargeable = $order;
+            if(!empty($item['date_time'])){
+                Carbon::setTestNow(Carbon::parse($item['date_time']));
+            }
             $busyCharge = $manager->getBusySeasonCharge();
-            if (!is_null($busyCharge)) {
+            if ($item['charge_base'] == 0) {
+                $this->assertNull($busyCharge, "TestData:" . json_encode($item));
+            } else {
+                $this->assertNotNull($busyCharge, "TestData:" . json_encode($item));
                 $this->assertEquals($item['charge_base'], $busyCharge->price(), "TestData:" . json_encode($item));
             }
+            // 重置测试时间
+            Carbon::setTestNow();
         }
     }
     /**

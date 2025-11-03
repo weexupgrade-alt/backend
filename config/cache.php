@@ -91,7 +91,8 @@ return [
     // 订单价格表相关缓存
     'outbound_order_cache' => [
         'enabled' => env('OUTBOUND_ORDER_CACHE_ENABLED', true),
-        'ttl' => env('OUTBOUND_ORDER_CACHE_TTL', 600), // 10分钟
+        'ttl' => env('OUTBOUND_ORDER_CACHE_TTL', 86400), // 一天
+        'version' => env('CACHE_VERSION', 'v1'), // 版本号，修改此值可清空所有缓存
         'keys' => [
             // 出库单依赖关系
             'outbound_order_relateds' => 'backend_app:data_versions:outbound_order_relateds:{id}',

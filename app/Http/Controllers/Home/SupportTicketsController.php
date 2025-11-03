@@ -9,6 +9,8 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
 use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
@@ -36,19 +38,26 @@ class SupportTicketsController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
 
+        // 精确查询移除时间限制
+        $removeTime = false;
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $query = SupportTicket::query()
             ->where('main_ticket', true)
             ->where('user_id', $user->id);
 
-        $startDate = null;
-        $endDate = null;
-
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
 
-            $query->whereBetween('created_at', [$from, $to]);
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('support-tickets.index.time-range-exceeded'));
+            }
         }
 
         if ($queryUserId && is_numeric($queryUserId)) {
@@ -61,6 +70,13 @@ class SupportTicketsController extends BaseController
 
         if ($queryTicketIds) {
             $query->whereIn('ticket_id', explode(',', $queryTicketIds));
+            // 根据工单ID查询，属于精确查询，不用限制时间了
+            $removeTime = true;
+        }
+
+        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $query->whereBetween('created_at', [$fromDate, $toDate]);
         }
 
         if ($queryCatgory) {

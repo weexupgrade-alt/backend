@@ -9,6 +9,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -21,17 +22,18 @@ use App\Http\Requests\Admin\ReturnPlanEntryController\ShowBoxRequest;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
+use App\Jobs\Kafka\AdminImagesToPdf;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
+use App\Services\Business\BackendTask\BTaskAdminImagesToPdf;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
-use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -45,8 +47,6 @@ use Illuminate\Validation\ValidationException;
 // @codingStandardsIgnoreStart
 class ReturnPlanEntriesController extends BaseController
 {
-    use ImagesToPdf;
-
     /**
      * @throws LogicException
      * @throws ValidationException
@@ -64,12 +64,19 @@ class ReturnPlanEntriesController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+
         // 精准查询移除时间限制
         $removeTime = false;
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $ordersQuery = ReturnPlanEntry::query()
-            ->orderBy('created_at', 'desc');
+            ->orderBy('created_at', 'desc')
+            ->excludeImporting();
 
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $ordersQuery->where('warehouse_id', $warehouseId);
@@ -83,20 +90,23 @@ class ReturnPlanEntriesController extends BaseController
                 })
                     ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
+            // 根据订单ID/跟踪号查询，属于精确查询，不用限制时间了
             $removeTime = true;
         }
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException(Helper::trans('return-plan-entries.list.export-time-range-exceeded'));
-            }
-            $removeTime = true;
-        }
+
         if ($queryUserId) {
             $ordersQuery->where('user_id', $queryUserId);
+        }
+
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('return-plan-entries.list.time-range-exceeded'));
+            }
         }
 
         if ($queryState) {
@@ -107,27 +117,15 @@ class ReturnPlanEntriesController extends BaseController
             }
         }
 
-        $startDate = null;
-        $endDate = null;
-
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+        // 如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $ordersQuery->whereBetween('created_at', [$fromDate, $toDate]);
         }
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
-            }
-            //默认三个月
-            if (!$removeTime) {
-                $to = now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('created_at', [$from, $to]);
             }
             //创建任务
             $user = Auth::guard('admin')->user();
@@ -677,6 +675,7 @@ class ReturnPlanEntriesController extends BaseController
     public function printLabel($id, $type, PrintLabelRequest $request)
     {
         $imageUrls = [];
+        $ordreId = null;
         if ($type == 1) {
             /** @var ReturnPlanEntry $order */
             $order = ReturnPlanEntry::find($id);
@@ -684,14 +683,60 @@ class ReturnPlanEntriesController extends BaseController
             foreach ($boxes as $box) {
                 $imageUrls = array_merge($imageUrls, $order->getSortImage($box));
             }
+            $ordreId = $order->id;
         } else {
             $box = WarehouseStorageBox::where('tracking_no', $id)->first();
             $imageUrls = $box->entryBox->entry->getSortImage($box, true);
+            $ordreId = $box->entryBox->entry->id;
         }
 
-        $file = $this->imagesToPdf($imageUrls);
+        $logIDs = json_encode($imageUrls);
+        Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | start');
 
-        return redirect('/labels-dir/' . basename($file));
+        // 生成任务指纹
+        $taskHash = hash('sha256', BTaskAdminImagesToPdf::TYPE . $ordreId);
+
+        // 检查重复任务
+        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
+
+        //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
+        if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | force retried by host , task id : ' . $task->id);
+            $task->delete();
+            $task = null;
+        }
+
+        if ($task) {
+            return $this->response(['task' => $task, 'error' => '']);
+        }
+
+        $error = '';
+        try {
+            // 创建后台任务
+            BTaskAdminImagesToPdf::makeNew(
+                $imageUrls,
+                auth('admin')->user(),
+                [
+                    'taskHash' => $taskHash,
+                    'concurrency' => BTaskAdminImagesToPdf::$concurrency
+                ]
+            )->trySaveTaskStarted();
+
+            // 分发Kafka消息
+            AdminImagesToPdf::dispatch([
+                'taskHash' => $taskHash,
+                'taskType' => BTaskAdminImagesToPdf::TYPE,
+                'apiType' => 'pdf-merge',
+                'fileUrls' => $imageUrls,
+            ]);
+
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | dispatched');
+        } catch (\Exception $e) {
+            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | error: ' . $e->getMessage());
+            $error = $e->getMessage();
+        }
+
+        return $this->response(['task' => null, 'error' => $error]);
     }
 }
 // @codingStandardsIgnoreEnd

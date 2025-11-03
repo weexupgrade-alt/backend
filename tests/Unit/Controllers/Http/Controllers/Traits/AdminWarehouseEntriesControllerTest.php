@@ -7,7 +7,14 @@ use App\Commodity;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
 use App\Models\Async\ExportOrder;
+use App\OutboundOrder;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
+use Illuminate\Support\Facades\Redis;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
@@ -624,6 +631,399 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         // 验证后台任务确实被创建
         $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
         $this->assertTrue($res);
+    }
+
+    /**
+     * 测试一下pda 上架
+     */
+    public function testBasePdaPutAway()
+    {
+        $url = 'admin.warehouse-entries.pda-put-away';
+        // 先整理一些清点数据
+        // 创建一个产品数据
+        /** @var Commodity $commodity */
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $inboundOrder = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+
+        // 先整理一些头程清点数据
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+            'source_id' => $inboundOrder->id,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'created_at' => now()
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 5,
+            'put_item_count' => 0,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'put_item_count' => 0,
+            'stocktake_id' => $stockTake->id,
+        ]);
+
+        $storage = factory(WarehouseStorage::class)->create([
+            'storage_area' => 'stack',
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'user_id' => null,
+        ]);
+        // 先上架5个试下
+        $requestData = [
+            'id' => $inboundOrder->id,
+            'nowQueryTime' => now()->addDays(20)->timestamp,
+            'shelves_data' => [
+                [
+                    "commodity_id" => $commodity->id,
+                    "SKU" => $commodity->SKU,
+                    "storage_area" => $storage->storage_area,
+                    "container_id" => $storage->container_id,
+                    "count" => 5,
+                    "maxcount" => 15
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(route($url), $requestData);
+        $response->assertOk();
+
+        // 验证下数据
+        $stockTake->refresh();
+        // 这时候还没有全部上架， 所以清点单的状态应该仍然是打印状态
+        $this->assertEquals(InboundOrderStocktake::STATUS_PRINTED, $stockTake->status);
+        // 查看下清点详情, 请点详情已上架数量应该增加了。
+        $item1->refresh();
+        $this->assertEquals(5, $item1->put_item_count);
+
+        // 看下储位情况
+        $storage->refresh();
+        $this->assertEquals(15, $storage->maxcount);
+        $this->assertEquals($commodity->id, $storage->commodity_id);
+        $this->assertEquals(5, $storage->total_mounted_count);
+
+        // 看下批次
+        $batch = WarehouseStorageBoxCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('storage_area', $storage->storage_area)
+            ->where('warehouse_id', $storage->warehouse_id)
+            ->first();
+
+        $this->assertEquals(5, $batch->count);
+        $this->assertEquals(5, $batch->mounted_count);
+
+        // 接下来再上架7个
+        $requestData = [
+            'id' => $inboundOrder->id,
+            'nowQueryTime' => now()->addDays(20)->timestamp,
+            'shelves_data' => [
+                [
+                    "commodity_id" => $commodity->id,
+                    "SKU" => $commodity->SKU,
+                    "storage_area" => $storage->storage_area,
+                    "container_id" => $storage->container_id,
+                    "count" => 7,
+                    "maxcount" => 15
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(route($url), $requestData);
+        $response->assertOk();
+
+        // 验证下数据
+        $stockTake->refresh();
+        // 这时候还没有全部上架， 所以清点单的状态应该仍然是打印状态
+        $this->assertEquals(InboundOrderStocktake::STATUS_PRINTED, $stockTake->status);
+        // 查看下清点详情, 请点详情已上架数量应该增加了。
+        $item2->refresh();
+        $this->assertEquals(7, $item2->put_item_count);
+
+        // 看下储位情况
+        $storage->refresh();
+        $this->assertEquals(15, $storage->maxcount);
+        $this->assertEquals($commodity->id, $storage->commodity_id);
+        $this->assertEquals(12, $storage->total_mounted_count);
+
+        // 看下批次
+        $batch = WarehouseStorageBoxCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('storage_area', $storage->storage_area)
+            ->where('warehouse_id', $storage->warehouse_id)
+            ->latest('id')
+            ->first();
+
+        $this->assertEquals(7, $batch->count);
+        $this->assertEquals(7, $batch->mounted_count);
+
+        // 到这里，去拿去一下推荐储位，看下是否还剩3个需要上架
+        $response = $this->adminSignIn()->get(route('admin.warehouse-storage.get-stock-barcode-recommend', [
+            'entryId' => $inboundOrder->entryId,
+            'barCode' => $commodity->barCode,
+            'warehouseId' => 1,
+        ]));
+        $response->assertOk();
+        $content = $response->json();
+        $this->assertEquals(3, $content['data']['commodityCount']);
+
+        // 给剩下的3个上架了
+        $requestData = [
+            'id' => $inboundOrder->id,
+            'nowQueryTime' => now()->addDays(20)->timestamp,
+            'shelves_data' => [
+                [
+                    "commodity_id" => $commodity->id,
+                    "SKU" => $commodity->SKU,
+                    "storage_area" => $storage->storage_area,
+                    "container_id" => $storage->container_id,
+                    "count" => 3,
+                    "maxcount" => 15
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(route($url), $requestData);
+        $response->assertOk();
+
+        // 验证下数据
+        $stockTake->refresh();
+        // 这时候还没有全部上架， 所以清点单的状态应该仍然是打印状态
+        $this->assertEquals(InboundOrderStocktake::STATUS_FINISHED, $stockTake->status);
+        // 查看下清点详情, 请点详情已上架数量应该增加了。
+        $item2->refresh();
+        $this->assertEquals(10, $item2->put_item_count);
+
+        // 看下储位情况
+        $storage->refresh();
+        $this->assertEquals(15, $storage->maxcount);
+        $this->assertEquals($commodity->id, $storage->commodity_id);
+        $this->assertEquals(15, $storage->total_mounted_count);
+
+        // 看下批次
+        $batch = WarehouseStorageBoxCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('storage_area', $storage->storage_area)
+            ->where('warehouse_id', $storage->warehouse_id)
+            ->latest('id')
+            ->first();
+
+        $this->assertEquals(3, $batch->count);
+        $this->assertEquals(3, $batch->mounted_count);
+    }
+
+    public function testBasePdaPutAwayAllPutAway()
+    {
+        $url = 'admin.warehouse-entries.pda-put-away';
+        // 先整理一些清点数据
+        // 创建一个产品数据
+        /** @var Commodity $commodity */
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $inboundOrder = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+
+        // 先整理一些头程清点数据
+        /** @var InboundOrderStocktake $stockTake */
+        $stockTake = factory(InboundOrderStocktake::class)->create([
+            'status' => InboundOrderStocktake::STATUS_PRINTED,
+            'source_id' => $inboundOrder->id,
+            'source' => InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+            'created_at' => now()
+        ]);
+        $stockTake->status = InboundOrderStocktake::STATUS_PRINTED;
+        $stockTake->save();
+
+        $item1 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 5,
+            'put_item_count' => 0,
+            'stocktake_id' => $stockTake->id,
+        ]);
+        $item2 = factory(InboundOrderStocktakeItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'put_item_count' => 0,
+            'stocktake_id' => $stockTake->id,
+        ]);
+
+        $storage = factory(WarehouseStorage::class)->create([
+            'storage_area' => 'stack',
+            'warehouse_id' => 1,
+            'commodity_id' => null,
+            'user_id' => null,
+        ]);
+        // 先上架5个试下
+        $requestData = [
+            'id' => $inboundOrder->id,
+            'nowQueryTime' => now()->addDays(20)->timestamp,
+            'shelves_data' => [
+                [
+                    "commodity_id" => $commodity->id,
+                    "SKU" => $commodity->SKU,
+                    "storage_area" => $storage->storage_area,
+                    "container_id" => $storage->container_id,
+                    "count" => 15,
+                    "maxcount" => 15
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->post(route($url), $requestData);
+        $response->assertOk();
+
+        // 验证下数据
+        $stockTake->refresh();
+        // 这时候还没有全部上架， 所以清点单的状态应该仍然是打印状态
+        $this->assertEquals(InboundOrderStocktake::STATUS_FINISHED, $stockTake->status);
+        // 查看下清点详情, 请点详情已上架数量应该增加了。
+        $item1->refresh();
+        $this->assertEquals(5, $item1->put_item_count);
+        $item2->refresh();
+        $this->assertEquals(10, $item2->put_item_count);
+
+        // 看下储位情况
+        $storage->refresh();
+        $this->assertEquals(15, $storage->maxcount);
+        $this->assertEquals($commodity->id, $storage->commodity_id);
+        $this->assertEquals(15, $storage->total_mounted_count);
+
+        // 看下批次
+        $batch = WarehouseStorageBoxCommodity::query()
+            ->where('container_id', $storage->container_id)
+            ->where('storage_area', $storage->storage_area)
+            ->where('warehouse_id', $storage->warehouse_id)
+            ->count();
+
+        $this->assertEquals(2, $batch);
+
+    }
+
+    /**
+     * 测试异步导入中的订单（表字段为导入中），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImporting()
+    {
+        // 保证 redis 缓存是干净的
+        Redis::del(InboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY);
+        $baseUrl = 'admin.warehouse-entries.index';
+
+        // 创建一个入库单
+        $inboundOrder = factory(InboundOrder::class)->create( [
+            'warehouse_id' => 1,
+        ]);
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 设置出库单的导入状态为导入中
+        $inboundOrder->import_status = ExcelReader::$importStatusIng;
+        $inboundOrder->save();
+
+        // 查询入库单应该是不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+    }
+
+    /**
+     * 测试异步导入中的订单（RedisKEY List 存在这个出库单 ID），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImportingRedis()
+    {
+        Redis::del(InboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY);
+
+        $baseUrl = 'admin.warehouse-entries.index';
+
+        // 创建一个入库单
+        $inboundOrder = factory(InboundOrder::class)->create(
+            [
+                'warehouse_id' => 1,
+            ]
+        );
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 加上导入中 缓存的 ids 集合
+        $redis = Redis::connection();
+        $redis->lpush($inboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, $inboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+
+        // 移除缓存 应该是 1
+        $redis->lrem($inboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, 0, $inboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
     }
 }
 // @codingStandardsIgnoreEnd
