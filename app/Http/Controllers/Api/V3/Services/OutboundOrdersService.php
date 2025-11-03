@@ -67,7 +67,8 @@ class OutboundOrdersService
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc')
             ->where('user_id', Auth::id())
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)
+            ->excludeImporting();
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport);

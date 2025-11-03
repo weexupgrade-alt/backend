@@ -155,7 +155,8 @@ class InboundOrderService
 
         $resourcesQuery = InboundOrder::query()
             ->where('warehouse_id', $warehouseId)
-            ->where('user_id', Auth::user()->id);
+            ->where('user_id', Auth::user()->id)
+            ->excludeImporting();// 排除导入中的数据
 
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 

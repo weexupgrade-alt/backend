@@ -5,9 +5,9 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
-use App\Helper;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -90,6 +91,9 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read Collection|\App\InboundOrderStocktake[] $stockTake
  * @property-read int|null $stock_take_count
  * @property-read TemuQueryEntries|null $temuEntry
+ * @property string $import_status 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+ * @property string|null $import_start_time 订单导入开始时间
+ * @property string|null $import_end_time 订单导入结束时间
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -137,6 +141,8 @@ class InboundOrder extends AppModel implements Auditable
 
     private $backendTaskMark = null;
     private $backendTaskMarkLoaded = null;
+    // 导入中 Ids 的 redis KEY
+    public const IMPORT_ING_ID_LIST_REDIS_KEY = Helper::REDIS_KEY_PREFIX . "import:inboundIds";
 
     protected $fillable = [
         'trackingNumber',
@@ -160,6 +166,9 @@ class InboundOrder extends AppModel implements Auditable
         'container_standard', // 货柜规格
         'currency',
         'load_type', // 整柜装载类型
+        'import_status', // 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+        'import_start_time', // 订单导入开始时间
+        'import_end_time',// 订单导入结束时间
     ];
 
     protected $appends = [
@@ -537,6 +546,27 @@ class InboundOrder extends AppModel implements Auditable
     {
         return $query->whereIn('state', static::userShippingState());
     }
+
+    /**
+     * @param $query
+     * @return mixed
+     * 排除导入中的数据
+     */
+    public function scopeExcludeImporting($query)
+    {
+        // 先查询 Redis 列表
+        $importingIds = Redis::lrange(self::IMPORT_ING_ID_LIST_REDIS_KEY, 0, -1);
+        $importingIds = array_map('intval', $importingIds);
+
+        if (!empty($importingIds)) {
+            // Redis 有缓存，优先排除这些 ID
+            return $query->whereNotIn('id', $importingIds);
+        }
+
+        // Redis 没有缓存，则根据数据库状态排除，防止缓存失效
+        return $query->where('import_status', '!=', ExcelReader::$importStatusIng);
+    }
+
 
     public function getBoxInstances()
     {

@@ -152,15 +152,15 @@ class OutboundOrderReader extends ExcelReader
         $service = BackendTaskService::makeFromExisted($id);
         $service->trySaveTaskStarted();// 任务开始
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound:{$id}:" . $data['identifier'];
-        $orderInfo = Redis::get($redisKey);
+        $orderId = Redis::get($redisKey);
         if (isset($data['delete']) && $data['delete'] === true) {
-            $this->errorDelOrder($orderInfo, $redisKey);
+            $this->errorDelOrder($orderId, $redisKey);
             return true;
         }
         try {
             DB::beginTransaction();
             // 1. 创建主订单
-            if (!empty($data['identifier']) && !$orderInfo) {
+            if (!empty($data['identifier']) && !$orderId) {
                 $modelName = $this->newOrder();
                 $data['user_id'] = $userId;
                 $data['order_type'] = OutboundOrder::TYPE_OUTBOUND_ORDER;
@@ -181,14 +181,17 @@ class OutboundOrderReader extends ExcelReader
                     DB::rollBack();
                     throw new LogicException(__('outbound-orders.order-save-failed'));
                 }
-                $this->order->deleted_at = now(); // 软删除状态，表示未完成导入
+                // 把该订单改为导入中状态（列表查询不可看） - 订单导入成功之后导入中状态修正为导入完成
+                $this->order->import_status = self::$importStatusIng;
+                $this->order->import_start_time = now();
                 $this->order->save();
-                // 仅在新建主单时记录 Redis 状态
                 Redis::set($redisKey, $this->order->id);
+                // 新增在导入中状态的 Key list
+                Redis::lpush($this->order::IMPORT_ING_ID_LIST_REDIS_KEY, $this->order->id);
             } else {
                 $this->order = OutboundOrder::query()
                     ->withTrashed()
-                    ->where('id', $orderInfo)
+                    ->where('id', $orderId)
                     ->first();
                 if (!$this->order) {
                     DB::rollBack();
@@ -224,16 +227,23 @@ class OutboundOrderReader extends ExcelReader
                     DB::rollBack();
                     return false;
                 }
-                // 订单导出成功 解除软删状态
-                $this->order->deleted_at = null;
+                // 订单导出成功 修正状态为导入完成
+                $this->order->import_status = self::$importStatusEd;
+                $this->order->import_end_time = now();
                 $this->order->save();
                 Redis::del($redisKey);
+                // 从正在进行导入的订单ID列表中移除当前订单ID
+                Redis::lrem(
+                    $this->order::IMPORT_ING_ID_LIST_REDIS_KEY,
+                    0,
+                    $this->order->id
+                );
             }
             DB::commit();
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
-            $this->errorDelOrder($orderInfo, $redisKey);
+            $this->errorDelOrder($orderId, $redisKey);
             $service->dealFailedJobs($data['identifier'], $e);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
@@ -241,10 +251,10 @@ class OutboundOrderReader extends ExcelReader
         } catch (Throwable $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
-            $this->errorDelOrder($orderInfo, $redisKey);
+            $this->errorDelOrder($orderId, $redisKey);
             Helper::writeLog('async_excel_reader_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception(Helper::trans("exceptions.common.message", [
+            throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
@@ -291,25 +301,25 @@ class OutboundOrderReader extends ExcelReader
     }
 
     /**
-     * @param $orderInfo
+     * @param $orderId
      * @param $redisKey
      * @return bool
      * 正常异常情况，清理脏数据方法
      */
-    public function errorDelOrder($orderInfo, $redisKey): bool
+    public function errorDelOrder($orderId, $redisKey): bool
     {
-        if (!$orderInfo) {
+        if (!$orderId) {
             Helper::writeLog('async_excel_writer_log', [
                 // @codingStandardsIgnoreLine
                 'msg' => '出库单-一件代发回滚失败：Redis 无记录 ' . $redisKey
             ]);
             return false;
         }
-        DB::transaction(function () use ($orderInfo) {
-            $order = OutboundOrder::query()
-                ->withTrashed()
-                ->where('id', $orderInfo)
-                ->first();
+        $order = OutboundOrder::query()
+            ->withTrashed()
+            ->where('id', $orderId)
+            ->first();
+        DB::transaction(function () use ($order) {
             if ($order) {
                 try {
                     $order->shipTo()->delete();
@@ -335,6 +345,12 @@ class OutboundOrderReader extends ExcelReader
             }
         });
         Redis::del($redisKey);
+        // 从正在进行导入的订单ID列表中移除当前订单ID
+        Redis::lrem(
+            OutboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY,
+            0,
+            $orderId
+        );
         return true;
     }
 }

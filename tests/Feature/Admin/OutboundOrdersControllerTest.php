@@ -24,6 +24,7 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\User;
@@ -32,6 +33,7 @@ use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Redis;
 use Lauthz\Facades\Enforcer;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -914,6 +916,111 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         }
         $response->assertStatus(200)
             ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
+    }
+
+    /**
+     * 测试异步导入中的订单（表字段为导入中），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImporting()
+    {
+        // 保证 redis 缓存是干净的
+        Redis::del(OutboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY);
+        // 创建一个出库单
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', [
+                'query1' => $outboundOrder->orderId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 设置出库单的导入状态为导入中
+        $outboundOrder->import_status = ExcelReader::$importStatusIng;
+        $outboundOrder->save();
+
+        // 查询入库单应该是不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', [
+                'query1' => $outboundOrder->orderId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+    }
+
+    /**
+     * 测试异步导入中的订单（RedisKEY List 存在这个出库单 ID），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImportingRedis()
+    {
+        // 创建一个出库单
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'warehouse_id' => $this->adminUser->default_warehouse,
+        ]);
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', [
+                'query1' => $outboundOrder->orderId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 加上导入中 缓存的 ids 集合
+        $redis = Redis::connection();
+        $redis->lpush($outboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, $outboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', [
+                'query1' => $outboundOrder->orderId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+
+        // 移除缓存 应该是 1
+        $redis->lrem($outboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, 0, $outboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route('admin.outbound-orders.index', [
+                'query1' => $outboundOrder->orderId,
+            ])
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
     }
 }
 // @codingStandardsIgnoreEnd

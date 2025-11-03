@@ -120,11 +120,14 @@ class InboundOrderReader extends ExcelReader
                 $this->warehouseEntry = new $modelName($data);
                 $isTransport = $data['is_transport'] ?? false;
                 $this->warehouseEntry->is_transport = $isTransport;
-                // 把该订单改为软删状态 - 订单导入成功之后再删除软删状态
-                $this->warehouseEntry->deleted_at = now();
+                // 把该订单改为导入中状态（列表查询不可看） - 订单导入成功之后导入中状态修正为导入完成
+                $this->warehouseEntry->import_status = self::$importStatusIng;
+                $this->warehouseEntry->import_start_time = now();
                 $this->warehouseEntry->save();
                 // 仅在新建主单时记录 Redis 状态
                 Redis::set($redisKey, $this->warehouseEntry->id);
+                // 新增在导入中状态的 Key list
+                Redis::lpush($this->warehouseEntry::IMPORT_ING_ID_LIST_REDIS_KEY, $this->warehouseEntry->id);
             } else {
                 $this->warehouseEntry = InboundOrder::query()
                     // 查询包括软删的记录
@@ -159,9 +162,16 @@ class InboundOrderReader extends ExcelReader
                     return false;
                 }
                 // 订单导出成功 解除软删状态
-                $this->warehouseEntry->deleted_at = null;
+                $this->warehouseEntry->import_status = self::$importStatusEd;
+                $this->warehouseEntry->import_end_time = now();
                 $this->warehouseEntry->save();
                 Redis::del($redisKey);
+                // 从正在进行导入的订单ID列表中移除当前订单ID
+                Redis::lrem(
+                    $this->warehouseEntry::IMPORT_ING_ID_LIST_REDIS_KEY,
+                    0,
+                    $this->warehouseEntry->id
+                );
             }
             DB::commit();
             return true;
@@ -177,7 +187,7 @@ class InboundOrderReader extends ExcelReader
             $traceText = $e->getTraceAsString();
             Helper::writeLog('async_excel_writer_log', [$message, $traceText]);
             DB::rollBack();
-            throw new Exception(Helper::trans("exceptions.common.message", [
+            throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
@@ -211,6 +221,12 @@ class InboundOrderReader extends ExcelReader
             });
         }
         Redis::del($redisKey);
+        // 从正在进行导入的订单ID列表中移除当前订单ID
+        Redis::lrem(
+            InboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY,
+            0,
+            $entry
+        );
         return true;
     }
 }
