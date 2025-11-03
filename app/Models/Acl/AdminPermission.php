@@ -21,6 +21,7 @@ class AdminPermission extends Model implements Auditable
         'name_en',
         'values',
         'depend_permissions',
+        'related_menus',
         'parent_id',
         '_lft',
         '_rgt',
