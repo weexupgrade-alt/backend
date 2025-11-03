@@ -36,6 +36,7 @@ class ImportAdminPermissionsToDatabase extends Command
             $permission->name_en = $item['name_en'];
             $permission->values = $item['values'] ?? [];
             $permission->depend_permissions = $item['depend_permissions'] ?? [];
+            $permission->related_menus = $item['related_menus'] ?? [];
 
             if ($parent) {
                 $permission->appendToNode($parent)->save();

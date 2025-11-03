@@ -31,6 +31,7 @@ class AdminPermission extends Model implements Auditable
     protected $casts = [
         'values' => 'array',
         'depend_permissions' => 'array',
+        'related_menus' => 'array',
     ];
 
     protected $hidden = [

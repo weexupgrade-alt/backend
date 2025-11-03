@@ -43,6 +43,11 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
                         'depend_permissions' => [
                             'test-admin-roles'
                         ],
+                        'related_menus' => [
+                            'system-setting' => [
+                                'admin-users-setting',
+                            ],
+                        ],
                     ],
                     [
                         'key' => 'test-admin-roles',
@@ -98,6 +103,11 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
             'admin.test-admin-users.show'
         ], $adminUsersPermission->values);
         $this->assertEquals(['test-admin-roles'], $adminUsersPermission->depend_permissions);
+        $this->assertEquals([
+            'system-setting' => [
+                'admin-users-setting',
+            ],
+        ], $adminUsersPermission->related_menus);
 
         // 验证子权限（角色管理）
         $rolesPermission = AdminPermission::where('key', 'test-admin-roles')->first();

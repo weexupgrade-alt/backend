@@ -15,6 +15,11 @@ return [
                     'admin.admin-users.index',
                     'admin.admin-users.user-manager',
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'admin-users-setting',
+                    ],
+                ],
             ],
             [
                 'key' => 'admin-users-create',
@@ -42,6 +47,11 @@ return [
                     'admin-roles-index',
                     'users-index',
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'customer-ownership-management',
+                    ],
+                ],
             ],
             [
                 'key' => 'admin-users-sync-permissions',
@@ -65,6 +75,11 @@ return [
                 'name_en' => 'Admin Roles List',
                 'values' => [
                     'admin.admin-roles.index',
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'admin-roles-setting',
+                    ],
                 ],
             ],
             [
@@ -118,6 +133,11 @@ return [
                 ],
                 'depend_permissions' => [
                     'v3-erp-list',
+                ],
+                'related_menus' => [
+                    'customer-management' => [
+                        'customer-info-list',
+                    ],
                 ],
             ],
             [
@@ -193,6 +213,11 @@ return [
                 'values' => [
                     'admin.commodities.index'
                 ],
+                'related_menus' => [
+                    'commodity-management' => [
+                        'commodity-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'commodities-index-export-excel',
@@ -236,6 +261,11 @@ return [
                     'admin.commodity-discard.cancel',
                     'admin.commodity-discard.batch-cancel',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-disposal',
+                    ],
+                ],
             ],
             [
                 'key' => 'commodities-discard-records',
@@ -243,6 +273,11 @@ return [
                 'name_en' => 'Product Discard Records',
                 'values' => [
                     'admin.commodities.discard-records'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-disposal-records',
+                    ],
                 ],
             ]
         ],
@@ -258,6 +293,11 @@ return [
                 'name_en' => 'Product Inventory Logs',
                 'values' => [
                     'admin.inventory-logs.index',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inventory-logs',
+                    ],
                 ],
             ],
         ],
@@ -330,6 +370,11 @@ return [
                 'values' => [
                     'admin.return-plan-entry-storage',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'container-management',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-commodities-index',
@@ -337,6 +382,11 @@ return [
                 'name_en' => 'Inventory Query',
                 'values' => [
                     'admin.warehouse-commodities.index'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inventory-query',
+                    ],
                 ],
             ],
             [
@@ -378,6 +428,11 @@ return [
                 'values' => [
                     'admin.scattered-put-away.index',
                     'admin.scattered-put-away.update'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'scattered-put-on-away',
+                    ],
                 ],
             ],
             [
@@ -431,6 +486,11 @@ return [
                 'name_en' => 'Storage Task List',
                 'values' => [
                     'admin.storage-task.list'
+                ],
+                'related_menus' => [
+                    'todo-tasks' => [
+                        'warehouse-commodity-tasks',
+                    ],
                 ],
             ],
             [
@@ -499,6 +559,11 @@ return [
                 'values' => [
                     'admin.storage-task.commodity-transfer-search'
                 ],
+                'related_menus' => [
+                    'commodity-transfer' => [
+                        'intra-warehouse-transfer',
+                    ],
+                ],
             ],
             [
                 'key' => 'storage-task-commodity-transfer-create',
@@ -526,6 +591,11 @@ return [
                 'name_en' => 'View Commodity Transfer Log',
                 'values' => [
                     'admin.warehouse-storage-transfer-logs.index',
+                ],
+                'related_menus' => [
+                    'commodity-transfer' => [
+                        'warehouse-storage-transfer-logs',
+                    ],
                 ],
             ],
 
@@ -565,6 +635,11 @@ return [
                 'depend_permissions' => [
                     'storage-task-can-transfer-list'
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-restock',
+                    ],
+                ],
             ],
         ],
     ],
@@ -600,6 +675,11 @@ return [
                 'name_en' => 'Inbound Order List',
                 'values' => [
                     'admin.warehouse-entries.index'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inbound-orders-list',
+                    ],
                 ],
             ],
             [
@@ -650,6 +730,11 @@ return [
                 'depend_permissions' => [
                     'warehouse-entries-index',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'scheduled-stock-in',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-entries.put-away',
@@ -666,6 +751,11 @@ return [
                     'warehouse-entries-recommend',
                     'warehouse-storage-stock-take-print',
                     'warehouse-storage-stock-take',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-on-shelf',
+                    ],
                 ],
             ],
             [
@@ -715,6 +805,11 @@ return [
                 'values' => [
                     'admin.robot.robot-warehouse-entry-search',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-commodity-on-shelf',
+                    ],
+                ],
             ],
             [
                 'key' => 'robot-robot-warehouse-entry-stocktake',
@@ -760,6 +855,11 @@ return [
                     'admin.warehouse-entries.preprocess-inbound-box',
                     'admin.warehouse-entries.bind-box-tracking',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'preprocess-inbound-orders',
+                    ],
+                ],
             ],
             [
                 'key' => 'admin-warehouse-entries-preprocess-inbound-box-list',
@@ -767,6 +867,11 @@ return [
                 'name_en' => 'Warehouse entry received boxes',
                 'values' => [
                     'admin.warehouse-entries.received-boxes',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'received-boxes',
+                    ],
                 ],
             ],
         ],
@@ -803,6 +908,11 @@ return [
                 'name_en' => 'Outbound Order List',
                 'values' => [
                     'admin.outbound-orders.index',
+                ],
+                'related_menus' => [
+                    'outbound-order-management' => [
+                        'outbound-order-list',
+                    ],
                 ],
             ],
             [
@@ -854,6 +964,11 @@ return [
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
                 ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'uncharged-orders',
+                    ],
+                ],
             ],
             [
                 'key' => 'outbound-orders-change-shipping-channel',
@@ -865,6 +980,11 @@ return [
                 ],
                 'depend_permissions' => [
                     'outbound-orders-show',
+                ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'change-shipping-channel',
+                    ],
                 ],
             ],
             [
@@ -972,6 +1092,11 @@ return [
                 'values' => [
                     'admin.batch-outbound-orders.wait-sort'
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-picking',
+                    ],
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-create',
@@ -1063,6 +1188,12 @@ return [
                 'depend_permissions' => [
                     'packing-materials-index',
                 ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'scan-order',
+                        'geometry-scan-order',
+                    ],
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-batch-sort-with-robot',
@@ -1141,6 +1272,11 @@ return [
                     'packing-materials-index',
                     'outbound-orders-search',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-scan-order',
+                    ],
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-cancel-hybrid-picking',
@@ -1157,6 +1293,11 @@ return [
                 'values' => [
                     'admin.hybrid-picking.order-job-status'
                 ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-pickup-create',
+                    ],
+                ],
             ],
             [
                 'key' => 'hybrid-picking-get-order-job',
@@ -1164,6 +1305,11 @@ return [
                 'name_en' => 'Hybrid Picking - Query Tote Picking Job',
                 'values' => [
                     'admin.hybrid-picking.get-order-job'
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'complete-hybrid-pickup',
+                    ],
                 ],
             ],
             [
@@ -1176,6 +1322,11 @@ return [
                 'depend_permissions' => [
                     'packing-materials-index',
                     'outbound-orders-search',
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-scan',
+                    ],
                 ],
             ],
             [
@@ -1222,6 +1373,11 @@ return [
                 'values' => [
                     'admin.return-orders.index'
                 ],
+                'related_menus' => [
+                    'return-order-management' => [
+                        'return-order-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-orders-show',
@@ -1244,6 +1400,11 @@ return [
                     'warehouse-storage-stock-take',
                     'warehouse-storage-stock-take-print',
                     'warehouse-entries-recommend',
+                ],
+                'related_menus' => [
+                    'return-order-management' => [
+                        'return-order-put-away',
+                    ],
                 ],
             ],
             [
@@ -1300,6 +1461,11 @@ return [
                     'admin.return-plan-entries.show-box',
                     'admin.return-plan-entries.show'
                 ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-plan-entries-put-away-shelves',
@@ -1309,6 +1475,11 @@ return [
                     'admin.return-plan-entries.put-away-shelves',
                     'admin.return-plan-entries.put-away-batch-shelves',
                     'admin.return-plan-entries.search',
+                ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-delete',
+                    ],
                 ],
             ],
             [
@@ -1325,7 +1496,12 @@ return [
                 'name_en' => 'Abnormal Goods List',
                 'values' => [
                     'admin.return-plan-entry-errors.index'
-                ]
+                ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-errors',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-plan-entry-errors-show',
@@ -1391,6 +1567,11 @@ return [
                     'warehouse-entries-recommend',
                     'warehouse-storage-stock-take-print',
                 ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-scan',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-plan-entries-print-label',
@@ -1417,6 +1598,11 @@ return [
                     'admin.truck.queries.show',
                     'admin.truck.queries.search',
                 ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-inquiry-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'truck.queries-update',
@@ -1434,6 +1620,11 @@ return [
                     'admin.truck.deliveries.index',
                     'admin.truck.deliveries.view',
                     'admin.truck.deliveries.show',
+                ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-delivery-list',
+                    ],
                 ],
             ],
             [
@@ -1455,6 +1646,11 @@ return [
                     'admin.truck.inbound-orders.index',
                     'admin.truck.inbound-orders.view',
                     'admin.truck.inbound-orders.show'
+                ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-inbound-outbound-orders',
+                    ],
                 ],
             ],
             [
@@ -1500,6 +1696,11 @@ return [
                     'admin.robot.robot-putaway-job.detail',
                     'admin.robot.robot-putaway-job.task',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-putaway-jobs',
+                    ],
+                ],
             ],
             [
                 'key' => 'robot-robot-order-jobs-index',
@@ -1508,6 +1709,12 @@ return [
                 'values' => [
                     'admin.robot.robot-order-jobs.index',
                     'admin.robot.robot-order-jobs.task',
+                ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-pickup-jobs',
+                        'robot-pickup-failed-orders',
+                    ],
                 ],
             ],
             [
@@ -1519,6 +1726,11 @@ return [
                     'admin.robot.robot-tote-bins.index',
                     'admin.robot.robot-tote.detail',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-tote-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'robot-event-logs-index',
@@ -1526,6 +1738,11 @@ return [
                 'name_en' => 'Query Robot Job Logs',
                 'values' => [
                     'admin.robot.event-logs.index'
+                ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-event-logs',
+                    ],
                 ],
             ],
         ]
@@ -1543,6 +1760,13 @@ return [
                     'admin.hybrid-picking.order-jobs.index',
                     'admin.hybrid-picking.order-job-tasks',
                 ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-job-list',
+                        'hybrid-picking-failed-list',
+                        'hybrid-picking-wait-scan',
+                    ],
+                ],
             ],
             [
                 'key' => 'hybrid-picking-event-logs-index',
@@ -1550,6 +1774,11 @@ return [
                 'name_en' => 'Query Hybrid Picking Job Logs',
                 'values' => [
                     'admin.hybrid-picking.event-logs.index'
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-event-logs',
+                    ],
                 ],
             ],
             [
@@ -1602,6 +1831,11 @@ return [
                     'admin.messages.destroy',
                     'admin.messages.destroy-storage'
                 ],
+                'related_menus' => [
+                    'message-management' => [
+                        'messages',
+                    ],
+                ],
             ],
             [
                 'key' => 'reminder-sorting-index',
@@ -1631,6 +1865,11 @@ return [
                 'name_en' => 'Ticket List',
                 'values' => [
                     'admin.support-tickets.index'
+                ],
+                'related_menus' => [
+                    'message-management' => [
+                        'support-tickets-list',
+                    ],
                 ],
             ],
             [
@@ -1786,6 +2025,11 @@ return [
                 'values' => [
                     'admin.user-panel.take-invoices-to-bills-transfer',
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'user-statements-bill-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'user-panel-export-invoices-transfer',
@@ -1802,6 +2046,11 @@ return [
                 'name_en' => 'View User Transactions',
                 'values' => [
                     'admin.user-panel.take-statements-transfer',
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'user-statements',
+                    ],
                 ],
             ],
             [
@@ -1931,6 +2180,11 @@ return [
                     'admin.user-statements.create',
                     'admin.user-statements.store',
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-recharge',
+                    ],
+                ],
             ],
         ],
     ],
@@ -2016,6 +2270,11 @@ return [
                 'values' => [
                     'admin.daily-orders.index'
                 ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'daily-review',
+                    ],
+                ],
             ],
             [
                 'key' => 'manifests-create',
@@ -2036,6 +2295,11 @@ return [
                 'values' => [
                     'admin.shipping-channels.index'
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'shipping-channels-setting',
+                    ],
+                ],
             ],
             [
                 'key' => 'shipping-channels-batch-query-warehouse-channels',
@@ -2051,6 +2315,11 @@ return [
                 'name_en' => 'Packing Materials List',
                 'values' => [
                     'admin.packing-materials.index'
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'packing-materials-setting',
+                    ],
                 ],
             ],
             [
@@ -2093,6 +2362,11 @@ return [
                 'name_en' => 'Warehouse Address List',
                 'values' => [
                     'admin.warehouse-address.index',
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'warehouse-address-setting',
+                    ],
                 ],
             ],
             [
