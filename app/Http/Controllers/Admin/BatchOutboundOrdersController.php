@@ -466,7 +466,8 @@ class BatchOutboundOrdersController extends BaseController
                 $query = OutboundOrder::query();
                 $ordersQuery = $query->whereIn('id', $ids);
                 // 后面要用到下架方案，提前关联出来提升性能
-                $ordersQuery->with(['backlogs.container']);
+                $ordersQuery->with(['items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress',
+                    'packingMaterial', 'warehouse', 'user', 'backlogs.container']);
                 // 机器人分拣默认跳过拣货失败的订单
                 if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
                     $ordersQuery->whereNull('pick_failed_at');
@@ -520,7 +521,8 @@ class BatchOutboundOrdersController extends BaseController
                             }
 
                             // 统计发货区域
-                            $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                            //$storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                            $storageArea = $item['area'];
                             if (Warehouse::AREA_RACK == $storageArea) {
                                 $areaRack++;
                             } elseif (Warehouse::AREA_STACK == $storageArea) {

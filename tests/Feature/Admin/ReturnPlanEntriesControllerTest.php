@@ -2,13 +2,12 @@
 
 namespace Feature\Admin;
 
-use App\Http\Controllers\ReturnPlan\ReturnPlanEntriesController;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\ReturnPlanEntryError;
-use App\Rules\SnowflakeId;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Redis;
 use Tests\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -281,6 +280,125 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response->assertStatus(400);
         $content = $response->json();
         $this->assertEquals('id 的最小长度为 1 位', $content['message']);
+    }
+
+    /**
+     * 测试异步导入中的订单（表字段为导入中），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing22
+     */
+    public function testGetListAsyncImporting()
+    {
+        // 保证 redis 缓存是干净的
+        Redis::del(ReturnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY);
+        // 登录并获取 Admin 身份
+        $this->adminSignIn();
+        // 创建测试数据
+        $order = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1
+        ]);
+
+        // 测试合法请求
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 设置导入状态为导入中
+        $order->import_status = ExcelReader::$importStatusIng;
+        $order->save();
+
+        // 查询该是不存在该条记录的
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+    }
+
+    /**
+     * 测试异步导入中的订单（RedisKEY List 存在这个出库单 ID），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing22
+     */
+    public function testGetListAsyncImportingRedis()
+    {
+        // 登录并获取 Admin 身份
+        $this->adminSignIn();
+        // 创建测试数据
+        $order = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1
+        ]);
+
+        // 测试合法请求
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 加上导入中 缓存的 ids 集合
+        $redis = Redis::connection();
+        $redis->lpush(ReturnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY, $order->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+
+        // 移除缓存 应该是 1
+        $redis->lrem($order::IMPORT_ING_ID_LIST_REDIS_KEY, 0, $order->id);
+
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
     }
 }
 // @codingStandardsIgnoreEnd

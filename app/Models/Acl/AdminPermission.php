@@ -6,9 +6,11 @@ use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Kalnoy\Nestedset\NodeTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
-class AdminPermission extends Model
+class AdminPermission extends Model implements Auditable
 {
+    use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use NodeTrait;
     use SoftDeletes;

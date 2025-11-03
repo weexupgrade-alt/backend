@@ -278,7 +278,8 @@ class OutboundOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $ordersQuery = OutboundOrder::query();
+        $ordersQuery = OutboundOrder::query()
+            ->excludeImporting();// 排除导入中的数据
         if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
             $ordersQuery->orderBy('outbound_orders.deleted_at', 'desc')
                 ->orderBy('outbound_orders.created_at', 'desc');
@@ -341,10 +342,6 @@ class OutboundOrdersController extends BaseController
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
-        if ($SKU) {
-            $ordersQuery->bySKU($SKU, $removeTime ? null : $fromDate, $removeTime ? null : $toDate);
-        }
-
         if (!$removeTime) {
             if ($queryDateRange) {
                 [$startDate, $endDate] = explode(' - ', $queryDateRange);
@@ -355,6 +352,10 @@ class OutboundOrdersController extends BaseController
                 }
             }
             $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
+        }
+
+        if ($SKU) {
+            $ordersQuery->bySKU($SKU, $removeTime ? null : $fromDate, $removeTime ? null : $toDate);
         }
 
         $ordersQuery->outOfStock($isOutOfStock);

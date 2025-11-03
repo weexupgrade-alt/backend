@@ -201,39 +201,35 @@ class InboundReaderTest extends FeatureTestCase
     /**
      * @return void
      * test 兜底脚本清理脏数据
-     * @group v2excel22
+     * @group v2excel
      */
     public function testItDeletesDirtyDataAndClearsRedis()
     {
-        // 创建任务
         $task = factory(BackendTask::class)->create([
             'type' => InboundOrderExcelReader::TYPE,
             'status' => BackendTask::STATUS_ENDED,
         ]);
 
-        // 创建主单
         $inboundOrder = factory(InboundOrder::class)->create();
-
-        // 创建箱子及商品
         $box = factory(InboundOrderBox::class)->create(['entry_id' => $inboundOrder->id]);
-        factory(InboundOrderBoxItem::class)->create([
+        $item = factory(InboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => 1,
             'count' => 10,
         ]);
 
-        // 写入 Redis key
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:inbound:{$task->id}:" . $inboundOrder->trackingNumber;
+        Redis::del($redisKey);
         Redis::set($redisKey, $inboundOrder->id);
-        // 执行命令
+
+        \DB::commit(); // 确保命令能看到数据
         Artisan::call('sys:backend-task-import-del');
 
-        // 断言主单已被软删
+        sleep(1);
+
         $this->assertSoftDeleted('inbound_orders', ['id' => $inboundOrder->id]);
         $this->assertSoftDeleted('inbound_order_boxes', ['entry_id' => $inboundOrder->id]);
         $this->assertSoftDeleted('inbound_order_box_items', ['box_id' => $box->id]);
-
-        // 断言 Redis key 已被删除
         $this->assertNull(Redis::get($redisKey));
     }
 

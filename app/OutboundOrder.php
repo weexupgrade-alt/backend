@@ -24,6 +24,7 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
 use App\Services\Global\SnowflakeService;
@@ -189,11 +190,18 @@ use Psr\Container\NotFoundExceptionInterface;
  * @method static Builder contactName($sku, $userId = null)
  * @method static Builder byOrderIdOrTrackingNo($queryMultiOrderId, $userId = null)
  * @method static Builder refNo($queryRefNo, $userId = null)
+ * @property string $import_status 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+ * @property string|null $import_start_time 订单导入开始时间
+ * @property string|null $import_end_time 订单导入结束时间
  *
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     protected $table = 'outbound_orders';
+
+    // 导入中 Ids 的 redis KEY
+    public const IMPORT_ING_ID_LIST_REDIS_KEY = Helper::REDIS_KEY_PREFIX . "import:outboundIds";
+
 
     public function getOrderType()
     {
@@ -4126,6 +4134,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->pluck('id')->toArray();
         $query->whereIn('id', $idsByRefNo);
         return $query;
+    }
+
+    /**
+     * @param $query
+     * @return mixed
+     * 排除导入中的数据
+     */
+    public function scopeExcludeImporting($query): mixed
+    {
+        // 先查询 Redis 列表
+        $importingIds = Redis::lrange(self::IMPORT_ING_ID_LIST_REDIS_KEY, 0, -1);
+        $importingIds = array_map('intval', $importingIds);
+
+        if (!empty($importingIds)) {
+            // Redis 有缓存，优先排除这些 ID
+            return $query->whereNotIn('id', $importingIds);
+        }
+
+        // Redis 没有缓存，则根据数据库状态排除，防止缓存失效
+        return $query->where('import_status', '!=', ExcelReader::$importStatusIng);
     }
     /** -------- Scope 通用查询函数，放在上面 */
 }

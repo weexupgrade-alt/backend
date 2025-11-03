@@ -5,6 +5,7 @@ namespace App;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Kalnoy\Nestedset\NodeTrait;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * App\AdminUserPermission
@@ -30,8 +31,9 @@ use Kalnoy\Nestedset\NodeTrait;
  * @method static \Kalnoy\Nestedset\Collection|static[] all($columns = ['*'])
  * @method static \Kalnoy\Nestedset\Collection|static[] get($columns = ['*'])
  */
-class AdminUserPermission extends AppModel
+class AdminUserPermission extends AppModel implements Auditable
 {
+    use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
     use NodeTrait;
     use SoftDeletes;

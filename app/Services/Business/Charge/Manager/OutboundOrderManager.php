@@ -212,7 +212,7 @@ class OutboundOrderManager extends ChargeManager
         }
 
         // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
-        $hasLowest = $channel->getAttribute('lowest_price');
+        $hasLowest = $channel->getLowestPrice();
         $zone = $channel->getAttribute('zone');
         if ($hasLowest && $zone) {
             $shippingCharge = ($shippingCharge > $hasLowest["z{$zone}"]) ? $shippingCharge : $hasLowest["z{$zone}"];
@@ -399,8 +399,8 @@ class OutboundOrderManager extends ChargeManager
             $packingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $channel = $this->chargeable->getShippingChannel();
-            $channelPackingCharge = $channel->getAttribute('charge_packing');
-            $packingCharge = $channelPackingCharge ?: $this->chargeable->packing_charge;
+            $channelPackingCharge = $channel->getChargePacking();
+            $packingCharge = $channelPackingCharge !== null ? $channelPackingCharge : $this->chargeable->packing_charge;
 
             // 如果渠道指定了包材费，即使订单没有选择包材也需要算折扣
             if ($this->chargeable->package_id > 0 || $channelPackingCharge) {
@@ -426,7 +426,7 @@ class OutboundOrderManager extends ChargeManager
     private function getLongestSideExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }
@@ -449,7 +449,7 @@ class OutboundOrderManager extends ChargeManager
     private function getPostalCodeExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }
@@ -671,8 +671,7 @@ class OutboundOrderManager extends ChargeManager
                 $shippingResult = $this->chargeable->getShippingPrice(true);
                 $shippingZone = array_get($shippingResult, 'chargeable.zone');
                 $shippingWeight = array_get($shippingResult, 'chargeable.weight');
-                $isRemote = $this->getRemotePrice()->price() > 0;
-                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight, $isRemote);
+                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight);
                 return new ChargeItem(
                     static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
                     $charge

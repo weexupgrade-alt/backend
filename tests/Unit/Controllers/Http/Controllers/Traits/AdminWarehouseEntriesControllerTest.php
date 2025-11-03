@@ -10,8 +10,11 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderStocktake;
 use App\InboundOrderStocktakeItem;
 use App\Models\Async\ExportOrder;
+use App\OutboundOrder;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use Illuminate\Support\Facades\Redis;
 use Tests\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\Unit\UnitTestCase;
 
@@ -907,6 +910,120 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
 
         $this->assertEquals(2, $batch);
 
+    }
+
+    /**
+     * 测试异步导入中的订单（表字段为导入中），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImporting()
+    {
+        // 保证 redis 缓存是干净的
+        Redis::del(InboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY);
+        $baseUrl = 'admin.warehouse-entries.index';
+
+        // 创建一个入库单
+        $inboundOrder = factory(InboundOrder::class)->create( [
+            'warehouse_id' => 1,
+        ]);
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 设置出库单的导入状态为导入中
+        $inboundOrder->import_status = ExcelReader::$importStatusIng;
+        $inboundOrder->save();
+
+        // 查询入库单应该是不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+    }
+
+    /**
+     * 测试异步导入中的订单（RedisKEY List 存在这个出库单 ID），测试我查询出库单列表
+     * 预期：查不到这条记录被过滤了
+     *
+     * @group async-import-ing
+     */
+    public function testGetListAsyncImportingRedis()
+    {
+        Redis::del(InboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY);
+
+        $baseUrl = 'admin.warehouse-entries.index';
+
+        // 创建一个入库单
+        $inboundOrder = factory(InboundOrder::class)->create(
+            [
+                'warehouse_id' => 1,
+            ]
+        );
+        // 这个时候查询是应该有这一条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
+
+        // 加上导入中 缓存的 ids 集合
+        $redis = Redis::connection();
+        $redis->lpush($inboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, $inboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 0,
+                ],
+            ]);
+
+        // 移除缓存 应该是 1
+        $redis->lrem($inboundOrder::IMPORT_ING_ID_LIST_REDIS_KEY, 0, $inboundOrder->id);
+
+        // 获取列表应该不存在该条记录的
+        $response = $this->adminSignIn()->get(
+            route($baseUrl, [
+                'entryId' => $inboundOrder->entryId,
+            ])
+        );
+
+        $response->assertStatus(200)
+            ->assertJson([
+                'data' => [
+                    'total' => 1,
+                ],
+            ]);
     }
 }
 // @codingStandardsIgnoreEnd

@@ -410,6 +410,51 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     }
 
     /**
+     * 通过出库单订单号获取对应出库单 - 成功
+     * @group HybridPicking
+     */
+    public function testHybridPickingSearchOutboundOrderByOrderIdSuccess()
+    {
+        $task = factory(HybridPickingOrderJobTask::class)->create();
+        $job = HybridPickingOrderJob::find($task->job_id);
+        $job->single_unit = true;
+        $job->save();
+        $task->state = HybridPickingOrderJobTask::STATE_SORTED;
+        $task->save();
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+        $admin1 = factory(AdminUser::class)->create();
+        $admin2 = factory(AdminUser::class)->create();
+
+        $this->adminSignIn($admin1)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => false]);
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
+        // 第二次扫描，可以扫出同一单
+        $this->adminSignIn($admin1)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId)
+        ->assertJsonFragment(['hit_lock' => true]); // 重复扫描到被锁定的单
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $task->job->refresh()->state);
+
+        // 第二次扫描,不同管理员提示订单已被锁定
+        $this->adminSignIn($admin2)->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $order->orderId]),
+        )->assertStatus(422)
+        ->assertSee($order->orderId)// 订单被其他管理员锁定。
+        ->assertSee($admin1->name, false);  // 管理员名称
+    }
+
+    /**
      * 通过商品条码获取对应出库单，作业类型为 single_unit - 成功
      * @group HybridPicking
      */
@@ -464,7 +509,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task1 = factory(HybridPickingOrderJobTask::class)->create([
@@ -531,6 +577,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -575,6 +622,65 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertNotNull($task2->resort_batch_id);
         $this->assertEquals($task1->resort_batch_id, $task2->resort_batch_id);
         $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
+
+        // PDA 查询未完成的历史数据
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            [
+                'barcode' => 'TEST001',
+                'deviceType' => 'pda'
+            ]
+        );
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('resort_batch_id_dns1', $data);
+
+
+        // 验证任务数据
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertNotNull($task1->resort_batch_id);
+        $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
+
+        // PDA 创建新任务，只创建并返回一个任务
+        $task1->resort_batch_id = null;
+        $task1->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+        $task1->resort_user_id = null;
+        $task1->save();
+        $task2->resort_batch_id = null;
+        $task2->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+        $task2->resort_user_id = null;
+        $task2->save();
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-get"),
+            [
+                'barcode' => 'TEST001',
+                'deviceType' => 'pda'
+            ]
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('resort_batch_id', $data);
+        $this->assertArrayHasKey('tasks', $data);
+        $this->assertArrayHasKey('resort_batch_id_dns1', $data);
+
+        // 验证任务数据
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+
+        // 验证数据库中的 resort_batch_id 已更新
+        $task1->refresh();
+        $task2->refresh();
+        $this->assertNotNull($task1->resort_batch_id);
+        $this->assertNull($task2->resort_batch_id);
+        $this->assertEquals($data['resort_batch_id'], $task1->resort_batch_id);
     }
 
     /**
@@ -615,7 +721,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建已有分拣批次ID的任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -645,6 +752,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
 
@@ -683,6 +791,18 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertEquals('TEST001', $data['tasks'][1]['item_upc']);
         $this->assertEquals($resortBatchId, $data['tasks'][0]['resort_batch_id']);
         $this->assertEquals($resortBatchId, $data['tasks'][1]['resort_batch_id']);
+
+        // 手持设备只返回第一个任务
+        $response = $this->adminSignIn()->post(
+            route("admin.hybrid-picking.resort-query"),
+            ['resort_batch_id' => $resortBatchId, 'deviceType' => 'pda']
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+        $this->assertCount(1, $data['tasks']);
+        $this->assertEquals('TEST001', $data['tasks'][0]['item_upc']);
+        $this->assertEquals($resortBatchId, $data['tasks'][0]['resort_batch_id']);
     }
 
     /**
@@ -724,7 +844,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建状态不正确的任务
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
         $task = factory(HybridPickingOrderJobTask::class)->create([

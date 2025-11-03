@@ -277,6 +277,10 @@ class HybridPickingController extends Controller
                 continue; // 跳过非进行中的作业
             }
 
+            if($orderJob->job_method != HybridPickingOrderJob::JOB_METHOD_STANDARD){
+                continue; // 跳过非标准作业
+            }
+
             $orderJobTask = $orderJob->tasks()->find($task['id']);
             if (!$orderJobTask) {
                 continue; // 跳过不存在的任务

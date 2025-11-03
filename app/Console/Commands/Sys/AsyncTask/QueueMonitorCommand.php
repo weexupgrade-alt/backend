@@ -196,9 +196,9 @@ class QueueMonitorCommand extends Command
         $backlogDuration = $now->timestamp - $cachedData['first_detected'];
         $backlogMinutes = $backlogDuration / 60;
 
-        // 检查积压数量是否有显著变化（变化超过10%视为有变化）
+        // 检查积压数量是否有显著变化（变化超过1%视为有变化，有显著变化则重新计时）
         $sizeChangePercent = abs($currentSize - $cachedData['last_size']) / max($cachedData['last_size'], 1) * 100;
-        $hasSignificantChange = $sizeChangePercent > 10;
+        $hasSignificantChange = $sizeChangePercent > 1;
 
         if ($hasSignificantChange) {
             // 积压数量有显著变化，重新开始计时
@@ -265,7 +265,7 @@ class QueueMonitorCommand extends Command
 
         $message .= "以上队列积压已持续超过 {$alertDelay} 分钟且无明显变化\n";
         $message .= "请及时检查对应队列工作是否正常";
-        Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_ASYNC]);
+        Feishu::sendNotifyText($message, Feishu::LEVEL_ERROR);// 通知所有人
         $this->info("飞书已通知");
     }
 }

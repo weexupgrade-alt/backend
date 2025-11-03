@@ -618,13 +618,19 @@ class HybridPickingOrderJob extends Model implements Auditable
                             if ( $hybridPickingOrderJobTask->state ==  HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
                             {
                                 // 更新 jobTask
-                                $hybridPickingOrderJobTask->resorted_at = Carbon::now();
-                                $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
-                                $hybridPickingOrderJobTask->save();
+                                // 拣货数量一致， 标记为已拣货
+                                if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
+                                    $hybridPickingOrderJobTask->resorted_at = Carbon::now();
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    $hybridPickingOrderJobTask->save();
+                                } else {
+                                    // 拣货数量不一致， 标记为失败
+                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                    $hybridPickingOrderJobTask->save();
+                                }
                             }
                         }
                     }
-                    
 
                     /** @var OutboundOrder $outboundOrder */
                     $outboundOrder = $orderJob->tasks[0]->orderable;
@@ -639,7 +645,16 @@ class HybridPickingOrderJob extends Model implements Auditable
                         $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
-                    // 有未完成 task
+                    } elseif (
+                        // 没有处理中的任务，没有 pickcompleted 的任务，且有失败的任务时，作业标记为失败
+                        0 == $orderJob->tasks()
+                            ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
+                            ->count()
+                        && 0 != $orderJob->tasks()
+                            ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
+                            ->count()
+                    ) {
+                        $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
                     }
                     $orderJob->save();
 
@@ -740,7 +755,14 @@ class HybridPickingOrderJob extends Model implements Auditable
 
                                     // 不是 TOTEFULL 标记失败
                                     if (HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
-                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                        // 标准拣货作业，且已拣数量大于0 时不标记任务失败
+                                        if (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method && 0 != $hybridPickingOrderJobTask->exec_qty) {
+                                            // 标准拣货作业，且已拣数量大于0 时不标记任务失败
+                                            $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
+                                        } else {
+                                            // 其他异常标记失败「single 拣货作业或标准拣货作业已拣数量为0」
+                                            $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                        }
                                     }
 
                                     // SHORT DAMAGED 标记对应的出库单拣货失败
@@ -827,10 +849,26 @@ class HybridPickingOrderJob extends Model implements Auditable
                         if (!$hasToteFullException && $orderJob->tasks()
                         ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
                         ->count() > 0 ) {
-                            // 有失败的任务，标记作业失败
-                            $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
-                            $orderJob->save();
+                            // 「SINGLE」作业有失败任务时-标记作业失败
+                            if (HybridPickingOrderJob::JOB_METHOD_SINGLE == $orderJob->job_method) {
+                                // 有失败的任务，标记作业失败
+                                $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                $orderJob->save();
+                            } elseif (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method) {
+                                // 标准作业「STANDARD」
+                                // 1. 有进行中、PICKCOMPLETED 任务时-不标记作业失败
+                                // 2. 没有进行中、PICKCOMPLETED 任务时-标记作业失败
+                                if (0 == $orderJob->tasks()
+                                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
+                                    ->count()
+                                ) {
+                                    // 没有进行中、PICKCOMPLETED 任务时-标记作业失败
+                                    $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                    $orderJob->save();
+                                }
+                            }
 
+                            // 不管什么类型的作业
                             // 作业下属子任务全部失败且 picks exec_qty 总和 = 0，则标记作业取消，并将作业订单退回到等待分拣状态
                             if (
                                 0 == $orderJob->tasks()

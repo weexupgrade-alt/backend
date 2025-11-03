@@ -11,6 +11,7 @@ use App\Http\Requests\Home\CommodityDiscardController\BatchConfirmRequest;
 use App\Http\Requests\Home\CommodityDiscardController\IndexRequest;
 use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
@@ -78,6 +79,27 @@ class CommodityDiscardController extends BaseController
     public function index(IndexRequest $request)
     {
         $query = $this->getQueries($request);
+
+        $queryDateRange = $request->input('queryDateRange');
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('commodity-discard.index.time-range-exceeded'));
+            }
+        }
+
+        // 应用默认时间过滤：只查看最近三个月的数据
+        $query->whereBetween('created_at', [$fromDate, $toDate]);
+
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         foreach ($records as &$record) {

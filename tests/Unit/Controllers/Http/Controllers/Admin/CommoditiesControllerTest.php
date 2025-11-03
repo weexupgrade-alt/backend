@@ -9,18 +9,60 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class CommoditiesControllerTest extends TestCase
 {
     use DatabaseTransactions;
     use SignIn;
 
-    public function setUp(): void
+public function setUp(): void
     {
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
+    }
+
+    public function testIndexLikeName(): void
+    {
+        $commodity = factory(Commodity::class)->create([
+            'declareChineseName' => '中文名称',
+            'declareEnglishName' => 'english name',
+        ]);
+        // 进行登陆
+        $this->adminSignIn();
+
+        $response = $this->get('/admin/commodities');
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 进行搜索
+        $response = $this->get('/admin/commodities?' . http_build_query([
+                'name' => '不相干的名称',
+        ]));
+        $this->assertCount(0, $response->json()['data']['data']);
+
+        // 模糊搜索中文名称
+        $response = $this->get('/admin/commodities?' . http_build_query([
+            'name' => '文名',
+        ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 中文全称搜索
+        $response = $this->get('/admin/commodities?' . http_build_query([
+                'name' => '中文名称',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+
+        // 英文模糊搜索
+        $response = $this->get('/admin/commodities?' . http_build_query([
+                'name' => 'ish na',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
+        // 英文全称搜索
+        $response = $this->get('/admin/commodities?' . http_build_query([
+                'name' => 'english name',
+            ]));
+        $this->assertCount(1, $response->json()['data']['data']);
     }
 
     /**
@@ -106,3 +148,4 @@ class CommoditiesControllerTest extends TestCase
         $response->assertSee($commodityDsicardRecord->id);
     }
 }
+// @codingStandardsIgnoreEnd

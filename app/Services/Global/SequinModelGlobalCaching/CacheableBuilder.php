@@ -313,6 +313,7 @@ class CacheableBuilder extends Builder
                     $data['record'] = Arr::only($data['record'], $columns);
                 }
                 $model = $this->model->newInstance();
+                $data = $this->setJsonArrayCastAttribute($model, $data);
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
                 $model->syncOriginal(); // 手动同步 $original
@@ -363,6 +364,7 @@ class CacheableBuilder extends Builder
                     $data['record'] = Arr::only($data['record'], $columns);
                 }
                 $model = $this->model->newInstance();
+                $data = $this->setJsonArrayCastAttribute($model, $data);
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
                 $model->syncOriginal(); // 手动同步 $original
@@ -420,6 +422,7 @@ class CacheableBuilder extends Builder
                             $data['record'] = Arr::only($data['record'], $columns);
                         }
                         $model = $this->model->newInstance();
+                        $data = $this->setJsonArrayCastAttribute($model, $data);
                         $model->setRawAttributes($data['record']);
                         $model->exists = true;
                         $model->syncOriginal(); // 手动同步 $original
@@ -470,6 +473,7 @@ class CacheableBuilder extends Builder
                     $data['record'] = Arr::only($data['record'], $columns);
                 }
                 $model = $this->model->newInstance();
+                $data = $this->setJsonArrayCastAttribute($model, $data);
                 $model->setRawAttributes($data['record']);
                 $model->exists = true;
                 $model->syncOriginal(); // 手动同步 $original
@@ -559,5 +563,21 @@ class CacheableBuilder extends Builder
                 return $model;
         }
         return $model;
+    }
+
+    /**
+     *  设置 json 数组类型 cast字段转成字符串，方便cast类型字段的转换
+     * @param $model
+     * @param array $dataRecord
+     * @return array
+     */
+    private function setJsonArrayCastAttribute($model, array $dataRecord): array
+    {
+        foreach ($model->getCasts() as $key => $value) {
+            if (in_array($value, ['array', 'json']) && isset($dataRecord['record'][$key])) {
+                $dataRecord['record'][$key] = json_encode($dataRecord['record'][$key]);
+            }
+        }
+        return $dataRecord;
     }
 }

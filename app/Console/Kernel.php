@@ -2,8 +2,10 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
+use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
-use App\Console\Commands\Ones\UniUniZoneToDb;
 use App\Console\Commands\ScatterImportCommand;
 use App\Console\Commands\Manuals\Caches\RefreshBatchOrderCaches;
 use App\Console\Commands\Manuals\Charge\CheckChargeResults;
@@ -63,6 +65,8 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
+use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\Acl\AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
@@ -125,6 +129,7 @@ use App\Console\Commands\Sys\Check\InventoryCheck2;
 use App\Console\Commands\Sys\Check\InventoryCheck3;
 use App\Console\Commands\Sys\Check\InventoryCheck4;
 use App\Console\Commands\Sys\Check\PgStatStatementsCheck;
+use App\Console\Commands\Sys\Check\QueueMonitorHandling;
 use App\Console\Commands\Sys\Check\StorageRelationCheck;
 use App\Console\Commands\Sys\Currency\CheckCurrencyConsistenceCommand;
 use App\Console\Commands\Sys\PollAndCheckOrderInventory;
@@ -159,6 +164,7 @@ use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Console\Commands\Sys\Hybrid\AutoCancelHybridJobs;
 use App\Console\Commands\Sys\Hybrid\HybridOrderJobsTimeout;
 use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
+use App\Console\Commands\Ones\ChannelsZoneToDb;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
@@ -294,6 +300,8 @@ class Kernel extends ConsoleKernel
 
         // 混合拣货
         CancelHybridPickingOrderJobs::class,
+        // 基于Horizon队列监控辅助脚本
+        QueueMonitorHandling::class,
 
         // --- manual 手动命令 结束 ---
 
@@ -358,6 +366,9 @@ class Kernel extends ConsoleKernel
         AssignMenuesToRoles::class,
 
         HandleInboundBoxTrackingAt::class,
+
+        RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022::class,
+        AddSaveUserPaymentTermsPermissionsToAdminUser20251022::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -471,9 +482,14 @@ class Kernel extends ConsoleKernel
         CheckUsersERPNames::class,
         RepairOutboundOrderERPOrderId::class, // 修复 BulkOutboundOrder 的 erp_order_id 字段
 
-        UniUniZoneToDb::class, //手动把指定uniuni渠道分区表csv数据表更到数据库表channels_zone_table
+        ChannelsZoneToDb::class, //手动把指定渠道分区表csv数据表更到数据库表channels_zone_table
         KillQueueTask::class, //手动处理异步超时任务
         QueueMonitorCommand::class, //队列积压监控和告警
+
+        // 最后一批渠道属性迁移至数据库
+        InitShippingRemoteExtraTable::class, // 初始化偏远地区附加费表存入数据库
+        CheckInitShippingMigrate20251005::class, // 第三批渠道属性迁移，检查数据是否准确
+        MonitorShippingPropertyCommand::class,
     ];
 
     /**
@@ -607,8 +623,9 @@ class Kernel extends ConsoleKernel
         $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
         $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
 
-        // 定时间查异步队列积压情况脚本 1分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
-        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyMinute()->runInBackground();
+        // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
+        $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
+        $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
     }
 
     /**
