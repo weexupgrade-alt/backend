@@ -299,6 +299,9 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                         }
                     }
                 }
+
+                // 同步指定角色仓库的菜单
+                $this->organizeAndSyncWarehouseMenuKeys($warehouse_id);
             }
         });
     }
@@ -369,6 +372,68 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                 ]
             );
         }
+    }
+
+    /**
+     * 整理角色仓库菜单数据并同步
+     * @param int $warehouse_id
+     * @return void
+     */
+    public function organizeAndSyncWarehouseMenuKeys(int $warehouse_id)
+    {
+        // 1. 拿到所有二级权限的 key
+        $subGroupPermissionKeys = AdminRolePermission::query()
+            ->where('role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->where('parent_id', '<>', null)
+            ->where('ismenu', true)
+            ->pluck('permission')
+            ->toArray();
+
+        // 2. 拿到权限的关联菜单数据
+        $relatedMenus = AdminPermission::query()
+            ->whereIn('key', $subGroupPermissionKeys)
+            ->whereRaw("related_menus::text <> '[]'")
+            ->pluck('related_menus')
+            ->toArray();
+
+        // 3. 将取到的关联菜单，相同的 key 合并到一起
+        $mergedMenus = collect($relatedMenus)
+            ->mapToGroups(fn ($item) => $item)
+            ->map(fn ($group) => array_merge(...$group))
+            ->all();
+
+        // 追加通用菜单
+        // 首页面板菜单，所有管理员都有这个菜单，没有对应的权限配置，需要单独追加
+        $mergedMenus = array_merge($mergedMenus, [
+            'menu-home' => [
+                'menu-home-child'
+            ]
+        ]);
+
+        // 密码修改菜单，所有管理员都有这个菜单，没有对应的权限配置，需要单独追加
+        $mergedMenus['system-setting'] = array_merge(
+            $mergedMenus['system-setting'] ?? [],
+            ['change-password']
+        );
+
+        // 超级管理员角色，追加「权限管理」菜单，因为这个功能只对超级管理角色开放，没有对应的权限配置，需要单独追加
+        if ($this->isSuperAdmin()) {
+            $mergedMenus['system-setting'] = array_merge(
+                $mergedMenus['system-setting'],
+                ['admin-permissions-setting']
+            );
+        }
+
+        $warehousesMenuKeys = [
+            [
+                'warehouse_id' => $warehouse_id,
+                'menu_keys' => $mergedMenus,
+            ]
+        ];
+
+        // 4. 同步角色仓库菜单
+        $this->syncWarehouseMenuKeys($warehousesMenuKeys);
     }
     // @codingStandardsIgnoreEnd
 }

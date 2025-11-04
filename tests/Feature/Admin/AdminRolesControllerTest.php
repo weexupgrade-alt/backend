@@ -570,5 +570,263 @@ class AdminRolesControllerTest extends FeatureTestCase
 
         $response->assertSeeText('admin-users-index');
     }
+
+    /**
+     * 管理员角色 - 菜单同步更新 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAdminRoleMenuSyncUpdateSuccess()
+    {
+        $adminRole = AdminRole::query()->find(1);
+        $roleId = $adminRole->id;
+
+        $updateFormdata = [
+            'name'        => '超级管理',
+            'role_permissions' => [
+                '1' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    [
+                        'group' => 'users',
+                        'permission' => 'users',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'users',
+                                'permission' => 'users-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ],
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.show',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                '2' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ],
+                            [
+                                'group' => 'tools',
+                                'permission' => 'packing-materials-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.packing-materials.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-roles.update',
+                $roleId
+            ),
+            $updateFormdata
+        );
+        $response->assertStatus(200);
+
+        $adminRole->refresh();
+        $expectedMenus = [
+            [
+                "key" => "menu-home",
+                "name" => "首页面板",
+                "icon" => "dashboard",
+                "name_en" => "Home",
+                "children" => [
+                    [
+                        "key" => "menu-home-child",
+                        "path" => "/admin",
+                        "name" => "首页面板",
+                        "name_en" => "Home",
+                    ]
+                ]
+            ],
+            [
+                "key" => "customer-management",
+                "name" => "客户管理",
+                "icon" => "users",
+                "name_en" => "Customer management",
+                "children" => [
+                    [
+                        "key" => "customer-info-list",
+                        "path" => "/admin/users",
+                        "name" => "客户信息列表",
+                        "name_en" => "Customer information list",
+                    ]
+                ]
+            ],
+            [
+                "key" => "logistics-management",
+                "name" => "物流管理",
+                "icon" => "exchange",
+                "name_en" => "Logistics management",
+                "children" => [
+                    [
+                        "key" => "daily-review",
+                        "path" => "/admin/daily-orders",
+                        "name" => "每日检视",
+                        "name_en" => "Daily review",
+                    ]
+                ]
+            ],
+            [
+                "key" => "system-setting",
+                "name" => "系统设置",
+                "icon" => "cog",
+                "name_en" => "System setting",
+                "children" => [
+                    [
+                        "key" => "change-password",
+                        "path" => "/admin/change-password",
+                        "name" => "修改密码",
+                        "name_en" => "Change password",
+                    ],
+                    [
+                        "key" => "admin-permissions-setting",
+                        "path" => "/admin/permissions",
+                        "name" => "权限管理",
+                        "name_en" => "Permissions management",
+                    ]
+                ]
+            ]
+        ];
+
+        // 测试仓库1的菜单
+        $this->assertEquals($expectedMenus, $adminRole->getWarehouseMenus(1));
+
+        // 测试仓库2的菜单
+        $expectedMenus = [
+            [
+                "key" => "menu-home",
+                "name" => "首页面板",
+                "icon" => "dashboard",
+                "name_en" => "Home",
+                "children" => [
+                    [
+                        "key" => "menu-home-child",
+                        "path" => "/admin",
+                        "name" => "首页面板",
+                        "name_en" => "Home",
+                    ]
+                ]
+            ],
+            [
+                "key" => "logistics-management",
+                "name" => "物流管理",
+                "icon" => "exchange",
+                "name_en" => "Logistics management",
+                "children" => [
+                    [
+                        "key" => "daily-review",
+                        "path" => "/admin/daily-orders",
+                        "name" => "每日检视",
+                        "name_en" => "Daily review",
+                    ]
+                ]
+            ],
+            [
+                "key" => "system-setting",
+                "name" => "系统设置",
+                "icon" => "cog",
+                "name_en" => "System setting",
+                "children" => [
+                    [
+                        "key" => "change-password",
+                        "path" => "/admin/change-password",
+                        "name" => "修改密码",
+                        "name_en" => "Change password",
+                    ],
+                    [
+                        'key' => 'packing-materials-setting',
+                        'path' => '/admin/packing-materials',
+                        'name' => '包材设置',
+                        'name_en' => 'Packaging material setting',
+                    ],
+                    [
+                        "key" => "admin-permissions-setting",
+                        "path" => "/admin/permissions",
+                        "name" => "权限管理",
+                        "name_en" => "Permissions management",
+                    ]
+                ]
+            ]
+        ];
+        $this->assertEquals($expectedMenus, $adminRole->getWarehouseMenus(2));
+
+
+    }
 }
 // @codingStandardsIgnoreEnd
