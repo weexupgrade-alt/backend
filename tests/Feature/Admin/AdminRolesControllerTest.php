@@ -393,23 +393,7 @@ class AdminRolesControllerTest extends FeatureTestCase
                         ]
                     ]
                 ]
-            ],
-            'warehouse_menu_keys' => [
-                [
-                    'warehouse_id' => 1,
-                    'menu_keys' => [
-                        'admin.warehouse-address.set-default',
-                        'admin.manifests.create',
-                    ],
-                ],
-                [
-                    'warehouse_id' => 2,
-                    'menu_keys' => [
-                        'admin.warehouse-address.set-default',
-                        'admin.manifests.create',
-                    ],
-                ],
-            ],
+            ]
         ];
 
         $response = $this->adminSignIn()->patchJson(
@@ -496,7 +480,6 @@ class AdminRolesControllerTest extends FeatureTestCase
                 'warehouse_id' => 2,
             ])
             ->count());
-            // $this->assertArrayHasKey('menu-home', $adminRole->menu_keys);
         }
     }
 

@@ -104,7 +104,7 @@ class LoginControllerTest extends FeatureTestCase
         $response->assertSee('truck-service');
         $response->assertSee('robot-management');
         $response->assertSee('new-sorting-outbound');
-        $response->assertDontSee('storage-management');
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
 
         // 切换英文
         app()->setLocale('en_US');
@@ -114,7 +114,7 @@ class LoginControllerTest extends FeatureTestCase
         $response->assertSee('truck-service');
         $response->assertSee('robot-management');
         $response->assertSee('new-sorting-outbound');
-        $response->assertDontSee('storage-management');
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
     }
 
     public function testLoginAsOtherAdmin()

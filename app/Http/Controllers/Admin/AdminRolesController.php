@@ -57,13 +57,11 @@ class AdminRolesController extends BaseController
         $this->validate($request, [
             'name' => 'required',
             'role_permissions' => 'array',
-            'warehouse_menu_keys' => 'array',
         ]);
 
         $role = AdminRole::find($id);
         $role->update($request->only(['name']));
         $role->syncPermissions($request->input('role_permissions', []));
-        $role->syncWarehouseMenuKeys($request->input('warehouse_menu_keys', []));
 
         return $this->response();
     }
