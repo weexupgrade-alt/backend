@@ -31,6 +31,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property      string|null $order_type
  * @property      string|null $charged_error
  * @property      string|null $async_error_json
+ * @property      string|null $reference_2
  * @property      string|\Carbon\Carbon|null $charged_failed_at
  * @property      \Illuminate\Support\Carbon|null $deleted_at
  * @property      string $package_type
@@ -1551,6 +1552,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
     public function references()
     {
+        if ($this->isThird()) {  // 三方订单参考号 是在 reference_1 / reference_2
+            return [
+                $this->reference_1 ?? 'N/A',
+                $this->reference_2
+            ];
+        }
         return [$this->ref_no,];
     }
 
