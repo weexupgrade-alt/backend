@@ -10,6 +10,7 @@ use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 
@@ -268,5 +269,24 @@ class SfInventoryLogic
                 'goodsStatus' => self::GOODS_STATUS_NORMAL,
             ]
         ];
+    }
+
+    /**
+     * @desc 获取顺丰需要的批次上架时间 - recDate
+     *
+     * @param  WarehouseInventoryLog  $data
+     *
+     * @return string
+     */
+    public static function getRecDate(WarehouseInventoryLog $data): string
+    {
+        $containerId = $data->container_id;
+
+        if (!$containerId) {
+            return now()->format('Y-m-d');
+        }
+
+        $takeBatchTime = WarehouseStorage::where('id', $containerId)->value('take_batch_time');
+        return $takeBatchTime ? Carbon::parse($takeBatchTime)->format('Y-m-d') : now()->format('Y-m-d');
     }
 }

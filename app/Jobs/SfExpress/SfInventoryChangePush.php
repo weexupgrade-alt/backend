@@ -77,6 +77,9 @@ class SfInventoryChangePush implements ShouldQueue
             'ActivityDateTime' => now()->toDateTimeString(),
             'OperateTm'        => now()->toDateTimeString(),
             'Direction'        => $changeQty > 0 ? 'TO' : 'FROM',
+            'AfterSts'         => '10',
+            'BeforeSts'        => '10',
+            'RecDate'          => SfInventoryLogic::getRecDate($this->data),
             'ActivityType'     => 40  // 40是数量的调整 // 60是属性调整(良品调次品这种)
             // 'ActivityReason' => '',
         ];
