@@ -18,7 +18,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @package App\Models\SfExpress
  * @property int         $id
  * @property int|null    $user_id               关联用户id
- * @property string|null $warehouse_code        顺丰仓库代码
+ * @property array|null $warehouse_code        顺丰仓库代码
  * @property string|null $company_code          顺丰货主代码
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -34,6 +34,10 @@ class SfUser extends Model implements Auditable
         'user_id',
         'company_code',
         'warehouse_code',
+    ];
+
+    protected $casts = [
+        'warehouse_code' => 'array',
     ];
 
     public function user(): BelongsTo

@@ -43,26 +43,46 @@ class SfUserService extends SfService
             'company_code' => $validatedData['company_code'],
         ])->first();
 
-        if ($preData['operator_type'] == $this->typeDelete) {// 删除操作
-            // 查询是否已存在该货主 - 如果存在则删除
+        if ($preData['operator_type'] === $this->typeDelete) {
+            // 删除操作
             if ($sfUser) {
-                $res = $sfUser->delete();
-                return (bool)$res;
+                $existingCodes = $sfUser->warehouse_code ?? [];
+                $toDeleteCodes = (array) $validatedData['warehouse_code'];
+
+                $newCodes = array_values(array_diff($existingCodes, $toDeleteCodes));
+
+                if (empty($newCodes)) {
+                    $res = $sfUser->delete();
+                } else {
+                    $sfUser->warehouse_code = $newCodes;
+                    $res = $sfUser->save();
+                }
+
+                return (bool) $res;
             }
-            // 如果不存在，也认为删除成功
+
             return true;
-        } elseif ($preData['operator_type'] == $this->typeCreate) {// 新增|更新操作
-            // 新增|更新操作
-            $result = SfUser::query()->updateOrCreate(
-                [
-                    'user_id'      => $userId,
-                    'company_code' => $validatedData['company_code'],
-                ],
-                [
-                    'warehouse_code' => $validatedData['warehouse_code'],
-                ]
-            );
-            return (bool)$result;
+        }
+
+        if ($preData['operator_type'] === $this->typeCreate) {
+            // 新增操作
+            $newCodes = (array) $validatedData['warehouse_code'];
+
+            if ($sfUser) {
+                $existingCodes = $sfUser->warehouse_code ?? [];
+                $merged = array_values(array_unique(array_merge($existingCodes, $newCodes)));
+
+                $sfUser->warehouse_code = $merged;
+                $res = $sfUser->save();
+            } else {
+                $res = SfUser::query()->create([
+                    'user_id'        => $userId,
+                    'company_code'   => $validatedData['company_code'],
+                    'warehouse_code' => $newCodes,
+                ]);
+            }
+
+            return (bool) $res;
         }
 
         throw new LogicException('Operation type error');

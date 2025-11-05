@@ -13,7 +13,7 @@ class CreateSfUsersTable extends Migration
             $table->bigIncrements('id')->comment('主键');
             $table->bigInteger('user_id')->comment('所属至美通用户ID');
             $table->string('company_code', 255)->comment('货主编码');
-            $table->string('warehouse_code', 255)->comment('仓库编码');
+            $table->jsonb('warehouse_code')->comment('仓库编码');
             $table->timestamps();
             $table->softDeletes();
         });

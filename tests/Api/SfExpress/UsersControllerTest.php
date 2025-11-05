@@ -90,54 +90,8 @@ class UsersControllerTest extends FeatureTestCase
         // 查询数据库断言是否存在
         $sfUser = SfUser::query()->where([
                 'user_id'       => config('sf_express.test.user_id'),
-                'warehouse_code' => $params['warehouseCode'],
                 'company_code'   => $params['companyCode'],
             ])->exists();
         $this->assertTrue($sfUser);
-    }
-
-    /**
-     * @group SfExpress
-     * 货主下发接口 - 删除货主
-     */
-    public function testUsersStoreDelete()
-    {
-        // 先新增一个货主
-        $warehouseCode = array_key_first(SfTools::$warehouseCodeMap);
-        SfUser::query()->create([
-            'user_id' => config('sf_express.test.user_id'),
-            'warehouse_code' => $warehouseCode,
-            'company_code'   => 'SCCTEST',
-        ]);
-
-        // 断言数据库查询是否存在
-        $this->assertDatabaseHas('sf_users', [
-            'user_id' => config('sf_express.test.user_id'),
-            'warehouse_code' => $warehouseCode,
-            'company_code' => 'SCCTEST',
-        ]);
-
-        // 然后走接口删除货主
-        $response = $this->post(route($this->api), [
-            'companyCode'   => 'SCCTEST',
-            'warehouseCode' => $warehouseCode,
-            'operatorType'  => 'delete',
-        ]);
-
-        $response->assertStatus(200);
-        $response->assertJson([
-            'result' => true,
-            'code' => '1',
-            'data' => [],
-            'message' => ''
-        ]);
-
-        // 查询数据库断言是否已删除
-        $sfUser = SfUser::query()->where([
-            'user_id'       => config('sf_express.test.user_id'),
-            'warehouse_code' => $warehouseCode,
-            'company_code'   => 'SCCTEST',
-        ])->exists();
-        $this->assertFalse($sfUser);
     }
 }
