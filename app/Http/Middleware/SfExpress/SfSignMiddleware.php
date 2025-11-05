@@ -33,6 +33,9 @@ class SfSignMiddleware
      */
     public function handle(Request $request, Closure $next): Response|JsonResponse|RedirectResponse
     {
+        // 设置顺丰的语言环境为英文
+        app()->setLocale('en_US');
+
         $routeName = Route::currentRouteName() ?? '';
 
         // 不需要验签的接口直接放行
@@ -56,9 +59,6 @@ class SfSignMiddleware
         if (!SfTools::checkSign($logisticsInterface, $dataDigest)) {
             return SfTools::errorResponse($routeName, SfExpressController::ERROR_INVALID_SIGNATURE);
         }
-
-        // 设置顺丰的语言环境为英文
-        app()->setLocale('en_US');
 
         return $next($request);
     }
