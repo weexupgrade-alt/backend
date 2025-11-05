@@ -424,7 +424,7 @@ trait WarehouseEntriesController
             // 记录item 总数
             $itemCount = 0;
             $boxId = 0;
-            foreach ($data['boxes'] as $index => $value) {
+            foreach ($data['boxes'] as $value) {
                 for ($i = 0; $i < $value['count']; $i++) {
                     $boxId += 1;
                     $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
@@ -1074,7 +1074,8 @@ trait WarehouseEntriesController
             // 添加商品明细
             $groupedData[$identifier]['items'][] = [
                 'sku' => $sku,
-                'count' => $count
+                'count' => $count,
+                'id' => Commodity::where('user_id', Auth::user()->id)->where('sku', $sku)->first()->id,
             ];
         }
 

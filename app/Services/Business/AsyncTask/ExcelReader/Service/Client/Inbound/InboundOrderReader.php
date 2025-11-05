@@ -144,16 +144,20 @@ class InboundOrderReader extends ExcelReader
                 $box->delete();
             });
 
-            foreach ($data['commodities'] as $row) {
-                for ($index = 0; $index < $data['box_count']; $index++) {
-                    $boxIdentifier = $data['box_identifier']  . ($index + 1);  #whj-note: 需要回看
-                    $box = $this->warehouseEntry->boxes()->firstOrCreate(['boxId' => $boxIdentifier], ['boxId' => $boxIdentifier]);
-                    $box->items()->create([
-                        'commodity_id' => $row['commodity_id'],
-                        'count'        => $row['count']
-                    ]);
-                    //更新入库单商品的总数量
-                    $item_count += $row['count'];
+            $boxId = 0;
+            foreach ($data['boxes'] as $boxData) {
+                $boxCount = $boxData['box_count'] ?? 0;
+                for ($index = 0; $index < $boxCount; $index++) {
+                    $boxId += 1;
+                    $box = $this->warehouseEntry->boxes()->create(['boxId' => $boxId]);
+                    foreach ($boxData['items'] as $item) {
+                        $box->items()->create([
+                            'commodity_id' => $item['commodity_id'],
+                            'count'        => $item['count'],
+                        ]);
+                        //更新入库单商品的总数量
+                        $item_count += $item['count'];
+                    }
                 }
             }
             // 更新入库单商品的总数量
