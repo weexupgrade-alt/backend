@@ -37,12 +37,8 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
 
         // 创建顺丰货主
         $this->sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
     }
 
@@ -94,8 +90,8 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
             'details'                => [
                 'detail' => [
                     [
-                        'sku_no'            => $sfCommodity->sku_no,
-                        'qty'               => 10,
+                        'sku_no'             => $sfCommodity->sku_no,
+                        'qty'                => 10,
                         'erp_order_line_num' => '10',
                     ],
                 ],
@@ -105,16 +101,16 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
         // 增加盘点数量
         $stocktake = factory(InboundOrderStocktake::class)->create([
             'is_robot_job' => true,
-            'source_id' => $inboundOrder->id,
-            'user_id' => 80000,
+            'source_id'    => $inboundOrder->id,
+            'user_id'      => 80000,
         ]);
         factory(InboundOrderStocktakeItem::class)->create([
-            'stocktake_id' => $stocktake->id,
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => $inboundOrder->warehouse_id,
-            'count' => $count,
+            'stocktake_id'      => $stocktake->id,
+            'commodity_id'      => $commodity->id,
+            'warehouse_id'      => $inboundOrder->warehouse_id,
+            'count'             => $count,
             'unqualified_count' => $unqualifiedCount,
-            'put_item_count' => $putItemCount,
+            'put_item_count'    => $putItemCount,
         ]);
 
         return [$inboundOrder, $sfInboundOrder, $sfCommodity, $stocktake];
@@ -539,33 +535,33 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
         // 创建两个盘点记录
         $stockTake1 = factory(InboundOrderStocktake::class)->create([
             'source_id' => $inboundOrder->id,
-            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'user_id' => $this->userId,
+            'source'    => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'user_id'   => $this->userId,
         ]);
 
         $stockTake2 = factory(InboundOrderStocktake::class)->create([
             'source_id' => $inboundOrder->id,
-            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'user_id' => $this->userId,
+            'source'    => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'user_id'   => $this->userId,
         ]);
 
         // 为第一个盘点创建明细
         factory(InboundOrderStocktakeItem::class)->create([
-            'stocktake_id' => $stockTake1->id,
-            'commodity_id' => $sfCommodity->commodity_id,
-            'warehouse_id' => $inboundOrder->warehouse_id,
-            'count' => 10,
-            'put_item_count' => 8,
+            'stocktake_id'      => $stockTake1->id,
+            'commodity_id'      => $sfCommodity->commodity_id,
+            'warehouse_id'      => $inboundOrder->warehouse_id,
+            'count'             => 10,
+            'put_item_count'    => 8,
             'unqualified_count' => 2,
         ]);
 
         // 为第二个盘点创建明细
         factory(InboundOrderStocktakeItem::class)->create([
-            'stocktake_id' => $stockTake2->id,
-            'commodity_id' => $sfCommodity->commodity_id,
-            'warehouse_id' => $inboundOrder->warehouse_id,
-            'count' => 5,
-            'put_item_count' => 4,
+            'stocktake_id'      => $stockTake2->id,
+            'commodity_id'      => $sfCommodity->commodity_id,
+            'warehouse_id'      => $inboundOrder->warehouse_id,
+            'count'             => 5,
+            'put_item_count'    => 4,
             'unqualified_count' => 1,
         ]);
 

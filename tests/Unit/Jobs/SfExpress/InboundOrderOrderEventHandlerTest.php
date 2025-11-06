@@ -40,20 +40,17 @@ class InboundOrderOrderEventHandlerTest extends FeatureTestCase
 
         // 创建顺丰货主
         $this->sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
     }
 
     /**
      * 创建入库单和顺丰入库单
      *
-     * @param array $inboundOrderOverrides  入库单额外属性
-     * @param array $sfInboundOrderOverrides 顺丰入库单额外属性
+     * @param  array  $inboundOrderOverrides    入库单额外属性
+     * @param  array  $sfInboundOrderOverrides  顺丰入库单额外属性
+     *
      * @return array [$inboundOrder, $sfInboundOrder]
      */
     private function makeInboundOrderWithSfOrder(array $inboundOrderOverrides = [], array $sfInboundOrderOverrides = []): array
@@ -76,9 +73,9 @@ class InboundOrderOrderEventHandlerTest extends FeatureTestCase
 
         // 创建入库单
         $inboundOrderBase = [
-            'user_id'        => $this->userId,
-            'warehouse_id'   => 1,
-            'item_count'     => 10,
+            'user_id'         => $this->userId,
+            'warehouse_id'    => 1,
+            'item_count'      => 10,
             'item_real_count' => 0,
         ];
         $inboundOrder = factory(InboundOrder::class)->create(array_replace($inboundOrderBase, $inboundOrderOverrides));

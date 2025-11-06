@@ -91,11 +91,11 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             $sfCustomerLabelOrder->abnormal_reason = $errorMessage;
             $sfCustomerLabelOrder->delete_reason = $errorMessage;
             $sfCustomerLabelOrder->save();
-            $sfCustomerLabelOrder->runEvent('cancel');
+            // $sfCustomerLabelOrder->runEvent('cancel');
 
             // 发送请求
             $this->sendRequestJson($businessData, [
-                'push_type'                 => $pushType,
+                'push_type'                  => $pushType,
                 'sf_company_code'            => $sfCustomerLabelOrder->company_code,
                 'user_id'                    => $this->bulkOutboundOrder->user_id,
                 'outbound_order_id'          => $this->bulkOutboundOrder->id,

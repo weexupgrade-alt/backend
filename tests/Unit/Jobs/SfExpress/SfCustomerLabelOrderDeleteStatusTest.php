@@ -122,7 +122,7 @@ class SfCustomerLabelOrderDeleteStatusTest extends FeatureTestCase
             $this->assertEquals($bulkOrder->id, $logAppend['bulk_outbound_orders_id'] ?? null);
             $this->assertEquals($sfOrder->id, $logAppend['sf_customer_label_orders_id'] ?? null);
             $this->assertEquals($bulkOrder->user_id, $logAppend['user_id'] ?? null);
-            $this->assertSame($sfOrder->company_code, $logAppend['company_code'] ?? null);
+            $this->assertSame($sfOrder->company_code, $logAppend['sf_company_code'] ?? null);
             $this->assertSame($fromState, $logAppend['from_state'] ?? null);
             $this->assertSame($toState, $logAppend['to_state'] ?? null);
 
@@ -133,15 +133,15 @@ class SfCustomerLabelOrderDeleteStatusTest extends FeatureTestCase
         $this->assertTrue($job->called);
         $this->assertNotEmpty($job->seen);
 
-        // 顺丰订单应当被软删除，状态切换为 cancelled，且写入删除原因
-        $freshSf = SfCustomerLabelOrder::withTrashed()->find($sfOrder->id);
-        $this->assertNotNull($freshSf->deleted_at, 'sf order should be soft deleted');
-        $this->assertEquals(SfCustomerLabelOrder::STATE_CANCELLED, $freshSf->state, 'state should change to cancelled');
+        // 新逻辑：仅写入删除原因，不做软删除，也不改状态
+        $freshSf = SfCustomerLabelOrder::find($sfOrder->id);
+        $this->assertNull($freshSf->deleted_at, 'sf order should NOT be soft deleted');
+        $this->assertEquals(SfCustomerLabelOrder::STATE_ACCEPTED, $freshSf->state, 'state should keep unchanged');
         $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_ADMIN_DELETE, $freshSf->delete_reason, 'delete_reason should be admin delete');
 
-        // 关联的出库单也会被软删除
-        $freshOutbound = OutboundOrder::withTrashed()->find($bulkOrder->id);
-        $this->assertNotNull($freshOutbound->deleted_at, 'bulk outbound order should be soft deleted');
+        // 出库单也不应被软删除
+        $freshOutbound = OutboundOrder::find($bulkOrder->id);
+        $this->assertNull($freshOutbound->deleted_at, 'bulk outbound order should NOT be soft deleted');
     }
 }
 

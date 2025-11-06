@@ -106,11 +106,11 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
             // 删除sf订单 && 标记删除原因 && 删除至美通订单
             $this->sfCustomerLabelOrder->delete_reason = $msg;
             $this->sfCustomerLabelOrder->save();
-            $this->sfCustomerLabelOrder->runEvent('cancel');
+            // $this->sfCustomerLabelOrder->runEvent('cancel');
 
             // 发送请求
             $this->sendRequestJson($businessData, [
-                'push_type'                 => $pushType,
+                'push_type'                  => $pushType,
                 'sf_company_code'            => $this->sfCustomerLabelOrder->company_code,
                 'user_id'                    => $bulkOutboundOrder->user_id,
                 'outbound_order_id'          => $bulkOutboundOrder->id,

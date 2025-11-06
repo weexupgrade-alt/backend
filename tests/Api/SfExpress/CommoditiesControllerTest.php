@@ -25,12 +25,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->companyCode = 'ZMT';
         // 创建测试用户
         factory(SfUser::class)->create([
-            'user_id'        => 80000,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
     }
 

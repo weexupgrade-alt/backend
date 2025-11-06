@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\SfExpress\SfUser;
-use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Faker\Generator as Faker;
 use Illuminate\Database\Eloquent\Factory;
 
@@ -11,12 +10,9 @@ $factory->define(
     SfUser::class,
     function (Faker $faker) {
         return [
-            'user_id' => 80000,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code' => 'ZMT',
-            'vendor_code' => 'ZMT',
-            'vendor_name' => 'ZMT',
-            'active' => true,
+            'user_id'        => 80000,
+            'company_code'   => 'ZMT',
+            'warehouse_code' => ["ZIPTO_CA1", "ZIPTO_IL1"]
         ];
     }
 );

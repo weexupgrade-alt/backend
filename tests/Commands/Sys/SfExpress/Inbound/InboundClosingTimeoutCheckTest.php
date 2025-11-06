@@ -40,30 +40,27 @@ class InboundClosingTimeoutCheckTest extends FeatureTestCase
 
         // 创建顺丰货主
         $this->sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
     }
 
     /**
      * 创建测试用的入库单和顺丰入库单
      *
-     * @param array $inboundOrderOverrides
-     * @param array $sfInboundOrderOverrides
+     * @param  array  $inboundOrderOverrides
+     * @param  array  $sfInboundOrderOverrides
+     *
      * @return array [$inboundOrder, $sfInboundOrder]
      */
     private function makeInboundOrderWithSfOrder(array $inboundOrderOverrides = [], array $sfInboundOrderOverrides = []): array
     {
         // 创建入库单
         $inboundOrderBase = [
-            'user_id'        => $this->userId,
-            'warehouse_id'   => 1,
-            'state'          => InboundOrder::STATE_ON_SHELVES,
-            'item_count'     => 10,
+            'user_id'         => $this->userId,
+            'warehouse_id'    => 1,
+            'state'           => InboundOrder::STATE_ON_SHELVES,
+            'item_count'      => 10,
             'item_real_count' => 10,
         ];
         $inboundOrder = factory(InboundOrder::class)->create(array_replace($inboundOrderBase, $inboundOrderOverrides));

@@ -37,12 +37,8 @@ class InboundControllerTest extends FeatureTestCase
         config(['sf_express.test.user_id' => 80000]);
         $this->companyCode = 'ZMT';
         $sfUser = factory(SfUser::class)->create([
-            'user_id'        => 80000,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
         $this->sfUser = $sfUser;
     }
@@ -50,8 +46,8 @@ class InboundControllerTest extends FeatureTestCase
     /**
      * 设置入库单下发结构
      *
-     * @param string $serviceName
-     * @param array  $purchaseOrder
+     * @param  string  $serviceName
+     * @param  array   $purchaseOrder
      *
      * @return string
      */
@@ -79,8 +75,8 @@ class InboundControllerTest extends FeatureTestCase
     /**
      * 设置入库单取消下发结构
      *
-     * @param string $serviceName
-     * @param array  $Receipt
+     * @param  string  $serviceName
+     * @param  array   $Receipt
      *
      * @return string
      */
@@ -109,58 +105,58 @@ class InboundControllerTest extends FeatureTestCase
     private function buildBaseData($SKU = null): array
     {
         return [
-            'TransactionId' => $this->faker->uuid,
-            'CompanyCode' => $this->companyCode,
-            'WarehouseCode' => 'ZIPTO_IL1',
-            'MonthlyAccount' => '',
-            'ErpOrder' => $this->faker->uuid,
-            'ErpOrderType' => '2103',
-            'ReceiptId' => $this->faker->uuid,
-            'SFOrderType' => '10',
-            'OrderDate' => Carbon::now()->toDateTimeString(),
-            'Buyer' => '',
-            'BuyerPhone' => '',
-            'TransportType' => 1,
+            'TransactionId'        => $this->faker->uuid,
+            'CompanyCode'          => $this->companyCode,
+            'WarehouseCode'        => 'ZIPTO_IL1',
+            'MonthlyAccount'       => '',
+            'ErpOrder'             => $this->faker->uuid,
+            'ErpOrderType'         => '2103',
+            'ReceiptId'            => $this->faker->uuid,
+            'SFOrderType'          => '10',
+            'OrderDate'            => Carbon::now()->toDateTimeString(),
+            'Buyer'                => '',
+            'BuyerPhone'           => '',
+            'TransportType'        => 1,
             'ScheduledReceiptDate' => Carbon::now()->toDateTimeString(),
-            'OriginalOrderNo' => '',
-            'Note' => '',
-            'LicensePlateNumber' => '',
-            'Driver' => '',
-            'TradePlatform' => '',
-            'TradeOrder' => '',
-            'DriverCalls' => '',
-            'UserDef1' => '',
-            'UserDef2' => 'Y',
-            'UserDef3' => '0',
-            'UserDef4' => '',
-            'UserDef5' => '',
-            'UserDef6' => '',
-            'UserDef7' => '',
-            'UserDef8' => '',
-            'Details' => [
+            'OriginalOrderNo'      => '',
+            'Note'                 => '',
+            'LicensePlateNumber'   => '',
+            'Driver'               => '',
+            'TradePlatform'        => '',
+            'TradeOrder'           => '',
+            'DriverCalls'          => '',
+            'UserDef1'             => '',
+            'UserDef2'             => 'Y',
+            'UserDef3'             => '0',
+            'UserDef4'             => '',
+            'UserDef5'             => '',
+            'UserDef6'             => '',
+            'UserDef7'             => '',
+            'UserDef8'             => '',
+            'Details'              => [
                 'Detail' => [
                     'ErpOrderLineNum' => '1',
-                    'SkuNo' => $SKU ?? $this->faker->uuid,
-                    'Qty' => '1.00000',
-                    'QtyUm' => 'EA',
-                    'Price' => '0.00000',
+                    'SkuNo'           => $SKU ?? $this->faker->uuid,
+                    'Qty'             => '1.00000',
+                    'QtyUm'           => 'EA',
+                    'Price'           => '0.00000',
                     'InventoryStatus' => '10',
-                    'Lot' => '',
-                    'Note' => '',
-                    'LotAttr1' => '',
-                    'LotAttr2' => '',
-                    'LotAttr3' => '',
-                    'LotAttr4' => '',
-                    'LotAttr5' => '',
-                    'LotAttr6' => '',
-                    'UserDef1' => '',
-                    'UserDef2' => '',
-                    'UserDef3' => '',
-                    'UserDef4' => '',
-                    'UserDef5' => '',
-                    'UserDef6' => '',
-                    'UserDef7' => '',
-                    'UserDef8' => '',
+                    'Lot'             => '',
+                    'Note'            => '',
+                    'LotAttr1'        => '',
+                    'LotAttr2'        => '',
+                    'LotAttr3'        => '',
+                    'LotAttr4'        => '',
+                    'LotAttr5'        => '',
+                    'LotAttr6'        => '',
+                    'UserDef1'        => '',
+                    'UserDef2'        => '',
+                    'UserDef3'        => '',
+                    'UserDef4'        => '',
+                    'UserDef5'        => '',
+                    'UserDef6'        => '',
+                    'UserDef7'        => '',
+                    'UserDef8'        => '',
                 ],
             ],
         ];
@@ -184,6 +180,7 @@ class InboundControllerTest extends FeatureTestCase
         $this->assertStringContainsString('<Response', $content);
         $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_SERVICE_MISMATCH['code'] . '">' . SfExpressController::ERROR_SERVICE_MISMATCH['message'] . '</Error>', $content);
     }
+
     /**
      * @group SfExpress
      * 入库单下发接口 - 字段验证失败
@@ -216,9 +213,9 @@ class InboundControllerTest extends FeatureTestCase
         ]);
         // 生成 SF SKU 关联的 SKU
         $sfCommodity = factory(SfCommodity::class)->create([
-            'sku_no' => $commodity->SKU,
-            'user_id' => 80000,
-            'sf_user_id' =>  $this->sfUser->id,
+            'sku_no'       => $commodity->SKU,
+            'user_id'      => 80000,
+            'sf_user_id'   => $this->sfUser->id,
             'company_code' => $this->companyCode,
             'commodity_id' => $commodity->id,
         ]);
@@ -253,9 +250,9 @@ class InboundControllerTest extends FeatureTestCase
         ]);
         // 生成 SF SKU 关联的 SKU
         $sfCommodity = factory(SfCommodity::class)->create([
-            'sku_no' => $commodity->SKU,
-            'user_id' => 80000,
-            'sf_user_id' =>  $this->sfUser->id,
+            'sku_no'       => $commodity->SKU,
+            'user_id'      => 80000,
+            'sf_user_id'   => $this->sfUser->id,
             'company_code' => $this->companyCode,
             'commodity_id' => $commodity->id,
         ]);
@@ -300,9 +297,9 @@ class InboundControllerTest extends FeatureTestCase
         ]);
         // 生成 SF SKU 关联的 SKU
         $sfCommodity = factory(SfCommodity::class)->create([
-            'sku_no' => $commodity->SKU,
-            'user_id' => 80000,
-            'sf_user_id' =>  $this->sfUser->id,
+            'sku_no'       => $commodity->SKU,
+            'user_id'      => 80000,
+            'sf_user_id'   => $this->sfUser->id,
             'company_code' => $this->companyCode,
             'commodity_id' => $commodity->id,
         ]);

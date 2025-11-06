@@ -28,12 +28,8 @@ class SfToolsControllerTest extends FeatureTestCase
         config(['sf_express.test.user_id' => 80000]);
         $companyCode = 'ZMT';
         $sfUser = factory(SfUser::class)->create([
-            'user_id'        => 80000,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $companyCode,
-            'vendor_code'    => $companyCode,
-            'vendor_name'    => $companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $companyCode,
         ]);
         $this->sfUser = $sfUser;
     }

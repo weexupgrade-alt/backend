@@ -111,19 +111,19 @@ class SfCustomerLabelOrderConfirmStatusTest extends FeatureTestCase
         $job = new SfCustomerLabelOrderConfirmStatus($sfOrder);
         $job->handle();
 
-        // 断言：取消并软删除；写入异常与删除原因；异常中包含 SKU 关键信息
-        $fresh = SfCustomerLabelOrder::withTrashed()->find($sfOrder->id);
-        $this->assertNotNull($fresh->deleted_at, 'sf order should be soft deleted after confirm_fail');
-        $this->assertEquals(SfCustomerLabelOrder::STATE_CANCELLED, $fresh->state, 'state should change to cancelled after confirm_fail');
+        // 断言：仅记录异常与删除原因，不进行软删除或状态变更；异常中包含 SKU 关键信息
+        $fresh = SfCustomerLabelOrder::find($sfOrder->id);
+        $this->assertNull($fresh->deleted_at, 'sf order should NOT be soft deleted after confirm_fail');
+        $this->assertEquals(SfCustomerLabelOrder::STATE_ACCEPTED, $fresh->state, 'state should keep unchanged after confirm_fail');
         $this->assertNotEmpty($fresh->abnormal_reason, 'abnormal_reason should be set');
         $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL, $fresh->delete_reason, 'delete_reason should be confirm_fail');
         $this->assertTrue(
             str_contains($fresh->abnormal_reason, (string)$c1->SKU) || str_contains($fresh->abnormal_reason, (string)$c2->SKU),
             'abnormal_reason should mention at least one insufficient SKU'
         );
-        // 关联的出库单也会被软删除
-        $freshOutbound = OutboundOrder::withTrashed()->find($bulkOrder->id);
-        $this->assertNotNull($freshOutbound->deleted_at, 'bulk outbound order should be soft deleted after confirm_fail');
+        // 关联的出库单不应被软删除
+        $freshOutbound = OutboundOrder::find($bulkOrder->id);
+        $this->assertNull($freshOutbound->deleted_at, 'bulk outbound order should NOT be soft deleted after confirm_fail');
     }
 
     /**

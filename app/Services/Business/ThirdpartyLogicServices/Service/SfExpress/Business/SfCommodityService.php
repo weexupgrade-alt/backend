@@ -521,7 +521,8 @@ class SfCommodityService extends SfService
     private function getDeclareValue(array $param): float
     {
         // 取得的到就用，取不到就默认10 如果为0 默认也是10
-        return ($param['price'] ?? 10) > 0 ? $param['price'] : 10;
+        $price = $param['price'] ?? 10;
+        return ($price > 0) ? (float)$price : 10.0;
     }
 
     /**
@@ -534,7 +535,8 @@ class SfCommodityService extends SfService
     private function getLength(array $param): float
     {
         // 顺丰传过来的统一为cm 取得的到就用，取不到就默认10
-        return ($param['length'] ?? 10) > 0 ? $param['length'] : 10;
+        $length = $param['length'] ?? 10;
+        return ($length > 0) ? $length : 10;
     }
 
     /**
@@ -547,7 +549,8 @@ class SfCommodityService extends SfService
     private function getWidth(array $param): float
     {
         // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
-        return ($param['width'] ?? 10) > 0 ? $param['width'] : 10;
+        $width = $param['width'] ?? 10;
+        return ($width > 0) ? $width : 10;
     }
 
     /**
@@ -560,7 +563,8 @@ class SfCommodityService extends SfService
     private function getHeight(array $param): float
     {
         // 进行单位转换，统一为cm 取得的到就用，取不到就默认10
-        return ($param['height'] ?? 10) > 0 ? $param['height'] : 10;
+        $height = $param['height'] ?? 10;
+        return ($height > 0) ? $height : 10;
     }
 
     /**
@@ -572,7 +576,8 @@ class SfCommodityService extends SfService
      */
     private function getWeight(array $param): float
     {
-        $weight = ($param['weight'] ?? 10) > 0 ? $param['weight'] : 10;
+        $weight = $param['weight'] ?? 10;
+        $weight = $weight > 0 ? $weight : 10;
         $weightUm = strtolower($param['weight_um'] ?? 'kg');
 
         return $weightUm === 'kg' ? $weight * 1000 : $weight;

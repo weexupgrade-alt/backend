@@ -46,7 +46,7 @@ class CustomerLabelOrdersController extends SfExpressController
             return SfTools::baseErrorResponseStructure($routeName, self::ERROR_SERVICE_MISMATCH);
         }
 
-        $userId = (int) (Auth::id() ?? 0);
+        $userId = (int)(Auth::id() ?? 0);
 
         $SaleOrders = $requestData['Body']['DownloadSaleOrderRequest']['SaleOrders']['SaleOrder'] ?? [];
 
@@ -239,8 +239,10 @@ class CustomerLabelOrdersController extends SfExpressController
             throw new LogicException(self::ERROR_ORDER_CANNOT_CANCEL['message'], self::ERROR_ORDER_CANNOT_CANCEL['code']);
         }
 
-        $sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SF_OPERATION;
-        $sfCustomerLabelOrder->save();
+        if (is_null($sfCustomerLabelOrder->delete_reason)) {
+            $sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SF_OPERATION;
+            $sfCustomerLabelOrder->save();
+        }
         // 删除顺丰出库单 & 至美通出库单
         $sfCustomerLabelOrder->runEvent('cancel');
     }

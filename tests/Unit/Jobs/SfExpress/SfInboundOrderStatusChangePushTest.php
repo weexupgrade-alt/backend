@@ -38,12 +38,8 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
 
         // 创建顺丰货主
         $this->sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
     }
 
@@ -102,7 +98,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
                     ],
                 ],
             ],
-            'details_put_away' => [
+            'details_put_away'       => [
                 [
                     'sku_no'             => $sfCommodity->sku_no,
                     'qty'                => 10,
@@ -115,17 +111,17 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
         // 创建两个盘点记录
         $stockTake = factory(InboundOrderStocktake::class)->create([
             'source_id' => $inboundOrder->id,
-            'source' => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            'user_id' => $this->userId,
+            'source'    => InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
+            'user_id'   => $this->userId,
         ]);
 
         // 为第一个盘点创建明细
         factory(InboundOrderStocktakeItem::class)->create([
-            'stocktake_id' => $stockTake->id,
-            'commodity_id' => $sfCommodity->commodity_id,
-            'warehouse_id' => $inboundOrder->warehouse_id,
-            'count' => 12,
-            'put_item_count' => 12,
+            'stocktake_id'      => $stockTake->id,
+            'commodity_id'      => $sfCommodity->commodity_id,
+            'warehouse_id'      => $inboundOrder->warehouse_id,
+            'count'             => 12,
+            'put_item_count'    => 12,
             'unqualified_count' => 2,
         ]);
 

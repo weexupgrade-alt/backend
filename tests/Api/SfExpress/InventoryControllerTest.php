@@ -35,12 +35,8 @@ class InventoryControllerTest extends FeatureTestCase
         config(['sf_express.test.user_id' => 80000]);
         $this->companyCode = 'ZMT';
         $sfUser = factory(SfUser::class)->create([
-            'user_id'        => 80000,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
         $this->sfUser = $sfUser;
     }
@@ -115,7 +111,7 @@ class InventoryControllerTest extends FeatureTestCase
         $response = $this->post(route($this->api), $body);
         $response->assertExactJson([
             'message' => 'Parameter is required',
-            'code' => 400,
+            'code'    => 400,
         ]);
     }
 
@@ -130,16 +126,16 @@ class InventoryControllerTest extends FeatureTestCase
         $response = $this->post(route($this->api), $body);
         // 错误的仓库编码会查不到数据
         $response->assertExactJson([
-            'code' => '1',
-            'data' => [
+            'code'    => '1',
+            'data'    => [
                 'currentPage' => $body['currentPage'],
-                'pageList' => null,
-                'pageSize' => $body['pageSize'],
-                'total' => 0,
-                'totalPage' => 1,
+                'pageList'    => null,
+                'pageSize'    => $body['pageSize'],
+                'total'       => 0,
+                'totalPage'   => 1,
             ],
             'message' => 'Success',
-            'result' => true,
+            'result'  => true,
         ]);
     }
 
@@ -152,16 +148,16 @@ class InventoryControllerTest extends FeatureTestCase
         $body = $this->inventoryParams();
         $response = $this->post(route($this->api), $body);
         $response->assertExactJson([
-            'code' => '1',
-            'data' => [
+            'code'    => '1',
+            'data'    => [
                 'currentPage' => $body['currentPage'],
-                'pageList' => null,
-                'pageSize' => $body['pageSize'],
-                'total' => 0,
-                'totalPage' => 1,
+                'pageList'    => null,
+                'pageSize'    => $body['pageSize'],
+                'total'       => 0,
+                'totalPage'   => 1,
             ],
             'message' => 'Success',
-            'result' => true,
+            'result'  => true,
         ]);
     }
 

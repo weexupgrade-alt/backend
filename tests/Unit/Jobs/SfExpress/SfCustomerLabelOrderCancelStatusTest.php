@@ -120,16 +120,16 @@ class SfCustomerLabelOrderCancelStatusTest extends FeatureTestCase
         $job = new SfCustomerLabelOrderCancelStatus($bulkOrder, OutboundOrder::STATE_WAITING_FOR_SORT, ShippingOrder::STATE_DRAFT);
         $job->handle();
 
-        // 顺丰订单应当被软删除，状态切换为 cancelled，且写入删除原因
-        $freshSf = SfCustomerLabelOrder::withTrashed()->find($sfOrder->id);
-        $this->assertNotNull($freshSf->deleted_at, 'sf order should be soft deleted');
-        $this->assertEquals(SfCustomerLabelOrder::STATE_CANCELLED, $freshSf->state, 'state should change to cancelled');
+        // 新逻辑：仅写入异常与删除原因，不进行软删除或状态变更
+        $freshSf = SfCustomerLabelOrder::find($sfOrder->id);
+        $this->assertNull($freshSf->deleted_at, 'sf order should NOT be soft deleted');
+        $this->assertEquals(SfCustomerLabelOrder::STATE_ACCEPTED, $freshSf->state, 'state should keep unchanged');
         $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_SYSTEM_ROLLBACK, $freshSf->abnormal_reason, 'abnormal_reason should be system rollback');
         $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_SYSTEM_ROLLBACK, $freshSf->delete_reason, 'delete_reason should be system rollback');
 
-        // 关联的出库单也会被软删除
-        $freshOutbound = OutboundOrder::withTrashed()->find($bulkOrder->id);
-        $this->assertNotNull($freshOutbound->deleted_at, 'bulk outbound order should be soft deleted');
+        // 出库单也不应被软删除
+        $freshOutbound = OutboundOrder::find($bulkOrder->id);
+        $this->assertNull($freshOutbound->deleted_at, 'bulk outbound order should NOT be soft deleted');
     }
 
     /**

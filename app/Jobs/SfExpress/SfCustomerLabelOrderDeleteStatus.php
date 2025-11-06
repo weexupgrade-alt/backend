@@ -85,7 +85,7 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
             // 删除出库单逻辑层
             $sfCustomerLabelOrder->delete_reason = $msg;
             $sfCustomerLabelOrder->save();
-            $sfCustomerLabelOrder->runEvent('cancel');
+            // $sfCustomerLabelOrder->runEvent('cancel');
 
             $this->sendRequestJson($businessData, [
                 'push_type'                   => $pushType,

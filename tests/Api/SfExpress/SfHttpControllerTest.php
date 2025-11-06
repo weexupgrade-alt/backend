@@ -33,12 +33,8 @@ class SfHttpControllerTest extends FeatureTestCase
 
         $companyCode = 'ZMT';
         $this->sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $companyCode,
-            'vendor_code'    => $companyCode,
-            'vendor_name'    => $companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $companyCode,
         ]);
 
         $this->testClass = new TestSfHttpClass();
@@ -148,7 +144,7 @@ class SfHttpControllerTest extends FeatureTestCase
         // Mock HTTP 错误响应
         $responseXml = SfTools::arrayToXml([
             'Response' => [
-                'Head' => 'ERROR',
+                'Head'  => 'ERROR',
                 'Error' => ['code' => '500', '_value' => 'Internal Error']
             ]
         ]);
@@ -371,6 +367,7 @@ class SfHttpControllerTest extends FeatureTestCase
 }
 
 // @codingStandardsIgnoreStart
+
 /**
  * 测试用的类，使用 SfHttp trait
  */

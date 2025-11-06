@@ -33,12 +33,8 @@ class SfInventoryChangePushTest extends FeatureTestCase
 
         // 创建顺丰货主
         $sfUser = factory(SfUser::class)->create([
-            'user_id'        => $this->userId,
-            'transaction_id' => SfTools::makeUniqueTransactionId(),
-            'company_code'   => $this->companyCode,
-            'vendor_code'    => $this->companyCode,
-            'vendor_name'    => $this->companyCode,
-            'active'         => true,
+            'user_id'      => 80000,
+            'company_code' => $this->companyCode,
         ]);
 
         // 创建系统商品供 sf_commodities 关联
