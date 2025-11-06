@@ -334,6 +334,9 @@ class SfInboundOrder extends Model implements Auditable
                 'name' => 'finished',// 上架完成
                 'from' => [static::STATE_RESERVED],
                 'to'   => static::STATE_ON_SHELVES,
+                'before' => function () {
+                    $this->chargeOrder();
+                },
             ],
             [
                 'name'  => 'cancel',
@@ -508,5 +511,16 @@ class SfInboundOrder extends Model implements Auditable
             SfInboundOrder::STATE_SF_SHELVED,
             $stockTakeId, // 批次数据Id
         )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架状态回传
+    }
+
+    /**
+     * 至美通入库单可多次上架，首次上架即计费
+     * SF订单首次上架不计费，关单后才进行计费
+     */
+    public function chargeOrder(): void
+    {
+        if ($this->isClosed()) {
+            $this->inboundOrder->chargePrice();
+        }
     }
 }

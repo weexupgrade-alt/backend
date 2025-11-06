@@ -844,6 +844,18 @@ class InboundOrder extends AppModel implements Auditable
         $this->save();
     }
 
+    /**
+     * 实际通过 ChargeManager 计费逻辑
+     */
+    public function chargePrice()
+    {
+        $this->setChargeType(static::CHARGE_UNLOADING);
+        $this->save();
+        $manager = $this->getChargeManager();
+        $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
+        $manager->doCharge();
+    }
+
     // IChargeable implements
     public function runCharge($params)
     {
@@ -931,19 +943,10 @@ class InboundOrder extends AppModel implements Auditable
 
             $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
-            if ($this->canRunEvent('finished')) {
+            // SF 订单在关单时扣费
+            if ($this->canRunEvent('finished') && !$this->isSfOrder()) {
                 // 入库单可重复上架，只有第一次上架需要执行扣费
-                $this->setChargeType(static::CHARGE_UNLOADING);
-//                $this->container_standard = $containerStandard;
-//                if ($this->entry_type == static::TYPE_FULL) {
-//                    $this->has_live_unloading_charge = $hasLiveUnloadingCharge;
-//                }
-                $this->save();
-
-                $manager = $this->getChargeManager();
-                $manager->setMeta(['warehouse_id' => $this->warehouse_id]);
-                $manager->doCharge();
-
+                $this->chargePrice();
                 $this->runEvent('finished');
             }
         });

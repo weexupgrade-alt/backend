@@ -32,7 +32,12 @@ class CustomerLabelManager extends BulkOutboundOrderManager
             $packingMaterialCharge += $this->chargeable->packingMaterial->charge;
             $weight += $this->chargeable->packingMaterial->weight;
         }
-        $orderItemsCount = $this->chargeable->countItems();
+        $orderItemsCount = 0;
+        $orderItems = [];
+        foreach ($this->chargeable->items as $item) {
+            $orderItemsCount += $item->count;
+            $orderItems[] = ['count' => $item->count,'weight' => $item->commodity->weight ?? 0];
+        }
 
         // 计费需要计算的额外参数
         $extraParam = [
@@ -40,6 +45,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
             'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
+            'order_items' => $orderItems,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
             'order_type' => $this->chargeable->order_type,
