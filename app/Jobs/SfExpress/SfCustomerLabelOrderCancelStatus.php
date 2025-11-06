@@ -28,9 +28,7 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
     use SfLogService;
 
     private OutboundOrder $bulkOutboundOrder;
-    /** @phpstan-ignore-next-line */
     private string $fromState;
-    /** @phpstan-ignore-next-line */
     private string $toState;
 
     /**
