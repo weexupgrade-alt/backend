@@ -55,6 +55,9 @@ class SfCommodityService extends SfService
         $validatedData['commodity_id'] = $commodity->id;
         $validatedData['user_id'] = $userId;
 
+        // 这里特殊处理一下 decimal 类型的字段 顺丰这边有时候传过来的是空串
+        $validatedData = $this->handleDecimalField($validatedData);
+
         // 保存顺丰商品数据创建或者更新
         // TODO: 这里除非顺丰不更新sku_no 否则更新sku_no 相当于创建了新商品
         return SfCommodity::updateOrCreate(
@@ -598,5 +601,38 @@ class SfCommodityService extends SfService
         // 有值就取值，没有就默认false
         $withBattery = $param['with_battery'] ?? null;
         return $withBattery === 1;
+    }
+
+    /**
+     * @desc 处理小数字段为空的情况，赋值为0
+     *
+     * @param  array  $validatedData
+     *
+     * @return array
+     */
+    private function handleDecimalField(array $validatedData): array
+    {
+        $decimalFields = [
+            'length',
+            'width',
+            'height',
+            'weight',
+            'expiration_date_days',
+            'shelf_life',
+            'qtymin',
+            'reg_gross_weight',
+            'reg_sku_length',
+            'reg_sku_width',
+            'reg_sku_high',
+            'price'
+        ];
+
+        foreach ($decimalFields as $field) {
+            if (isset($validatedData[$field]) && empty($validatedData[$field])) {
+                $validatedData[$field] = 0;
+            }
+        }
+
+        return $validatedData;
     }
 }

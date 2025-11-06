@@ -607,6 +607,9 @@ class SfCustomerLabelOrderService extends SfService
             }
         }
 
+        // 特殊处理 decimal 字段 顺丰这边有可能传的是 空字符串
+        $validatedData = $this->handleDecimalField($validatedData);
+
         // 关联至美通三方上传带面单订单数据和顺丰抽象层订单数据
         $validatedData['outbound_order_id'] = $bulkOrder->id;
         $validatedData['user_defs'] = $userDefs;
@@ -614,6 +617,32 @@ class SfCustomerLabelOrderService extends SfService
         $validatedData['sf_user_id'] = $sfUser->id;
         // 归属的系统用户ID
         $validatedData['user_id'] = $userId;
+
+        return $validatedData;
+    }
+
+
+    /**
+     * 处理顺丰的 decimal 字段，空字符串转为 0
+     *
+     * @param  array  $validatedData
+     *
+     * @return array
+     */
+    private function handleDecimalField(array $validatedData): array
+    {
+        $decimalFields = [
+            'freight',
+            'order_total_amount',
+            'order_discount',
+            'actual_amount'
+        ];
+
+        foreach ($decimalFields as $field) {
+            if (isset($validatedData[$field]) && empty($validatedData[$field])) {
+                $validatedData[$field] = 0;
+            }
+        }
 
         return $validatedData;
     }

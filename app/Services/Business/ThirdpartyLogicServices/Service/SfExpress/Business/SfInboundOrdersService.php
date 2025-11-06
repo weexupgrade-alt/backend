@@ -141,6 +141,9 @@ class SfInboundOrdersService extends SfService
         // 业务规则验证
         $this->check($sfUser, $validatedData);
 
+        // 特殊处理一下 decimal 类型的字段 顺丰这边有时候传过来的是空串
+        $validatedData = $this->handleDecimalField($validatedData);
+
         // 创建 Inbound 主表, 有数据则更新
         $inbound = new SfInboundOrder($validatedData);
         $inbound->save();
@@ -499,5 +502,30 @@ class SfInboundOrdersService extends SfService
                 'erp_order.max'           => 'ErpOrder is max 255',
             ],
         ];
+    }
+
+    /**
+     * @desc 处理 decimal 类型字段
+     *
+     * @param  array  $validatedData
+     *
+     * @return array
+     */
+    private function handleDecimalField(array $validatedData): array
+    {
+        $decimalFields = [
+            'total_weight',
+            'total_volume',
+            'tay_num',
+            'box_num',
+        ];
+
+        foreach ($decimalFields as $field) {
+            if (array_key_exists($field, $validatedData) && empty($validatedData[$field])) {
+                $validatedData[$field] = 0;
+            }
+        }
+
+        return $validatedData;
     }
 }
