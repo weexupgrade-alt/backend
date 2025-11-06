@@ -91,6 +91,7 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
                     'companyCode'        => $this->sfCustomerLabelOrder->company_code,
                     'portalFunctionType' => 'ISCO_ORDER_CANCEL',
                     'inputData'          => [
+                        'customerCode'  => $this->sfCustomerLabelOrder->company_code, //客户编码
                         'warehouseCode' => $this->sfCustomerLabelOrder->warehouse_code, //仓库编码
                         'erpNo'         => $this->sfCustomerLabelOrder->erp_order, //出库单 erpNo
                         'cancelReason'  => $th->getMessage() //取消原因

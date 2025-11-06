@@ -64,6 +64,7 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
                     'companyCode'        => $sfCustomerLabelOrder->company_code,
                     'portalFunctionType' => 'ISCO_ORDER_CANCEL',
                     'inputData'          => [
+                        'customerCode'  => $sfCustomerLabelOrder->company_code, //客户编码
                         'warehouseCode' => $sfCustomerLabelOrder->warehouse_code, //仓库编码
                         'erpNo'         => $sfCustomerLabelOrder->erp_order, //出库单 erpNo
                         'cancelReason'  => $msg //取消原因
@@ -92,7 +93,7 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
                 'bulk_outbound_orders_id'     => $this->bulkOutboundOrder->id,
                 'sf_customer_label_orders_id' => $sfCustomerLabelOrder->id,
                 'user_id'                     => $this->bulkOutboundOrder->user_id,
-                'sf_company_code'                => $sfCustomerLabelOrder->company_code,
+                'sf_company_code'             => $sfCustomerLabelOrder->company_code,
                 'from_state'                  => $this->fromState,
                 'to_state'                    => $this->toState,
             ], $pushType, $uri);
