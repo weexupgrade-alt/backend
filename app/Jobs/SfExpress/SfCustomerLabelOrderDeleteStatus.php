@@ -92,7 +92,7 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
                 'bulk_outbound_orders_id'     => $this->bulkOutboundOrder->id,
                 'sf_customer_label_orders_id' => $sfCustomerLabelOrder->id,
                 'user_id'                     => $this->bulkOutboundOrder->user_id,
-                'company_code'                => $sfCustomerLabelOrder->company_code,
+                'sf_company_code'                => $sfCustomerLabelOrder->company_code,
                 'from_state'                  => $this->fromState,
                 'to_state'                    => $this->toState,
             ], $pushType, $uri);
