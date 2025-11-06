@@ -94,4 +94,38 @@ class UsersControllerTest extends FeatureTestCase
             ])->exists();
         $this->assertTrue($sfUser);
     }
+
+    /**
+     * @group SfExpress
+     * 货主下发接口 - 删除货主 指定仓库编码
+     */
+    public function testUsersStoreDelete()
+    {
+        SfUser::query()->create(
+            [
+                'user_id'       => config('sf_express.test.user_id'),
+                'company_code'   => 'SCCTEST',
+                'warehouse_code' => [array_key_first(SfTools::$warehouseCodeMap)],
+            ]
+        );
+        $params = [
+            'companyCode'   => 'SCCTEST',
+            'warehouseCode' => array_key_first(SfTools::$warehouseCodeMap),
+            'operatorType'  => 'delete',
+        ];
+        $response = $this->post(route($this->api), $params);
+        $response->assertStatus(200);
+        $response->assertJson([
+            'result' => true,
+            'code' => '1',
+            'data' => [],
+            'message' =>  ''
+        ]);
+        $sfUser = SfUser::query()->where([
+            'user_id'       => config('sf_express.test.user_id'),
+            'company_code'   => $params['companyCode'],
+        ])->first();
+        // $sfUser 应该是仓库编码为空数组
+        $this->assertEmpty($sfUser->warehouse_code);
+    }
 }

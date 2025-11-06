@@ -50,17 +50,9 @@ class SfUserService extends SfService
                 $toDeleteCodes = (array) $validatedData['warehouse_code'];
 
                 $newCodes = array_values(array_diff($existingCodes, $toDeleteCodes));
-
-                if (empty($newCodes)) {
-                    $res = $sfUser->delete();
-                } else {
-                    $sfUser->warehouse_code = $newCodes;
-                    $res = $sfUser->save();
-                }
-
-                return (bool) $res;
+                $sfUser->warehouse_code = $newCodes;
+                return $sfUser->save();
             }
-
             return true;
         }
 
@@ -71,7 +63,6 @@ class SfUserService extends SfService
             if ($sfUser) {
                 $existingCodes = $sfUser->warehouse_code ?? [];
                 $merged = array_values(array_unique(array_merge($existingCodes, $newCodes)));
-
                 $sfUser->warehouse_code = $merged;
                 $res = $sfUser->save();
             } else {
