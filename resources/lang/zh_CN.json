@@ -1886,6 +1886,7 @@
   "commodities.store.declare-value-required": "申报价值不能为空",
   "commodities.store.declare-value-numeric": "申报价值必须是数值",
   "commodities.store.declare-value-min": "申报价值必须大于 0.01",
+  "commodities.store.declare-between": "申报价值必须在 0.01 到 999999.99 之间",
   "commodities.store.weight-required": "重量不能为空",
   "commodities.store.weight-numeric": "重量必须是数值",
   "commodities.store.weight-between": "重量必须在 0.01 到 999999.99 之间",
