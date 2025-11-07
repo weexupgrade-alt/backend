@@ -11,6 +11,7 @@ use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\OutboundOrder;
 use App\Services\Business\Notify\SfNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -100,7 +101,8 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
             ];
 
             // 这里先删除出库单 提交事务 再发送请求
-            DB::transaction(function () use ($businessData, $th, $pushType, $bulkOutboundOrder, $uri) {
+            try {
+                DB::beginTransaction();
                 $msg = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
 
                 // 飞书告警
@@ -111,16 +113,22 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
                 $this->sfCustomerLabelOrder->delete_reason = $msg;
                 $this->sfCustomerLabelOrder->save();
                 $this->sfCustomerLabelOrder->runEvent('cancel');
-            });
+                // 提交事务后再发送请求，避免顺丰回调时读取到未提交的数据
+                DB::commit();
 
-            // 发送请求
-            $this->sendRequestJson($businessData, [
-                'push_type'                  => $pushType,
-                'sf_company_code'            => $this->sfCustomerLabelOrder->company_code,
-                'user_id'                    => $bulkOutboundOrder->user_id,
-                'outbound_order_id'          => $bulkOutboundOrder->id,
-                'sf_customer_label_order_id' => $this->sfCustomerLabelOrder->id,
-            ], $pushType, $uri);
+                // 发送请求
+                $this->sendRequestJson($businessData, [
+                    'push_type'                  => $pushType,
+                    'sf_company_code'            => $this->sfCustomerLabelOrder->company_code,
+                    'user_id'                    => $bulkOutboundOrder->user_id,
+                    'outbound_order_id'          => $bulkOutboundOrder->id,
+                    'sf_customer_label_order_id' => $this->sfCustomerLabelOrder->id,
+                ], $pushType, $uri);
+            } catch (Throwable $innerTh) {
+                DB::rollBack();
+                // 删除失败也需要进行报警
+                SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $innerTh, $pushType, Feishu::LEVEL_ERROR);
+            }
         }
     }
 }

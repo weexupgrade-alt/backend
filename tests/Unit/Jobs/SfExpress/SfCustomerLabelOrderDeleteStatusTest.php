@@ -113,6 +113,7 @@ class SfCustomerLabelOrderDeleteStatusTest extends FeatureTestCase
 
             $input = $reqData['inputData'] ?? [];
             $this->assertSame($sfOrder->warehouse_code, $input['warehouseCode'] ?? null);
+            $this->assertSame($sfOrder->company_code, $input['customerCode'] ?? null);
             $this->assertSame($sfOrder->erp_order, $input['erpNo'] ?? null);
             $this->assertSame(SfCustomerLabelOrder::DELETE_REASON_ADMIN_DELETE, $input['cancelReason'] ?? null);
 
@@ -133,15 +134,15 @@ class SfCustomerLabelOrderDeleteStatusTest extends FeatureTestCase
         $this->assertTrue($job->called);
         $this->assertNotEmpty($job->seen);
 
-        // 新逻辑：仅写入删除原因，不做软删除，也不改状态
-        $freshSf = SfCustomerLabelOrder::find($sfOrder->id);
-        $this->assertNull($freshSf->deleted_at, 'sf order should NOT be soft deleted');
-        $this->assertEquals(SfCustomerLabelOrder::STATE_ACCEPTED, $freshSf->state, 'state should keep unchanged');
+        // 顺丰订单应当被软删除，状态切换为 cancelled，且写入删除原因
+        $freshSf = SfCustomerLabelOrder::withTrashed()->find($sfOrder->id);
+        $this->assertNotNull($freshSf->deleted_at, 'sf order should be soft deleted');
+        $this->assertEquals(SfCustomerLabelOrder::STATE_CANCELLED, $freshSf->state, 'state should change to cancelled');
         $this->assertEquals(SfCustomerLabelOrder::DELETE_REASON_ADMIN_DELETE, $freshSf->delete_reason, 'delete_reason should be admin delete');
 
-        // 出库单也不应被软删除
-        $freshOutbound = OutboundOrder::find($bulkOrder->id);
-        $this->assertNull($freshOutbound->deleted_at, 'bulk outbound order should NOT be soft deleted');
+        // 关联的出库单也会被软删除
+        $freshOutbound = OutboundOrder::withTrashed()->find($bulkOrder->id);
+        $this->assertNotNull($freshOutbound->deleted_at, 'bulk outbound order should be soft deleted');
     }
 }
 
