@@ -85,8 +85,9 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
             // 删除出库单逻辑层
             $sfCustomerLabelOrder->delete_reason = $msg;
             $sfCustomerLabelOrder->save();
-            // $sfCustomerLabelOrder->runEvent('cancel');
-
+            $sfCustomerLabelOrder->runEvent('cancel');
+            // 这里先提交事务 因为顺丰会有回调请求过来 这里先提交事务删除成功以后再发送请求
+            DB::commit();
             $this->sendRequestJson($businessData, [
                 'push_type'                   => $pushType,
                 'service'                     => $service,
@@ -97,8 +98,6 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
                 'from_state'                  => $this->fromState,
                 'to_state'                    => $this->toState,
             ], $pushType, $uri);
-
-            DB::commit();
         } catch (Throwable $th) {
             DB::rollBack();
             SfNotify::sfDeleteOrderWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);

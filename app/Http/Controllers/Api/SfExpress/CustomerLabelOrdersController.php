@@ -221,8 +221,8 @@ class CustomerLabelOrdersController extends SfExpressController
         $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
         $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
         if ($existingOrder) {
-            /** @psalm-suppress InvalidArgument */
-            throw new LogicException(self::ERROR_ORDER_ALREADY_CANCELLED['message'], self::ERROR_ORDER_ALREADY_CANCELLED['code']);
+            // 如果已经被删除直接返回
+            return;
         }
 
         // 订单不存在

@@ -47,6 +47,7 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
      *
      * @return void
      * @throws LogicException
+     * @throws Throwable
      */
     public function handle(): void
     {
@@ -83,7 +84,6 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
             $uri = config('sf_express.common_service.customer-label-order-delete-status.uri');
             $service = config('sf_express.common_service.customer-label-order-delete-status.service');
             $pushType = 'sf-customer-label-order-confirm-fail';
-            $msg = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
             $businessData = [
                 'serviceCode' => $service,
                 'requestId'   => SfTools::makeUniqueTransactionId(),
@@ -99,14 +99,19 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
                 ]
             ];
 
-            // 飞书告警
-            SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
-            // 记录异常原因
-            $this->sfCustomerLabelOrder->abnormal_reason = $th->getMessage();
-            // 删除sf订单 && 标记删除原因 && 删除至美通订单
-            $this->sfCustomerLabelOrder->delete_reason = $msg;
-            $this->sfCustomerLabelOrder->save();
-            // $this->sfCustomerLabelOrder->runEvent('cancel');
+            // 这里先删除出库单 提交事务 再发送请求
+            DB::transaction(function () use ($businessData, $th, $pushType, $bulkOutboundOrder, $uri) {
+                $msg = SfCustomerLabelOrder::DELETE_REASON_SYSTEM_CONFIRM_FAIL;
+
+                // 飞书告警
+                SfNotify::sfConfirmWarn(json_encode($businessData, JSON_UNESCAPED_UNICODE), $th, $pushType);
+                // 记录异常原因
+                $this->sfCustomerLabelOrder->abnormal_reason = $th->getMessage();
+                // 删除sf订单 && 标记删除原因 && 删除至美通订单
+                $this->sfCustomerLabelOrder->delete_reason = $msg;
+                $this->sfCustomerLabelOrder->save();
+                $this->sfCustomerLabelOrder->runEvent('cancel');
+            });
 
             // 发送请求
             $this->sendRequestJson($businessData, [

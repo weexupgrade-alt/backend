@@ -89,8 +89,9 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
             $sfCustomerLabelOrder->abnormal_reason = $errorMessage;
             $sfCustomerLabelOrder->delete_reason = $errorMessage;
             $sfCustomerLabelOrder->save();
-            // $sfCustomerLabelOrder->runEvent('cancel');
-
+            $sfCustomerLabelOrder->runEvent('cancel');
+            // 这里先提交事务 因为顺丰会有回调请求过来 这里先提交事务删除成功以后再发送请求
+            DB::commit();
             // 发送请求
             $this->sendRequestJson($businessData, [
                 'push_type'                  => $pushType,
@@ -101,7 +102,6 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
                 'fromState'                  => $this->fromState,
                 'toState'                    => $this->toState,
             ], $pushType, $uri);
-            DB::commit();
         } catch (Throwable $th) {
             DB::rollBack();
             SfNotify::sfConfirmWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
