@@ -173,6 +173,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
                 'SkuNo'           => $item['sku_no'] ?? '',
                 'ActualQty'       => $quantity,
                 'InventoryStatus' => 20,
+                'LotAttr1'        => Carbon::now()->format('Y-m-d'),
             ] : null;
         }, $sfInboundOrder->details['detail']), fn($v) => !is_null($v));
 
