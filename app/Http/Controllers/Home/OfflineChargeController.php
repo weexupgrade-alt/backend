@@ -7,7 +7,9 @@ use App\Services\Business\Recharge\OfflineRechargeManager;
 use App\Services\Business\Recharge\RechargeRecordManager;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Http\Requests\OfflineRechargeRequest;
+use App\User;
+use App\Http\Requests\Home\OfflineChargeController\StoreRequest;
+use App\Http\Requests\Home\OfflineChargeController\UpdateRequest;
 use Illuminate\Http\JsonResponse;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -102,10 +104,10 @@ class OfflineChargeController extends Controller
     /**
      * 提交线下充值申请
      *
-     * @param OfflineRechargeRequest $request
+     * @param StoreRequest $request
      * @return JsonResponse
      */
-    public function store(OfflineRechargeRequest $request): JsonResponse
+    public function store(StoreRequest $request): JsonResponse
     {
         try {
             $data = $request->only([
@@ -113,6 +115,8 @@ class OfflineChargeController extends Controller
                 'remittance_currency', 'payer_name', 'payment_voucher'
             ]);
             $data['user_id'] = Auth::id();
+            $data['creator_id'] = Auth::id();
+            $data['creator_type'] = User::class;
 
             $chargeOrder = $this->offlineRechargeManager->submitOfflineRechargeApplication($data);
 
@@ -121,6 +125,64 @@ class OfflineChargeController extends Controller
             return $this->response([], $e->getMessage(), 400);
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.submit-failed'), 500);
+        }
+    }
+
+    /**
+     * 线下充值申请修改
+     *
+     * @param UpdateRequest $request
+     * @return JsonResponse
+     */
+    public function update($id, UpdateRequest $request): JsonResponse
+    {
+        try {
+            $data = $request->only([
+                'amount', 'currency', 'remittance_date', 'remittance_channel',
+                'remittance_currency', 'payer_name', 'payment_voucher'
+            ]);
+            $data['id'] = $id;
+
+            $this->offlineRechargeManager->updateOfflineRechargeOrder($data);
+
+            return $this->response();
+        } catch (\Throwable $e) {
+            return $this->response([], Helper::trans('offline-recharge.update-failed'), 400);
+        }
+    }
+     /**
+     * 确认提交
+     *
+     * @param int $id 充值订单ID
+     * @return JsonResponse
+     */
+    public function confirm($id): JsonResponse
+    {
+        try {
+            $this->rechargeRecordManager->confirmOfflineRecharge($id);
+            return $this->response([]);
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 404);
+        } catch (\Exception $e) {
+            return $this->response([], Helper::trans('offline-recharge.resubmit-failed'), 500);
+        }
+    }
+
+    /**
+     * 撤回草稿
+     *
+     * @param int $id 充值订单ID
+     * @return JsonResponse
+     */
+    public function revert($id): JsonResponse
+    {
+        try {
+            $this->rechargeRecordManager->revertOfflineRecharge($id);
+            return $this->response([]);
+        } catch (LogicException $e) {
+            return $this->response([], $e->getMessage(), 404);
+        } catch (\Exception $e) {
+            return $this->response([], Helper::trans('offline-recharge.resubmit-failed'), 500);
         }
     }
 }

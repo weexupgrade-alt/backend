@@ -181,6 +181,11 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::get('offline-charge/bank-accounts', 'OfflineChargeController@getBankAccounts')->name('home.offline-charge.bank-accounts');
         Route::post('offline-charge', 'OfflineChargeController@store')->name('home.offline-charge.store');
         Route::get('offline-charge/{id}/resubmit', 'OfflineChargeController@resubmit')->name('home.offline-charge.resubmit');
+        // 修改
+        Route::patch('offline-charge/{id}', 'OfflineChargeController@update')->name('home.offline-charge.update');
+        // 确认和撤回草稿
+        Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('home.offline-charge.confirm');
+        Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('home.offline-charge.revert');
 
         // 发票管理
     });
@@ -535,4 +540,14 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 开发票
     Route::patch('charge-orders/{id}/invoice-approve', 'ChargeOrdersController@invoiceApprove')->name('admin.charge-orders.invoice-approve');
     Route::patch('charge-orders/{id}/invoice-reject', 'ChargeOrdersController@invoiceReject')->name('admin.charge-orders.invoice-reject');
+
+    // 线下充值代申请
+    Route::get('offline-charge/bank-accounts', 'OfflineChargeController@getBankAccounts')->name('admin.offline-charge.bank-accounts');
+    Route::post('offline-charge', 'OfflineChargeController@store')->name('admin.offline-charge.store');
+    Route::get('offline-charge/{id}/resubmit', 'OfflineChargeController@resubmit')->name('admin.offline-charge.resubmit');
+    // 修改
+    Route::patch('offline-charge/{id}', 'OfflineChargeController@update')->name('admin.offline-charge.update');
+    // 确认和撤回草稿
+    Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('admin.offline-charge.confirm');
+    Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('admin.offline-charge.revert');
 });

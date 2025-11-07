@@ -9,6 +9,7 @@ use App\Services\Business\Payment\PaymentService;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Auth;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -43,9 +44,13 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $remittance_date 汇款日期，线下充值时使用
  * @property string|null $remittance_channel 汇款渠道，线下充值时使用
  * @property string|null $remittance_currency 汇款币种，线下充值时使用
+ * @property string|null $remittance_amount_credited 汇款实到金额，线下充值时使用
  * @property string|null $payer_name 付款人姓名，线下充值时使用
  * @property string|null $payment_voucher 付款凭证，线下充值时使用
  * @property string|null $bank_transaction_no 银行交易流水号，线下充值时使用
+ * @property int|null $creator_id 创建者ID，线下充值时使用
+ * @property string|null $creator_type 创建者类型
+ * @property string|null $user_visible 用户是否可见
  * @property int|null $reviewer_id 审核人ID，线下充值时使用
  * @property string|null $review_time 审核时间，线下充值时使用
  * @property string|null $review_comment 审核备注，线下充值时使用
@@ -95,12 +100,17 @@ class ChargeOrder extends Model implements Auditable
         'review_time',
         'review_comment',
         'review_image',
-        'statement_id'
+        'statement_id',
+        'creator_id',
+        'creator_type',
+        'user_visible'
     ];
 
     protected $appends = [
         'actions',
-        'account'
+        'account',
+        'remittance_amount',
+        'deposit_amount'
     ];
 
     /**
@@ -184,6 +194,7 @@ class ChargeOrder extends Model implements Auditable
     public const STATUS_UNPAID = 'unpaid'; // 未支付
     public const STATUS_FAILED = 'paid_failed'; // 审核通过
     // 线下充值
+    public const STATUS_DRAFT = 'draft'; // 草稿;
     public const STATUS_PENDING = 'pending';
     public const STATUS_REJECTED = 'rejected'; // 审核失败
     // 公共状态
@@ -318,6 +329,14 @@ class ChargeOrder extends Model implements Auditable
             return $actions;
         }
 
+        if ($this->pay_state === static::STATUS_DRAFT && $this->creator_id == Auth::id()) {
+            $actions = array_merge($actions, ['edit', 'confirm']);
+        }
+
+        if ($this->pay_state === static::STATUS_PENDING && $this->creator_id == Auth::id()) {
+            $actions = array_merge($actions, ['revert']);
+        }
+
         // 线下充值审核不通过，支持重新提交
         if ($this->isOffline() && $this->isRejected()) {
             $actions[] = 'resubmit';
@@ -337,6 +356,14 @@ class ChargeOrder extends Model implements Auditable
 
         if ($this->deleted_at) {
             return $actions;
+        }
+
+        if ($this->pay_state === static::STATUS_DRAFT && $this->creator_id == Auth::id()) {
+            $actions = array_merge($actions, ['edit', 'confirm']);
+        }
+
+        if ($this->pay_state === static::STATUS_PENDING && $this->creator_id == Auth::id()) {
+            $actions = array_merge($actions, ['revert']);
         }
 
         // 离线充值待审核状态，管理员可以审核
@@ -390,14 +417,19 @@ class ChargeOrder extends Model implements Auditable
             return false;
         }
 
-        $currency = $this->charge_type === 'offline' ? $this->remittance_currency : $this->payment_amount_currency;
-
+        if ($this->charge_type === 'offline') {
+            $currency = $this->remittance_currency;
+        } else {
+            $currency = $this->payment_amount_currency ?: $this->currency;
+        }
         return in_array($currency, $acceptTypes[$invoiceType]);
     }
 
     public function humanState()
     {
         switch ($this->pay_state) {
+            case static::STATUS_DRAFT:
+                return Helper::trans('charge-orders.human-state.draft');
             case static::STATUS_UNPAID:
                 return Helper::trans('charge-orders.human-state.unpaid');
             case static::STATUS_FAILED:
@@ -444,5 +476,28 @@ class ChargeOrder extends Model implements Auditable
             return json_decode($this->bank->account_info, true)['account'] ?? '';
         }
         return '';
+    }
+
+    public function creator()
+    {
+        // 根据 creator_type 动态关联
+        return $this->morphTo();
+    }
+
+    public function getRemittanceAmountAttribute()
+    {
+        if ($this->charge_type == self::CHARGE_TYPE_OFFLINE) {
+            return "{$this->amount}({$this->remittance_currency})";
+        } else {
+            if ($this->payment_amount_currency) {
+                return "{$this->req_payment_amount}({$this->payment_amount_currency})";
+            }
+            return "{$this->amount}({$this->currency})";
+        }
+    }
+
+    public function getDepositAmountAttribute()
+    {
+        return "{$this->actual_deposit_amount}({$this->currency})";
     }
 }

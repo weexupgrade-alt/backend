@@ -8,6 +8,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Services\External\ExchangeRate;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -41,6 +42,10 @@ class OfflineRechargeManager
             }
             $chargeOrder = ChargeOrder::findOrFail($chargeOrderId);
 
+            if ($reviewData['service_fee_amount'] + $reviewData['remittance_amount_credited'] != $chargeOrder->amount) {
+                throw new LogicException(Helper::trans('offline-recharge.amount-not-equal'));
+            }
+
             if ($chargeOrder->charge_type !== 'offline') {
                 throw new LogicException(Helper::trans('offline-recharge.not-offline-order'));
             }
@@ -54,7 +59,12 @@ class OfflineRechargeManager
                 'reviewer_id' => $reviewerId,
                 'review_time' => Carbon::now(),
                 'bank_transaction_no' => $reviewData['bank_transaction_no'],
+                'service_fee_amount' => $reviewData['service_fee_amount'],
+                'remittance_amount_credited' => $reviewData['remittance_amount_credited'],
+                'user_visible' => true, // 审核通过以后，用户可见
             ]);
+
+            $chargeOrder->remittance_amount_credited = $reviewData['remittance_amount_credited'];
 
             $this->executeRechargeToUserBalance($chargeOrder);
 
@@ -142,7 +152,7 @@ class OfflineRechargeManager
     public function getOfflineRechargeDetail(int $chargeOrderId, $userId): ChargeOrder
     {
         $chargeOrder = ChargeOrder::where('id', $chargeOrderId)
-            ->where('user_id', $userId)
+            ->where('creator_id', $userId)
             ->where('charge_type', 'offline')
             ->with(['reviewer'])
             ->firstOrFail();
@@ -173,9 +183,12 @@ class OfflineRechargeManager
 
         $chargeOrder = ChargeOrder::create([
             'user_id' => $data['user_id'],
+            'creator_id' => $data['creator_id'],
+            'creator_type' => $data['creator_type'],
+            'user_visible' => $data['user_visible'] ?? true,
             'charge_order_id' => $businessCode,
             'charge_type' => 'offline',
-            'pay_state' => 'pending',
+            'pay_state' => 'draft',
             'payment' => 'offline',
             'payment_id' => $businessCode,
             'amount' => $data['amount'],
@@ -192,10 +205,47 @@ class OfflineRechargeManager
         return $chargeOrder;
     }
 
+    public function updateOfflineRechargeOrder(array $data): ChargeOrder
+    {
+        $this->validateOfflineRechargeData($data);
+
+        $chargeOrder = ChargeOrder::findOrFail($data['id']);
+
+        if ($chargeOrder->pay_state != ChargeOrder::STATUS_DRAFT) {
+            throw new logicException(trans('offline-recharge.order-state-error'));
+        }
+
+        if ($chargeOrder->creator_id != Auth::id()) {
+            throw new logicException(trans('offline-recharge.order-creator-error'));
+        }
+
+        $update = [
+            'amount' => $data['amount'],
+            'currency' => $data['currency'],
+            'remittance_date' => $data['remittance_date'],
+            'remittance_channel' => $data['remittance_channel'],
+            'remittance_currency' => $data['remittance_currency'],
+            'payer_name' => $data['payer_name'],
+            'payment_voucher' => $data['payment_voucher'] ?? null,
+        ];
+
+        if (isset($data['user_id']) && $data['user_id'] != $chargeOrder->user_id) {
+            // 如果修改了客户ID，需要重新生成订单编号
+            $businessCode = ChargeOrder::getChargeOrderId($data['user_id']);
+            $update['user_id'] = $data['user_id'];
+            $update['charge_order_id'] = $businessCode;
+            $update['payment_id'] = $businessCode;
+        }
+
+        $chargeOrder->update($update);
+
+        return $chargeOrder;
+    }
+
     protected function validateOfflineRechargeData(array $data): void
     {
         $requiredFields = [
-            'user_id', 'amount', 'currency', 'remittance_date',
+            'amount', 'currency', 'remittance_date',
             'remittance_channel', 'remittance_currency', 'payer_name'
         ];
 
@@ -228,7 +278,7 @@ class OfflineRechargeManager
     protected function executeRechargeToUserBalance(ChargeOrder $chargeOrder): void
     {
         $exchangeRate = 1; // 默认汇率为1（相同币种）
-        $actualDepositAmount = $chargeOrder->amount; // 默认入账金额等于充值金额
+        $actualDepositAmount = $chargeOrder->remittance_amount_credited; // 默认入账金额等于充值金额
 
         // 只有当汇款币种与入账币种不同时才需要获取汇率并计算转换金额
         if ($chargeOrder->remittance_currency !== $chargeOrder->currency) {
@@ -244,7 +294,7 @@ class OfflineRechargeManager
 
             // 计算实际入账金额：汇款金额 ÷ 汇率 = 入账金额
             // 例如：1000 CNY ÷ 7.2 (CNY/USD汇率) = 138.89 USD
-            $actualDepositAmount = Helper::roundUp($chargeOrder->amount / $exchangeRate, 2);
+            $actualDepositAmount = Helper::roundUp($chargeOrder->remittance_amount_credited / $exchangeRate, 2);
         }
 
         // 设置汇率
@@ -256,7 +306,6 @@ class OfflineRechargeManager
 
         // 线下充值不需要服务费
         $chargeOrder->service_fee_rate = 0;
-        $chargeOrder->service_fee_amount = 0;
         $chargeOrder->actual_deposit_amount = $actualDepositAmount;
 
         // 调用 pay 方法处理余额更新

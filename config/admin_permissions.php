@@ -1940,6 +1940,54 @@ return [
                     'admin.charge-orders.invoice-reject'
                 ],
             ],
+            [
+                'key' => 'offline-charge-create',
+                'name' => '线下充值申请',
+                'name_en' => 'Offline Charge Create',
+                'values' => [
+                    'admin.offline-charge.store'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-update',
+                'name' => '线下充值修改',
+                'name_en' => 'Offline Charge Update',
+                'values' => [
+                    'admin.offline-charge.update'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-bank-accounts',
+                'name' => '线下充值账户信息',
+                'name_en' => 'Offline Charge Bank Accounts',
+                'values' => [
+                    'admin.offline-charge.bank-accounts'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-confirm',
+                'name' => '线下充值确认提交',
+                'name_en' => 'Offline Charge Confirm',
+                'values' => [
+                    'admin.offline-charge.confirm'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-revert',
+                'name' => '线下充值撤回草稿',
+                'name_en' => 'Offline Charge Revert',
+                'values' => [
+                    'admin.offline-charge.revert'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-resubmit',
+                'name' => '线下充值重新提交',
+                'name_en' => 'Offline Charge Resubmit',
+                'values' => [
+                    'admin.offline-charge.resubmit'
+                ],
+            ],
         ]
     ],
     [

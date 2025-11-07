@@ -180,6 +180,246 @@ class OfflineChargeControllerTest extends FeatureTestCase
     }
 
     /**
+     * 测试更新充值申请成功
+     * @group OfflineCharge
+     */
+    public function testUpdateSuccess()
+    {
+        // 创建银行账户
+        factory(BankAccount::class)->create([
+            'channel_name' => 'alipay',
+            'account_info' => 'Test Account Info',
+            'supported_currencies' => ['CNY', 'USD'],
+            'is_active' => true,
+        ]);
+
+        // 创建一个草稿状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_DRAFT,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'creator_id' => $this->user->id,
+            'creator_type' => User::class,
+        ]);
+
+        $updateData = [
+            'amount' => 200.00,
+            'currency' => 'USD',
+            'remittance_date' => '2023-02-01',
+            'remittance_channel' => 'alipay',
+            'remittance_currency' => 'USD',
+            'payer_name' => 'Updated User',
+            'payment_voucher' => 'http://example.com/new_voucher.jpg'
+        ];
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.update', $chargeOrder->id),
+            $updateData
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试更新充值申请 - 订单不存在
+     * @group OfflineCharge
+     */
+    public function testUpdateOrderNotFound()
+    {
+        $updateData = [
+            'amount' => 200.00,
+            'currency' => 'USD',
+            'remittance_date' => '2023-02-01',
+            'remittance_channel' => 'alipay',
+            'remittance_currency' => 'USD',
+            'payer_name' => 'Updated User',
+            'payment_voucher' => 'http://example.com/new_voucher.jpg'
+        ];
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.update', 999999),
+            $updateData
+        );
+
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 测试更新其他用户的订单
+     * @group OfflineCharge
+     */
+    public function testUpdateOtherUserOrder()
+    {
+        $otherUser = factory(User::class)->create();
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $otherUser->id,
+            'pay_state' => ChargeOrder::STATUS_DRAFT,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'creator_id' => $otherUser->id,
+            'creator_type' => User::class,
+        ]);
+
+        $updateData = [
+            'amount' => 200.00,
+            'currency' => 'USD',
+            'remittance_date' => '2023-02-01',
+            'remittance_channel' => 'alipay',
+            'remittance_currency' => 'USD',
+            'payer_name' => 'Updated User',
+            'payment_voucher' => 'http://example.com/new_voucher.jpg'
+        ];
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.update', $chargeOrder->id),
+            $updateData
+        );
+
+        $response->assertStatus(400);
+    }
+
+    /**
+     * 测试确认提交充值申请成功
+     * @group OfflineCharge
+     */
+    public function testConfirmSuccess()
+    {
+        // 创建一个草稿状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_DRAFT,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'creator_id' => $this->user->id,
+            'creator_type' => User::class,
+        ]);
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.confirm', $chargeOrder->id)
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试确认提交充值申请 - 订单不存在
+     * @group OfflineCharge
+     */
+    public function testConfirmOrderNotFound()
+    {
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.confirm', 999999)
+        );
+
+        $response->assertStatus(422);
+    }
+
+    /**
+     * 测试确认提交充值申请 - 订单状态不是草稿
+     * @group OfflineCharge
+     */
+    public function testConfirmOrderNotDraft()
+    {
+        // 创建一个已提交状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'creator_id' => $this->user->id,
+            'creator_type' => User::class,
+        ]);
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.confirm', $chargeOrder->id)
+        );
+
+        $response->assertStatus(422);
+    }
+
+    /**
+     * 测试撤回草稿充值申请成功
+     * @group OfflineCharge
+     */
+    public function testRevertSuccess()
+    {
+        // 创建一个待审核状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'creator_id' => $this->user->id,
+            'creator_type' => User::class,
+        ]);
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.revert', $chargeOrder->id)
+        );
+
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 测试撤回草稿充值申请 - 订单不存在
+     * @group OfflineCharge
+     */
+    public function testRevertOrderNotFound()
+    {
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.revert', 999999)
+        );
+
+        $response->assertStatus(404);
+    }
+
+    /**
+     * 测试撤回草稿充值申请 - 订单状态不是待审核
+     * @group OfflineCharge
+     */
+    public function testRevertOrderNotPending()
+    {
+        // 创建一个草稿状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_DRAFT,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'creator_id' => $this->user->id,
+            'creator_type' => User::class,
+        ]);
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.revert', $chargeOrder->id)
+        );
+
+        $response->assertStatus(404);
+    }
+
+    /**
+     * 测试撤回其他用户的订单
+     * @group OfflineCharge
+     */
+    public function testRevertOtherUserOrder()
+    {
+        $otherUser = factory(User::class)->create();
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $otherUser->id,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'creator_id' => $otherUser->id,
+            'creator_type' => User::class,
+        ]);
+
+        $response = $this->signIn($this->user)->patch(
+            route('home.offline-charge.revert', $chargeOrder->id)
+        );
+
+        $response->assertStatus(404);
+    }
+
+    /**
      * 测试提交充值申请 - 验证请求参数
      * @group OfflineCharge
      */

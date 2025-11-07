@@ -99,21 +99,26 @@ class InvoiceManagerTest extends UnitTestCase
 
     /**
      * @group Unit/Services/Business/Recharge
-     * 测试VAT发票申请验证失败 - 缺少税号
+     * 测试VAT发票申请 - tax_number 是可选的
      */
     public function testSubmitVatInvoiceWithoutTaxNumber()
     {
-        $this->expectException(\App\Exceptions\LogicException::class);
-
         $data = [
             'charge_order_id' => $this->chargeOrder->id,
             'user_id' => $this->user->id,
             'invoice_type' => 'vat',
             'company_name' => 'Test Company',
-            // 缺少 tax_number
+            'email' => 'test@example.com',
+            // tax_number 是可选的
         ];
 
-        $this->invoiceManager->submitInvoiceApplication($data);
+        $invoice = $this->invoiceManager->submitInvoiceApplication($data);
+
+        $this->assertInstanceOf(ChargeInvoice::class, $invoice);
+        $this->assertEquals('vat', $invoice->invoice_type);
+        $this->assertEquals('Test Company', $invoice->company_name);
+        $this->assertNull($invoice->tax_number);
+        $this->assertEquals('pending', $invoice->invoice_status);
     }
 
     /**

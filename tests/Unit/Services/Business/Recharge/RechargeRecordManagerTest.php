@@ -2,10 +2,12 @@
 
 namespace Tests\Unit\Services\Business\Recharge;
 
+use App\AdminUser;
 use App\ChargeOrder;
 use App\Services\Business\Recharge\RechargeRecordManager;
 use App\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Tests\Unit\UnitTestCase;
 
 class RechargeRecordManagerTest extends UnitTestCase
@@ -33,6 +35,7 @@ class RechargeRecordManagerTest extends UnitTestCase
             'pay_state' => 'paid',
             'amount' => 500.00,
             'currency' => 'USD',
+            'user_visible' => true,
         ]);
 
         // 创建线下充值记录
@@ -42,6 +45,15 @@ class RechargeRecordManagerTest extends UnitTestCase
             'pay_state' => 'paid',
             'amount' => 1000.00,
             'currency' => 'USD',
+            'user_visible' => true,
+        ]);
+
+        // 创建不可见的充值记录
+        factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'paid',
+            'user_visible' => false,
         ]);
 
         // 创建其他用户的记录
@@ -54,6 +66,7 @@ class RechargeRecordManagerTest extends UnitTestCase
 
         $records = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id);
 
+        // 只返回 user_visible = true 的记录
         $this->assertEquals(5, $records->total());
     }
 
@@ -291,5 +304,245 @@ class RechargeRecordManagerTest extends UnitTestCase
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 
         $this->rechargeRecordManager->getRechargeRecordDetail($chargeOrder->id, $this->user->id);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试按汇款币种筛选
+     */
+    public function testFilterByRemittanceCurrency()
+    {
+        factory(ChargeOrder::class, 2)->create([
+            'user_id' => $this->user->id,
+            'remittance_currency' => 'USD',
+            'pay_state' => 'paid',
+        ]);
+
+        factory(ChargeOrder::class, 3)->create([
+            'user_id' => $this->user->id,
+            'remittance_currency' => 'CNY',
+            'pay_state' => 'paid',
+        ]);
+
+        $usdRecords = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
+            'remittance_currency' => 'USD'
+        ]);
+
+        $cnyRecords = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
+            'remittance_currency' => 'CNY'
+        ]);
+
+        $this->assertEquals(2, $usdRecords->total());
+        $this->assertEquals(3, $cnyRecords->total());
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试按创建者筛选
+     */
+    public function testFilterByCreator()
+    {
+        $admin1 = factory(AdminUser::class)->create(['username' => 'admin_zhang']);
+        $admin2 = factory(AdminUser::class)->create(['username' => 'admin_wang']);
+
+        factory(ChargeOrder::class, 2)->create([
+            'user_id' => $this->user->id,
+            'creator_id' => $admin1->id,
+            'creator_type' => 'App\AdminUser',
+            'pay_state' => 'paid',
+        ]);
+
+        factory(ChargeOrder::class, 3)->create([
+            'user_id' => $this->user->id,
+            'creator_id' => $admin2->id,
+            'creator_type' => 'App\AdminUser',
+            'pay_state' => 'paid',
+        ]);
+
+        $records = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
+            'creator' => 'zhang'
+        ]);
+
+        $this->assertEquals(2, $records->total());
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试按汇款日期范围筛选
+     */
+    public function testFilterByRemittanceDateRange()
+    {
+        $startDate = Carbon::now()->subDays(10);
+        $endDate = Carbon::now()->subDays(5);
+
+        factory(ChargeOrder::class, 2)->create([
+            'user_id' => $this->user->id,
+            'remittance_date' => $startDate->copy()->addDays(2),
+            'pay_state' => 'paid',
+        ]);
+
+        factory(ChargeOrder::class, 3)->create([
+            'user_id' => $this->user->id,
+            'remittance_date' => Carbon::now()->subDays(2),
+            'pay_state' => 'paid',
+        ]);
+
+        $records = $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
+            'remittanceDateRange' => $startDate->format('Y-m-d') . ' - ' . $endDate->format('Y-m-d'),
+        ]);
+
+        $this->assertEquals(2, $records->total());
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试汇款日期范围筛选时导出时间限制
+     */
+    public function testRemittanceDateRangeExportTimeLimit()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        $startDate = Carbon::now()->subMonths(4);
+        $endDate = Carbon::now();
+
+        $this->rechargeRecordManager->getUnifiedRechargeRecords($this->user->id, [
+            'remittanceDateRange' => $startDate->format('Y-m-d') . ' - ' . $endDate->format('Y-m-d'),
+        ], 15, true);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试确认线下充值
+     */
+    public function testConfirmOfflineRecharge()
+    {
+        $admin = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'draft',
+            'creator_id' => $admin->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $result = $this->rechargeRecordManager->confirmOfflineRecharge($chargeOrder->id);
+
+        $this->assertTrue($result);
+        $this->assertEquals('pending', $chargeOrder->fresh()->pay_state);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试确认线下充值 - 订单状态错误
+     */
+    public function testConfirmOfflineRechargeWithWrongState()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        $admin = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'pending',
+            'creator_id' => $admin->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $this->rechargeRecordManager->confirmOfflineRecharge($chargeOrder->id);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试确认线下充值 - 创建者不匹配
+     */
+    public function testConfirmOfflineRechargeWithWrongCreator()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        $admin1 = factory(AdminUser::class)->create();
+        $admin2 = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin2->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'draft',
+            'creator_id' => $admin1->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $this->rechargeRecordManager->confirmOfflineRecharge($chargeOrder->id);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试撤销线下充值
+     */
+    public function testRevertOfflineRecharge()
+    {
+        $admin = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'pending',
+            'creator_id' => $admin->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $result = $this->rechargeRecordManager->revertOfflineRecharge($chargeOrder->id);
+
+        $this->assertTrue($result);
+        $this->assertEquals('draft', $chargeOrder->fresh()->pay_state);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试撤销线下充值 - 订单状态错误
+     */
+    public function testRevertOfflineRechargeWithWrongState()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        $admin = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'draft',
+            'creator_id' => $admin->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $this->rechargeRecordManager->revertOfflineRecharge($chargeOrder->id);
+    }
+
+    /**
+     * @group Unit/Services/Business/Recharge
+     * 测试撤销线下充值 - 创建者不匹配
+     */
+    public function testRevertOfflineRechargeWithWrongCreator()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        $admin1 = factory(AdminUser::class)->create();
+        $admin2 = factory(AdminUser::class)->create();
+        Auth::shouldReceive('id')->andReturn($admin2->id);
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => 'offline',
+            'pay_state' => 'pending',
+            'creator_id' => $admin1->id,
+            'creator_type' => 'App\AdminUser',
+        ]);
+
+        $this->rechargeRecordManager->revertOfflineRecharge($chargeOrder->id);
     }
 }

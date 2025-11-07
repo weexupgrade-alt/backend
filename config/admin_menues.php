@@ -425,6 +425,12 @@ return [
                 'name_en' => 'User statements'
             ],
             [
+                'key' => 'offline-charge',
+                'path' => '/admin/offline-charge/create',
+                'name' => '线下充值申请',
+                'name_en' => 'Offline Charge Create'
+            ],
+            [
                 'key' => 'order-rebilling-customer-recharge',
                 'path' => '/admin/user-statements/create',
                 'name' => '充值/扣费/返款',

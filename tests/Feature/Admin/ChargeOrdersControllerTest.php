@@ -60,6 +60,38 @@ class ChargeOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 充值订单-查看列表（带新增过滤器）- 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithNewFiltersSuccess()
+    {
+        $this->withoutExceptionHandling();
+        $adminUser = factory(AdminUser::class)->create();
+        $creator = factory(AdminUser::class)->create(['username' => 'creator_admin']);
+        $user = factory(User::class)->create();
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $user->id,
+            'creator_id' => $creator->id,
+            'creator_type' => \App\AdminUser::class,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'remittance_currency' => 'USD',
+        ]);
+
+        $this->adminSignIn($adminUser)->get(
+            route('admin.charge-orders.index', [
+                'charge_type' => 'offline',
+                'pay_state' => 'pending',
+                'remittance_currency' => 'USD',
+                'creator' => 'creator_admin',
+                'per_page' => 15
+            ])
+        )->assertStatus(200)->assertSee($chargeOrder->id);
+    }
+
+    /**
      * 充值订单-查看详情 - 成功
      * @group ChargeOrders
      */
@@ -101,7 +133,46 @@ class ChargeOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn($adminUser)->patch(
             route('admin.charge-orders.approve', $chargeOrder->id),
-            ['bank_transaction_no' => 'TXN123456789']
+            [
+                'bank_transaction_no' => 'TXN123456789',
+                'service_fee_amount' => 0,
+                'remittance_amount_credited' => 100.00,
+            ]
+        )->assertStatus(200);
+
+        // 验证数据库状态更新
+        $chargeOrder->refresh();
+        $this->assertEquals(ChargeOrder::STATUS_PAID, $chargeOrder->pay_state);
+        $this->assertEquals('TXN123456789', $chargeOrder->bank_transaction_no);
+        $this->assertEquals($adminUser->id, $chargeOrder->reviewer_id);
+    }
+
+    /**
+     * 充值订单-审核通过（带新增字段）- 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersApproveWithNewFieldsSuccess()
+    {
+        $adminUser = factory(AdminUser::class)->create();
+        $user = factory(User::class)->create();
+
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'amount' => 100.00,
+            'actual_deposit_amount' => 100.00,
+            'currency' => 'USD',
+            'remittance_currency' => 'USD',
+        ]);
+
+        $this->adminSignIn($adminUser)->patch(
+            route('admin.charge-orders.approve', $chargeOrder->id),
+            [
+                'bank_transaction_no' => 'TXN123456789',
+                'service_fee_amount' => 5.00,
+                'remittance_amount_credited' => 95.00,
+            ]
         )->assertStatus(200);
 
         // 验证数据库状态更新
@@ -315,7 +386,11 @@ class ChargeOrdersControllerTest extends FeatureTestCase
 
         $this->adminSignIn($adminUser)->patch(
             route('admin.charge-orders.approve', $chargeOrder->id),
-            ['bank_transaction_no' => 'TXN123456789']
+            [
+                'bank_transaction_no' => 'TXN123456789',
+                'service_fee_amount' => 0,
+                'remittance_amount_credited' => 100.00,
+            ]
         )->assertStatus(400);
     }
 

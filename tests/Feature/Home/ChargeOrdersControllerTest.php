@@ -217,7 +217,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 充值记录-申请增值税发票缺少税号
+     * 充值记录-申请增值税发票不提供税号 - 应该成功（tax_number 现在是可选的）
      * @group ChargeOrders
      */
     public function testApplyVatInvoiceWithoutTaxNumber()
@@ -225,8 +225,11 @@ class ChargeOrdersControllerTest extends FeatureTestCase
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
             'pay_state' => ChargeOrder::STATUS_PAID,
+            'charge_type' => 'offline',
             'remittance_currency' => 'CNY',
         ]);
+        // $chargeOrder->remittance_currency = 'CNY';
+        // $chargeOrder->save();
 
         $this->signIn($this->user)->post(
             route('home.charge-orders.apply-invoice', $chargeOrder->id),
@@ -234,9 +237,16 @@ class ChargeOrdersControllerTest extends FeatureTestCase
                 'invoice_type' => 'vat',
                 'company_name' => 'Test Company Ltd',
                 'email' => 'test@example.com'
-                // 缺少税号
+                // tax_number 是可选的
             ]
-        )->assertStatus(400);
+        )->assertStatus(200);
+
+        // 验证数据库中创建了开票申请
+        $invoice = ChargeInvoice::where('charge_order_id', $chargeOrder->id)->first();
+        $this->assertNotNull($invoice);
+        $this->assertEquals('vat', $invoice->invoice_type);
+        $this->assertEquals('Test Company Ltd', $invoice->company_name);
+        $this->assertNull($invoice->tax_number);
     }
 
     /**
@@ -361,5 +371,106 @@ class ChargeOrdersControllerTest extends FeatureTestCase
                 'email' => 'test@example.com'
             ]
         )->assertStatus(422);
+    }
+
+    /**
+     * 充值记录-使用汇款币种过滤 - 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithRemittanceCurrencyFilter()
+    {
+        $chargeOrderCNY = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'remittance_currency' => 'CNY',
+        ]);
+
+        $chargeOrderUSD = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'remittance_currency' => 'USD',
+        ]);
+
+        $response = $this->signIn($this->user)->get(
+            route('home.charge-orders.index', [
+                'remittance_currency' => 'CNY',
+                'per_page' => 15
+            ])
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee($chargeOrderCNY->id);
+        $response->assertDontSee($chargeOrderUSD->id);
+    }
+
+    /**
+     * 充值记录-使用创建人过滤 - 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithCreatorFilter()
+    {
+        $admin = factory(\App\AdminUser::class)->create([
+            'username' => 'testadmin',
+        ]);
+
+        $chargeOrderWithCreator = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'creator_id' => $admin->id,
+            'creator_type' => \App\AdminUser::class,
+        ]);
+
+        $chargeOrderWithoutCreator = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'creator_id' => null,
+        ]);
+
+        $response = $this->signIn($this->user)->get(
+            route('home.charge-orders.index', [
+                'creator' => 'testadmin',
+                'per_page' => 15
+            ])
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee($chargeOrderWithCreator->id);
+    }
+
+    /**
+     * 充值记录-使用汇款日期范围过滤 - 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithRemittanceDateRangeFilter()
+    {
+        $chargeOrderInRange = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'remittance_date' => now()->subDays(5),
+        ]);
+
+        $chargeOrderOutRange = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PENDING,
+            'remittance_date' => now()->subDays(15),
+        ]);
+
+        $dateRange = now()->subDays(7)->format('Y-m-d') . ' - ' . now()->format('Y-m-d');
+
+        $response = $this->signIn($this->user)->get(
+            route('home.charge-orders.index', [
+                'remittanceDateRange' => $dateRange,
+                'per_page' => 15
+            ])
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee($chargeOrderInRange->id);
     }
 }

@@ -8,6 +8,7 @@ use App\Services\Business\Recharge\RechargeRecordManager;
 use App\Services\Business\Recharge\InvoiceManager;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Http\Requests\Admin\ChargeOrdersController\ApproveRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -54,13 +55,16 @@ class ChargeOrdersController extends Controller
             'queryDateRange' => 'nullable|string',
             'invoice_type' => 'nullable|string|in:vat,invoice',
             'invoice_status' => 'nullable|string|in:pending,issued,rejected',
+            'remittance_currency' => 'nullable|string|in:USD,CAD,CNY',
+            'remittanceDateRange' => 'nullable|string',
+            'creator' => 'nullable|string',
         ]);
 
         try {
             $filters = $request->only([
                 'user_id', 'charge_order_id', 'charge_type', 'pay_state',
                 'statement_id', 'currency', 'bank_transaction_no',
-                'queryDateRange','invoice_type','invoice_status'
+                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator'
             ]);
             $perPage = $request->input('per_page', 15);
             $exportExcel = $request->input('exportExcel', false);
@@ -72,6 +76,11 @@ class ChargeOrdersController extends Controller
                 $exportExcel
             );
 
+            // 清理 appends ，避免追加属性的计算问题
+            $records->each(function ($order) {
+                $order->user?->setAppends([]);
+                $order->creator?->setAppends([]);
+            });
             return $this->response($records);
         } catch (\Exception $e) {
             return $this->response([], $e->getMessage(), 500);
@@ -89,6 +98,9 @@ class ChargeOrdersController extends Controller
         try {
             // Admin端可以查看任何用户的记录
             $detail = $this->rechargeRecordManager->getRechargeRecordDetail($id, null);
+            // 清理 appends ，避免追加属性
+            $detail->user?->setAppends([]);
+            $detail->creator?->setAppends([]);
             return $this->response($detail);
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.record-not-found'), 404);
@@ -98,18 +110,15 @@ class ChargeOrdersController extends Controller
     /**
      * 审核通过充值申请
      *
-     * @param Request $request
+     * @param ApproveRequest $request
      * @param int $id 充值订单ID
      * @return JsonResponse
      */
-    public function approve(Request $request, int $id): JsonResponse
+    public function approve(ApproveRequest $request, int $id): JsonResponse
     {
-        $this->validate($request, [
-            'bank_transaction_no' => 'required|string|max:100',
-        ]);
 
         try {
-            $reviewData = $request->only(['bank_transaction_no']);
+            $reviewData = $request->only(['bank_transaction_no','service_fee_amount','remittance_amount_credited']);
 
             $result = $this->offlineRechargeManager->approveOfflineRecharge(
                 $id,

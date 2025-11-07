@@ -9,6 +9,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\ChargeOrder;
 use Illuminate\Support\Facades\Auth;
 
 class ChargeOrdersController extends Controller
@@ -48,13 +49,16 @@ class ChargeOrdersController extends Controller
             'queryDateRange' => 'nullable|string',
             'invoice_type' => 'nullable|string|in:vat,invoice',
             'invoice_status' => 'nullable|string|in:pending,issued,rejected',
+            'remittance_currency' => 'nullable|string|in:USD,CAD,CNY',
+            'remittanceDateRange' => 'nullable|string',
+            'creator' => 'nullable|string',
         ]);
 
         try {
             $filters = $request->only([
                 'charge_order_id', 'charge_type', 'pay_state',
                 'statement_id', 'currency', 'bank_transaction_no',
-                'queryDateRange','invoice_type','invoice_status'
+                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator'
             ]);
 
             $perPage = $request->input('per_page', 15);
@@ -66,6 +70,12 @@ class ChargeOrdersController extends Controller
                 $perPage,
                 $exportExcel
             );
+
+            // 清理 appends ，避免追加属性
+            $records->each(function ($order) {
+                $order->user?->setAppends([]);
+                $order->creator?->setAppends([]);
+            });
 
             return $this->response($records);
         } catch (\Exception $e) {
@@ -83,6 +93,10 @@ class ChargeOrdersController extends Controller
     {
         try {
             $detail = $this->rechargeRecordManager->getRechargeRecordDetail($id, Auth::id());
+
+            // 清理 appends ，避免追加属性
+            $detail->user?->setAppends([]);
+            $detail->creator?->setAppends([]);
             return $this->response($detail);
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.record-not-found'), 404);
@@ -101,7 +115,7 @@ class ChargeOrdersController extends Controller
         $this->validate($request, [
             'invoice_type' => 'required|string|in:vat,invoice',
             'company_name' => 'required|string|max:255',
-            'tax_number' => 'required_if:invoice_type,vat|string|max:100',
+            'tax_number' => 'nullable|string|max:100',
             'registration_number' => 'required_if:invoice_type,invoice|string|max:100',
             'company_address' => 'required_if:invoice_type,invoice|string|max:500',
             'email' => 'nullable|email|max:255',
@@ -115,6 +129,11 @@ class ChargeOrdersController extends Controller
         $data['user_id'] = Auth::id();
 
         $chargeOrder = $this->rechargeRecordManager->getRechargeRecordDetail($id, Auth::id());
+
+        if ($chargeOrder->pay_state != ChargeOrder::STATUS_PAID) {
+            throw new LogicException(Helper::trans('charge-orders.order-cannot-apply-invoice'));
+        }
+
         if (!$chargeOrder->canApplyInvoiceType($data['invoice_type'])) {
             throw new LogicException(Helper::trans('charge-orders.cannot-apply-invoice-type'));
         }

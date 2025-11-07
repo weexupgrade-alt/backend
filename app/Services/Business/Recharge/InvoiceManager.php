@@ -147,12 +147,6 @@ class InvoiceManager
             throw new LogicException(Helper::trans('invoice.cannot-apply'));
         }
 
-        if ($data['invoice_type'] === 'vat') {
-            if (empty($data['tax_number'])) {
-                throw new LogicException(Helper::trans('invoice.vat-requires-tax-number'));
-            }
-        }
-
         if (isset($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             throw new LogicException(Helper::trans('invoice.invalid-email'));
         }

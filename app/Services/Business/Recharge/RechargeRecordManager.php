@@ -15,16 +15,23 @@ use App\Services\Internal\Notify\Feishu;
 use App\Services\Global\SnowflakeService;
 use App\AdminUser;
 use App\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class RechargeRecordManager
 {
     public function getUnifiedRechargeRecords($userId = null, array $filters = [], int $perPage = 15, $export = false)
     {
-        $query = ChargeOrder::with(['invoice', 'user', 'bank'])
+        $query = ChargeOrder::with(['invoice', 'bank', 'user' => function ($query) {
+            $query->select('id', 'username');
+        }, 'creator'  => function ($query) {
+            $query->select('id', 'username');
+        }])
             ->orderBy('created_at', 'desc');
 
         if ($userId !== null) {
             $query->where('user_id', $userId);
+            $query->where('user_visible', true);
         }
 
         $result = $this->applyFilters($query, $filters, $export);
@@ -39,7 +46,11 @@ class RechargeRecordManager
     {
 
         $query = ChargeOrder::where('id', $chargeOrderId)
-            ->with(['invoice', 'user', 'bank']);
+            ->with(['invoice', 'bank', 'user' => function ($query) {
+                $query->select('id', 'username');
+            }, 'creator'  => function ($query) {
+                $query->select('id', 'username');
+            }]);
 
         if ($userId !== null) {
             $query->where('user_id', $userId);
@@ -152,6 +163,19 @@ class RechargeRecordManager
             }]);
         }
 
+        // 创建者
+        if (isset($filters['remittance_currency'])) {
+            $query->where('remittance_currency', $filters['remittance_currency']);
+            $removeTime = true;
+        }
+        // 创建者
+        if (isset($filters['creator'])) {
+            $query->whereHas('creator', function ($q) use ($filters) {
+                $q->where('username', 'like', "%{$filters['creator']}%");
+            });
+            $removeTime = true;
+        }
+
         // 发票类型
         if (isset($filters['invoice_status'])) {
             $query->whereHas('invoice', function ($q) use ($filters) {
@@ -159,6 +183,19 @@ class RechargeRecordManager
             })->with(['invoice' => function ($q) use ($filters) {
                 $q->where('invoice_status', $filters['invoice_status']);
             }]);
+        }
+
+        // 创建时间范围筛选
+        if (isset($filters['remittanceDateRange'])) {
+            [$startDate, $endDate] = explode(' - ', $filters['remittanceDateRange']);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($export && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException(Helper::trans("charge-orders.index.export-time-range-exceeded"));
+            }
+            $query->whereBetween('remittance_date', [$from, $to]);
+            $removeTime = true;
         }
 
         // 创建时间范围筛选
@@ -250,6 +287,59 @@ class RechargeRecordManager
 
         if ($startDate->isFuture() || $endDate->isFuture()) {
             throw new LogicException(Helper::trans('recharge-record.future-date-not-allowed'));
+        }
+    }
+
+
+    public function confirmOfflineRecharge(int $chargeOrderId): bool
+    {
+        DB::beginTransaction();
+        try {
+            $chargeOrder = ChargeOrder::findOrFail($chargeOrderId);
+
+            if ($chargeOrder->pay_state !== 'draft') {
+                throw new LogicException(Helper::trans('offline-recharge.order-state-error'));
+            }
+
+            if ($chargeOrder->creator_id != Auth::id()) {
+                throw new LogicException(Helper::trans('offline-recharge.order-creator-error'));
+            }
+
+            $chargeOrder->update([
+                'pay_state' => 'pending'
+            ]);
+
+            DB::commit();
+            return true;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw new LogicException(Helper::trans('offline-recharge.order-confirm-failed') . ': ' . $e->getMessage());
+        }
+    }
+
+    public function revertOfflineRecharge(int $chargeOrderId): bool
+    {
+        DB::beginTransaction();
+        try {
+            $chargeOrder = ChargeOrder::findOrFail($chargeOrderId);
+
+            if ($chargeOrder->pay_state !== 'pending') {
+                throw new LogicException(Helper::trans('offline-recharge.order-state-error'));
+            }
+
+            if ($chargeOrder->creator_id != Auth::id()) {
+                throw new LogicException(Helper::trans('offline-recharge.order-creator-error'));
+            }
+
+            $chargeOrder->update([
+                'pay_state' => 'draft'
+            ]);
+
+            DB::commit();
+            return true;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw new LogicException(Helper::trans('offline-recharge.order-revert-failed') . ': ' . $e->getMessage());
         }
     }
 }

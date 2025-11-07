@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Home\OfflineChargeController;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use App\Warehouse;
 use App\Helper;
 
-class OfflineRechargeRequest extends FormRequest
+class StoreRequest extends FormRequest
 {
     /**
      * 确定用户是否有权限进行此请求
