@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Console\Commands\Ones\Release\Acl;
+namespace Tests\Commands\Ones\Release\Acl;
 
 use Database\Seeders\TestingSeeder;
 use Tests\TestCase;

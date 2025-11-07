@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Console\Commands\Ones\Release\Acl;
+namespace Tests\Commands\Ones\Release\Acl;
 
 use App\AdminRole;
 use App\AdminRoleMenu;

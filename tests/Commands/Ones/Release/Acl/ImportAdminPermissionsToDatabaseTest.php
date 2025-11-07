@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Console\Commands\Ones\Release\Acl;
+namespace Tests\Commands\Ones\Release\Acl;
 
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
