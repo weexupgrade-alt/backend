@@ -15,11 +15,6 @@ class ImportAdminPermissionsToDatabase extends Command
 
     public function handle()
     {
-        // 生产环境时会进行确认询问
-        if (! $this->confirmToProceed()) {
-            return;
-        }
-
         $permissionConfig = require base_path('config/admin_permissions.php');
         AdminPermission::truncate();
 
