@@ -295,7 +295,11 @@ class RechargeRecordManager
     {
         DB::beginTransaction();
         try {
-            $chargeOrder = ChargeOrder::findOrFail($chargeOrderId);
+            $chargeOrder = ChargeOrder::find($chargeOrderId);
+
+            if (!$chargeOrder) {
+                throw new LogicException(Helper::trans('offline-recharge.order-not-found'));
+            }
 
             if ($chargeOrder->pay_state !== 'draft') {
                 throw new LogicException(Helper::trans('offline-recharge.order-state-error'));
@@ -311,6 +315,9 @@ class RechargeRecordManager
 
             DB::commit();
             return true;
+        } catch (LogicException $e) {
+            DB::rollBack();
+            throw $e;
         } catch (\Exception $e) {
             DB::rollBack();
             throw new LogicException(Helper::trans('offline-recharge.order-confirm-failed') . ': ' . $e->getMessage());

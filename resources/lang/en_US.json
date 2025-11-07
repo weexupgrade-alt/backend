@@ -3128,6 +3128,7 @@
   "charge-orders.cannot-apply-invoice-type": "Cannot apply for this invoice type",
   "offline-recharge.usd-must-usd": "When the recharge currency is USD, the credited currency must be USD.",
   "offline-recharge.cad-must-cad": "When the recharge currency is CAD, the credited currency must be CAD.",
+  "offline-recharge.order-not-found": "Offline Charge Order Not Found",
   "charge-orders.order-cannot-apply-invoice": "This order status cannot apply for an invoice",
   "charge-orders.human-state.draft": "Draft",
   "charge-orders.index.export-time-range-exceeded": "The export time range cannot exceed three months.",

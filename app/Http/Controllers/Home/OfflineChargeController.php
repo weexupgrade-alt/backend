@@ -162,7 +162,7 @@ class OfflineChargeController extends Controller
             $this->rechargeRecordManager->confirmOfflineRecharge($id);
             return $this->response([]);
         } catch (LogicException $e) {
-            return $this->response([], $e->getMessage(), 404);
+            return $this->response([], $e->getMessage(), 422);
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.resubmit-failed'), 500);
         }

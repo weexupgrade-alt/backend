@@ -3043,6 +3043,7 @@
   "offline-recharge.bank-transaction-unique": "水单交易号重复，无法通过审核",
   "offline-recharge.usd-must-usd": "当充值币种为 USD 时，入账币种必须是 USD",
   "offline-recharge.cad-must-cad": "当充值币种为 CAD 时，入账币种必须是 CAD",
+  "offline-recharge.order-not-found": "线下充值记录不存在",
   "charge-orders.order-cannot-apply-invoice": "该订单状态无法申请发票",
   "charge-orders.human-state.draft": "草稿",
   "charge-orders.cannot-apply-invoice-type": "无法申请该类型的发票",
