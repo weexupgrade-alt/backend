@@ -145,6 +145,31 @@ class InboundOrderReader extends ExcelReader
             });
 
             $boxId = 0;
+
+            // 提交过来的 boxes 会是这样：
+            // 'boxes'  => [
+            //     [
+            //         'box_count'     => 2,
+            //         'items' => [
+            //             [
+            //                 'SKU'         => $commodity->SKU,
+            //                 'count'       => 50,
+            //                 'commodity_id' => $commodity->id,
+            //             ],
+            //         ],
+            //     ],
+            //     [
+            //         'box_count'     => 2,
+            //         'items' => [
+            //             [
+            //                 'SKU'         => $commodity2->SKU,
+            //                 'count'       => 60,
+            //                 'commodity_id' => $commodity2->id,
+            //             ],
+            //         ],
+            //     ]
+            // ],
+
             foreach ($data['boxes'] as $boxData) {
                 $boxCount = $boxData['box_count'] ?? 0;
                 for ($index = 0; $index < $boxCount; $index++) {

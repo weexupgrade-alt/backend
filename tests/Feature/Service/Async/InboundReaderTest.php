@@ -72,22 +72,27 @@ class InboundReaderTest extends FeatureTestCase
             'remark'              => 44,
             'SKU'                 => '202506081',
             'count'               => 50,
-            'box_id'              => 'box1',
-            'box_count'           => 1,
-            'box_identifier'      => 1,
             'identifier'          => 2,
-            'commodities'         => [
+            'boxes'         => [
                 [
-                    'SKU'         => $commodity->SKU,
-                    'count'       => 50,
-                    'box_id'      => 'box1',
-                    'commodity_id' => $commodity->id,
+                    'box_count'     => 2,
+                    'items' => [
+                        [
+                            'SKU'         => $commodity->SKU,
+                            'count'       => 50,
+                            'commodity_id' => $commodity->id,
+                        ],
+                    ],
                 ],
                 [
-                    'SKU'         => $commodity2->SKU,
-                    'count'       => 60,
-                    'box_id'      => 'box2',
-                    'commodity_id' => $commodity2->id
+                    'box_count'     => 2,
+                    'items' => [
+                        [
+                            'SKU'         => $commodity2->SKU,
+                            'count'       => 60,
+                            'commodity_id' => $commodity2->id,
+                        ],
+                    ],
                 ]
             ],
             'user_id'             => '80000',
@@ -109,10 +114,10 @@ class InboundReaderTest extends FeatureTestCase
             ->first();
         $this->assertNotNull($inboundOrder);
         $this->assertEquals($data['trackingNumber'], $inboundOrder->trackingNumber);
-        $this->assertEquals($data['commodities'][0]['count'] + $data['commodities'][1]['count'], $inboundOrder->item_count);
+        $this->assertEquals($data['boxes'][0]['box_count'] * $data['boxes'][0]['items'][0]['count'] + $data['boxes'][1]['box_count'] * $data['boxes'][1]['items'][0]['count'], $inboundOrder->item_count);
         $this->assertEquals(false, $inboundOrder->is_transport);
         $this->assertEquals($data['remark'], $inboundOrder->remark);
-        $this->assertEquals($inboundOrder->items->count(), 2);
+        $this->assertEquals($inboundOrder->items->count(), 4);
 
         $trackingNumber = $this->faker->randomNumber(8);
         // 准备「整柜」数据
@@ -126,23 +131,28 @@ class InboundReaderTest extends FeatureTestCase
                 'remark'              => '备注',
                 'SKU'                 => 3998318,
                 'count'               => 50,
-                'box_id'              => 'box1',
                 'is_transport'        => false,
                 'identifier'          => 2,
-                'box_count'           => 1,
-                'box_identifier'      => 1,
-                'commodities'         => [
+                'boxes'         => [
                     [
-                        'SKU'          => $commodity->SKU,
-                        'count'        => 50,
-                        'box_id'       => 'box1',
-                        'commodity_id' => $commodity->id,
+                        'box_count'     => 2,
+                        'items' => [
+                            [
+                                'SKU'         => $commodity->SKU,
+                                'count'       => 50,
+                                'commodity_id' => $commodity->id,
+                            ],
+                        ],
                     ],
                     [
-                        'SKU'          => $commodity2->SKU,
-                        'count'        => 60,
-                        'box_id'       => 'box2',
-                        'commodity_id' => $commodity2->id,
+                        'box_count'     => 2,
+                        'items' => [
+                            [
+                                'SKU'         => $commodity2->SKU,
+                                'count'       => 60,
+                                'commodity_id' => $commodity2->id,
+                            ],
+                        ],
                     ]
                 ],
                 'user_id'             => '80000',
@@ -155,23 +165,28 @@ class InboundReaderTest extends FeatureTestCase
                 'remark'              => '备注',
                 'SKU'                 => 3998318,
                 'count'               => 50,
-                'box_id'              => 'box1',
                 'is_transport'        => false,
                 'identifier'          => 2,
-                'box_count'           => 1,
-                'box_identifier'      => 1,
-                'commodities'         => [
+                'boxes'               => [
                     [
-                        'SKU'          => $commodity->SKU,
-                        'count'        => 50,
-                        'box_id'       => 'box1',
-                        'commodity_id' => $commodity->id,
+                        'box_count'     => 2,
+                        'items' => [
+                            [
+                                'SKU'         => $commodity->SKU,
+                                'count'       => 50,
+                                'commodity_id' => $commodity->id,
+                            ],
+                        ],
                     ],
                     [
-                        'SKU'          => $commodity2->SKU,
-                        'count'        => 60,
-                        'box_id'       => 'box2',
-                        'commodity_id' => $commodity2->id,
+                        'box_count'     => 2,
+                        'items' => [
+                            [
+                                'SKU'         => $commodity2->SKU,
+                                'count'       => 60,
+                                'commodity_id' => $commodity2->id,
+                            ],
+                        ],
                     ]
                 ],
                 'user_id'             => '80000',
@@ -201,7 +216,7 @@ class InboundReaderTest extends FeatureTestCase
         $this->assertEquals($trackingNumber, $inboundOrder->trackingNumber);
         $this->assertEquals($data[0]['is_transport'], $inboundOrder->is_transport);
         $this->assertEquals($data[0]['remark'], $inboundOrder->remark);
-        $this->assertEquals($inboundOrder->items->count(), 2);
+        $this->assertEquals($inboundOrder->items->count(), 4);
     }
 
     /**
@@ -282,18 +297,26 @@ class InboundReaderTest extends FeatureTestCase
             'identifier'          => 2,
             'box_count'           => 1,
             'box_identifier'      => 1,
-            'commodities'         => [
+            'boxes'         => [
                 [
-                    'SKU'         => $commodity->SKU,
-                    'count'       => 50,
-                    'box_id'      => 'box1',
-                    'commodity_id' => $commodity->id,
+                    'box_count'     => 2,
+                    'items' => [
+                        [
+                            'SKU'         => $commodity->SKU,
+                            'count'       => 50,
+                            'commodity_id' => $commodity->id,
+                        ],
+                    ],
                 ],
                 [
-                    'SKU'         => $commodity2->SKU,
-                    'count'       => 60,
-                    'box_id'      => 'box2',
-                    'commodity_id' => $commodity2->id,
+                    'box_count'     => 2,
+                    'items' => [
+                        [
+                            'SKU'         => $commodity2->SKU,
+                            'count'       => 60,
+                            'commodity_id' => $commodity2->id,
+                        ],
+                    ],
                 ]
             ],
             'user_id'             => '80000',

@@ -1410,7 +1410,7 @@
   "inbound-order.run-charge.commodity-not-exist": ":commodityId, commodity does not exist",
   "inbound-order.set-charge-type.unsupported-type": "Unsupported charge type",
   "inbound-order-box.import.data-incomplete": "Line :index Data is incomplete, 4 columns of data are required (Identifier / Box Count / SKU / SKU Count)",
-  "inbound-order-box.import.identifier-not-null": "Line :index ,Identifier cannot be empty",
+  "inbound-order-box.import.identifier_bigger_zero": "Line :index ,Box Identifier must be a number greater than 0",
   "inbound-order-box.import.box_count_bigger_zero": "Line :index ,the number of Box count must be a number greater than 0",
   "inbound-order-box.import.sku-not-null": "Line :index ,SKU could not be null",
   "inbound-order-box.import.sku-count_bigger_zero": "Line :index ,the number of sku count must be a number greater than 0",
