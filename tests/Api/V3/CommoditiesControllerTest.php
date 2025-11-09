@@ -479,8 +479,8 @@ class CommoditiesControllerTest extends FeatureTestCase
                 'message' => '选定的 是否带电池 是无效的'
             ],
             "declareValue" => [
-                'value' => "invalid_declareValue", // 非法值
-                'message' => '申报价值必须是数值'
+                'value' => "99999999999999", // 非法值
+                'message' => '申报价值必须在 0.01 到 999999.99 之间'
             ],
             "weight" => [
                 'value' => "invalid_weight", // 非法值

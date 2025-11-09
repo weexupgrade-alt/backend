@@ -1979,6 +1979,7 @@
   "commodities.store.declare-value-required": "Declared value is required",
   "commodities.store.declare-value-numeric": "Declared value must be numeric",
   "commodities.store.declare-value-min": "Declared value must be greater than 0.01",
+  "commodities.store.declare-between": "declare-value must be between 0.01 and 999999.99",
   "commodities.store.weight-required": "Weight is required",
   "commodities.store.weight-numeric": "Weight must be numeric",
   "commodities.store.weight-between": "Weight must be between 0.01 and 999999.99",

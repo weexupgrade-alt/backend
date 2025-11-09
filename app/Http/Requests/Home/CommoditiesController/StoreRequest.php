@@ -29,7 +29,7 @@ class StoreRequest extends Request
             ],
             'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
-            'declareValue' => ['required', 'numeric', 'min:0.01'],
+            'declareValue' => ['required', 'numeric', 'between:0.01,999999.99'],
             'weight' => ['required', 'numeric', 'between:0.01,999999.99'],
             'length' => ['required', 'numeric', 'between:0.01,999999.99'],
             'height' => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -61,7 +61,7 @@ class StoreRequest extends Request
 
             'declareValue.required' => Helper::trans('commodities.store.declare-value-required'),
             'declareValue.numeric' => Helper::trans('commodities.store.declare-value-numeric'),
-            'declareValue.min' => Helper::trans('commodities.store.declare-value-min'),
+            'declareValue.between' => Helper::trans('commodities.store.declare-between'),
 
             'weight.required' => Helper::trans('commodities.store.weight-required'),
             'weight.numeric' => Helper::trans('commodities.store.weight-numeric'),
