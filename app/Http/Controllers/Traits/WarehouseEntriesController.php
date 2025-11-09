@@ -109,6 +109,11 @@ trait WarehouseEntriesController
         // 精准查询移除时间限制
         $removeTime = false;
 
+        // 用户在创建 转运订单时，会来查 符合条件的转运头程，这时候不能只看三个月的数据
+        if ($filterZeroBoxEntry && $isTransport) {
+            $removeTime = true;
+        }
+
         // 默认时间查询范围：最近三个月
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
