@@ -398,6 +398,13 @@ return [
                 ],
             ],
             [
+                'name' => '装箱单批量导入',
+                'name_en' => 'Box Batch Import',
+                'values' => [
+                    'home.warehouse-entries.batch-store-boxes',
+                ],
+            ],
+            [
                 'name' => '查看',
                 'name_en' => 'View',
                 'values' => [
