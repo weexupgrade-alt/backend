@@ -480,7 +480,27 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
         'grey' => [
             'supervisor-1' => [
@@ -823,7 +843,27 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
         'develop' => [
             'supervisor-1' => [
@@ -1166,7 +1206,27 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
 
         'local' => [
@@ -1510,7 +1570,27 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
         ],
     ],
 ];

@@ -16,6 +16,7 @@ use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
@@ -183,6 +184,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
  * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
+ * @property-read SfCustomerLabelOrder|null $sfCustomerLabelOrder
  * @property-read \App\User|null $user
  * @method static Builder query()
  * @method static Builder outOfStock($isOutOfStock)
@@ -615,6 +617,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasOne(TemuQueryCustomerLabelBatchOrderList::class, 'bulk_outbound_order_id');
     }
 
+    public function sfCustomerLabelOrder(): HasOne
+    {
+        return $this->hasOne(SfCustomerLabelOrder::class, 'outbound_order_id');
+    }
+
     public function tkOriginalOrder(): belongsToMany
     {
         return $this->belongsToMany(TkOriginalOrder::class, 'tk_order_outbound_order_maps', 'outbound_order_id', 'tk_original_order_id')
@@ -643,11 +650,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 判断是否是 顺丰订单
+     */
+    public function isSfOrder(): bool
+    {
+        return $this->sfCustomerLabelOrder()->exists();
+    }
+
+    /**
      * 判断是否是 第三方合作平台订单
      */
     public function isPlatformOrder(): bool
     {
-        return $this->isTemuOrder() || $this->isTiktokOrder();
+        return $this->isTemuOrder() || $this->isTiktokOrder() || $this->isSfOrder();
     }
 
     public function canDelete()
@@ -716,7 +731,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirm') {
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
@@ -742,7 +760,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($backendTaskMark['action'] !== 'confirming') {
                 // 经查：没有 btaskmask confirming 的情况， 观察后可删掉
                 Helper::deprecatedLog("OutboundOrder::getUserActions() btaskmask confirming ");
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         }
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
@@ -769,7 +790,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
+        if ($this->adminCanDelete()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -794,7 +815,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates())) {
             $actions[] = 'delete';
         }
 
@@ -1950,7 +1971,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
-
             // 不能创建 vc 订单
             if ($model->order_type == OutboundOrder::TYPE_VC) {
                 throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
@@ -1993,7 +2013,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         );
 
         self::deleting(function (OutboundOrder $model) {
-
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除

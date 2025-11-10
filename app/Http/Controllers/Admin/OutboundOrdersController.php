@@ -31,6 +31,7 @@ use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\UpdateRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
@@ -590,7 +591,6 @@ class OutboundOrdersController extends BaseController
     {
         /** @var Outboundorder $order */
         $order = $this->getOneOrder($id);
-
         // 大宗订单
         if (!$order->isSmallOrder()) {
             if (!$order->canAdminDelete()) {
@@ -619,6 +619,11 @@ class OutboundOrdersController extends BaseController
                 } else {
                     OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('tiktok:order-request-cancel')->afterCommit();
+                }
+            } elseif ($order->isSfOrder()) {
+                if (!$order->isSmallOrder()) {
+                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                        ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
                 }
             } else {
                 $order->delete();

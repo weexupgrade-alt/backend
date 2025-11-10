@@ -5,26 +5,29 @@ namespace App;
 use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
+use App\Models\SfExpress\SfInboundOrder;
 use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
+use App\Services\Business\Notify\SfNotify;
 use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserver;
 use App\Services\Global\SequinModelGlobalCaching\ShippingCountsGlobalCacheTrait;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\HasStateTable;
 use App\Traits\StateMachine;
-use Cache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use OwenIt\Auditing\Contracts\Auditable;
+use Throwable;
 
 /**
  * App\InboundOrder
@@ -94,6 +97,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $import_status 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
  * @property string|null $import_start_time 订单导入开始时间
  * @property string|null $import_end_time 订单导入结束时间
+ * @property SfInboundOrder $sfInboundOrder
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -135,6 +139,7 @@ class InboundOrder extends AppModel implements Auditable
     // 货柜装载类型：卸货所需时间和劳动力的不同
     public const LOAD_TYPE_FLOOR = 'floor';    // 落地柜 / 地板散装 - 货物直接塞满货柜
     public const LOAD_TYPE_PALLET = 'pallet';   // 打板柜 / 托盘整装 - 货物预先打好装在托盘上，再把托盘装进货柜
+    public string $order_type = InboundOrder::class;
 
     protected $chargeManager = null;
     protected $chargeType = null;
@@ -388,7 +393,7 @@ class InboundOrder extends AppModel implements Auditable
             $actions = array_merge($actions, ['reserve']);
         }
 
-        if (in_array($this->state, $this->adminCanDeleteStates())) {
+        if (in_array($this->state, $this->adminCanDeleteStates()) && !$this->isPlatformOrder()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -405,11 +410,16 @@ class InboundOrder extends AppModel implements Auditable
         }
 
         if ($this->state == static::STATE_DRAFT) {
-            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
+            $actions = array_merge($actions, ['confirm']);
+            if (!$this->isPlatformOrder()) {
+                $actions = array_merge($actions, ['delete', 'edit']);
+            }
         }
 
         if ($this->state == static::STATE_SHIPPING) {
-            $actions = array_merge($actions, ['edit']);
+            if (!$this->isPlatformOrder()) {
+                $actions = array_merge($actions, ['edit']);// 运输中也存在允许修改数量 这里禁止
+            }
         }
 
         if ($this->state == static::STATE_CONFIRMED) {
@@ -540,6 +550,11 @@ class InboundOrder extends AppModel implements Auditable
     public function temuEntry()
     {
         return $this->morphOne(TemuQueryEntries::class, 'entryable');
+    }
+
+    public function sfInboundOrder(): HasOne
+    {
+        return $this->hasOne(SfInboundOrder::class, 'inbound_order_id');
     }
 
     public function scopeShipping($query)
@@ -932,6 +947,15 @@ class InboundOrder extends AppModel implements Auditable
                 $this->runEvent('finished');
             }
         });
+        // 顺丰-上架推送-需要回推顺丰
+        if ($this->isSfOrder()) {
+            try {
+                $this->sfInboundOrder->putAwayChange($stockTakeId);
+            } catch (Throwable $e) {
+                // @codingStandardsIgnoreLine
+                SfNotify::putAwayError($this->entryId, $e);
+            }
+        }
         // 暂时注释未对接的temu推送
 //        if (TemuSkuMap::where('user_id', $this->user_id)->exists()) {
 //            // 上架数量变更推送 事务提交后在触发，可能会多次触发 因为可以多次清点 多次上架
@@ -1101,5 +1125,21 @@ class InboundOrder extends AppModel implements Auditable
 
         //注册 观察者事件全局中心缓存清理
         self::observe(AggregationRelationCacheObserver::class);
+    }
+
+    /**
+     * 判断是否是 顺丰订单
+     */
+    public function isSfOrder(): bool
+    {
+        return $this->sfInboundOrder()->exists();
+    }
+
+    /**
+     * 判断是否是 第三方合作平台订单
+     */
+    public function isPlatformOrder(): bool
+    {
+        return $this->isSfOrder();
     }
 }
