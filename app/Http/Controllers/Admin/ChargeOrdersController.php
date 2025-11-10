@@ -58,13 +58,14 @@ class ChargeOrdersController extends Controller
             'remittance_currency' => 'nullable|string|in:USD,CAD,CNY',
             'remittanceDateRange' => 'nullable|string',
             'creator' => 'nullable|string',
+            'creditedDateRange' => 'nullable|string',
         ]);
 
         try {
             $filters = $request->only([
                 'user_id', 'charge_order_id', 'charge_type', 'pay_state',
                 'statement_id', 'currency', 'bank_transaction_no',
-                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator'
+                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator','creditedDateRange'
             ]);
             $perPage = $request->input('per_page', 15);
             $exportExcel = $request->input('exportExcel', false);

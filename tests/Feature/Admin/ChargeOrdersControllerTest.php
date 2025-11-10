@@ -92,6 +92,51 @@ class ChargeOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 充值订单-按充值日期筛选- 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithCreditedDateRangeFiltersSuccess()
+    {
+        $this->withoutExceptionHandling();
+        $adminUser = factory(AdminUser::class)->create();
+        $creator = factory(AdminUser::class)->create(['username' => 'creator_admin']);
+        $user = factory(User::class)->create();
+        $chargeOrderInRange = factory(ChargeOrder::class)->create([
+            'user_id' => $user->id,
+            'creator_id' => $creator->id,
+            'creator_type' => \App\AdminUser::class,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'paid_at' => now()->subDays(5),
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'remittance_currency' => 'USD',
+        ]);
+
+        $chargeOrderOutRange = factory(ChargeOrder::class)->create([
+            'user_id' => $user->id,
+            'creator_id' => $creator->id,
+            'creator_type' => \App\AdminUser::class,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'paid_at' => now()->subDays(15),
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'remittance_currency' => 'USD',
+        ]);
+
+        $dateRange = now()->subDays(7)->format('Y-m-d') . ' - ' . now()->format('Y-m-d');
+
+        $this->adminSignIn($adminUser)->get(
+            route('admin.charge-orders.index', [
+                'creditedDateRange' => $dateRange,
+                'per_page' => 15
+            ])
+        )->assertStatus(200)->assertSee($chargeOrderInRange->id)->assertDontSee($chargeOrderOutRange->id);
+    }
+
+
+    /**
      * 充值订单-查看详情 - 成功
      * @group ChargeOrders
      */

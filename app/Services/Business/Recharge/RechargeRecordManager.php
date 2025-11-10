@@ -198,6 +198,19 @@ class RechargeRecordManager
             $removeTime = true;
         }
 
+        // 充值时间范围筛选
+        if (isset($filters['creditedDateRange'])) {
+            [$startDate, $endDate] = explode(' - ', $filters['creditedDateRange']);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            // 导出时限制查询范围不能超过三个月
+            if ($export && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
+                throw new LogicException(Helper::trans("charge-orders.index.export-time-range-exceeded"));
+            }
+            $query->whereBetween('paid_at', [$from, $to]);
+            $removeTime = true;
+        }
+
         // 创建时间范围筛选
         if (isset($filters['queryDateRange'])) {
             [$startDate, $endDate] = explode(' - ', $filters['queryDateRange']);

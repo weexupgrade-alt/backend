@@ -257,6 +257,21 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals('95(USD)', $result);
     }
 
+    public function testGetServiceFeeAttribute()
+    {
+        $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_ONLINE;
+        $this->chargeOrder->service_fee_amount = 95.00;
+        $this->chargeOrder->currency = 'USD';
+
+        $result = $this->chargeOrder->getServiceFeeAttribute();
+        $this->assertEquals('95(USD)', $result);
+
+        $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_OFFLINE;
+        $this->chargeOrder->remittance_currency = 'CNY';
+        $result = $this->chargeOrder->getServiceFeeAttribute();
+        $this->assertEquals('95(CNY)', $result);
+    }
+
     public function testCanApplyInvoiceTypeForOfflineChargeWithCNY()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_OFFLINE;

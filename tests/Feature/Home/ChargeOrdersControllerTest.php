@@ -473,4 +473,37 @@ class ChargeOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $response->assertSee($chargeOrderInRange->id);
     }
+
+    /**
+     * 充值记录-使用充值日期范围过滤 - 成功
+     * @group ChargeOrders
+     */
+    public function testChargeOrdersIndexWithCreditedDateRangeFilter()
+    {
+        $chargeOrderInRange = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'paid_at' => now()->subDays(5),
+        ]);
+
+        $chargeOrderOutRange = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'pay_state' => ChargeOrder::STATUS_PAID,
+            'paid_at' => now()->subDays(15),
+        ]);
+
+        $dateRange = now()->subDays(7)->format('Y-m-d') . ' - ' . now()->format('Y-m-d');
+
+        $response = $this->signIn($this->user)->get(
+            route('home.charge-orders.index', [
+                'creditedDateRange' => $dateRange,
+                'per_page' => 15
+            ])
+        );
+
+        $response->assertStatus(200);
+        $response->assertSee($chargeOrderInRange->id);
+    }
 }

@@ -500,4 +500,16 @@ class ChargeOrder extends Model implements Auditable
     {
         return "{$this->actual_deposit_amount}({$this->currency})";
     }
+
+    public function getServiceFeeAttribute()
+    {
+        if ($this->charge_type == self::CHARGE_TYPE_OFFLINE) {
+            return "{$this->service_fee_amount}({$this->remittance_currency})";
+        } else {
+            if ($this->payment_amount_currency) {
+                return "{$this->service_fee_amount}({$this->payment_amount_currency})";
+            }
+            return "{$this->service_fee_amount}({$this->currency})";
+        }
+    }
 }
