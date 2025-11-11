@@ -426,7 +426,7 @@ return [
             ],
             [
                 'key' => 'offline-charge',
-                'path' => '/admin/offline-charge/create',
+                'path' => '/admin/user-statements/offline-charge/create',
                 'name' => '线下充值申请',
                 'name_en' => 'Offline Charge Create'
             ],
