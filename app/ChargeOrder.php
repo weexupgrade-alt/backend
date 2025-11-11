@@ -110,7 +110,8 @@ class ChargeOrder extends Model implements Auditable
         'actions',
         'account',
         'remittance_amount',
-        'deposit_amount'
+        'deposit_amount',
+        'service_fee'
     ];
 
     /**
