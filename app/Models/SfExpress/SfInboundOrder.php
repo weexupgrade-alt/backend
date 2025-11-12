@@ -332,7 +332,7 @@ class SfInboundOrder extends Model implements Auditable
             ],
             [
                 'name' => 'finished',// 上架完成
-                'from' => [static::STATE_RESERVED],
+                'from' => [static::STATE_RESERVED, static::STATE_ACCEPTED],
                 'to'   => static::STATE_ON_SHELVES,
                 'before' => function () {
                     $this->chargeOrder();
