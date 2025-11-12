@@ -12,6 +12,8 @@ use App\Http\Requests\Home\WarehouseEntriesController\UpdateRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\PrintRequest;
 use App\Http\Requests\Traits\WarehouseEntriesController\ShowRequest;
+use App\Imports\InboundOrderBoxes;
+use App\Imports\ScatterImport;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
@@ -36,6 +38,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
@@ -109,6 +112,11 @@ trait WarehouseEntriesController
         // 精准查询移除时间限制
         $removeTime = false;
 
+        // 用户在创建 转运订单时，会来查 符合条件的转运头程，这时候不能只看三个月的数据
+        if ($filterZeroBoxEntry && $isTransport) {
+            $removeTime = true;
+        }
+
         // 默认时间查询范围：最近三个月
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
@@ -117,6 +125,8 @@ trait WarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id)
             ->excludeImporting();// 排除导入中的数据
+
+        $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
 
         if ($isOfficialShipper == 'true') {
             $resourcesQuery->where('is_official_shipper', true);
@@ -440,21 +450,23 @@ trait WarehouseEntriesController
 
             // 记录item 总数
             $itemCount = 0;
-            foreach ($data['boxes'] as $index => $value) {
-                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                $box->entry_id = $warehouseEntry->id;
-                $box->save();
-
-                foreach ($value['items'] as $item) {
-                    $boxItem = new $warehouseEntryBoxItemModelName([
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]);
-                    $itemCount += $item['count'];
-                    $box->items()->save($boxItem);
+            $boxId = 0;
+            foreach ($data['boxes'] as $value) {
+                for ($i = 0; $i < $value['count']; $i++) {
+                    $boxId += 1;
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
+                    $box->entry_id = $warehouseEntry->id;
+                    $box->save();
+                    foreach ($value['items'] as $item) {
+                        $boxItem = new $warehouseEntryBoxItemModelName([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $itemCount += $item['count'];
+                        $box->items()->save($boxItem);
+                    }
+                    $warehouseEntry->boxes()->save($box);
                 }
-
-                $warehouseEntry->boxes()->save($box);
             }
             // 保存 item 总数
             $warehouseEntry->item_count = $itemCount;
@@ -484,21 +496,24 @@ trait WarehouseEntriesController
 
             // 记录 item 总数
             $itemCount = 0;
-            foreach ($data['boxes'] as $index => $value) {
-                $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                $box->entry_id = $warehouseEntry->id;
-                $box->save();
+            $boxId = 0;
+            foreach ($data['boxes'] as $value) {
+                for ($i = 0; $i < $value['count']; $i++) {
+                    $boxId += 1;
+                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
+                    $box->entry_id = $warehouseEntry->id;
+                    $box->save();
 
-                foreach ($value['items'] as $item) {
-                    $boxItem = new $warehouseEntryBoxItemModelName([
-                        'commodity_id' => $item['id'],
-                        'count' => $item['count']
-                    ]);
-                    $itemCount += $item['count'];
-                    $box->items()->save($boxItem);
+                    foreach ($value['items'] as $item) {
+                        $boxItem = new $warehouseEntryBoxItemModelName([
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count']
+                        ]);
+                        $itemCount += $item['count'];
+                        $box->items()->save($boxItem);
+                    }
+                    $warehouseEntry->boxes()->save($box);
                 }
-
-                $warehouseEntry->boxes()->save($box);
             }
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
@@ -551,24 +566,28 @@ trait WarehouseEntriesController
 
                 // 记录商品总数
                 $itemCount = 0;
-                foreach ($data['boxes'] as $index => $value) {
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $value['box_id']]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-                    // 根据头程单的状态，来确认重新创建的箱的状态
-                    $box->state = $boxState;
-                    $box->save();
+                $boxId = 0;
+                foreach ($data['boxes'] as $value) {
+                    for ($i = 0; $i < $value['count']; $i++) {
+                        $boxId += 1;
+                        $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
+                        $box->entry_id = $warehouseEntry->id;
+                        $box->save();
+                        // 根据头程单的状态，来确认重新创建的箱的状态
+                        $box->state = $boxState;
+                        $box->save();
 
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
+                        foreach ($value['items'] as $item) {
+                            $boxItem = new $warehouseEntryBoxItemModelName([
+                                'commodity_id' => $item['id'],
+                                'count' => $item['count']
+                            ]);
+                            $itemCount += $item['count'];
+                            $box->items()->save($boxItem);
+                        }
+
+                        $warehouseEntry->boxes()->save($box);
                     }
-
-                    $warehouseEntry->boxes()->save($box);
                 }
                 $warehouseEntry->item_count = $itemCount;
                 $warehouseEntry->save();
@@ -756,5 +775,43 @@ trait WarehouseEntriesController
     protected function getWarehouseEntryBoxItemModelName()
     {
         return InboundOrderBoxItem::class;
+    }
+
+    /**
+     * 入库单批量导入装箱单
+     */
+    public function batchStoreBox(Request $request)
+    {
+        if (!$request->hasFile('file')) {
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
+        }
+
+        $inboundOrderBoxesImport = new InboundOrderBoxes();
+        $sheets = Excel::toArray($inboundOrderBoxesImport, $request->file('file'));
+        if (!$sheets || !isset($sheets[1])) {   // 第 0 个 sheet 是填写示例， 第 1 个sheet 才是实际内容
+            throw new LogicException(Helper::trans('outbound-orders.batch-store.file-upload-error'), 422);
+        }
+        $data = $sheets[1];
+        // 去掉第一行，因为第一行是表头
+        array_shift($data);
+
+        // $data 是一个数组，每个元素是一行数据的数组， 结构是这样的： 0 => 标识号； 1 => 箱数 ；2 => sku ; 3 => 单箱数量；
+        // 增加校验： 1. sku 必须存在； 2.按照标识号合并，必须一致，且必须大于 0； 3. 同标识号下的 sku 不能重复
+        list($validResult, $data) = $inboundOrderBoxesImport->validateBoxData($data);
+        if (!$validResult) { // 如果是有错误，返回错误文件给用户
+            $url = $inboundOrderBoxesImport->generateErrorExcel($data);
+            return $this->response([
+                'success' => false,
+                'errorFileUrl' => $url
+            ], null, 422);
+        }
+
+        // 如果没有错误， 则按照 标识号进行分组， 返回分组后的数据 给前端
+        $groupedData = $inboundOrderBoxesImport->groupDataByIdentifier($data);
+
+        return $this->response([
+            'success' => true,
+            'data' => $groupedData
+        ]);
     }
 }
