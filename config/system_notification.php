@@ -225,7 +225,7 @@ Once again, we sincerely appreciate your understanding, support, and cooperation
 
 Best regards!',
         ],
-        'end_at' => '2025-10-02',
+        'end_at' => '2026-01-31',
     ],
     [
         'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
