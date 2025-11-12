@@ -1,0 +1,580 @@
+<?php
+
+namespace Tests\Commands\Ones;
+
+use App\Commodity;
+use App\CommodityWarehouse;
+use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
+use App\Jobs\Inventory\AvaiInventoryIncreaseJob;
+use App\Jobs\Inventory\OrderBacklogLockJob;
+use App\Models\WarehouseStorageCommodityBacklog;
+use App\Models\WarehouseStorageTask;
+use App\OrderItem;
+use App\OutboundOrder;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
+use App\User;
+use App\Warehouse;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Support\Facades\Bus;
+use ReflectionClass;
+use Tests\old\FeatureTestCase;
+
+class StatisticRepeatLockStockCommoditiesCommandTest extends FeatureTestCase
+{
+    private $order = null;
+    private $lackStockOrder = null;
+    private $commodityWarehouse = null;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+
+        $this->mockUserPanel([
+            'credit' => 1000,
+            'balance' => 1000,
+        ]);
+        $user = User::query()->first();
+        $this->user = $user;
+
+        // 构造小包数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $this->commodityWarehouse = $this->commodityWarehouseCreateOrUpdate([
+            'sorting_count' => 3,
+            'commodity_id' => $commodity,
+            'updated_at' => now()->subMinutes(6),
+        ]);
+
+        // 构造有货订单
+        $this->order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => $this->commodityWarehouse->warehouse_id,
+            'stock_sufficiency' => true,
+            'confirm_at' => now()->subMinutes(6),
+        ]);
+        $this->order->changeState(OutboundOrder::STATE_SORTED);
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $this->order->id,
+            'commodity_id' => $this->commodityWarehouse->commodity_id,
+            'count' => 2,
+        ]);
+
+        // 构造缺货订单
+        $this->lackStockOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => $this->commodityWarehouse->warehouse_id,
+            'stock_sufficiency' => false,
+        ]);
+        $this->lackStockOrder->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+
+        \factory(OrderItem::class)->create([
+            'orderable_id' => $this->lackStockOrder->id,
+            'commodity_id' => $this->commodityWarehouse->commodity_id,
+            'count' => 1,
+        ]);
+    }
+
+    /**
+     * 统计大宗、小包商品重复锁库存产生的商品脏数据 - 成功
+     * @test
+     * @group feature/commands
+     */
+    public function testStatisticSuccess()
+    {
+        $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
+    }
+
+    /**
+     * 统计大宗、小包商品重复锁库存产生的商品脏数据并修复 - 成功
+     * @test
+     * @group feature/commands
+     */
+    public function testStatisticAndFixSuccess()
+    {
+        // 模拟任务
+        $busFake = Bus::fake();
+
+        $this->artisan('ones:statistic-repeat-lock-stock-commodities --fix=1')->assertSuccessful();
+        $this->assertEquals(
+            2,
+            CommodityWarehouse::query()
+                ->where('id', $this->commodityWarehouse->id)
+                ->value('sorting_count')
+        );
+
+        // 获取已分发任务列表
+        $dispatchedJobs = $busFake->dispatched(AvaiInventoryIncreaseJob::class);
+
+        // 断言任务数量
+        $this->assertCount(1, $dispatchedJobs);
+
+        // 断言任务类型
+        foreach ($busFake->dispatched(AvaiInventoryIncreaseJob::class) as $key => $job) {
+            $reflectionJob = new ReflectionClass($job);
+            $protectedPropertyWarehouseId = $reflectionJob->getProperty('warehouseId');
+            $protectedPropertyWarehouseId->setAccessible(true);
+            $protectedPropertyCommodityId = $reflectionJob->getProperty('commodityId');
+            $protectedPropertyCommodityId->setAccessible(true);
+
+            $jobWarehouseId = $protectedPropertyWarehouseId->getValue($job);
+            $jobCommodityId = $protectedPropertyCommodityId->getValue($job);
+
+            $this->assertEquals($this->commodityWarehouse->warehouse_id, $jobWarehouseId);
+            $this->assertEquals($this->commodityWarehouse->commodity_id, $jobCommodityId);
+        }
+    }
+
+    /**
+     * 假设有订单库存充足，但未有锁定sorting_count， stock_sufficiency 标记为了 false，应当要能检测出来
+     */
+    public function testCheckNotLockWhileSufficiency()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $storage = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'storage_area' => Warehouse::AREA_RACK,
+            'release_at' => null,
+        ]);
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'count' => 100,
+            'mounted_count' => 100,
+            'user_id' => $this->user->id,
+            'commodity_id' => $commodity->id,
+            'container_id' => $storage->container_id,
+            'warehouse_id' => 1,
+            'released_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            'box_id' => $box->id,
+        ]);
+        $this->commodityWarehouseCreateOrUpdate([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'sorting_count' => 0
+        ]);
+
+        // 这单库存充足，但标记为不足，应当要检测出来
+        $orderSufficiency = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => false,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $orderSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $orderSufficiency['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+
+        // 这单库存确实库存不足
+        $orderNotSufficiency = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => false,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $orderNotSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $orderNotSufficiency['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 101,
+        ]);
+
+        // 以下检测大宗的：
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulkCommodity->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $item = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => factory(WarehouseStorageBox::class)->create([
+                'container_id' => $container,
+            ]),
+            'mounted_count' => 100,
+            'count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'container_id' => $container->container_id,
+            'warehouse_id' => 1,
+            'put_on_at' => now(),
+            'released_at' => null,
+        ]);
+        $container->take_batch_id = $item->id;
+        $container->take_batch_time = $item->put_on_at;
+        $container->save();
+
+        // 大宗库存充足的，但是标记为不足, 应当要检测出来
+        $bulkOrderSufficiency = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => false,
+        ]);
+        $bulkOrderSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $bulkOrderSufficiency->items()->save(new OrderItem([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]));
+
+        // 大宗库存确实不足的，应当不检测出来
+        $bulkOrderNotSufficiency = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => false,
+        ]);
+        $bulkOrderNotSufficiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $bulkOrderNotSufficiency->items()->save(new OrderItem([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 200,
+        ]));
+
+
+        // 第一次检测到，不处理
+        $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
+        $this->assertEquals(false, $orderSufficiency->refresh()->stock_sufficiency);
+        $this->assertEquals(false, $bulkOrderSufficiency->refresh()->stock_sufficiency);
+
+        // 第二次检测到，会进行修复
+        $this->artisan('ones:statistic-repeat-lock-stock-commodities')->assertSuccessful();
+        $this->assertEquals(true, $orderSufficiency->refresh()->stock_sufficiency);
+        $this->assertEquals(true, $bulkOrderSufficiency->refresh()->stock_sufficiency);
+    }
+
+    /**
+     * 测试：订单被标记为库存不足，但实际上库存充足，但这些库存都被锁定了
+     * 所以其实是正常情况， 不会被检测出来
+     **/
+    public function testCanDeduceCount()
+    {
+        // 以下检测大宗的：
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $bulkWarehouseStorage = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'commodity_id' => $bulkCommodity->id,
+            'maxcount' => 1000,
+        ]);
+
+        $bulkStorageBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $bulkWarehouseStorage->id,
+        ]);
+        $boxItem = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $bulkCommodity->id,
+            'box_id' => $bulkStorageBox->id,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'warehouse_id' => $bulkWarehouseStorage->warehouse_id,
+            'storage_area' => $bulkWarehouseStorage->storage_area,
+            'mounted_count' => 100,
+        ]);
+
+
+        // 库存100，但订单只需1个，但还是被标记为不足，因为库存被锁定了
+        $orderUnsuffiency = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => false,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $orderUnsuffiency->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $orderUnsuffiency->items()->save(new OrderItem([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]));
+
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
+            'source_id' => 123,
+            'source' => WarehouseStorageTask::SOURCE_BULK_SCATTERED_PUT_AWAY,
+            'commodity_id' => $bulkCommodity->id,
+            'warehouse_id' => $orderUnsuffiency->id,
+            'count' => 100,
+            'container_id' => $bulkWarehouseStorage->container_id,
+            'batch_id' => $boxItem->id,
+            'warehouses_storages_id' => $bulkWarehouseStorage->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+
+        $this->assertFalse($bulkCommodity->canDeduceCount(1, $orderUnsuffiency->warehouse_id, false));
+    }
+
+    /**
+     * 小包订单标记库存充足，但item标记为不足，应当能检测出来
+     **/
+    public function testCheckOrderBackLogWhenOrderSuffiencyButItemNotSuffiency()
+    {
+        \Queue::fake();
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
+        ]);
+
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$commodity->id}, {$commodity->barCode}，但未生成下架方案", file_get_contents($logPath));
+        \Queue::assertPushedOn(BusinessEventsInventory::getQueue($commodity->user_id), OrderBacklogLockJob::class);
+    }
+
+    /**
+     * 大宗订单: 订单标记库存充足，但item标记为不足，应当能检测出来
+     */
+    public function testCheckBulkOrderBackLogWhenOrderSuffiencyButItemNotSuffiency()
+    {
+        \Queue::fake();
+        $bulk = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+
+        $order->changeState(OutboundOrder::STATE_SORTED);
+        $order->items()->save(new OrderItem([
+            'commodity_id' => $bulk->id,
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
+        ]));
+
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，订单库存充足，但商品：{$bulk->id}, {$bulk->barCode}，但未生成下架方案", file_get_contents($logPath));
+        \Queue::assertPushedOn(BusinessEventsInventory::getQueue($bulk->user_id), OrderBacklogLockJob::class);
+    }
+
+    /**
+     * 小包订单：item 标记超过最大容量，但发货数量小于流通区最大容量，应当能检测出来
+     */
+    public function testCheckOrderBackLogWhenContainerInsuffiency()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $item = factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
+        ]);
+        factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+            // 最大容量为1k
+        ]);
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但发货数量为：{$item->count}", file_get_contents($logPath));
+    }
+
+    /**
+     * 大宗订单：item 标记超过最大容量，但发货数量小于流通区最大容量，应当能检测出来
+     */
+    public function testCheckBulkOrderBackLogWhenContainerInsuffiency()
+    {
+        $bulk = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $item = new OrderItem([
+            'commodity_id' => $bulk->id,
+            'count' => 2,
+            'lock_status' => OrderItem::SKU_CONTAINER_INSUFFINCIENCY,
+        ]);
+        $order->items()->save($item);
+        $item->save();
+
+        factory(WarehouseStorage::class)->create([
+            'warehouse_id' => $order->warehouse_id,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：超过储位上限，但发货数量为：{$item->count}", file_get_contents($logPath));
+    }
+
+
+    /**
+     * 小包订单：锁定数量与订单数量不一致，应当能检测出来
+     */
+    public function testCheckOrderBackLogWhenLockCountNotEqualOrderCount()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'stock_sufficiency' => true,
+            'warehouse_id' => 1,
+            'label_image_url' => '',
+        ]);
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => OutboundOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]);
+
+        $container = factory(WarehouseStorage::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'release_at' => null,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => $order->warehouse->id,
+            'count' => 888,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，中的商品: {$commodity->id}, {$commodity->barCode} 数量为：1,但backlog 中下架方案，锁定数量为：888", file_get_contents($logPath));
+    }
+
+    /**
+     * 大宗订单：锁定数量与订单数量不一致，应当能检测出来
+     */
+    public function testCheckBulkOrderBackLogWhenLockCountNotEqualOrderCount()
+    {
+        $bulk = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'stock_sufficiency' => true,
+        ]);
+        $order->changeState(OutboundOrder::STATE_SORTED);
+
+        $order->items()->save(new OrderItem([
+            'commodity_id' => $bulk->id,
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_SUFFINCIENCY,
+        ]));
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+
+        $container = factory(WarehouseStorage::class)->create([
+            'warehouse_id' => $order->warehouse_id,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'user_id' => $this->user->id,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $bulk->id,
+            'container_id' => $this->faker->randomNumber(),
+            'maxcount' => 1000,
+            'is_transport' => false,
+        ]);
+
+        // 订单数量1个，但锁定数量为888
+        factory(WarehouseStorageCommodityBacklog::class)->create([
+            'source_id' => $order->id,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            'commodity_id' => $bulk->id,
+            'warehouse_id' => $order->warehouse->id,
+            'count' => 888,
+            'container_id' => 1,
+            'batch_id' => 1,
+            'warehouses_storages_id' => $container->id,
+            'is_location_last_storage' => false,
+            'put_on_at' => now(),
+            'serial_number' => 1,
+        ]);
+
+        $command = new StatisticRepeatLockStockCommoditiesCommand();
+        $command->checkOrderBackLog();
+
+        $logPath = storage_path('logs/statistic-repeat-lock-stock-commodities.log');
+        $this->assertFileExists($logPath);
+        $this->assertStringContainsString("订单：{$order->id},{$order->orderId}，中的商品: {$bulk->id}, {$bulk->barCode} 数量为：1,但backlog 中下架方案，锁定数量为：888", file_get_contents($logPath));
+    }
+}

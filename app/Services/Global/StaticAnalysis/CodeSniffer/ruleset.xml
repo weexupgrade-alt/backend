@@ -1,3 +1,6 @@
 <ruleset name="CustomStandard">
     <description>Custom coding standard for the project</description>
+
+    <!-- Include custom sniffs -->
+    <rule ref="./app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php"/>
 </ruleset>
