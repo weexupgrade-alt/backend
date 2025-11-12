@@ -13,8 +13,9 @@ use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Tests\FeatureTestCase;
 
@@ -24,7 +25,7 @@ use Tests\FeatureTestCase;
 // @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
+    use RefreshDatabase;
     use WithFaker;
 
     public function setUp(): void
@@ -209,9 +210,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'isOfficialShipper' => false,
                 'entryType' => 'express',
                 'trackingNumber' => '00000000',
+                'warehouseId' => 1,
                 'boxes' => [
                     [
                         'box_id' => 1,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -340,11 +343,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                             'packingListUrl' => null,
                             'customsFileUrl' => null,
                             'remark' => '温生海运，编号A-13箱，',
+                            'warehouseId' => $warehouseId,
                             'boxes' =>
                                 array(
                                     0 =>
                                         array(
                                             'box_id' => $warehouseEntryBox->id,
+                                            'count' => 1,
                                             'items' =>
                                                 array(
                                                     0 =>
@@ -376,27 +381,27 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-//    public function testDestroy()
-//    {
-//        $entry = factory(InboundOrder::class)->create([
-//            'user_id' => 80000,
-//            'warehouse_id' => 1,
-//            'entryId' => $this->faker->word(),
-//        ]);
-//        $bodyList = array(
-//            0 =>
-//                array(),
-//        );
-//        foreach ($bodyList as $body) {
-//            /**
-//             * url = /home/warehouse-entries/482504152564502528
-//             * method = DELETE
-//             * body = [[]]
-//             */
-//            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
-//            $response->assertStatus(200);
-//        }
-//    }
+    //    public function testDestroy()
+    //    {
+    //        $entry = factory(InboundOrder::class)->create([
+    //            'user_id' => 80000,
+    //            'warehouse_id' => 1,
+    //            'entryId' => $this->faker->word(),
+    //        ]);
+    //        $bodyList = array(
+    //            0 =>
+    //                array(),
+    //        );
+    //        foreach ($bodyList as $body) {
+    //            /**
+    //             * url = /home/warehouse-entries/482504152564502528
+    //             * method = DELETE
+    //             * body = [[]]
+    //             */
+    //            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
+    //            $response->assertStatus(200);
+    //        }
+    //    }
 
     /**
      * @return void
@@ -459,11 +464,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                     'packingListUrl' => null,
                     'customsFileUrl' => null,
                     'remark' => null,
+                    'warehouseId' => $warehouseId,
                     'boxes' =>
                         array(
                             0 =>
                                 array(
                                     'box_id' => $warehouseEntryBox->id,
+                                    'count' => 1,
                                     'items' =>
                                         array(
                                             0 =>
@@ -516,11 +523,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'packingListUrl' => null,
             'customsFileUrl' => null,
             'remark' => null,
+            'warehouseId' => $warehouseId,
             'boxes' =>
                 array(
                     0 =>
                         array(
                             'box_id' => $warehouseEntryBox->id,
+                            'count' => 1,
                             'items' =>
                                 array(
                                     0 =>
@@ -612,9 +621,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'isOfficialShipper' => false,
                 'entryType' => 'express',
                 'trackingNumber' => '00000000',
+                'warehouseId' => $warehouseId,
                 'boxes' => [
                     [
                         'box_id' => $warehouseEntryBox->id,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -737,9 +748,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'packingListUrl' => null,
                 'customsFileUrl' => null,
                 'remark' => '温生海运，编号A-13箱，',
+                'warehouseId' => $warehouseId,
                 'boxes' => [
                     [
                         'box_id' => $warehouseEntryBox->id,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -836,6 +849,109 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'message' => '没有设置箱子',
             'code' => 400
         ]);
+    }
+
+
+    /**
+     * 导入装箱单，文件是错误的情况
+     */
+    public function testBatchStoreBoxWhileFileError()
+    {
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => '',
+        ]);
+        $this->assertEquals("文件上传错误", $response->json('message'));
+    }
+
+    /**
+     * 导入装箱单： sku 不存在的情况 ，应当导入不成功
+     */
+    public function testBatchStoreBoxWhileSkuNotExist()
+    {
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/files/入库单sku导入模板-sku不存在.xlsx'),
+                '入库单sku导入模板-sku不存在.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 导入装箱单：统一箱子 sku 重复
+     */
+    public function testBatchStoreBoxWhileSkuRepeated()
+    {
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1', // 这个 sku1 于测试文件中重复
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/files/入库单sku导入模板-sku重复.xlsx'),
+                '入库单sku导入模板-sku重复.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 同箱子标识的 箱子数量不一致
+     */
+    public function testBatchStoreBoxWhileBoxCountNotEqual()
+    {
+        $this->withoutExceptionHandling();
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1',
+        ]);
+
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku2',
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/files/入库单sku导入模板-箱子数量不一致.xlsx'),
+                '入库单sku导入模板-箱子数量不一致.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 导入装箱单成功的情况
+     */
+    public function testBatchStoreBoxSuccess()
+    {
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1',
+        ]);
+
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku2',
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/files/入库单sku导入模板-成功.xlsx'),
+                '入库单sku导入模板-成功.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $response->assertOk();
     }
 }
 // @codingStandardsIgnoreEnd

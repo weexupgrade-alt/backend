@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
 
+// phpcs:ignoreFile
 class CommoditiesControllerTest extends FeatureTestCase
 {
     use SignIn;
@@ -207,7 +208,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $response = $this->signIn($this->user)->postJson(route('home.commodities.store', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
-        $response->assertJsonPath('message', '申报价值必须大于 0.01');
+        $response->assertJsonPath('message', '申报价值必须在 0.01 到 999999.99 之间');
 
         // weight.required
         $data = [
@@ -635,8 +636,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             'width'              => 1,
             'length'             => $this->faker->numberBetween(1, 999999),
             'height'             => 1,
-            'category_id'        =>
-            1,
+            'category_id'        => 1,
         ];
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(400);
@@ -656,13 +656,30 @@ class CommoditiesControllerTest extends FeatureTestCase
             'width'              => 1,
             'length'             => $this->faker->numberBetween(1, 999999),
             'height'             => 1,
-            'category_id'        =>
-            1,
+            'category_id'        => 1,
         ];
         $response = $this->signIn($this->user)->putJson(route('home.commodities.update', $data));
         $response->assertStatus(400);
         // 断言返回的json中message
         $response->assertJsonPath('message', '英文申报名称不能包含特殊字符');
+        // declareValue.max
+        $dataDeclareValue = [
+            'commodity'          => $commodity->id,
+            'barCode'            => '12345test2',
+            'SKU'                => '12345test1',
+            'declareEnglishName' => 'English Name',
+            'declareChineseName' => '中文名称',
+            'declareValue'       => 8899999999,
+            'weight'             => 1,
+            'width'              => 1,
+            'length'             => $this->faker->numberBetween(1, 999999),
+            'height'             => 1,
+            'category_id'        => 1,
+        ];
+        $response = $this->signIn($this->user)->postJson(route('home.commodities.store', $dataDeclareValue));
+        $response->assertStatus(400);
+        // 断言返回的json中message
+        $response->assertJsonPath('message', '申报价值必须在 0.01 到 999999.99 之间');
     }
 
     /**

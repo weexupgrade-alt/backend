@@ -3,6 +3,46 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '6b9a8c50-1ae9-418d-b324-48f9d306c0c8',
+        'title' => [
+            'cn' => '美国感恩节放假通知',
+            'en' => 'U.S. Thanksgiving Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国感恩节至美通美国海外仓当地时间11月27日周四（北京时间11月28日周五）放假一天。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年11月11日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+Zipto\'s U.S. overseas warehouse will be closed for one day on Thursday, November 27 (local time), which is Friday, November 28 (Beijing time), for the U.S. Thanksgiving holiday.<br><br>
+
+During the holiday:<br>
+Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations.<br>
+Zipto\'s domestic office will operate as usual, and overseas warehouses in other regions will continue normal receiving and shipping operations.<br><br>
+
+Please arrange your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+Thank you for your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+November 11, 2025',
+        ],
+        'end_at' => '2025-11-30',
+    ],
+    [
         'uuid' => '2c12b77f-52c2-4dfa-9740-a87a3222b36e',
         'title' => [
             'cn' => '2025年旺季附加费通知',

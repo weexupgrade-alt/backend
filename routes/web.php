@@ -89,6 +89,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         // 入库单
         Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('home.warehouse-entries.spread-batch-delete');
         Route::post('warehouse-entries/batch-create', 'WarehouseEntriesController@batchStore')->name('home.warehouse-entries.batch-store');
+        Route::post('warehouse-entries/batch-create-box', 'WarehouseEntriesController@batchStoreBox')->name('home.warehouse-entries.batch-store-boxes');
         Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('home.warehouse-entries.print');
         Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('home.warehouse-entries.change-state');
         Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'home']);
