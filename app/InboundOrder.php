@@ -944,9 +944,11 @@ class InboundOrder extends AppModel implements Auditable
             $this->saveStateTable();
             // 入库单可重复上架，只有第一次上架需要执行finished
             // SF 订单在关单时扣费
-            if ($this->canRunEvent('finished') && !$this->isSfOrder()) {
+            if ($this->canRunEvent('finished')) {
                 // 入库单可重复上架，只有第一次上架需要执行扣费
-                $this->chargePrice();
+                if (!$this->isSfOrder()) {
+                    $this->chargePrice();
+                }
                 $this->runEvent('finished');
             }
         });
