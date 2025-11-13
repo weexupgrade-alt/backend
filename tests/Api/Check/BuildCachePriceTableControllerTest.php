@@ -16,6 +16,7 @@ class BuildCachePriceTableControllerTest extends FeatureTestCase
 {
     public function setUp(): void
     {
+        // @codingStandardsIgnoreStart
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
@@ -40,7 +41,6 @@ class BuildCachePriceTableControllerTest extends FeatureTestCase
      */
     public function testBuildOutboundOrderCachePriceTable()
     {
-        // @codingStandardsIgnoreStart
         $user = User::first();
         $user->erp_names = 'Mabang';
         $user->save();

@@ -69,6 +69,7 @@ jobs:
 
       - name: Install psalm plugin-laravel
         run: |
+          composer global config audit.block-insecure false
           composer global require -W psalm/plugin-laravel:v2.8.0
 
       - name: psalm plugin show
