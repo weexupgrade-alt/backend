@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Models\LabelChangeLog;
 use App\ReturnOrder;
 use App\User;
 use App\Warehouse;
@@ -93,5 +94,25 @@ class ReturnOrderTest extends TestCase
         $this->returnOrder->deleted_at = now();
         $actions = $method->invoke($this->returnOrder);
         $this->assertEquals(['view'], $actions);
+    }
+
+    /**
+     * 测试 labelChangeLogs 关联关系
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testLabelChangeLogsRelationSuccess()
+    {
+        $returnOrder = $this->returnOrder;
+        $returnOrder->id = 2343243243245645645;
+
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+            'change_type' => 'getlabel',
+        ]);
+
+        $this->assertTrue($returnOrder->labelChangeLogs()->where('change_type', 'getlabel')->exists());
     }
 }

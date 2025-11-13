@@ -7,6 +7,7 @@ use App\Observers\ValidationTrackingObserver;
 use App\Traits\HasSnowflakePrimary;
 use App\Helper;
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
+use App\Models\LabelChangeLog;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Class BulkOutboundOrderDeliveryBox
@@ -30,6 +32,8 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property float|null $base_shipping_charge
  * @property string|null $tracking_no
  * @property string $label_image_url
+ * @property string|null $label_md5
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\PackingMaterial $packingMaterial
@@ -67,7 +71,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         'type',
         'packing_material_id',
         'dimension_info',
-        'label_image_url'
+        'label_image_url',
+        'label_md5'
     ];
 
     protected $appends = ['itemIds'];
@@ -242,6 +247,15 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         return route('images-to-pdf') . '?image-urls[]=' . $url;
+    }
+
+    /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
     }
 
     public function isAutoUpsLabel()

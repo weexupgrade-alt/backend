@@ -12,6 +12,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
+use App\Models\LabelChangeLog;
 use App\Models\OutboundOrderDeliveryItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
@@ -65,6 +66,7 @@ use Psr\Container\NotFoundExceptionInterface;
  *
  * @property array|null $state_table
  * @property Collection $items
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @protected int $item_count
  * @property string|null $scan_order_at
  * @property int $custom_channel
@@ -106,6 +108,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $processing_charge_discount
  * @property string|float|null $packing_charge
  * @property string|null $label_image_url
+ * @property string|null $label_md5
  * @property string|null $label
  * @property array|null $price_table
  * @property string|null $cn22_form_url
@@ -1474,6 +1477,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         return $images;
+    }
+
+    /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
     }
 
     /**

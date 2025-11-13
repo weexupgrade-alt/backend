@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Helper;
+use App\Models\LabelChangeLog;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
@@ -26,6 +27,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $orderId
  * @property array|null $price_table
  * @property string $label_image_url
+ * @property string|null $label_md5
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @property string|null $tracking_no
  * @property bool $label_fetched
  * @property string $state
@@ -94,7 +97,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     protected $table = 'return_orders';
 
-    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info', 'currency'];
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info', 'currency', 'label_image_url', 'label_md5'];
 
     protected $casts = [
         'price_table' => 'json',
@@ -471,6 +474,15 @@ class ReturnOrder extends ShippingOrder implements Auditable
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
     }
 
     public static function boot()

@@ -35,6 +35,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use App\Helper;
+use App\Models\LabelChangeLog;
 use App\Services\Business\Charge\ChargeItem;
 
 // @codingStandardsIgnoreStart
@@ -1616,6 +1617,25 @@ class OutboundOrderTest extends FeatureTestCase
         // 自提渠道
         $this->assertStringContainsString('\u81ea\u63d0\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 自提费
         $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
+    }
+
+    /**
+     * 测试 labelChangeLogs 关联关系
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testLabelChangeLogsRelationSuccess()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => OutboundOrder::class,
+            'orderable_id' => $outboundOrder->id,
+            'change_type' => 'getlabel',
+        ]);
+
+        $this->assertTrue($outboundOrder->labelChangeLogs()->where('change_type', 'getlabel')->exists());
+
     }
 }
 // @codingStandardsIgnoreEnd
