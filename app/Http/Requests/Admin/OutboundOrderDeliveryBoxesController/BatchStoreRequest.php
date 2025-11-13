@@ -34,12 +34,12 @@ class BatchStoreRequest extends FormRequest
                 }
             ],
             'boxes' => 'array|required',
-            'box.*.box_count' => 'required|numeric|min:1',
-            'box.*.weight' => 'nullable|numeric|min:1',
-            'box.*.items' => 'required|array|min:1',
-            'box.*.items.*.count' => 'required|integer|min:1',
-            'box.*.items.*.commodity_id' => 'required|integer',
-            'box.*.packing_material_id' => 'nullable|integer',
+            'boxes.*.box_count' => 'required|numeric|min:1',
+            'boxes.*.weight' => 'nullable|numeric|min:1',
+            'boxes.*.items' => 'required|array|min:1',
+            'boxes.*.items.*.count' => 'required|integer|min:1',
+            'boxes.*.items.*.commodity_id' => 'required|integer',
+            'boxes.*.packing_material_id' => 'nullable|integer',
         ];
     }
 }
