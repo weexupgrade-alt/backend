@@ -12,22 +12,24 @@ class CheckTokenMiddleware
     /**
      * auth认证 & 保存请求响应日志
      *
-     * @param  Request                                    $request
-     * @param  Closure(Request): (Response|JsonResponse)  $next
+     * @param Request $request
+     * @param Closure(Request): (Response|JsonResponse) $next
      *
      * @return Response|JsonResponse
      */
     public function handle(Request $request, Closure $next): Response|JsonResponse
     {
         $token = $request->header('Authorization');
+        $tokenConfigs = array_values(config('check.tokens'));
+        $tokenValue = str_replace('Bearer ', '', $token);
 
-        if (!$token || $token !== 'Bearer ' . config('check.dispatch_check_token')) {
+        if (!$token || !in_array($tokenValue, $tokenConfigs)) {
             return response()->json([
-                'success'    => false,
+                'success' => false,
                 'serverTime' => time(),
-                'errorCode'  => '100001',
-                'errorMsg'   => 'Unauthorized access. Invalid or missing token.',
-                'result'     => []
+                'errorCode' => '100001',
+                'errorMsg' => 'Unauthorized access. Invalid or missing token.',
+                'result' => []
             ], 401);
         }
         // 如果验证通过，继续处理请求
