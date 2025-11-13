@@ -40,6 +40,7 @@ class BuildCachePriceTableControllerTest extends FeatureTestCase
      */
     public function testBuildOutboundOrderCachePriceTable()
     {
+        // @codingStandardsIgnoreStart
         $user = User::first();
         $user->erp_names = 'Mabang';
         $user->save();
@@ -100,5 +101,6 @@ class BuildCachePriceTableControllerTest extends FeatureTestCase
                     "sum" => 1.0
                 ]
             ]);
+        // @codingStandardsIgnoreEnd
     }
 }
