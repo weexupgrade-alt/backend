@@ -64,6 +64,8 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816 extends Com
             8, // SALES_MANAGER
             9, // SALES
             15,// ACCOUNTING
+            10,// CS_MANAGER
+            11,// CUSTOMER_SERVICE
         ];
 
         // warehouses：要添加的仓库，不填表示所有仓库
@@ -383,6 +385,25 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816 extends Com
                             [
                                 'group' => 'financial-transactions',
                                 'permission' => 'admin.financial-transactions.delete',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ],
+                        ],
+                    ],
+                    [
+                        'group' => 'financial-transactions',
+                        'permission' => 'financial-transactions-export-excel',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'effect' => 'allow',
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'financial-transactions',
+                                'permission' => 'admin.financial-transactions.index.export-excel',
                                 'admin_attributes' => 'r.admin_rule.password_verify == 1',
                                 'attributes' => null,
                                 'effect' => 'allow',

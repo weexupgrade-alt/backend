@@ -6,10 +6,12 @@ use App\AdminUser;
 use App\BackendTask;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\InboundOrder;
 use App\Models\FinancialTransaction;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SpecialRefundExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Redis;
@@ -50,11 +52,17 @@ class SpecialRefundReaderTest extends FeatureTestCase
         $this->assertIsArray($header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.user-id'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.currency'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-dimension'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-warehouse'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-inbound-order'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-amount'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-remark'), $header);
         
         $this->assertEquals('user_id', $header[__('financial-transactions.excel-header.user-id')]);
         $this->assertEquals('currency', $header[__('financial-transactions.excel-header.currency')]);
+        $this->assertEquals('refund_dimension', $header[__('financial-transactions.excel-header.refund-dimension')]);
+        $this->assertEquals('refund_warehouse', $header[__('financial-transactions.excel-header.refund-warehouse')]);
+        $this->assertEquals('refund_inbond_order', $header[__('financial-transactions.excel-header.refund-inbound-order')]);
         $this->assertEquals('amount', $header[__('financial-transactions.excel-header.refund-amount')]);
         $this->assertEquals('remark', $header[__('financial-transactions.excel-header.refund-remark')]);
     }
@@ -94,6 +102,8 @@ class SpecialRefundReaderTest extends FeatureTestCase
         
         $this->assertIsArray($result);
         $this->assertArrayHasKey('users', $result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
         $this->assertArrayHasKey('hash', $result);
         $this->assertIsString($result['hash']);
     }
@@ -116,8 +126,148 @@ class SpecialRefundReaderTest extends FeatureTestCase
         
         $this->assertIsArray($result);
         $this->assertArrayHasKey('users', $result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
         $this->assertArrayHasKey('hash', $result);
         $this->assertEmpty($result['users']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SpecialRefundReader
+     * 测试 checkData 方法 - 仓库数据验证
+     */
+    public function testCheckDataWithWarehouses()
+    {
+        $reader = new SpecialRefundReader();
+        
+        // 创建测试仓库
+        $warehouse1 = factory(Warehouse::class)->create(['code' => 'WH001']);
+        $warehouse2 = factory(Warehouse::class)->create(['code' => 'WH002']);
+        
+        $data = [
+            'users' => [],
+            'warehouses' => ['WH001', 'WH002']
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertIsArray($result['warehouseList']);
+        $this->assertArrayHasKey('WH001', $result['warehouseList']);
+        $this->assertArrayHasKey('WH002', $result['warehouseList']);
+        $this->assertEquals($warehouse1->id, $result['warehouseList']['WH001']);
+        $this->assertEquals($warehouse2->id, $result['warehouseList']['WH002']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SpecialRefundReader
+     * 测试 checkData 方法 - 空仓库数据
+     */
+    public function testCheckDataWithEmptyWarehouses()
+    {
+        $reader = new SpecialRefundReader();
+        
+        $data = [
+            'users' => [],
+            'warehouses' => []
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertEmpty($result['warehouseList']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SpecialRefundReader
+     * 测试 checkData 方法 - 入库单数据验证
+     */
+    public function testCheckDataWithInboundOrders()
+    {
+        $reader = new SpecialRefundReader();
+        
+        // 创建测试入库单 - entryId会自动生成，我们需要先创建再获取
+        $inbound1 = factory(InboundOrder::class)->create();
+        $inbound2 = factory(InboundOrder::class)->create();
+        
+        $data = [
+            'users' => [],
+            'inbounds' => [$inbound1->entryId, $inbound2->entryId]
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
+        $this->assertIsArray($result['inboundOrderList']);
+        $this->assertArrayHasKey($inbound1->entryId, $result['inboundOrderList']);
+        $this->assertArrayHasKey($inbound2->entryId, $result['inboundOrderList']);
+        $this->assertEquals($inbound1->id, $result['inboundOrderList'][$inbound1->entryId]);
+        $this->assertEquals($inbound2->id, $result['inboundOrderList'][$inbound2->entryId]);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SpecialRefundReader
+     * 测试 checkData 方法 - 空入库单数据
+     */
+    public function testCheckDataWithEmptyInboundOrders()
+    {
+        $reader = new SpecialRefundReader();
+        
+        $data = [
+            'users' => [],
+            'inbounds' => []
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
+        $this->assertEmpty($result['inboundOrderList']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SpecialRefundReader
+     * 测试 checkData 方法 - 完整数据验证
+     */
+    public function testCheckDataWithAllData()
+    {
+        $reader = new SpecialRefundReader();
+        
+        // 创建测试数据
+        $warehouse = factory(Warehouse::class)->create(['code' => 'WH001']);
+        $inbound = factory(InboundOrder::class)->create();
+        
+        $data = [
+            'users' => [1, 2],
+            'warehouses' => ['WH001'],
+            'inbounds' => [$inbound->entryId]
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('users', $result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
+        $this->assertArrayHasKey('hash', $result);
+        
+        $this->assertCount(1, $result['warehouseList']);
+        $this->assertCount(1, $result['inboundOrderList']);
+        $this->assertEquals($warehouse->id, $result['warehouseList']['WH001']);
+        $this->assertEquals($inbound->id, $result['inboundOrderList'][$inbound->entryId]);
     }
 
     /**

@@ -9,6 +9,8 @@ use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransactio
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Exception;
+use App\Warehouse;
+use App\InboundOrder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Throwable;
@@ -24,6 +26,9 @@ class StatementRefundReader extends ExcelReader
         $this->map = [
             (string)__('financial-transactions.excel-header.user-id') => 'user_id',
             (string)__('financial-transactions.excel-header.currency') => 'currency',
+            (string)__('financial-transactions.excel-header.refund-dimension') => 'refund_dimension',
+            (string)__('financial-transactions.excel-header.refund-warehouse') => 'refund_warehouse',
+            (string)__('financial-transactions.excel-header.refund-inbound-order') => 'refund_inbond_order',
             (string)__('financial-transactions.excel-header.refund-statement') => 'statement',
             (string)__('financial-transactions.excel-header.refund-amount') => 'amount',
             (string)__('financial-transactions.excel-header.refund-remark') => 'refund_remark',
@@ -68,14 +73,42 @@ class StatementRefundReader extends ExcelReader
                 $statementData = app('user_panel')->getStatements(['statement_id' => $statement['statement_id'], 'currency' => $statement['currency']]);
                 $statementData = is_array($statementData) ? $statementData : json_decode($statementData, true);
                 if (isset($statementData['data']['statements'][0])) {
-                    $statements[$statement['statement_id']]  = $statementData['data']['statements'][0];
+                    $statementInfo = $statementData['data']['statements'][0];
+                    /** @psalm-suppress ImplicitToStringCast */
+                    $statementInfo['total'] = DB::table('financial_transactions')
+                        ->selectRaw('SUM((elem->>\'refund\')::numeric) as total_amount')
+                        ->from(DB::raw('financial_transactions, jsonb_array_elements(statements) as elem'))
+                        ->whereIn("state", [FinancialTransaction::STATE_PENDING_REVIEW, FinancialTransaction::STATE_FINISHED])
+                        ->whereRaw("elem->>'statement_id' = ?", [$statement['statement_id']])
+                        ->value('total_amount');
+                    $statementInfo['total'] += $statement['amount'];
+                    $statements[$statement['statement_id']]  = $statementInfo;
                 }
             }
         }
 
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+
+        $inboundOrderList = [];
+        if (!empty($data['inbounds'])) {
+            $inboundOrderList = InboundOrder::query()
+                ->whereIn('entryId', $data['inbounds'])
+                ->select(['id', 'entryId'])
+                ->get();
+            $inboundOrderList = collect($inboundOrderList)->pluck('id', 'entryId')->toArray();
+        }
         $result = [
             'users' => $users,
             'statements' => $statements,
+            'warehouseList' => $warehouseList,
+            'inboundOrderList' => $inboundOrderList,
         ];
         $hashInput = array_merge($users, $statements);
         sort($hashInput); // 保证顺序一致
@@ -111,6 +144,10 @@ class StatementRefundReader extends ExcelReader
                 $data['admin_id'] = $userId;
                 $data['type'] = FinancialTransaction::TYPE_REFUND;
                 $data['amount'] = round($data['total_amount'], 2);
+                if (isset($data['refund_inbound_orders']) && is_array($data['refund_inbound_orders'])) {
+                    $data['refund_inbound_orders'] = join(",", $data['refund_inbound_orders']);
+                }
+
                 $this->order = new $modelName($data);
                 $this->order->deleted_at = now(); // 软删除状态，表示未完成导入
                 $this->order->save();

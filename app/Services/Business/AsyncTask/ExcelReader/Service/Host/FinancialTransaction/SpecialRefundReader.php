@@ -10,6 +10,8 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use App\Warehouse;
+use App\InboundOrder;
 use Illuminate\Support\Facades\Redis;
 use Throwable;
 
@@ -24,6 +26,9 @@ class SpecialRefundReader extends ExcelReader
         $this->map = [
             (string)__('financial-transactions.excel-header.user-id') => 'user_id',
             (string)__('financial-transactions.excel-header.currency') => 'currency',
+            (string)__('financial-transactions.excel-header.refund-dimension') => 'refund_dimension',
+            (string)__('financial-transactions.excel-header.refund-warehouse') => 'refund_warehouse',
+            (string)__('financial-transactions.excel-header.refund-inbound-order') => 'refund_inbond_order',
             (string)__('financial-transactions.excel-header.refund-amount') => 'amount',
             (string)__('financial-transactions.excel-header.refund-remark') => 'remark',
         ];
@@ -60,9 +65,28 @@ class SpecialRefundReader extends ExcelReader
                 $users[$user_id]  = $userData;
             }
         }
+        $warehouseList = [];
+        if (!empty($data['warehouses'])) {
+            $warehouseList = Warehouse::query()
+                ->whereIn('code', $data['warehouses'])
+                ->select(['id', 'code'])
+                ->get();
+            $warehouseList = collect($warehouseList)->pluck('id', 'code')->toArray();
+        }
+
+        $inboundOrderList = [];
+        if (!empty($data['inbounds'])) {
+            $inboundOrderList = InboundOrder::query()
+                ->whereIn('entryId', $data['inbounds'])
+                ->select(['id', 'entryId'])
+                ->get();
+            $inboundOrderList = collect($inboundOrderList)->pluck('id', 'entryId')->toArray();
+        }
 
         $result = [
-            'users' => $users
+            'users' => $users,
+            'warehouseList' => $warehouseList,
+            'inboundOrderList' => $inboundOrderList,
         ];
         $hashInput = array_merge($users);
         sort($hashInput); // 保证顺序一致

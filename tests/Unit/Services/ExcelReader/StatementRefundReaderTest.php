@@ -59,13 +59,21 @@ class StatementRefundReaderTest extends FeatureTestCase
         $this->assertIsArray($header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.user-id'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.currency'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-dimension'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-warehouse'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-inbound-order'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-statement'), $header);
         $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-amount'), $header);
+        $this->assertArrayHasKey(__('financial-transactions.excel-header.refund-remark'), $header);
         
         $this->assertEquals('user_id', $header[__('financial-transactions.excel-header.user-id')]);
         $this->assertEquals('currency', $header[__('financial-transactions.excel-header.currency')]);
+        $this->assertEquals('refund_dimension', $header[__('financial-transactions.excel-header.refund-dimension')]);
+        $this->assertEquals('refund_warehouse', $header[__('financial-transactions.excel-header.refund-warehouse')]);
+        $this->assertEquals('refund_inbond_order', $header[__('financial-transactions.excel-header.refund-inbound-order')]);
         $this->assertEquals('statement', $header[__('financial-transactions.excel-header.refund-statement')]);
         $this->assertEquals('amount', $header[__('financial-transactions.excel-header.refund-amount')]);
+        $this->assertEquals('refund_remark', $header[__('financial-transactions.excel-header.refund-remark')]);
     }
 
     /**
@@ -124,11 +132,13 @@ class StatementRefundReaderTest extends FeatureTestCase
             'statements' => [
                 [
                     'statement_id' => 'STMT001',
-                    'currency' => 'USD'
+                    'currency' => 'USD',
+                    'amount' => 100.00
                 ],
                 [
                     'statement_id' => 'STMT002',
-                    'currency' => 'USD'
+                    'currency' => 'USD',
+                    'amount' => 50.75
                 ]
             ]
         ];
@@ -139,6 +149,122 @@ class StatementRefundReaderTest extends FeatureTestCase
         $this->assertArrayHasKey('users', $result);
         $this->assertArrayHasKey('statements', $result);
         $this->assertArrayHasKey('hash', $result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group StatementRefundReader
+     * 测试 checkData 方法 - 仓库数据验证
+     */
+    public function testCheckDataWithWarehouses()
+    {
+        $reader = new StatementRefundReader();
+        
+        // 创建测试仓库
+        $warehouse1 = factory(\App\Warehouse::class)->create(['code' => 'WH001']);
+        $warehouse2 = factory(\App\Warehouse::class)->create(['code' => 'WH002']);
+        
+        $data = [
+            'users' => [],
+            'statements' => [],
+            'warehouses' => ['WH001', 'WH002']
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('warehouseList', $result);
+        $this->assertCount(2, $result['warehouseList']);
+        $this->assertEquals($warehouse1->id, $result['warehouseList']['WH001']);
+        $this->assertEquals($warehouse2->id, $result['warehouseList']['WH002']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group StatementRefundReader
+     * 测试 checkData 方法 - 入库单数据验证
+     */
+    public function testCheckDataWithInboundOrders()
+    {
+        $reader = new StatementRefundReader();
+        
+        $data = [
+            'users' => [],
+            'statements' => [],
+            'inbounds' => ['IB001', 'IB002']
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        // 验证返回结果包含 inboundOrderList 键
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('inboundOrderList', $result);
+        // inboundOrderList 应该是一个数组，即使是空数组也表示方法正常工作
+        $this->assertIsArray($result['inboundOrderList']);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group StatementRefundReader
+     * 测试 checkData 方法 - 流水总额计算
+     */
+    public function testCheckDataStatementTotalCalculation()
+    {
+        $reader = new StatementRefundReader();
+        
+        // 重新设置 mock，确保返回正确的数据结构
+        $this->mockUserPanel([],  [
+            'getStatements' => [
+                'return' => [
+                    'data' => [
+                        'statements' => [
+                            [
+                                'statement_id' => 'STMT001',
+                                'amount' => 100.00,
+                                'currency' => 'USD'
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ]);
+        
+        // 创建一些已存在的财务交易记录来测试总额计算
+        factory(FinancialTransaction::class)->create([
+            'user_id' => 1,
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'state' => FinancialTransaction::STATE_FINISHED,
+            'statements' => [
+                ['statement_id' => 'STMT001', 'refund' => 50.00]
+            ]
+        ]);
+        
+        $data = [
+            'users' => [],
+            'statements' => [
+                [
+                    'statement_id' => 'STMT001',
+                    'currency' => 'USD',
+                    'amount' => 100.00
+                ]
+            ]
+        ];
+        
+        $result = $reader->checkData($this->admin->id, $data);
+        
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('statements', $result);
+        $this->assertArrayHasKey('STMT001', $result['statements']);
+        $this->assertArrayHasKey('total', $result['statements']['STMT001']);
+        // 验证总额包含了 mock 返回的流水数据和新的金额
+        // 注意：total 的计算包含了数据库中已有的退款记录 + 当前金额
+        $this->assertGreaterThanOrEqual(100.00, $result['statements']['STMT001']['total']);
     }
 
     /**
@@ -185,6 +311,51 @@ class StatementRefundReaderTest extends FeatureTestCase
         $this->assertEquals(FinancialTransaction::REFUND_TYPE_STATEMENT, $order->refund_type);
         $this->assertEquals(FinancialTransaction::TYPE_REFUND, $order->type);
         $this->assertNotNull($order->deleted_at); // 应该是软删除状态
+        
+        // 清理 Redis
+        Redis::del($redisKey);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group StatementRefundReader
+     * 测试 setRow 方法 - 创建新订单并处理入库单数组
+     */
+    public function testSetRowCreateNewOrderWithInboundOrders()
+    {
+        $reader = new StatementRefundReader();
+        
+        // 创建后端任务
+        $backendTask = factory(BackendTask::class)->create([
+            'user_id' => $this->admin->id,
+            'user_type' => AdminUser::class,
+            'type' => StatementRefundExcelReader::TYPE
+        ]);
+        
+        $data = [
+            'identifier' => 'test_identifier_' . time(),
+            'user_id' => 1,
+            'currency' => 'USD',
+            'total_amount' => 150.75,
+            'amount' => 150.75,
+            'statement' => 'STMT001',
+            'refund_inbound_orders' => [1, 2, 3]
+        ];
+        
+        $result = $reader->setRow($data, $this->admin->id, $backendTask->id);
+        
+        $this->assertTrue($result);
+        
+        // 验证 Redis 中是否存储了订单信息
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:financial-transaction:refund:{$backendTask->id}:" . $data['identifier'];
+        $orderInfo = Redis::get($redisKey);
+        $this->assertNotNull($orderInfo);
+        
+        // 验证数据库中是否创建了订单，并且入库单数组已转换为逗号分隔的字符串
+        $order = FinancialTransaction::withTrashed()->find($orderInfo);
+        $this->assertNotNull($order);
+        $this->assertEquals('1,2,3', $order->refund_inbound_orders);
         
         // 清理 Redis
         Redis::del($redisKey);

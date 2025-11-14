@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 use App\Models\FinancialTransaction;
 use App\User;
 use App\Helper;
+use App\InboundOrder;
 
 class StoreRefundRequest extends FormRequest
 {
@@ -32,6 +33,36 @@ class StoreRefundRequest extends FormRequest
                 'required',
                 'string',
                 Rule::in(FinancialTransaction::getRefundTypes()),
+            ],
+            'refund_dimension' => [
+                'required',
+                'string',
+                Rule::in(FinancialTransaction::getRefundDimensions()),
+            ],
+            'refund_warehouse_id' => [
+                Rule::when(
+                    $this->input('refund_dimension') === FinancialTransaction::REFUND_DIMENSION_WAREHOUSE,
+                    ['required', 'numeric', function ($attribute, $value, $fail) {
+                        $warehouse = Warehouse::query()->find($value);
+                        if (!$warehouse) {
+                            return $fail(Helper::trans('common.warehouse.not-found'));
+                        }
+                    }]
+                )
+            ],
+            'refund_inbound_orders' => [
+                Rule::when(
+                    $this->input('refund_dimension') === FinancialTransaction::REFUND_DIMENSION_INBOUND_ORDERS,
+                    ['required', 'string', function ($attribute, $value, $fail) {
+                        $inboundOrders = explode(",", $value);
+                        foreach ($inboundOrders as $inboundOrderId) {
+                            $inboundOrder = InboundOrder::query()->where("entryId", $inboundOrderId)->first();
+                            if (!$inboundOrder) {
+                                return $fail(Helper::trans('common.inbound-order.not-found', ['entryId' => $inboundOrderId]));
+                            }
+                        }
+                    }]
+                )
             ],
             'currency' => [
                 'required',

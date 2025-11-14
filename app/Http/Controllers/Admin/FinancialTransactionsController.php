@@ -17,7 +17,15 @@ use App\Http\Requests\Admin\FinancialTransactionsController\IndexRequest;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\StatementRefundReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SurchargeReader;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Financial\FinancialTransactionsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Financial\FinancialTransactionWriter;
+use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Global\SnowflakeService;
+use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Auth;
+use App\AdminUser;
 
 class FinancialTransactionsController extends BaseController
 {
@@ -41,6 +49,9 @@ class FinancialTransactionsController extends BaseController
         $chargeDateRange = $request->input('chargeDateRange');
         $reviewDateRange = $request->input('reviewDateRange');
         $queryReviewer = $request->input('reviewer');
+        $queryCreator = $request->input('creator');
+        $queryReviewAmount = $request->input('reviewAmount');
+        $exportExcel = $request->input('exportExcel', false);
 
         // 精准查询移除时间限制
         $removeTime = false;
@@ -72,8 +83,30 @@ class FinancialTransactionsController extends BaseController
             $removeTime = true;
         }
 
+        if ($queryCreator) {
+            /** @phpstan-ignore-next-line */
+            $orders_query->whereHas('adminUser', function ($q) use ($queryCreator) {
+                $q->where('username', 'like', "%{$queryCreator}%");
+            });
+            $removeTime = true;
+        }
+
+        if ($queryReviewAmount) {
+            $reviewAmountConfig = config('financial')['filters']['review_amount'] ?? [];
+            if (isset($reviewAmountConfig[$queryReviewAmount])) {
+                $amountRange = $reviewAmountConfig[$queryReviewAmount];
+                $orders_query->whereBetween('amount', [$amountRange['gt'], $amountRange['lte']]);
+                $removeTime = true;
+            }
+        }
+
         if ($queryType) {
-            $orders_query->where('type', $queryType);
+            if (Str::endsWith($queryType, '_refund')) {
+                // 返款类型特殊处理
+                $orders_query->where('type', FinancialTransaction::TYPE_REFUND)->where('refund_type', $queryType);
+            } else {
+                $orders_query->where('type', $queryType);
+            }
             // 根据用户id查找，属于精确查找，不用限制时间了
             $removeTime = true;
         }
@@ -146,6 +179,59 @@ class FinancialTransactionsController extends BaseController
             }
         }
 
+        if ($exportExcel) {
+            $startTime = date('Y-m-d H:i:s', time());
+            //创建任务
+            /** @var AdminUser $user */
+            $user = Auth::guard('admin')->user();
+            $fileName = FinancialTransactionsExcelWriter::getExcelName($queryUserId ?: $user->id);
+            try {
+                $dataRedis['list'] = (new FinancialTransactionWriter(
+                    $orders_query->get(),
+                    $fileName
+                ))->toDataArray();
+                $makeData = FinancialTransactionsExcelWriter::makeNew(
+                    [SnowflakeService::getInstance()->snowflake->id()],
+                    $user,
+                    [
+                        'taskHash' => [
+                            'queryTransactionId'     => $queryTransactionId,
+                            'queryUserId'      => $queryUserId,
+                            'queryType' => $queryType,
+                            'queryState'   => $queryState,
+                            'queryCurrency'    => $queryCurrency,
+                            'statementId'     => $statementId,
+                            'queryDateRange' => $queryDateRange,
+                            'chargeDateRange' => $chargeDateRange,
+                            'reviewDateRange' => $reviewDateRange,
+                            'queryReviewer' => $queryReviewer,
+                            'queryCreator' => $queryCreator,
+                            'queryReviewAmount' => $queryReviewAmount,
+                        ],
+                        'concurrency' => FinancialTransactionsExcelWriter::$concurrency,
+                    ],
+                    $startTime
+                );
+                $dataRedis['id'] = $makeData->getModelId();
+                $dataRedis['exportName'] = $fileName;
+                $res = (new AsyncTaskService())
+                    ->redisLPush(FinancialTransactionsExcelWriter::TYPE, $dataRedis);
+                return $this->response([
+                    'res' => $res,
+                    'taskName' => $dataRedis['exportName'],
+                    'id' => $makeData->getModelId()]);
+            } catch (LogicException | Exception $e) {
+                $message = $e->getMessage();
+                $traceText = $e->getTraceAsString();
+                Feishu::sendNotifyText(
+                    FinancialTransactionsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
+                    Feishu::LEVEL_WARN
+                );
+                Helper::writeLog('async_excel_writer_log', $message);
+                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
+            }
+        }
+
         $orders = $orders_query->paginate(request('perPage', 20));
 
         return $this->response($orders);
@@ -199,13 +285,20 @@ class FinancialTransactionsController extends BaseController
                     'remark',
                     'statements',
                     'attachments',
-                    'images'
+                    'images',
+                    'refund_dimension',
+                    'refund_warehouse_id',
+                    'refund_inbound_orders'
                 )
             );
             $transaction->type = FinancialTransaction::TYPE_REFUND;
             $transaction->admin_id = \auth('admin')->id();
             $transaction->save();
 
+            if ($request->input('refund_type') === FinancialTransaction::REFUND_TYPE_STATEMENT) {
+                // 更新流水已返款金额
+                $transaction->validateStatements();
+            }
             // 立即提交
             if ($request->input('confirm')) {
                 if ($transaction->canSubmit()) {
@@ -266,8 +359,8 @@ class FinancialTransactionsController extends BaseController
 
             // 立即确认
             if ($request->input('confirm')) {
-                if ($transaction->canConfirm()) {
-                    $transaction->runEvent('confirm');
+                if ($transaction->canSubmit()) {
+                    $transaction->runEvent('submit');
                 }
             }
         });
@@ -308,9 +401,14 @@ class FinancialTransactionsController extends BaseController
      */
     public function revert($id)
     {
+        /** @var FinancialTransaction|null $transaction */
         $transaction = FinancialTransaction::query()->find($id);
         if (!$transaction) {
             throw new LogicException(Helper::trans("financial-transactions.id-not-found"));
+        }
+
+        if ($transaction->admin_id != Auth::id()) {
+            throw new LogicException(Helper::trans("financial-transactions.only-creator-can-revert"));
         }
 
         if ($transaction->canRunEvent('revert')) {
@@ -390,6 +488,11 @@ class FinancialTransactionsController extends BaseController
             if ($today->gte($chargedAt)) {
                 throw new LogicException(Helper::trans('financial-transactions.review-too-late'));
             }
+        }
+
+        if ($transaction->refund_type === FinancialTransaction::REFUND_TYPE_STATEMENT) {
+            // 校验流水情况
+            $transaction->validateStatements(true);
         }
 
         if ($transaction->canRunEvent('approve')) {
@@ -485,8 +588,15 @@ class FinancialTransactionsController extends BaseController
                 'statements',
                 'charged_at',
                 'attachments',
-                'images'
+                'images',
+                'refund_dimension',
+                'refund_warehouse_id',
+                'refund_inbound_orders'
             ));
+            if ($request->input('refund_type') === FinancialTransaction::REFUND_TYPE_STATEMENT) {
+                // 校验流水情况
+                $transaction->validateStatements();
+            }
             $transaction->updateReviewer();
         });
         return $this->response();
@@ -516,7 +626,10 @@ class FinancialTransactionsController extends BaseController
                         'statements',
                         'charged_at',
                         'attachments',
-                        'images'
+                        'images',
+                        'refund_dimension',
+                        'refund_warehouse_id',
+                        'refund_inbound_orders'
                     ]
                 )
             );

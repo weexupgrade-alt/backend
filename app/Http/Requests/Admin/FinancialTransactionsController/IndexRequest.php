@@ -35,7 +35,7 @@ class IndexRequest extends FormRequest
             'queryType' => [
                 'nullable',
                 'string',
-                Rule::in(FinancialTransaction::getTypes())
+                Rule::in(array_merge(FinancialTransaction::getTypes(), FinancialTransaction::getRefundTypes()))
             ],
             'queryState' => [
                 'nullable',
@@ -76,6 +76,15 @@ class IndexRequest extends FormRequest
                 'nullable',
                 'string',
                 Rule::in(FinancialTransaction::getReviewers())
+            ],
+            'creator' => [
+                'nullable',
+                'string'
+            ],
+            'reviewAmount' => [
+                'nullable',
+                'numeric',
+                Rule::in(array_keys(config('financial')['filters']['review_amount']))
             ]
         ];
     }

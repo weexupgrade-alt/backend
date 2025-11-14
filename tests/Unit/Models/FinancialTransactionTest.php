@@ -212,7 +212,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertContains('view', $actions);
         $this->assertContains('edit', $actions);
         $this->assertContains('delete', $actions);
-        $this->assertContains('confirm', $actions);
+        $this->assertContains('submit', $actions);
     }
 
     public function testReturnsCorrectActionsForDraftRefund()
@@ -234,7 +234,6 @@ class FinancialTransactionTest extends UnitTestCase
         $actions = $transaction->actions;
 
         $this->assertContains('view', $actions);
-        $this->assertContains('revert', $actions);
         $this->assertNotContains('edit', $actions);
         $this->assertNotContains('delete', $actions);
     }
@@ -289,12 +288,6 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertFalse($transaction->canDuplicate());
     }
 
-    public function testCanConfirmSurchargeInDraftState()
-    {
-        $transaction = factory(FinancialTransaction::class)->states('draft', 'surcharge')->create();
-        $this->assertTrue($transaction->canConfirm());
-    }
-
     public function testCannotConfirmNonSurchargeTransaction()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'refund')->create();
@@ -313,11 +306,6 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue($transaction->canSubmit());
     }
 
-    public function testCannotSubmitSurchargeTransaction()
-    {
-        $transaction = factory(FinancialTransaction::class)->states('draft', 'surcharge')->create();
-        $this->assertFalse($transaction->canSubmit());
-    }
 
     public function testCanDeleteWhenInDraftStateAndNotTrashed()
     {
@@ -580,5 +568,186 @@ class FinancialTransactionTest extends UnitTestCase
         $transaction->doVirtualRecharge();
 
         $this->assertEquals('V123456', $transaction->statementId);
+    }
+
+    public function testValidateStatementsSkipsNonStatementRefund()
+    {
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_SPECIAL,
+            'amount' => 100.0,
+            'currency' => 'USD'
+        ]);
+
+        // 特殊返款类型不应该抛出异常
+        $transaction->validateStatements();
+        $this->assertTrue(true);
+    }
+
+    public function testValidateStatementsThrowsExceptionWhenRefundNotEqualAmount()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+        $this->expectExceptionMessage(trans('financial-transactions.statement.refund-neq-amount'));
+
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 100.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 50.0, 'out' => 100.0],
+                ['statement_id' => 'S123457', 'refund' => 30.0, 'out' => 50.0]
+            ]
+        ]);
+
+        $transaction->validateStatements();
+    }
+
+    public function testValidateStatementsThrowsExceptionWhenRefundExceedOut()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        // 创建一个已审核的历史交易
+        $existingTransaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 80.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 80.0, 'out' => 100.0]
+            ]
+        ]);
+        // 使用 DB 查询直接更新状态为已完成，绕过模型事件
+        \DB::table('financial_transactions')->where('id', $existingTransaction->id)->update(['state' => FinancialTransaction::STATE_FINISHED]);
+
+        // 创建新交易（草稿状态），会导致累计返款超过 out
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 30.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 30.0, 'out' => 100.0]
+            ]
+        ]);
+
+        // review=false 时会加上当前单据的金额，导致超过 out
+        $transaction->validateStatements(false);
+    }
+
+    public function testValidateStatementsWithReviewParameterTrue()
+    {
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        // 创建一个已审核的历史交易，恰好达到上限
+        $existingTransaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 100.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 100.0, 'out' => 100.0]
+            ]
+        ]);
+        // 使用 DB 查询直接更新状态为已完成，绕过模型事件
+        \DB::table('financial_transactions')->where('id', $existingTransaction->id)->update(['state' => FinancialTransaction::STATE_FINISHED]);
+
+        // 创建待审核交易（准备审核但还未审核）
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 10.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 10.0, 'out' => 100.0]
+            ]
+        ]);
+        // 使用 DB 查询直接更新状态为待审核，绕过模型事件
+        \DB::table('financial_transactions')->where('id', $transaction->id)->update(['state' => FinancialTransaction::STATE_PENDING_REVIEW]);
+
+        // review=true 表示已审核，不加上当前单据的金额，但历史已达上限，所以应该抛出异常
+        $transaction->validateStatements(true);
+    }
+
+    public function testValidateStatementsPassesWithValidData()
+    {
+        // 创建一个已审核的历史交易
+        $existingTransaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 50.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 50.0, 'out' => 100.0]
+            ]
+        ]);
+        // 使用 DB 查询直接更新状态为已完成，绕过模型事件
+        \DB::table('financial_transactions')->where('id', $existingTransaction->id)->update(['state' => FinancialTransaction::STATE_FINISHED]);
+
+        // 创建新交易（草稿状态），累计返款不会超过 out
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 40.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 40.0, 'out' => 100.0]
+            ]
+        ]);
+
+        // 不应该抛出异常（草稿状态不会被查询包含）
+        $transaction->validateStatements();
+        $this->assertTrue(true);
+    }
+
+    public function testValidateStatementsWithMultipleStatements()
+    {
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 150.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 50.0, 'out' => 100.0],
+                ['statement_id' => 'S123457', 'refund' => 50.0, 'out' => 100.0],
+                ['statement_id' => 'S123458', 'refund' => 50.0, 'out' => 100.0]
+            ]
+        ]);
+
+        // 不应该抛出异常
+        $transaction->validateStatements();
+        $this->assertTrue(true);
+    }
+
+    public function testValidateStatementsWithExactAmountMatch()
+    {
+        // 创建已审核的历史交易，恰好等于 out
+        $existingTransaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 100.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 100.0, 'out' => 100.0]
+            ]
+        ]);
+        // 使用 DB 查询直接更新状态为已完成，绕过模型事件
+        \DB::table('financial_transactions')->where('id', $existingTransaction->id)->update(['state' => FinancialTransaction::STATE_FINISHED]);
+
+        $this->expectException(\App\Exceptions\LogicException::class);
+
+        // 再次返款应该失败（草稿状态）
+        $transaction = factory(FinancialTransaction::class)->create([
+            'type' => FinancialTransaction::TYPE_REFUND,
+            'refund_type' => FinancialTransaction::REFUND_TYPE_STATEMENT,
+            'amount' => 10.0,
+            'currency' => 'USD',
+            'statements' => [
+                ['statement_id' => 'S123456', 'refund' => 10.0, 'out' => 100.0]
+            ]
+        ]);
+
+        // review=false 时会加上当前单据的金额，导致超过 out
+        $transaction->validateStatements(false);
     }
 }

@@ -2200,6 +2200,14 @@ return [
                 ],
             ],
             [
+                'key' => 'financial-transactions-export-excel',
+                'name' => '操作记录导出',
+                'name_en' => 'Financial Transactions Export',
+                'values' => [
+                    'admin.financial-transactions.index.export-excel',
+                ],
+            ],
+            [
                 'key' => 'financial-transactions-virtual-recharges',
                 'name' => '虚拟充值',
                 'name_en' => 'Financial Transactions Virtual Recharge',

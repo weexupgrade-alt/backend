@@ -49,11 +49,19 @@ class StoreVirtualRechargeRequest extends FormRequest
             'charged_at' => [
                 'required',
                 'date',
+                'after:today'
             ],
             'confirm' => [
                 'nullable',
                 'boolean'
             ]
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'charged_at.after' => __('financial-transactions.charged-at-after-today'),
         ];
     }
 }

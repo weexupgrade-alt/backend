@@ -2,6 +2,23 @@
 
 //@codingStandardsIgnoreStart
 return [
+    'filters' => [
+        // 列表筛选审核额度
+        'review_amount' => [
+            0 => [
+                'gt' => 0,
+                'lte' => 100
+            ],
+            100 => [
+                'gt' => 100,
+                'lte' => 500
+            ],
+            500 => [
+                'gt' => 500,
+                'lte' => 99999999
+            ]
+        ]
+    ],
     'reviewers' => [
         '张昊铱',
         '徐益',
@@ -41,7 +58,7 @@ return [
             ],
             [
                 'amount' => [
-                    'gt' => 100,
+                    'gt' => 0,
                     'lte' => 500
                 ],
                 'type' => 'user',
@@ -50,7 +67,7 @@ return [
             ],
             [
                 'amount' => [
-                    'gt' => 500,
+                    'gt' => 0,
                     'lte' => 99999999
                 ],
                 'type' => 'user',

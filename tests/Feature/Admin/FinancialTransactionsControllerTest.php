@@ -174,6 +174,37 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $responseData = $response->json('data.data');
         $this->assertCount(2, $responseData);
+
+        // 测试按创建者查询
+        $admin = auth('admin')->user();
+        // 创建一个由当前管理员创建的交易
+        $creatorTransaction = factory(FinancialTransaction::class)->create([
+            'admin_id' => $admin->id
+        ]);
+        
+        $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
+            'creator' => $admin->username
+        ]);
+        $response->assertStatus(200);
+        $responseData = $response->json('data.data');
+        $this->assertGreaterThanOrEqual(1, count($responseData));
+
+        // 测试按审核金额范围查询
+        $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
+            'reviewAmount' => 0
+        ]);
+        $response->assertStatus(200);
+
+        // 测试返款类型的特殊查询（使用 _refund 后缀）
+        $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
+            'queryType' => 'special_refund'
+        ]);
+        $response->assertStatus(200);
+        $responseData = $response->json('data.data');
+        foreach ($responseData as $transaction) {
+            $this->assertEquals(FinancialTransaction::TYPE_REFUND, $transaction['type']);
+            $this->assertEquals('special_refund', $transaction['refund_type']);
+        }
     }
 
     /**
@@ -234,7 +265,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试更新财务交易
+     * 测试更新财务交易（包含新字段）
      * @return void
      */
     public function testUpdate()
@@ -243,6 +274,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $updateData = $transaction->toArray();
         $updateData['remark'] = 'Updated remark';
         $updateData['amount'] = 100.50;
+        $updateData['refund_dimension'] = 'warehouse';
+        $updateData['refund_warehouse_id'] = 2;
+        $updateData['refund_inbound_orders'] = 'IB003';
 
         $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $transaction->id, $updateData);
         $response->assertStatus(200);
@@ -310,7 +344,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试创建特殊返款
+     * 测试创建特殊返款（包含新增字段）
      * @return void
      */
     public function testStoreRefundDraft()
@@ -323,6 +357,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                     'currency' => 'USD',
                     'amount' => 0.01,
                     'remark' => 'a',
+                    'refund_dimension' => 'warehouse',
+                    'refund_warehouse_id' => 1,
+                    'refund_inbound_orders' => 'IB001,IB002',
                 ),
         );
         foreach ($bodyList as $body) {
@@ -335,6 +372,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $this->assertEquals(FinancialTransaction::TYPE_REFUND, $transaction->type);
         $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
         $this->assertEquals('special_refund', $transaction->refund_type);
+        $this->assertEquals('warehouse', $transaction->refund_dimension);
+        $this->assertEquals(1, $transaction->refund_warehouse_id);
+        $this->assertEquals('IB001,IB002', $transaction->refund_inbound_orders);
     }
 
         /**
@@ -351,7 +391,10 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                     'currency' => 'USD',
                     'amount' => 0.01,
                     'remark' => 'a',
-                    'confirm' => true
+                    'confirm' => true,
+                    'refund_dimension' => 'warehouse',
+                    'refund_warehouse_id' => 1,
+                    'refund_inbound_orders' => 'IB001,IB002',
                 ),
         );
         foreach ($bodyList as $body) {
@@ -380,7 +423,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                     'user_id' => 80000,
                     'refund_type' => 'statement_refund',
                     'currency' => 'USD',
-                    'amount' => 0.01,
+                    'amount' => 0.1,
                     'remark' => 'a',
                     'statements' => [[
                         'statement_id' => $statementId,
@@ -392,6 +435,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                     ]],
                     'warehouse_id' => 2,
                     'state' => 'reserved',
+                    'refund_dimension' => 'warehouse',
+                    'refund_warehouse_id' => 1,
+                    'refund_inbound_orders' => 'IB001,IB002',
                 ),
         );
         foreach ($bodyList as $body) {
@@ -446,7 +492,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试创建额外扣费
+     * 测试创建额外扣费（确认后应该是待审核状态而非完成状态）
      * @return void
      */
     public function testStoreSurchargeConfirm()
@@ -478,27 +524,15 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             $response->assertStatus(200);
         }
 
-        $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_SURCHARGE)->first();
+        $transaction = FinancialTransaction::where('type', FinancialTransaction::TYPE_SURCHARGE)
+            ->orderBy('id', 'desc')
+            ->first();
         $this->assertNotNull($transaction);
         $this->assertEquals(FinancialTransaction::TYPE_SURCHARGE, $transaction->type);
         $this->assertNotNull($transaction->charge_items);
-        $this->assertEquals(FinancialTransaction::STATE_FINISHED, $transaction->state);
+        // 修改：确认后应该提交审核，所以是待审核状态
+        $this->assertEquals(FinancialTransaction::STATE_PENDING_REVIEW, $transaction->state);
         $this->assertCount(2, $transaction->charge_items);
-    }
-
-    /**
-     * 测试确认扣费（仅适用于额外扣费类型）
-     * @return void
-     */
-    public function testConfirm()
-    {
-        $transaction = factory(FinancialTransaction::class)->state('draft')->state('surcharge')->create();
-
-        $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/confirm');
-        $response->assertStatus(200);
-
-        $transaction->refresh();
-        $this->assertEquals(FinancialTransaction::STATE_FINISHED, $transaction->state);
     }
 
     /**
@@ -527,12 +561,19 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $adminUser = auth('admin')->user();
 
         $transaction = factory(FinancialTransaction::class)->create();
+        $transaction->type = FinancialTransaction::TYPE_VIRTUAL_RECHARGE;
+        $transaction->refund_type = null;
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $transaction->reviewer_users = [1];
         $transaction->charged_at = Carbon::now()->addDays(1);
         $transaction->save();
 
         $response = $admin->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/approve');
+        
+        if($response->status() !== 200){
+            dd($transaction->toArray());
+
+        }
         $response->assertStatus(200);
 
         $transaction->refresh();
@@ -580,20 +621,39 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试撤回草稿
+     * 测试撤回草稿（包含权限检查）
      * @return void
      */
     public function testRevert()
     {
-        $transaction = factory(FinancialTransaction::class)->create();
+        $admin = $this->adminSignIn();
+        $adminUser = auth('admin')->user();
+
+        // 创建由当前管理员创建的交易
+        $transaction = factory(FinancialTransaction::class)->create([
+            'admin_id' => $adminUser->id
+        ]);
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $transaction->save();
 
-        $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/revert');
+        $response = $admin->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/revert');
         $response->assertStatus(200);
 
         $transaction->refresh();
         $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
+
+        // 测试非创建者尝试撤回
+        $otherTransaction = factory(FinancialTransaction::class)->create([
+            'admin_id' => 999 // 不同的管理员ID
+        ]);
+        $otherTransaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
+        $otherTransaction->save();
+
+        $response = $admin->json('PATCH', 'admin/financial-transactions/' . $otherTransaction->id . '/revert');
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '只允许创建者撤回自己的操作记录为草稿',
+        ]);
     }
 
     /**
@@ -681,10 +741,13 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $surcharge = factory(FinancialTransaction::class)->state('draft')->state('surcharge')->create();
 
         $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $surcharge->id . '/confirm');
-        $response->assertStatus(200);
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '当前状态不支持该操作',
+        ]);
 
         $surcharge->refresh();
-        $this->assertEquals(FinancialTransaction::STATE_FINISHED, $surcharge->state);
+        $this->assertEquals(FinancialTransaction::STATE_DRAFT, $surcharge->state);
     }
 
     /**
@@ -763,7 +826,6 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $pendingTransaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $pendingActions = $pendingTransaction->actions;
         $this->assertContains('view', $pendingActions);
-        $this->assertContains('revert', $pendingActions);
     }
 
     /**
@@ -826,6 +888,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $header = [
             '客户ID',
             '币种',
+            '返款维度',
+            '仓库',
+            '头程号',
             '返款金额',
             '返款备注',
         ];
@@ -834,6 +899,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             [
                 80000,
                 'USD',
+                'warehouse',
+                '1',
+                '',
                 1,
                 '运费'
             ]
@@ -853,6 +921,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $header = [
             '客户ID',
             '币种',
+            '返款维度',
+            '仓库',
+            '头程号',
             '返款流水',
             '返款金额',
             '返款备注'
@@ -862,6 +933,9 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             [
                 80000,
                 'USD',
+                'warehouse',
+                '1',
+                '',
                 'W8000025082100067',
                 1,
                 '备注'
@@ -872,7 +946,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $this->adminSignIn()->postJson(
             route('admin.financial-transactions.refunds.batch'),
             ['file' => new UploadedFile($excel, 'test.xlsx'),'type' => 'statement_refund']
-        )->assertStatus(200); // 未知的返款类型
+        )->assertStatus(200); // 成功
     }
 
     /**
@@ -905,6 +979,64 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             route('admin.financial-transactions.surcharges.batch'),
             ['file' => new UploadedFile($excel, 'test.xlsx')]
         )->assertStatus(200);
+    }
+
+    /**
+     * 测试复制交易包含新字段
+     * @return void
+     */
+    public function testDuplicateWithNewFields()
+    {
+        $rejectedTransaction = factory(FinancialTransaction::class)->state('refund')->create([
+            'user_id' => 80000,
+            'currency' => 'USD',
+            'amount' => 100.50,
+            'remark' => 'Original transaction',
+            'refund_dimension' => 'warehouse',
+            'refund_warehouse_id' => 1,
+            'refund_inbound_orders' => 'IB001,IB002'
+        ]);
+        $rejectedTransaction->state = FinancialTransaction::STATE_REJECTED;
+        $rejectedTransaction->save();
+        $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $rejectedTransaction->id . '/duplicate');
+        $response->assertStatus(200);
+
+        // 验证新交易包含所有字段
+        $newTransaction = FinancialTransaction::where('user_id', 80000)
+            ->where('state', FinancialTransaction::STATE_DRAFT)
+            ->where('amount', 100.50)
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $this->assertNotNull($newTransaction);
+        $this->assertEquals('warehouse', $newTransaction->refund_dimension);
+        $this->assertEquals(1, $newTransaction->refund_warehouse_id);
+        $this->assertEquals('IB001,IB002', $newTransaction->refund_inbound_orders);
+    }
+
+    /**
+     * 测试导出Excel功能
+     * @return void
+     */
+    public function testExportExcel()
+    {
+        factory(FinancialTransaction::class, 5)->create([
+            'user_id' => 80000
+        ]);
+
+        $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [
+            'exportExcel' => true,
+            'queryUserId' => 80000
+        ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'data' => [
+                'res',
+                'taskName',
+                'id'
+            ]
+        ]);
     }
 
 

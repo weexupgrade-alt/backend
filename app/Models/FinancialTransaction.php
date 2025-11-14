@@ -14,6 +14,9 @@ use App\AdminUser;
 use App\User;
 use Carbon\Carbon;
 use App\Helper;
+use App\Exceptions\LogicException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * 财务交易模型
@@ -44,11 +47,10 @@ use App\Helper;
  * @property \Carbon\Carbon $created_at 创建时间
  * @property \Carbon\Carbon $updated_at 更新时间
  * @property \Carbon\Carbon|null $deleted_at 删除时间
- *
  * @property-read array $actions 可执行的操作列表
  * @property-read string $show_state 前端展示状态
  * @property-read \App\AdminUser|null $reviewer 审核人关联
- *
+ * @property-read \App\AdminUser|null $adminUser 审核人关联
  * @method static \Illuminate\Database\Eloquent\Builder|FinancialTransaction withTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|FinancialTransaction onlyTrashed()
  * @method static \Illuminate\Database\Eloquent\Builder|FinancialTransaction withoutTrashed()
@@ -61,7 +63,7 @@ class FinancialTransaction extends Model implements Auditable
     use StateMachine;
     use HasSnowflakePrimary;
 
-    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attachments', 'images', 'charged_at','admin_id'];
+    protected $fillable = ['type', 'user_id', 'currency', 'amount', 'remark', 'charge_items', 'refund_type', 'statements', 'attachments', 'images', 'charged_at','admin_id','refund_dimension','refund_warehouse_id','refund_inbound_orders'];
 
     protected $casts = [
         'charged_at' => 'datetime',
@@ -74,7 +76,8 @@ class FinancialTransaction extends Model implements Auditable
     ];
 
     protected $appends = [
-        'reviewer_names',
+        'actions',
+        'reviewer_names'
     ];
 
     public const STATE_DRAFT = 'draft'; // 草稿
@@ -89,6 +92,10 @@ class FinancialTransaction extends Model implements Auditable
 
     public const REFUND_TYPE_STATEMENT = 'statement_refund'; // 流水返款
     public const REFUND_TYPE_SPECIAL = 'special_refund'; // 特殊返款
+
+    public const REFUND_DIMENSION_WAREHOUSE = 'warehouse'; // 仓库维度
+    public const REFUND_DIMENSION_INBOUND_ORDERS = 'inbound'; // 头程维度
+    public const REFUND_DIMENSION_GOODWILL = 'goodwill'; // 商誉维度
 
     public const REVIEW_STATE_APPROVE = 'approve';
     public const REVIEW_STATE_REJECT = 'reject';
@@ -141,6 +148,8 @@ class FinancialTransaction extends Model implements Auditable
                         $this->doRefund();
                     } elseif ($this->type == self::TYPE_VIRTUAL_RECHARGE) {
                         $this->doVirtualRecharge();
+                    } elseif ($this->type == self::TYPE_SURCHARGE) {
+                        $this->doSurcharge();
                     }
                 }
             ],
@@ -176,17 +185,14 @@ class FinancialTransaction extends Model implements Auditable
         $actions = ['view'];
 
         if ($this->isState(static::STATE_DRAFT)) {
-            $actions = array_merge($actions, ['edit', 'delete']);
-
-            if ($this->type == self::TYPE_SURCHARGE) {
-                $actions = array_merge($actions, ['confirm']);
-            } else {
-                $actions = array_merge($actions, ['submit']);
-            }
+            $actions = array_merge($actions, ['edit', 'delete','submit']);
         }
 
         if ($this->isState(static::STATE_PENDING_REVIEW)) {
-            $actions = array_merge($actions, ['revert']);
+            if ($this->admin_id == Auth::id()) {
+                // 撤回草稿仅创建人可见
+                $actions = array_merge($actions, ['revert']);
+            }
             if ($this->canReview()) {
                 $actions = array_merge($actions, ['approve', 'reject']);
             }
@@ -216,6 +222,15 @@ class FinancialTransaction extends Model implements Auditable
         return [
             self::REFUND_TYPE_STATEMENT,
             self::REFUND_TYPE_SPECIAL,
+        ];
+    }
+
+    public static function getRefundDimensions()
+    {
+        return [
+            self::REFUND_DIMENSION_WAREHOUSE,
+            self::REFUND_DIMENSION_INBOUND_ORDERS,
+            self::REFUND_DIMENSION_GOODWILL
         ];
     }
 
@@ -292,12 +307,12 @@ class FinancialTransaction extends Model implements Auditable
 
     public function canConfirm()
     {
-        return $this->state === self::STATE_DRAFT && $this->type === self::TYPE_SURCHARGE;
+        return false;
     }
 
     public function canSubmit()
     {
-        return $this->state === self::STATE_DRAFT && in_array($this->type, [self::TYPE_REFUND, self::TYPE_VIRTUAL_RECHARGE]);
+        return $this->state === self::STATE_DRAFT;
     }
 
     public function canDelete()
@@ -419,7 +434,7 @@ class FinancialTransaction extends Model implements Auditable
     public function getChargedAtAttribute($value)
     {
         if ($value) {
-            return Carbon::parse($value)->format('Y-m-d 17:00:00');
+            return Carbon::parse($value)->format('Y-m-d 14:00:00');
         }
         return null;
     }
@@ -498,5 +513,71 @@ class FinancialTransaction extends Model implements Auditable
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function humanState()
+    {
+        switch ($this->state) {
+            case static::STATE_DRAFT:
+                return Helper::trans('financial-transactions.human-state.draft');
+            case static::STATE_PENDING_REVIEW:
+                return Helper::trans('financial-transactions.human-state.pending-review');
+            case static::STATE_FINISHED:
+                return Helper::trans('financial-transactions.human-state.finished');
+            case static::STATE_REJECTED:
+                return Helper::trans('financial-transactions.human-state.rejected');
+        }
+
+        return '-';
+    }
+
+    public function humanType()
+    {
+        switch ($this->type) {
+            case static::TYPE_SURCHARGE:
+                return Helper::trans('financial-transactions.human-type.surcharge');
+            case static::TYPE_VIRTUAL_RECHARGE:
+                return Helper::trans('financial-transactions.human-type.virtual-recharge');
+            case static::TYPE_REFUND:
+                if ($this->refund_type == static::REFUND_TYPE_SPECIAL) {
+                    return Helper::trans('financial-transactions.human-type.special-refund');
+                } else {
+                    return Helper::trans('financial-transactions.human-type.statement-refund');
+                }
+        }
+
+        return '-';
+    }
+
+    /**
+     * 流水校验
+     */
+    public function validateStatements($review = false)
+    {
+        if ($this->refund_type != self::REFUND_TYPE_STATEMENT) {
+            return;
+        }
+
+        $totalRefund = collect($this->statements)->sum('refund');
+        if ($totalRefund != $this->amount) {
+            throw new LogicException(trans('financial-transactions.statement.refund-neq-amount'), 422);
+        }
+
+        foreach ($this->statements as $statement) {
+            /** @psalm-suppress ImplicitToStringCast */
+            $total = DB::table('financial_transactions')
+            ->selectRaw('SUM((elem->>\'refund\')::numeric) as total_amount')
+            ->from(DB::raw('financial_transactions, jsonb_array_elements(statements) as elem'))
+            ->whereIn("state", [static::STATE_PENDING_REVIEW, static::STATE_FINISHED])
+            ->whereRaw("elem->>'statement_id' = ?", [$statement['statement_id']])
+            ->value('total_amount');
+            if (!$review) {
+                // 当前单据未审核，需加上当前单据的退款金额
+                $total += $statement['refund'];
+            }
+            if ($total > $statement['out']) {
+                throw new LogicException(trans('financial-transactions.statement.refund-exceed', ['statementId' => $statement['statement_id'], 'diff' => $total - $statement['out'], 'currency' => $this->currency]), 422);
+            }
+        }
     }
 }
