@@ -656,6 +656,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->sfCustomerLabelOrder()->exists();
     }
+    public function getIsSfOrderAttribute()
+    {
+        return $this->isSfOrder();
+    }
 
     /**
      * 判断是否是 第三方合作平台订单

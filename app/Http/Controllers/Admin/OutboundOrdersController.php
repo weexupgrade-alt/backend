@@ -162,6 +162,7 @@ class OutboundOrdersController extends BaseController
         }
 
         $order->makeHidden(['price_table', 'prices_table']);
+        $order->append('is_sf_order');
         $data = $order->toArray();
 
         foreach ($data['items'] as $item) {
