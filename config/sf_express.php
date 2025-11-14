@@ -23,7 +23,7 @@ return [
         'environment_value_enum' => ['production'],
         'sg'                     => [
             'dispatch' => 'https://sg-api.ziptousa.com/transfer?a=',
-            'url'      => 'https://sfapi.sf-express.com' // 生产环境
+            'url'      => 'https://sc-oms-outer-os.sf-express.com' // 生产环境
         ]
     ],
     'common_service'                      => [
