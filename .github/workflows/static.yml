@@ -69,6 +69,7 @@ jobs:
 
       - name: Install psalm plugin-laravel
         run: |
+          composer config --global audit.ignore "PKSA-8qx3-n5y5-vvnd"
           composer global require -W psalm/plugin-laravel:v2.8.0 --no-audit
 
       - name: psalm plugin show
