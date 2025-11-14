@@ -109,6 +109,18 @@ class LogisticsService extends Carrier
         return $requestBody;
     }
 
+    /**
+     * 获取 label 信息，用于计算 MD5 签名
+     * @return array{shipFrom: mixed, shipTo: array{name: mixed, address1: mixed, address2: mixed, city: mixed, state: mixed, country: mixed, postalCode: mixed, meta: array}, package: array{name: mixed, companyName: mixed, address1: mixed, address2: mixed, country: mixed, city: mixed, state: mixed, postalCode: mixed, meta: array}, payment: mixed, meta: array}
+     */
+    public function getLabelInfoForMd5()
+    {
+        $labelInfo = $this->getLabelRequest();
+        // 因为 meta 信息是不固定的，所以 MD5 加密时，过滤掉 meta 信息
+        unset($labelInfo['meta']);
+        return $labelInfo;
+    }
+
     protected function getShipFrom()
     {
         $shipFrom = $this->order->shipFromAddress();

@@ -58,7 +58,7 @@ class OutboundOrderTest extends FeatureTestCase
     /**
      * @return void
      */
-    public function testGetLabel()
+    public function testGetLabelSuccess()
     {
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
@@ -80,12 +80,67 @@ class OutboundOrderTest extends FeatureTestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn($labelInfo);
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 
         $return = $outboundOrder->getLabel();
-
         $this->assertEquals($return, true);
+
+        $outboundOrder->refresh();
+        $this->assertEquals($outboundOrder->label_md5, 'getlabel-73cdf8ebaab04aacb2441f31dbcf9a61-' . $outboundOrder->orderId);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Helper;
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use App\Models\LabelChangeLog;
+use App\Services\Internal\Label\LabelService;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -327,6 +328,11 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         }
 
         try {
+            // 构造 label_md5 信息并保存
+            $labelInfo = $api->getLabelInfoForMd5();
+            $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->order->orderId . '-' . $this->id);
+            $this->label_md5 = $labelMd5Suffix;
+            $this->save();
             $result = $api->getLabel();
         } catch (\Exception $exception) {
             throw new LogicException(

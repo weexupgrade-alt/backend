@@ -8,6 +8,7 @@ use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Inventory\AssignWarehouse;
+use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
@@ -44,6 +45,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property Collection|null $boxes
  * @property string|null $bill_third_party_account
  * @property string|null $bill_third_party_postal_code
+ * @property string|null $label_md5
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -1353,6 +1355,12 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         if ($this->isBillThirdParty()) {
             $api->setBillThirdPartyInApi($this->order_type);
         }
+
+        // 构造 label_md5 信息并保存
+        $labelInfo = $api->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
 
         $result = $api->getLabel();
 
