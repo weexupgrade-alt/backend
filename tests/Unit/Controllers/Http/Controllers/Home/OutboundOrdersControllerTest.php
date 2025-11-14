@@ -511,11 +511,21 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testCreateCustomerLabelBulkOutboundOrdersSuccess()
     {
-        $testResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $this->customLabelFormData);
+        $formData = $this->customLabelFormData;
+        $formData['reference_1'] = OutboundOrder::calcRef2($this->user->id, OutboundOrder::TYPE_CUSTOMER_LABEL);
+        $commodity = factory(Commodity::class)->create(['user_id' => $this->user->id]);
+        $formData['items'] = array_merge($formData['items'], [
+            [
+                'id' => $commodity->id,
+                'count' => 2,
+            ],
+        ]);
+        $testResponse = $this->signIn($this->user)->postJson(route('home.outbound-orders.store'), $formData);
         $testResponse->assertStatus(200);
         // 断言 packing slip url 被正确写入
         $order = OutboundOrder::query()->latest('id')->first();
         $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url.pdf'));
+        $this->assertStringContainsString($order->orderId, $order->label_md5);
     }
 
 

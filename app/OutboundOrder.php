@@ -32,6 +32,7 @@ use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
@@ -1642,6 +1643,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 获取订单商品条码和数量描述
+     * @return string
+     */
+    public function itemsBarcodeCountDesc()
+    {
+        $itemsArray = [];
+        /** @var OrderItem $item */
+        foreach ($this->items as $item) {
+            $commodity = $item->commodity;
+            if (!$commodity) { /** @phpstan-ignore-line */
+                continue;
+            }
+            $itemsArray[] = "{$commodity->barCode} * {$item->count}";
+        }
+        $itemsString = implode('&', $itemsArray);
+        return $itemsString;
+    }
+
+    /**
      * 订单要打印的Label M5渠道包含CN22Form.
      */
     public function printLabelImages()
@@ -2852,6 +2872,19 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 处理标签图片
         $processedLabelImageUrl = $label_image_url;
 
+        // 构造 label_md5 信息并保存
+        $labelInfo = [
+            'tracking_no' => $this->tracking_no,             // 追踪号
+            'reference_1' => $this->reference_1,             // 参考号1
+            'reference_2' => $this->reference_2,             // 参考号2
+            'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+            'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+        ];
+
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
         // 如果传递的 label_image_url 存在， 那么则直接使用
         if ($label_image_url) {
             // 如果包含 label-of-pdfs 信息，则跳过不处理
@@ -2879,13 +2912,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
                         // 如果传递的是图片，那么直接存储
                         $pdfPath = $base64Data;
-                        $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . rand(1000, 9999) . '-' . $this->orderId . '.png';
+                        $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . $labelMd5Suffix . '.png';
                         $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     } else {
                         // 如果是pdf 那么则直接存储
                         $pdfPath = $base64Data;
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
+                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . $labelMd5Suffix . '.pdf';
                         $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
                         Helper::writeLog('debug', $processedLabelImageUrl);
                     }
@@ -2909,7 +2942,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         if ($label_image_base64) {
             $extension = Helper::getBase64Extension($label_image_base64);
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $key = "label-of-images/{$year}/{$month}/" . $labelMd5Suffix . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
 
             // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
