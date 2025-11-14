@@ -31,7 +31,7 @@ jobs:
           CHECKED=$(echo "$PR_BODY" | grep -oP '\- \[x\] RUN [a-zA-Z-]*' || true)
           if [ -z "$CHECKED" ]; then
             # 如果没有勾选任何复选框，使用默认的测试套件
-            TEST_SUITES=("Api" "Feature" "Feature-Http" "Commands" "Unit-Models-Default" "Unit-Models-HttpControllers-Default" "Unit-Models-HttpControllers-Admin" "Unit-Services")
+            TEST_SUITES=("NewCommands" "Api" "Feature" "Feature-Http" "Commands" "Unit-Models-Default" "Unit-Models-HttpControllers-Default" "Unit-Models-HttpControllers-Admin" "Unit-Services")
           else
             # 如果有勾选复选框，提取测试套件名称
 

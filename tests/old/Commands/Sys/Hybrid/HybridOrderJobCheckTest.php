@@ -14,6 +14,9 @@ class HybridOrderJobCheckTest extends TestCase
 
     public function testHandlesNoWarehousesWithHybridPicking()
     {
+        // 确保已有仓库不被标记为支持混合拣货，避免前序用例残留的数据触发输出
+        Warehouse::query()->where('has_hybrid_picking', true)->update(['has_hybrid_picking' => false]);
+
         factory(Warehouse::class)->create(['has_hybrid_picking' => false]);
 
         Artisan::call('sys:hybrid:order-job-check');

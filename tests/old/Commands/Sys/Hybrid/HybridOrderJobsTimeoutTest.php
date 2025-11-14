@@ -20,12 +20,21 @@ class HybridOrderJobsTimeoutTest extends TestCase
         parent::setUp();
 
         // 创建一个支持机器人服务的仓库
-        factory(Warehouse::class)->create([
-            'id' => 1,
-            'has_hybrid_picking' => true,
-            'active' => true,
-            'currency' => 'USD',
-        ]);
+        $warehouse = Warehouse::query()->find(1);
+        if ($warehouse) {
+            $warehouse->update([
+                'has_hybrid_picking' => true,
+                'active' => true,
+                'currency' => 'USD',
+            ]);
+        } else {
+            factory(Warehouse::class)->create([
+                'id' => 1,
+                'has_hybrid_picking' => true,
+                'active' => true,
+                'currency' => 'USD',
+            ]);
+        }
     }
 
     /**

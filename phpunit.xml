@@ -20,6 +20,11 @@
             <exclude>./tests/old/Commands/Ones/NewAclCheckTest.php</exclude>
         </testsuite>
 
+        <testsuite name="NewCommands">
+            <directory suffix="Test.php">./tests/Commands</directory>
+            <exclude>./tests/Commands/Ones/NewAclCheckTest.php</exclude>
+        </testsuite>
+
         <testsuite name="Unit-Models-Default">
             <directory suffix="Test.php">./tests/old/Unit/Events</directory>
             <directory suffix="Test.php">./tests/old/Unit/Helpers</directory>
