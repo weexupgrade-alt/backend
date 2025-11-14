@@ -3,6 +3,8 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
@@ -488,6 +490,9 @@ class Kernel extends ConsoleKernel
         InitShippingRemoteExtraTable::class, // 初始化偏远地区附加费表存入数据库
         CheckInitShippingMigrate20251005::class, // 第三批渠道属性迁移，检查数据是否准确
         MonitorShippingPropertyCommand::class,
+
+        ClearLabelOss20251112::class, // 清理过期label
+        ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
     /**
