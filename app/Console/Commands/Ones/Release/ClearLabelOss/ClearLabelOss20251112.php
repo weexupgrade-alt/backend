@@ -91,7 +91,7 @@ class ClearLabelOss20251112 extends Command
                 ])) {
                     // 从箱子中找label
                     $boxes = $order->boxes;
-                    if (!isset($boxes)) {
+                    if (!isset($boxes)) {  /** @phpstan-ignore-line */
                         continue;
                     }
                     foreach ($boxes as $box) {
@@ -164,7 +164,6 @@ class ClearLabelOss20251112 extends Command
 
     /**
      * 从审计表中获取历史label数据
-     * @return void
      */
     private function auditsGetLabelData($dataId): array
     {
