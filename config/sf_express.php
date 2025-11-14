@@ -18,11 +18,11 @@ return [
         'sign_key'               => '123456',
         'access_code'            => 'PROD123456',
         'check_word'             => 'PROD123456',
-        'user_id'                => 80000,
+        'user_id'                => 84571,
         'sys_code'               => 'ZMT',
         'environment_value_enum' => ['production'],
         'sg'                     => [
-            'dispatch' => 'https://api.ziptousa.com/transfer?a=',
+            'dispatch' => 'https://sg-api.ziptousa.com/transfer?a=',
             'url'      => 'https://sfapi.sf-express.com' // 生产环境
         ]
     ],
@@ -72,7 +72,7 @@ return [
     ],
     'supported_warehouses'                => [
         'IL1',                          // 目前顺丰只支持这个仓库
-        'CA1'                           // TODO 上线删除，测试需要
+        // 'CA1'
     ],
     // 承运商名称        承运商编码        承运商产品编码
     // A3              BTG              US_USPS_GA
@@ -84,7 +84,7 @@ return [
     // UPSMG           TTUPSMI          US_UPS_MI_TT
     // US-Uni Uni      US_UNIUNI_EX     US_UNIUNI_EX
     // US-UPS          US_UPS GROUND_EX US_UPS GROUND_EX
-    // 自提            SELFPICK         SELF_PICKUP_EXPRESS          顺丰自提 - 目前不支持
+    // 自提             SELFPICK         SELF_PICKUP_EXPRESS          顺丰自提 - 目前不支持
     'sf_supported_bulk_shipping_channels' => [                                                         // 大宗三方上传支持的物流产品
         'IL1' => [
             'US_USPS_GA',
@@ -96,15 +96,15 @@ return [
             'US_UNIUNI_EX',
             'US_UPS GROUND_EX',
         ],
-        'CA1' => [                                                  // TODO 上线删除，测试需要
-            'US_USPS_GA',
-            'TEMU_GOFO',
-            'TEMU_UniUni',
-            'TEMU_USPS',
-            'TIKTOK_USPS_GA_US',
-            'US_UPS_MI_TT',
-            'US_UNIUNI_EX',
-            'US_UPS GROUND_EX',
-        ]
+        // 'CA1' => [
+        //     'US_USPS_GA',
+        //     'TEMU_GOFO',
+        //     'TEMU_UniUni',
+        //     'TEMU_USPS',
+        //     'TIKTOK_USPS_GA_US',
+        //     'US_UPS_MI_TT',
+        //     'US_UNIUNI_EX',
+        //     'US_UPS GROUND_EX',
+        // ]
     ],
 ];
