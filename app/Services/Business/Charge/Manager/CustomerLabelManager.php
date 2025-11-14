@@ -27,10 +27,12 @@ class CustomerLabelManager extends BulkOutboundOrderManager
 
         $trayCount = $this->getTrayCount();
         $packingMaterialCharge = 0;
+        $packingMaterialCode = "UNDFN"; // 无包材
         $weight = $this->chargeable->weight;
         if ($this->chargeable->packingMaterial) {
             $packingMaterialCharge += $this->chargeable->packingMaterial->charge;
             $weight += $this->chargeable->packingMaterial->weight;
+            $packingMaterialCode = $this->chargeable->packingMaterial->barcode ?? "UNDFN";
         }
         $orderItemsCount = 0;
         $orderItems = [];
@@ -45,6 +47,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
             'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
+            'packing_material_code' => $packingMaterialCode,
             'order_items' => $orderItems,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
