@@ -950,6 +950,33 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
         }
 
+        // 平台自提（上传）
+        if (OutboundOrder::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            // 构造 label_md5 信息并保存
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 其他订单
+            // 构造 label_md5 信息并保存
+            $api = $this->getChannelApi();
+            if ($this->isBillThirdParty()) {
+                $api->setBillThirdPartyInApi($this->order_type);
+            }
+            $labelInfo = $api->getLabelInfoForMd5();
+        }
+
+        // 追加水印参数
+        // 过滤掉换行符号
+        $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();

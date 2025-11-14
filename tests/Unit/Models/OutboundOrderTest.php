@@ -262,7 +262,7 @@ class OutboundOrderTest extends FeatureTestCase
         \Queue::assertPushedOn('file-service', OutboundOrderLabelImageToPdf::class);
     }
 
-    public function testLabelImageWatermark()
+    public function testLabelImageWatermarkSuccess()
     {
         \Queue::fake();
         $this->mock("user_panel", function ($mock) {
@@ -279,7 +279,12 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'id' => 6,
             'warehouse_id' => 1,
-            'shipping_channel_key' => 'ZIPTO_PS'
+            'shipping_channel_key' => 'ZIPTO_PS',
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id
         ]);
 
         $outboundOrder->label_image_url = '/label-of-images/2023/07/label-image-of-8787-O800502209220097';
@@ -287,7 +292,15 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->labelImageWatermarkByKafka('confirm');
         \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
 
-        //$this->assertEquals($outboundOrder->label_image_url, 'http://baidu.com');
+        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_md5);
+        $this->assertStringContainsString('watermark', $outboundOrder->label_md5);
+
+        $outboundOrder->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
+        $outboundOrder->labelImageWatermarkByKafka('confirm');
+        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+
+        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_md5);
+        $this->assertStringContainsString('watermark', $outboundOrder->label_md5);
     }
 
     public function testLabelImageWatermarkIsNull()
