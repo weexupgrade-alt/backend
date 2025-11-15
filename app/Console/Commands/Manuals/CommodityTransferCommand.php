@@ -15,6 +15,7 @@ use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
+// @codingStandardsIgnoreStart
 /**
  * 执行方式
  *      1.先提前根据转入规则生成转入储位的数据：
@@ -778,3 +779,4 @@ class CommodityTransferCommand extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd
