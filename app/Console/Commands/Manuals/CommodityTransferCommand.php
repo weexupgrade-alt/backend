@@ -16,6 +16,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
 // @codingStandardsIgnoreStart
+
 /**
  * 执行方式
  *      1.先提前根据转入规则生成转入储位的数据：
@@ -425,9 +426,11 @@ class CommodityTransferCommand extends Command
                 if ($commodityMountedCount < 0) {
                     if ($realMountedCount > 0) {
                         $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ',需要转移数量：' . $realMountedCount . ' 剩余库存无法满足转出库存');
+                    } else {
+                        $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ' 转出库存不足');
                     }
-                    $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ' 转出库存不足');
                     unset($needData[$barCode][$itemKey]);
+                    $commodityMountedCount += $item['count'];//不满足时，恢复数量
                 } else {
                     $realMountedCount += $item['count'];
                 }
