@@ -106,6 +106,9 @@
     "config": {
         "preferred-install": "dist",
         "sort-packages": true,
+        "audit": {
+            "block-insecure": false
+        },
         "allow-plugins": {
             "easywechat-composer/easywechat-composer": true,
             "php-http/discovery": false
