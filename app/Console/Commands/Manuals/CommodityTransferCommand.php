@@ -9,10 +9,13 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
+use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
+
+// @codingStandardsIgnoreStart
 
 /**
  * 执行方式
@@ -326,6 +329,178 @@ class CommodityTransferCommand extends Command
         }
     }
 
+
+    /**
+     * 规则3:处理格式：库位,所在层,储位号码,条码,产品数量 成 transferStart 方法可识别的格式。方便来库存转移
+     * @param $data
+     * @return mixed|void
+     */
+    public function rule3($data)
+    {
+        $warehouseId = 2; //默认为 CA1 仓库
+        $toArea = 'stack'; //转入默认都为密集区
+        $commodityNeedStorageTotals = [];
+        $commodityModels = [];
+        $needData = [];
+        //格式：库位,所在层,储位号码,条码,产品数量
+        foreach ($data as $k => $item) {
+            $line = $k + 1;
+            if (count($item) < 4) {
+                $this->error('行号：' . $line . '，格式错误');
+                continue;
+            }
+            $containerId = $item[2]; // 装入的储位
+            $barCode = $item[3]; // 产品条码
+            $count = $item[4]; // 转移数量
+            if (!trim($barCode)) {
+                $this->error('行号：' . $line . '，条码不能为空');
+                continue;
+            }
+            if (intval(trim($containerId)) <= 0) {
+                $this->error('条码:' . trim($barCode) . '，行号：' . $line . '，转出储位：' . $containerId . '不能为空');
+                continue;
+            }
+            $containerId = intval(trim($containerId));
+            if (intval(trim($count)) <= 0) {
+                $this->error('条码:' . trim($barCode) . '，行号：' . $line . '，转移数量不能小于0');
+                continue;
+            }
+            $count = intval(trim($count));
+
+            $commodity = Commodity::query()->where([
+                'barCode' => trim($barCode),
+            ])->first();
+            if (!$commodity) {
+                $this->error('条码:' . trim($barCode) . '，行号：' . $line . '， 产品不存在' . '，行号：' . $line);
+                continue;
+            }
+            $barCode = trim($barCode);
+
+            //检查转入储位是否被占用
+            $toStorage = WarehouseStorage::query()->where([
+                'warehouse_id' => $warehouseId,
+                'container_id' => $containerId,
+                'storage_area' => $toArea,
+            ])->first();
+            if (!$toStorage) {
+                $this->error('条码:' . trim($barCode) . '，行号：' . $line . '，转出储位：' . $containerId . '不存在');
+                continue;
+            }
+            //检查转入储位是否被占用
+            if ($toStorage->commodity_id) {
+                if ($toStorage->commodity_id != $commodity->id) {
+                    $this->error('条码:' . trim($barCode) . '，行号：' . $line . '，转出储位：' . $containerId . '已被其它产品占用');
+                    continue;
+                }
+            }
+
+            //记录每个产品需要转移的总库存数
+            if (!isset($commodityNeedStorageTotals[$barCode])) {
+                $commodityNeedStorageTotals[$barCode] = $count;
+            } else {
+                $commodityNeedStorageTotals[$barCode] += $count;
+            }
+            $commodityModels[$barCode] = $commodity;
+            $needData[$barCode][] = [
+                'warehouse_id' => $warehouseId,     //仓库id
+                'commodity_id' => $commodity->id,   //产品id
+                'container_id' => $containerId,     //转入的储位
+                'storage_area' => $toArea,          //转入区域
+                'storage' => $toStorage,            //转入的储位
+                'count' => $count,                  //转移数量
+                'line' => $line,                    //行号
+            ];
+        }
+        //检查转出的总库存是否满足
+        foreach ($needData as $barCode => $items) {
+            $commodity = $commodityModels[$barCode] ?? null;
+            if (!$commodity) {
+                $this->error('条码:' . trim($barCode) . '不存在');
+                continue;
+            }
+            $commodityMountedCount = $commodity->warehouseMountedCountRealTime($warehouseId);
+            $oldCommodityMountedCount = $commodityMountedCount;
+            $realMountedCount = 0;
+            foreach ($items as $itemKey => $item) {
+                $commodityMountedCount -= $item['count'];
+                if ($commodityMountedCount < 0) {
+                    if ($realMountedCount > 0) {
+                        $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ',需要转移数量：' . $realMountedCount . ' 剩余库存无法满足转出库存');
+                    } else {
+                        $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ' 转出库存不足');
+                    }
+                    unset($needData[$barCode][$itemKey]);
+                    $commodityMountedCount += $item['count'];//不满足时，恢复数量
+                } else {
+                    $realMountedCount += $item['count'];
+                }
+            }
+        }
+
+        $transferData = [];
+        //按先进先出的顺序对储位来匹配转出库存
+        foreach ($needData as $barCode => $items) {
+            $commodity = $commodityModels[$barCode];
+            //获取此产品已有储位
+            $containers = WarehouseStorageCommodityBacklog::getContainers(
+                $commodity->id,
+                $warehouseId,
+                WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER
+            );
+            //获取此产品所有储位的可用库存
+            $containersAll = [];
+            foreach ($containers as $containerVal) {
+                //获取此储位可用库存
+                $storageCount = $containerVal->countFree();
+                $containersAll[] = [
+                    'container' => $containerVal,
+                    'count' => $storageCount,
+                ];
+            }
+            foreach ($items as $needItem) {
+                $need = $needItem['count'];
+                foreach ($containersAll as &$container) {
+                    if ($need <= 0) {
+                        break;
+                    }
+                    if ($container['count'] <= 0) {
+                        continue;
+                    }
+
+                    // 当前储位可用库存数量
+                    $canUse = min($need, $container['count']);
+
+                    $transferData[] = [
+                        'warehouse_id' => $warehouseId,
+                        'barcode' => $barCode,
+                        'commodity_id' => $commodity->id,
+                        'count' => $canUse,
+                        'from_area' => $container['container']->storage_area,
+                        'from_containerId' => $container['container']->container_id,
+                        'to_area' => $needItem['storage_area'],
+                        'to_containerId' => $needItem['container_id'],
+                        'order_area' => '',
+                    ];
+
+                    //扣减数量
+                    $container['count'] -= $canUse;
+                    $need -= $canUse;
+                }
+            }
+        }
+
+        //输出 格式：1 ，8100100019，1，stack，1002，stack，1003，""
+        //仓库,产品条码,转移数量,转出储位区域,转出储位编号,转入储位区域,转入储位编号,产品发货区域（跨区转移变更发货区域需填写）
+        if (!empty($transferData)) {
+            $this->line("仓库,产品条码,转移数量,转出储位区域,转出储位编号,转入储位区域,转入储位编号,产品发货区域（跨区转移变更发货区域需填写）");
+        }
+        foreach ($transferData as $item) {
+            $this->line("{$item['warehouse_id']},{$item['barcode']},{$item['count']},{$item['from_area']},{$item['from_containerId']},{$item['to_area']},{$item['to_containerId']},{$item['order_area']}");
+        }
+        return $transferData;
+    }
+
+
     /**
      * @param $data
      * @return bool
@@ -388,6 +563,29 @@ class CommodityTransferCommand extends Command
                     $result = false;
                     continue;
                 }
+
+                //修改储位最大容量，防止第二迁移时储位容量不够（如果储位已经被此产品占用）
+                if ($toContainer->commodity_id == $commodity->id) {
+                    $currentMountedCount = $toContainer->getTotalMountedCountAttribute();
+                    // 如果当前容量+转移数量大于最大容量，那么修改最大容量
+                    if ((intval($currentMountedCount) + intval($count)) > intval($toContainer->maxcount)) {
+                        $maxCount = $currentMountedCount + $count;
+                        $toContainer->update([
+                            'maxcount' => $maxCount,
+                            'is_full' => $currentMountedCount >= $maxCount
+                        ]);
+
+                        // 如果储位被占据，那么修改最大容量后，需要看这个商品是否有某些订单可以由 【超过储位最大容量】变为【等待补货】
+                        if ($toContainer->commodity != null) {
+                            BusinessEventsInventory::availableIncreaseEvent(
+                                $toContainer->commodity->user_id,
+                                $toContainer->warehouse_id,
+                                $toContainer->commodity->id,
+                                0
+                            );
+                        }
+                    }
+                }
             }
 
             $sourceType = WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER;
@@ -400,6 +598,20 @@ class CommodityTransferCommand extends Command
                     ])->first();
                     //如果没有传入发货区域，则默认为该商品当前发货区域
                     $orderArea = $area ? $area->storage_area : '';
+                }
+            } else {
+                //同区部份转移库存（走跨区转移才转移部份库存。同区现在只支持储位的全部库存转移）
+                $fromMountedCount = $fromContainer->getTotalMountedCountAttribute();
+                if (($fromMountedCount - $count) > 0) {
+                    $sourceType = WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER;
+                    if (!$orderArea) {
+                        $area = CommodityWarehouse::query()->where([
+                            'commodity_id' => $commodity->id,
+                            'warehouse_id' => $warehouseId,
+                        ])->first();
+                        //如果没有传入发货区域，则默认为该商品当前发货区域
+                        $orderArea = $area ? $area->storage_area : '';
+                    }
                 }
             }
 
@@ -570,3 +782,4 @@ class CommodityTransferCommand extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

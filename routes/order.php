@@ -137,7 +137,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::patch('outbound-order-delivery-boxes/{id}/upload-tracking', 'OutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.outbound-order-delivery-boxes.upload-tracking');
     Route::post('outbound-order-delivery-boxes/{id}/get-label', 'OutboundOrderDeliveryBoxesController@getLabel')->name('admin.outbound-order-delivery-boxes.get-label');
-
+    Route::post(
+        'delivery-boxes/batch-store',
+        'OutboundOrderDeliveryBoxesController@batchStore'
+    )->name('admin.outbound-order-delivery-boxes.batch-store');
+    Route::get(
+        'delivery-boxes/get-store-box-data',
+        'OutboundOrderDeliveryBoxesController@getStoreBoxData'
+    )->name('admin.outbound-order-delivery-boxes.get-store-box-data');
     Route::resource('delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'admin']);
+
     Route::delete('delivery-boxes/{id}/delete-all', 'OutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.outbound-order-delivery-boxes.delete-all');
 });
