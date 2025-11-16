@@ -180,7 +180,7 @@ class UnloadingFullManager extends ChargeManager
             $commodities = [];
             foreach ($box->items as $item) {
                 $commodityId = $item->commodity_id;
-                $count = $item->real_count ?? $item->count;
+                $count = $item->real_count > 0 ? $item->real_count : $item->count;
                 if (!isset($commodities[$commodityId])) {
                     // 箱子中首次出现的产品
                     $skusCount++;
