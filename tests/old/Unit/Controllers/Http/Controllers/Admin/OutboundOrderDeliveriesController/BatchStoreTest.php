@@ -4,7 +4,7 @@ namespace OutboundOrderDeliveriesController;
 
 use App\Commodity;
 use App\OutboundOrder;
-use Tests\Unit\UnitTestCase;
+use Tests\old\Unit\UnitTestCase;
 
 // @codingStandardsIgnoreStart
 class BatchStoreTest extends UnitTestCase
