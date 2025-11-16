@@ -48,7 +48,7 @@ class ChargeOrdersController extends Controller
             'user_id' => 'nullable|integer|exists:users,id',
             'charge_order_id' => 'nullable|string',
             'charge_type' => 'nullable|string|in:online,offline',
-            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid,issued',
+            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid',
             'statement_id' => 'nullable|string',
             'currency' => 'nullable|string|in:USD,CAD',
             'bank_transaction_no' => 'nullable|string',
@@ -198,10 +198,6 @@ class ChargeOrdersController extends Controller
                 Auth::id(),
                 $completionData
             );
-
-            $chargeOrder = $this->rechargeRecordManager->getRechargeRecordDetail($id, null);
-            $chargeOrder->pay_state = 'issued';
-            $chargeOrder->save();
 
             if ($result) {
                 return $this->response([], Helper::trans('invoice.complete-success'));

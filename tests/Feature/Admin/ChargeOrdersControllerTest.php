@@ -323,9 +323,6 @@ class ChargeOrdersControllerTest extends FeatureTestCase
         )->assertStatus(200);
 
         // 验证数据库状态更新
-        $chargeOrder->refresh();
-        $this->assertEquals(ChargeOrder::STATUS_ISSUED, $chargeOrder->pay_state);
-
         $invoice->refresh();
         $this->assertEquals(ChargeInvoice::STATUS_ISSUED, $invoice->invoice_status);
         $this->assertStringEndsWith('path/to/invoice.pdf', $invoice->invoice_file);

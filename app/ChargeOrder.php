@@ -200,7 +200,6 @@ class ChargeOrder extends Model implements Auditable
     public const STATUS_REJECTED = 'rejected'; // 审核失败
     // 公共状态
     public const STATUS_PAID = 'paid'; // 已充值
-    public const STATUS_ISSUED = 'issued'; // 已开票
 
     /**
      * Get the invoice for this charge order.
@@ -297,13 +296,7 @@ class ChargeOrder extends Model implements Auditable
         return $query->where('pay_state', self::STATUS_PENDING);
     }
 
-    /**
-     * Scope for issued charge orders.
-     */
-    public function scopeIssued($query)
-    {
-        return $query->where('pay_state', self::STATUS_ISSUED);
-    }
+
 
     public function getActionsAttribute()
     {
@@ -441,8 +434,6 @@ class ChargeOrder extends Model implements Auditable
                 return Helper::trans('charge-orders.human-state.pending');
             case static::STATUS_REJECTED:
                 return Helper::trans('charge-orders.human-state.rejected');
-            case static::STATUS_ISSUED:
-                return Helper::trans('charge-orders.human-state.issued');
         }
 
         return '-';

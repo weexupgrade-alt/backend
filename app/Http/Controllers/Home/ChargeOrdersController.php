@@ -42,7 +42,7 @@ class ChargeOrdersController extends Controller
         $this->validate($request, [
             'charge_order_id' => 'nullable|string',
             'charge_type' => 'nullable|string|in:online,offline',
-            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid,issued',
+            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid',
             'statement_id' => 'nullable|string',
             'currency' => 'nullable|string|in:USD,CAD',
             'bank_transaction_no' => 'nullable|string',
