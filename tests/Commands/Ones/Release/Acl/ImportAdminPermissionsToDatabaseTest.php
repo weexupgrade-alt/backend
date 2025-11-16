@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Console\Commands\Ones\Release\Acl;
+namespace Tests\Commands\Ones\Release\Acl;
 
 use Tests\TestCase;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -42,6 +42,11 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
                         ],
                         'depend_permissions' => [
                             'test-admin-roles'
+                        ],
+                        'related_menus' => [
+                            'system-setting' => [
+                                'admin-users-setting',
+                            ],
                         ],
                     ],
                     [
@@ -87,7 +92,7 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
         $this->assertEquals('测试账号管理', $rootPermission->name);
         $this->assertEquals('Test Account Management', $rootPermission->name_en);
         $this->assertNull($rootPermission->parent_id);
-        $this->assertNull($rootPermission->depend_permissions);
+        $this->assertEmpty($rootPermission->depend_permissions);
 
         // 验证子权限（管理员列表）
         $adminUsersPermission = AdminPermission::where('key', 'test-admin-users')->first();
@@ -98,6 +103,11 @@ class ImportAdminPermissionsToDatabaseTest extends TestCase
             'admin.test-admin-users.show'
         ], $adminUsersPermission->values);
         $this->assertEquals(['test-admin-roles'], $adminUsersPermission->depend_permissions);
+        $this->assertEquals([
+            'system-setting' => [
+                'admin-users-setting',
+            ],
+        ], $adminUsersPermission->related_menus);
 
         // 验证子权限（角色管理）
         $rolesPermission = AdminPermission::where('key', 'test-admin-roles')->first();

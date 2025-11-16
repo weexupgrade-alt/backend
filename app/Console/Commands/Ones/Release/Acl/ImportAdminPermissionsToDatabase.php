@@ -15,11 +15,6 @@ class ImportAdminPermissionsToDatabase extends Command
 
     public function handle()
     {
-        // 生产环境时会进行确认询问
-        if (! $this->confirmToProceed()) {
-            return;
-        }
-
         $permissionConfig = require base_path('config/admin_permissions.php');
         AdminPermission::truncate();
 
@@ -36,6 +31,7 @@ class ImportAdminPermissionsToDatabase extends Command
             $permission->name_en = $item['name_en'];
             $permission->values = $item['values'] ?? [];
             $permission->depend_permissions = $item['depend_permissions'] ?? [];
+            $permission->related_menus = $item['related_menus'] ?? [];
 
             if ($parent) {
                 $permission->appendToNode($parent)->save();

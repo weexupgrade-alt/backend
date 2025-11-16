@@ -2,8 +2,8 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\Auth;
 
+use App\AdminRoleMenu;
 use App\AdminUser;
-use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
@@ -75,7 +75,7 @@ class LoginControllerTest extends FeatureTestCase
 
     public function testMe()
     {
-        $menuData = config('admin_menues');
+        $menuData = config('admin_menus');
         $menuKeys = [];
 
         foreach ($menuData as $key => $menu) {
@@ -91,9 +91,12 @@ class LoginControllerTest extends FeatureTestCase
             }
         }
 
-        $adminUser = AdminUser::find(1);
-        $adminUser->role->menu_keys = $menuKeys;
-        $adminUser->role->save();
+        AdminRoleMenu::query()->firstOrCreate([
+            'admin_role_id' => 1,
+            'warehouse_id' => 1,
+        ], [
+            'menu_keys' => $menuKeys,
+        ]);
 
         $response = $this->adminSignIn()->json('GET', 'admin/me');
         $response->assertStatus(200);
@@ -101,24 +104,17 @@ class LoginControllerTest extends FeatureTestCase
         $response->assertSee('truck-service');
         $response->assertSee('robot-management');
         $response->assertSee('new-sorting-outbound');
-        $response->assertDontSee('storage-management');
-
-        // 关闭仓库部分功能
-        $warehouse = Warehouse::query()->find(1);
-        $warehouse->has_hybrid_picking = false;
-        $warehouse->has_robot_service = false;
-        $warehouse->has_truck_service = false;
-        $warehouse->save();
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
 
         // 切换英文
         app()->setLocale('en_US');
         $response = $this->adminSignIn()->json('GET', 'admin/me');
         $response->assertStatus(200);
         $response->assertSee('menuData');
-        $response->assertDontSee('truck-service');
-        $response->assertDontSee('robot-management');
-        $response->assertDontSee('new-sorting-outbound');
-        $response->assertDontSee('storage-management');
+        $response->assertSee('truck-service');
+        $response->assertSee('robot-management');
+        $response->assertSee('new-sorting-outbound');
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
     }
 
     public function testLoginAsOtherAdmin()

@@ -70,12 +70,13 @@ return [
                 'name' => '产品库内转移',
                 'name_en' => 'Intra warehouse transfer'
             ],
-            [
-                'key' => 'stack-area-restocking',
-                'path' => '/admin/commodities/manual-restock',
-                'name' => '流通区产品补货',
-                'name_en' => 'Stack area restocking'
-            ],
+            // 前端页面已废弃
+            // [
+            //     'key' => 'stack-area-restocking',
+            //     'path' => '/admin/commodities/manual-restock',
+            //     'name' => '流通区产品补货',
+            //     'name_en' => 'Stack area restocking'
+            // ],
             [
                 'key' => 'warehouse-storage-transfer-logs',
                 'path' => '/admin/commodities/warehouse-storage-transfer-logs',
