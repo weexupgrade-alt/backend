@@ -16,7 +16,6 @@ use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 use Tests\Traits\TestHttpRequests;
 
-
 class FeatureTestCase extends TestCase
 {
     use SignIn;
@@ -28,6 +27,7 @@ class FeatureTestCase extends TestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->mockUserPanel();
     }
 
     /**
@@ -161,5 +161,4 @@ class FeatureTestCase extends TestCase
         $user->save();
         return $this->signIn($user);
     }
-
 }

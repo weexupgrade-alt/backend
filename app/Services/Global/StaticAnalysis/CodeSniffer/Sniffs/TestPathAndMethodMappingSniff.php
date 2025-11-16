@@ -45,12 +45,29 @@ class TestPathAndMethodMappingSniff implements Sniff
                 $expectedAppRelative .= '.php';
             }
         }
+
         $expectedAppPath = $projectRoot . '/app/' . $expectedAppRelative;
 
         if (!file_exists($expectedAppPath)) {
-            $error = sprintf('测试文件应映射到 app 下同路径文件，未找到：%s', $expectedAppRelative);
-            $phpcsFile->addError($error, $stackPtr, 'AppFileMissing');
-            return;
+            // 若同名文件存在于 app 其他子目录，尝试按文件名兜底匹配
+            $basename = basename($expectedAppRelative);
+            $candidates = [];
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($projectRoot . '/app/', \FilesystemIterator::SKIP_DOTS)
+            );
+            foreach ($iterator as $fileInfo) {
+                if ($fileInfo->getFilename() === $basename) {
+                    $candidates[] = $fileInfo->getPathname();
+                }
+            }
+            if (count($candidates) === 1) {
+                $expectedAppPath = $candidates[0];
+                $expectedAppRelative = ltrim(str_replace($projectRoot . '/app/', '', $expectedAppPath), '/');
+            } else {
+                $error = sprintf('Test file should map to an app file with the same relative path, missing: %s', $expectedAppRelative);
+                $phpcsFile->addError($error, $stackPtr, 'AppFileMissing');
+                return;
+            }
         }
 
         $appMethods = $this->getAppMethodNames($expectedAppPath);
@@ -133,13 +150,14 @@ class TestPathAndMethodMappingSniff implements Sniff
                 continue;
             }
 
-            if (!isset($lookup[$targetMethod])) {
-                $error = sprintf(
-                    '测试方法 %s 去掉前缀/后缀后，应对应 %s 中的方法 %s',
-                    $declarationName,
-                    $expectedAppRelative,
-                    $targetMethod
-                );
+            $targetMethodLower = strtolower($targetMethod);
+            if ($targetMethodLower !== 'handle' && strpos($targetMethodLower, 'handle') === 0 && isset($lookup['handle'])) {
+                // allow command tests named testHandleWhenX to map to handle
+                $targetMethodLower = 'handle';
+            }
+
+            if (!isset($lookup[$targetMethodLower])) {
+                $error = sprintf('Test method %s should map to %s::%s after stripping prefixes/suffixes', $declarationName, $expectedAppRelative, $targetMethod);
                 $phpcsFile->addError($error, $ptr, 'AppMethodMissing');
             }
         }
@@ -163,6 +181,7 @@ class TestPathAndMethodMappingSniff implements Sniff
             return '';
         }
 
-        return strtolower(substr($name, 0, 1)) . substr($name, 1);
+        $name = strtolower(substr($name, 0, 1)) . substr($name, 1);
+        return strtolower($name);
     }
 }

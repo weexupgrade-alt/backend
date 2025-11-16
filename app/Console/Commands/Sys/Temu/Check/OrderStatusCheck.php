@@ -114,6 +114,7 @@ class OrderStatusCheck extends Command
         }
         // temu订单完成，系统内订单也应该完成
         if ($temuOrder->state == TemuQueryBatchOrderList::STATE_SHIPPED) {
+
             if ($order->state != OutboundOrder::STATE_FINISHED) {
                 return [
                     false,

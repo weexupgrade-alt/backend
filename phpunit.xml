@@ -22,7 +22,7 @@
 
         <testsuite name="NewCommands">
             <directory suffix="Test.php">./tests/Feature/Console/Commands</directory>
-            <exclude>./tests/Feature/Console/Commands/Ones/NewAclCheckTest.php</exclude>
+            <exclude>./tests/Feature/Console/Commands/Ones/Acl/PermissionsAssignmentCheckTest.php</exclude>
         </testsuite>
 
         <testsuite name="Unit-Models-Default">

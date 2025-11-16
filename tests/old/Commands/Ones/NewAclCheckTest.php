@@ -24,28 +24,28 @@ class NewAclCheckTest extends FeatureTestCase
         $this->mockUserPanel([]);
 
         // 导入仓库数据
-        $sql = file_get_contents('tests/Commands/Ones/resources/warehouses_202401191711.sql');
-        // $sql = file_get_contents('tests/Commands/Ones/resources/stagingData/warehouses_202401231645.sql');
+        $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/warehouses_202401191711.sql');
+        // $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/stagingData/warehouses_202401231645.sql');
         DB::unprepared($sql);
 
         // 导入管理员角色数据
-        $sql = file_get_contents('tests/Commands/Ones/resources/admin_roles_202401191709.sql');
-        // $sql = file_get_contents('tests/Commands/Ones/resources/stagingData/admin_roles_202401231644.sql');
+        $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/admin_roles_202401191709.sql');
+        // $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/stagingData/admin_roles_202401231644.sql');
         DB::unprepared($sql);
 
         // 导入管理员数据
-        $sql = file_get_contents('tests/Commands/Ones/resources/admin_users_202401191710.sql');
-        // $sql = file_get_contents('tests/Commands/Ones/resources/stagingData/admin_users_202401231807.sql');
+        $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/admin_users_202401191710.sql');
+        // $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/stagingData/admin_users_202401231807.sql');
         DB::unprepared($sql);
 
         // 导入管理员角色权限
-        $sql = file_get_contents('tests/Commands/Ones/resources/admin_role_permissions_202402261717.sql');
+        $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/admin_role_permissions_202402261717.sql');
         DB::unprepared($sql);
 
         try {
             // 导入权限策略
             // 插入时注释掉 database/migrations/2024_02_26_203441_add_default_rule_to_rules.php 中 `插入一条鉴权策略，避免策略表为空时程序报错` 的部分
-            $sql = file_get_contents('tests/Commands/Ones/resources/rules_202402261733.sql');
+            $sql = file_get_contents('tests/Feature/Console/Commands/Ones/resources/rules_202402261733.sql');
             DB::unprepared($sql);
         } catch (\Throwable $th) {
             throw new Exception(substr($th->getMessage(), 0, 500), 1);
