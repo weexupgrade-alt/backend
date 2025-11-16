@@ -55,7 +55,7 @@ class DispatchCheckControllerTest extends FeatureTestCase
             ],
         ];
 
-        $this->postJson(route('dispatch.check.order.exists'), $data, ['Authorization' => 'Bearer ' . config('check.dispatch_check_token')])
+        $this->postJson(route('dispatch.check.order.exists'), $data, ['Authorization' => 'Bearer ' . config('check.tokens.dispatch_check_token')])
             ->assertStatus(200)
             ->assertJsonStructure([
                 'temu' => [
