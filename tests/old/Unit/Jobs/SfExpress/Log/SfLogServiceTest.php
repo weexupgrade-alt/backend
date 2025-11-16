@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress\Log;
+namespace Tests\old\Unit\Jobs\SfExpress\Log;
 
 use App\Helper;
 use App\Jobs\SfExpress\Log\SfLogService;

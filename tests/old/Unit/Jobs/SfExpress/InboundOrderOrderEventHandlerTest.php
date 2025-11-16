@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress;
+namespace Tests\old\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\Events\StateMachineAfterEvent;

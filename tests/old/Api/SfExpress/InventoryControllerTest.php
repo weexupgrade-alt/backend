@@ -1,11 +1,10 @@
 <?php
 
-namespace Tests\Api\SfExpress;
+namespace Tests\old\Api\SfExpress;
 
 use App\Commodity;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfUser;
-use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -13,7 +12,7 @@ use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 class InventoryControllerTest extends FeatureTestCase
 {

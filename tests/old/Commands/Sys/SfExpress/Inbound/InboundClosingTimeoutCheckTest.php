@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Commands\Sys\SfExpress\Inbound;
+namespace Tests\old\Commands\Sys\SfExpress\Inbound;
 
 use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\InboundOrder;
@@ -12,7 +12,7 @@ use App\Services\Internal\Notify\Feishu;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 /**
  * InboundClosingTimeoutCheck 命令单元测试

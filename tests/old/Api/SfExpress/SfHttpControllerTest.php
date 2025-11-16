@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Api\SfExpress;
+namespace Tests\old\Api\SfExpress;
 
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
@@ -10,7 +10,7 @@ use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 /**
  * SfHttp Trait 单元测试

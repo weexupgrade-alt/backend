@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress;
+namespace Tests\old\Unit\Jobs\SfExpress;
 
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
 use App\Models\SfExpress\SfCustomerLabelOrder;

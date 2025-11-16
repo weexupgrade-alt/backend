@@ -1,21 +1,21 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress;
+namespace Tests\old\Unit\Jobs\SfExpress;
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
-use App\Jobs\SfExpress\SfCustomerLabelOrderDetailPush;
+use App\Jobs\SfExpress\SfCustomerLabelOrderStatusChange;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\CustomerLabelOrderEventHandler;
-use App\ShippingOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\ShippingOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
-class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
+class SfCustomerLabelOrderStatusChangeTest extends FeatureTestCase
 {
     use WithFaker;
 
@@ -27,27 +27,11 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
         parent::setUp();
         $this->mockUserPanel([]);
         $this->seed(TestingSeeder::class);
-        // 确保测试逻辑中的工具函数取到稳定的测试用户
         config(['sf_express.test.user_id' => $this->userId]);
     }
 
     private function makeSfOrder(OutboundOrder $outboundOrder, array $overrides = []): SfCustomerLabelOrder
     {
-        $orderDetails = [
-            'OrderDetail' => [
-                [
-                    'ErpOrderLineNum' => '10',
-                    'SkuNo'           => 'SKU' . $this->faker->unique()->randomNumber(5, true),
-                    'ItemQuantity'    => 2,
-                ],
-                [
-                    'ErpOrderLineNum' => '20',
-                    'SkuNo'           => 'SKU' . $this->faker->unique()->randomNumber(5, true),
-                    'ItemQuantity'    => 1,
-                ],
-            ],
-        ];
-
         $base = [
             'outbound_order_id' => $outboundOrder->id,
             'sf_user_id'        => 1,
@@ -58,11 +42,6 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
             'warehouse_code'    => 'IL1',
             'erp_order'         => 'ERP' . $this->faker->unique()->randomNumber(6, true),
             'shipment_id'       => 'SHIP' . $this->faker->unique()->randomNumber(6, true),
-            'waybill_no'        => 'WB' . $this->faker->unique()->randomNumber(6, true),
-            'carrier'           => 'SF',
-            'carrier_product'   => 'STD',
-            'order_details'     => $orderDetails,
-            // 收件信息（非空）
             'receiver_company'  => 'ACME LTD',
             'receiver_name'     => 'John Doe',
             'receiver_zip_code' => '10001',
@@ -76,38 +55,38 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * 构建 XML 并发起请求：校验 pushType、uri、签名、XML 内容与日志附加字段
      */
-    public function testDetailPushBuildsAndSendsCorrectPayload(): void
+    public function testStatusChangeBuildsAndSendsCorrectPayload(): void
     {
         $bulkOrder = factory(OutboundOrder::class)->create([
-            'user_id'       => $this->userId,
-            'order_type'    => OutboundOrder::TYPE_CUSTOMER_LABEL,
-            'warehouse_id'  => 1,
-            'actual_weight' => 1500, // g -> 1.5 kg
+            'user_id'      => $this->userId,
+            'order_type'   => OutboundOrder::TYPE_CUSTOMER_LABEL,
+            'warehouse_id' => 1,
         ]);
         $sfOrder = $this->makeSfOrder($bulkOrder);
-        // 确保可触发 ship 相关逻辑时所需状态
-        $sfOrder->state = SfCustomerLabelOrder::STATE_ACCEPTED;
+        // 状态变为 shipped，使 DataStatus 应为 900
+        $sfOrder->state = SfCustomerLabelOrder::STATE_SHIPPED;
         $sfOrder->save();
 
-        $job = new FakeSfCustomerLabelOrderDetailPush($bulkOrder, OutboundOrder::STATE_SORTED, ShippingOrder::STATE_FINISHED);
+        $job = new FakeSfCustomerLabelOrderStatusChange($bulkOrder, OutboundOrder::STATE_WAITING_FOR_SORT, ShippingOrder::STATE_FINISHED);
         $job->setTestFunc(function (array $request, array $logAppend, string $pushType, string $uri) use ($sfOrder, $bulkOrder) {
             // pushType 与 uri
-            $this->assertSame(config('sf_express.common_service.customer-label-order-detail-push.push_type'), $pushType);
-            $this->assertSame(config('sf_express.common_service.customer-label-order-detail-push.uri'), $uri);
+            $this->assertSame(config('sf_express.common_service.customer-label-order-status-change.push_type'), $pushType);
+            $this->assertSame(config('sf_express.common_service.customer-label-order-status-change.uri'), $uri);
 
-            // 基本请求参数与签名
+            // 基础参数与签名
             $this->assertArrayHasKey('logistics_interface', $request);
             $this->assertArrayHasKey('sys_code', $request);
             $this->assertArrayHasKey('data_digest', $request);
             $this->assertSame(SfTools::getSfSysCode(), $request['sys_code']);
             $this->assertSame(SfTools::makeSign($request['logistics_interface']), $request['data_digest']);
 
-            // 解析 XML 并校验内容
+            // 解析 XML 校验
             $arr = SfTools::xmlToArray($request['logistics_interface']);
             $req = $arr['Request'] ?? [];
-            $this->assertSame(config('sf_express.common_service.customer-label-order-detail-push.service'), $req['_attr']['service'] ?? '');
+            $service = $req['_attr']['service'] ?? '';
+            $this->assertSame(config('sf_express.common_service.customer-label-order-status-change.service'), $service);
 
-            $bodyKey = config('sf_express.common_service.customer-label-order-detail-push.body');
+            $bodyKey = config('sf_express.common_service.customer-label-order-status-change.body');
             $body = $req['Body'][$bodyKey] ?? [];
             $this->assertNotEmpty($body);
             $this->assertSame(SfTools::getSfSysCode(), $body['SysCode'] ?? '');
@@ -118,32 +97,13 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
             $this->assertSame($sfOrder->warehouse_code, $saleOrder['WarehouseCode'] ?? null);
             $this->assertSame($sfOrder->erp_order, $saleOrder['ErpOrder'] ?? null);
             $this->assertSame($sfOrder->shipment_id, $saleOrder['ShipmentId'] ?? null);
-            $this->assertSame(900, (int)($saleOrder['DataStatus'] ?? -1));
-
-            // Containers 校验
-            $containers = $saleOrder['Containers']['Container'] ?? [];
-            $this->assertNotEmpty($containers);
-            $this->assertSame($sfOrder->waybill_no, $containers['ContainerNo'] ?? null);
-            $this->assertEquals(SfTools::transferWeight($bulkOrder->actual_weight), (float)($containers['Weight'] ?? 0), 'weight should be converted by transferWeight');
-
-            // Items 可能为单条或多条，统一转为数组处理
-            $items = $containers['Items']['Item'] ?? [];
-            if (isset($items['SkuNo'])) {
-                $items = [$items];
-            }
-            $this->assertIsArray($items);
-            $this->assertNotEmpty($items);
-            $this->assertArrayHasKey('SkuNo', $items[0]);
-            $this->assertArrayHasKey('ActualQty', $items[0]);
-            $this->assertContains((int)$items[0]['ActualQty'], [1, 2]);
+            $this->assertEquals($sfOrder->status, (int)($saleOrder['DataStatus'] ?? -1));
 
             // 日志附加
             $this->assertSame($sfOrder->company_code, $logAppend['sf_company_code'] ?? null);
             $this->assertEquals($bulkOrder->user_id, $logAppend['user_id'] ?? null);
             $this->assertEquals($bulkOrder->id, $logAppend['outbound_order_id'] ?? null);
             $this->assertEquals($sfOrder->id, $logAppend['sf_customer_label_order_id'] ?? null);
-            $this->assertSame(OutboundOrder::STATE_SORTED, $logAppend['fromState'] ?? '');
-            $this->assertSame(ShippingOrder::STATE_FINISHED, $logAppend['toState'] ?? '');
 
             return ['success' => true];
         });
@@ -155,10 +115,10 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
 
     /**
      * @group SfExpress
-     * 事件处理器应在出库完成(STATE_FINISHED)时将 明细推送 Job 推入队列
+     * 事件处理器应在出库完成(STATE_FINISHED)时将 Job 推入队列
      * @throws LogicException
      */
-    public function testEventHandlerQueuesDetailPushJob(): void
+    public function testEventHandlerQueuesStatusChangeJob(): void
     {
         Queue::fake();
 
@@ -168,7 +128,7 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
             'warehouse_id' => 1,
         ]);
         $sfOrder = $this->makeSfOrder($bulkOrder, ['state' => SfCustomerLabelOrder::STATE_ACCEPTED]);
-        // 明确为 accepted，满足 handler 内 runEvent('ship')
+        // 状态机会将初始状态设为 draft，因此需要显式设为 accepted 以便后续触发 ship
         $sfOrder->state = SfCustomerLabelOrder::STATE_ACCEPTED;
         $sfOrder->save();
 
@@ -176,12 +136,12 @@ class SfCustomerLabelOrderDetailPushTest extends FeatureTestCase
         $handler = new CustomerLabelOrderEventHandler();
         $handler->handle($event);
 
-        Queue::assertPushedOn('sf-express:customer-label-order-detail-push', SfCustomerLabelOrderDetailPush::class);
+        Queue::assertPushedOn('sf-express:customer-label-order-status-change', SfCustomerLabelOrderStatusChange::class);
     }
 }
 
 // @codingStandardsIgnoreStart
-class FakeSfCustomerLabelOrderDetailPush extends SfCustomerLabelOrderDetailPush
+class FakeSfCustomerLabelOrderStatusChange extends SfCustomerLabelOrderStatusChange
 {
     public bool $called = false;
     public array $seen = [];
@@ -203,3 +163,4 @@ class FakeSfCustomerLabelOrderDetailPush extends SfCustomerLabelOrderDetailPush
     }
 }
 // @codingStandardsIgnoreEnd
+

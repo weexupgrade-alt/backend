@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress;
+namespace Tests\old\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\InboundOrder;
@@ -164,7 +164,7 @@ class SfInboundOrderConfirmStatusTest extends FeatureTestCase
         );
     }
 
-    protected function tearDown(): void
+    public function tearDown(): void
     {
         Mockery::close();
         parent::tearDown();

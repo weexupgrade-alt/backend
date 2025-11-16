@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\Unit\Jobs\SfExpress;
+namespace Tests\old\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\Jobs\SfExpress\SfSkuInfoChangePush;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use App\User;
 use Tests\FeatureTestCase;
 
 class SfSkuInfoChangePushTest extends FeatureTestCase

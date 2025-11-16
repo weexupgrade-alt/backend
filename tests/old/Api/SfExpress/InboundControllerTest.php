@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Api\SfExpress;
+namespace Tests\old\Api\SfExpress;
 
 use App\Commodity;
 use App\Helper;
@@ -13,7 +13,7 @@ use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTool
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 class InboundControllerTest extends FeatureTestCase
 {

@@ -1,18 +1,18 @@
 <?php
 
-namespace Tests\Api\SfExpress;
+namespace Tests\old\Api\SfExpress;
 
 use App\Commodity;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
-use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfCommodity;
+use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\SfExpress\SfUser;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\ShippingOrder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 class CustomerLabelOrdersControllerTest extends FeatureTestCase
 {

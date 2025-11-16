@@ -1,13 +1,12 @@
 <?php
 
-namespace Tests\Api\SfExpress;
+namespace Tests\old\Api\SfExpress;
 
-use App\Http\Controllers\Api\SfExpress\SfExpressController;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 class UsersControllerTest extends FeatureTestCase
 {

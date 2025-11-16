@@ -1,16 +1,16 @@
 <?php
 
-namespace SfExpress;
+namespace Tests\old\Api\SfExpress;
 
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\WithFaker;
 use Imagick;
 use ImagickException;
 use ImagickPixel;
-use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
-use Tests\FeatureTestCase;
+use Tests\old\FeatureTestCase;
 
 class SfToolsControllerTest extends FeatureTestCase
 {
