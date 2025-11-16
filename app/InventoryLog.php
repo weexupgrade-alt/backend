@@ -2,10 +2,11 @@
 
 namespace App;
 
-use App\Helper;
+use App\Jobs\SfExpress\SfInventoryChangePush;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
 use App\Models\TemuSkuMap;
 use App\Observers\UserDisableObserver;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -186,6 +187,10 @@ class InventoryLog extends AppModel
             if (TemuSkuMap::where('user_id', $model->user_id)->exists() && in_array($model->warehouse_id, TemuTools::getConfigWarehouseIds())) {
                 // 分发库存变动队列
                 WarehouseInventoryChangePush::dispatch($model, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:warehouse-inventory-change')->afterCommit();
+            }
+            if ($model->user_id == SfTools::getSfUserId() && in_array($model->warehouse_id, SfTools::getConfigWarehouseIds())) {
+                // 分发顺丰库存变动队列
+                SfInventoryChangePush::dispatch($model)->onQueue('sf-express:inventory-change')->afterCommit();
             }
         });
     }

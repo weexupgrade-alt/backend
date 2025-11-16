@@ -238,6 +238,7 @@ class RobotOrderJobsAdminController extends Controller
             // 标记对应机器人拣货作业为已扫描
             RobotOrderJobTask::orderScanned($order->id);
 
+            $order->append('is_sf_order');
             $data = $order->toArray();
             $newItems = [];
             // 存在一样的商品 需要合并

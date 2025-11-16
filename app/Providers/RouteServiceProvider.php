@@ -64,6 +64,8 @@ class RouteServiceProvider extends ServiceProvider
         $this->mapTiktokInnerRoute();
 
         $this->mapCheckRoute();
+
+        $this->mapSfRoute();
     }
 
     protected function mapBulkRoute()
@@ -187,5 +189,12 @@ class RouteServiceProvider extends ServiceProvider
         Route::prefix('api/check')
             ->namespace($this->namespace)
             ->group(base_path('routes/check.php'));
+    }
+
+    protected function mapSfRoute()
+    {
+        Route::prefix('api/sf/')
+            ->namespace($this->namespace)
+            ->group(base_path('routes/sfExpress.php'));
     }
 }

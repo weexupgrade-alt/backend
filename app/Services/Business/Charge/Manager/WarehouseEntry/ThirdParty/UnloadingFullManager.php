@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
@@ -174,16 +175,24 @@ class UnloadingFullManager extends ChargeManager
         }
         $boxes = [];
         foreach ($this->chargeable->boxes as $box) {
-            $skusCount = $box
-                ->items()
-                ->select('commodity_id')
-                ->get()
-                ->pluck('commodity_id')
-                ->unique()
-                ->count();
-
-            $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
-            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount ,'box_id' => $box->boxId];
+            $skusCount = 0;
+            $itemsCount = 0;
+            $commodities = [];
+            foreach ($box->items as $item) {
+                $commodityId = $item->commodity_id;
+                $count = $item->real_count > 0 ? $item->real_count : $item->count;
+                if (!isset($commodities[$commodityId])) {
+                    // 箱子中首次出现的产品
+                    $skusCount++;
+                    $commodity = Commodity::find($commodityId);
+                    $commodities[$commodityId] = ['length' => $commodity->length, 'width' => $commodity->width,'height' => $commodity->height,'weight' => $commodity->weight,'count' => $count];
+                } else {
+                    // 箱子中多次出现的产品
+                    $commodities[$commodityId]['count'] += $count;
+                }
+                $itemsCount += $count;
+            }
+            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount ,'box_id' => $box->boxId, 'commodities' => array_values($commodities)];
         }
         // 计费需要计算的额外参数
         $extraParam = [

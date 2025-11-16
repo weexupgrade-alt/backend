@@ -1062,6 +1062,7 @@
   "admin-warehouse-entries.spread-batch-common-deal.targets-too-many": "当前可执行的该类订单数目为:count，数目过大，请缩小筛选范围。",
   "admin-warehouse-entries.search.not-found": "没有查找到对应记录",
   "admin-warehouse-entries.search.cannot-putaway": "当前头程状态 :state 无法上架",
+  "admin-warehouse-entries.search.cannot-putaway-sf-closed": "当前订单为三方合作顺丰入库单，入库单已关单无法上架",
   "admin-warehouse-entries.print.deleted": "入库单已删除，无法打印",
   "robot-totes-admin.detail.not-found": "未找到料箱",
   "robot-putaway-jobs.get-job.not-found": "没有找到对应记录",
@@ -2974,5 +2975,6 @@
   "warehouse.no_enough_stocktake_count": "产品：:barCode，对应清点已经全部上架， 无法继续上架",
   "warehouse.no_count_stocktake_count": "产品：:barCode，对应清点剩余可上架数量小于需要上架的数量， 无法继续上架",
   "warehouse.no_stocktake_data_found": "入库单：:entryId，对应清点数据不存在",
+  "sf.platform-order-cannot-delete-here": "该订单已发送至第三方合作平台，无法操作。",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

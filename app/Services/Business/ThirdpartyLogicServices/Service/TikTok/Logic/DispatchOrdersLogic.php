@@ -102,7 +102,7 @@ class DispatchOrdersLogic
             $data['shipping_channel_key'] = $shippingChannelKey;
 
             /** @var OutboundOrderService $service */
-            $service = InternalService::getService(InternalService::TYPE_OUTBOUNT_ORDER);
+            $service = InternalService::getService(InternalService::TYPE_OUTBOUND_ORDER);
             $outboundOrder = $service::store($data);
 
             // 中间表记录关联
