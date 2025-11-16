@@ -73,6 +73,7 @@ class UpdateTest extends UnitTestCase
             'parent_id' => $parent->id,
             'depend_permissions' => ['test'],
             'values' => ['admin.test.test'],
+            'related_menus' => ['testMenu' => ['admin.test.test']],
         ]);
         $response->assertOk();
         $this->assertDatabaseHas('admin_permissions', [
@@ -81,6 +82,7 @@ class UpdateTest extends UnitTestCase
             'name_en' => 'test-child-update',
             'parent_id' => $parent->id,
         ]);
+        $this->assertEquals(['testMenu' => ['admin.test.test']], $child->refresh()->related_menus);
 
         $response =  $this->adminSignIn()->putJson(route('admin.permissions.update', ['permission' => $child->id]), [
             'key' => 'test-child-update',

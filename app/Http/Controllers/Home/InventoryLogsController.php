@@ -6,9 +6,11 @@ use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
+use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
@@ -49,11 +51,19 @@ class InventoryLogsController extends BaseController
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
-                $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                    // https://github.com/zipto/backend-app/issues/4662 出入库记录，按SKU/条码批量查询，精准匹配，移除模糊查询
-                    $query->whereIn('barCode', $multiSkuOrBarCode)
-                        ->orWhereIn('SKU', $multiSkuOrBarCode);
-                });
+                if (SfTools::isSfUser() && count($multiSkuOrBarCode) == 1) {//如果是顺丰账户-支持单个 SKU 模糊查询
+                    $singleSKU = $multiSkuOrBarCode[0];
+                    $query->where(function (Builder $query) use ($singleSKU) {
+                        $query = SfCommodity::sFBySKU($query, $singleSKU);
+                        $query->orWhere('barCode', $singleSKU);
+                    });
+                } else {
+                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                        // https://github.com/zipto/backend-app/issues/4662 出入库记录，按SKU/条码批量查询，精准匹配，移除模糊查询
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                            ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    });
+                }
             });
         }
 

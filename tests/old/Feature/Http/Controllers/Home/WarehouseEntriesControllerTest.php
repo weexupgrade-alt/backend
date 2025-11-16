@@ -952,5 +952,41 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ]);
         $response->assertOk();
     }
+    /**
+     * 顺丰账户 - 测试 模糊查询 SKU
+     * @group SfExpress
+     */
+    public function testSfSkuSearch()
+    {
+        config(['sf_express.test.user_id' => 80000]);
+        // 创建个入库单
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'SF-123456',
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $response = $this->json('GET', 'home/warehouse-entries', [
+            'language' => 'zh_CN',
+            'multiSkuOrBarCode' => 'SF'
+        ]);
+        $response->assertStatus(200);
+        // 拿到 0 下的 items 的 commodity_id 应该等于 $commodity->id
+        $content = json_decode($response->getContent(), true);
+        $this->assertEquals($commodity->id, $content['data']['data'][0]['items'][0]['commodity_id']);
+        // 断言头程号
+        $this->assertEquals($entry->entryId, $content['data']['data'][0]['entryId']);
+    }
 }
 // @codingStandardsIgnoreEnd

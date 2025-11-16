@@ -8,6 +8,5 @@ use Faker\Generator as Faker;
 $factory->define(AdminRole::class, function (Faker $faker) {
     return [
         'name' => '超级管理',
-        'menu_keys' => [],
     ];
 });

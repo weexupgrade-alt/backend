@@ -210,4 +210,33 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $response->assertOk();
         $response->assertSee($log->id);
     }
+
+    /**
+     * 测试SF 出入库日志 SKU 可以模糊查询
+     * @group SfExpress
+     */
+    public function testSfInventoryLogSkuFuzzyQuery()
+    {
+        config(['sf_express.test.user_id' => 80000]);
+        // 主要为了确保，切换新表，也能正常读取数据
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'SF-BARCODE001',
+            'state' => 'enabled',
+        ]);
+
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+                'multiSkuOrBarCode' => 'SF',
+            ]));
+        $response->assertSee($log->id);
+    }
 }

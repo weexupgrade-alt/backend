@@ -53,6 +53,7 @@ class StoreTest extends UnitTestCase
             'parent_id' => $parent->id,
             'depend_permissions' => ['test'],
             'values' => ['admin.test.test'],
+            'related_menus' => ['testMenu' => ['admin.test.test']],
         ]);
 
         $response->assertOk();
@@ -67,6 +68,7 @@ class StoreTest extends UnitTestCase
         $res = AdminPermission::query()->where('key', 'test-child')->first();
         $this->assertEquals('admin.test.test', $res->values[0]);
         $this->assertEquals('test', $res->depend_permissions[0]);
+        $this->assertEquals(['testMenu' => ['admin.test.test']], $res->related_menus);
     }
 
     /**

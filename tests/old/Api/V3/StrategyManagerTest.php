@@ -244,9 +244,6 @@ class StrategyManagerTest extends FeatureTestCase
         $erpName = 'SELLFOX';// 赛狐
 
         $endpoints = [
-            ['method' => 'POST', 'uri' => 'api/v3/inbound-orders'],
-            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders/1'],
-            ['method' => 'GET', 'uri' => 'api/v3/inbound-orders'],
             ['method' => 'PUT', 'uri' => 'api/v3/inbound-orders/1'],
             ['method' => 'DELETE', 'uri' => 'api/v3/inbound-orders/1'],
             ['method' => 'POST', 'uri' => 'api/v3/outbound-orders/batch-confirm'],
