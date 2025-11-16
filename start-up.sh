@@ -6,10 +6,6 @@ echo "start migrate"
 cd /var/www/webapp && php artisan migrate --force
 echo "migrate finshed"
 
-echo "start import admin permissions"
-php artisan one:release:acl:import-admin-permissions-to-database
-echo "import admin permissions finshed"
-
 echo "copy static files"
 cp -R /var/www/webapp/public/* /var/www/html/
 
