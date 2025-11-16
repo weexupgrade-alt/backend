@@ -3,6 +3,8 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
@@ -333,6 +335,10 @@ class Kernel extends ConsoleKernel
         // 给指定管理员设置设置储位允许类型权限
         AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
+
+        // 分箱优化，新增2个接口权限处理
+        AddOrderBoxStorePermissionsToAdminRole20251231::class,
+        AddOrderBoxStoreGetPermissionsToAdminRole20251231::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,

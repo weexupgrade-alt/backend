@@ -820,6 +820,7 @@ return [
                 'values' => [
                     'admin.outbound-orders.show',
                     'admin.outbound-orders.get-box-page-data',
+                    'admin.outbound-order-delivery-boxes.get-store-box-data',
                 ],
             ],
             [
@@ -850,6 +851,7 @@ return [
                     'admin.scan-order.uncharged',
                     'admin.outbound-orders.show',
                     'admin.outbound-orders.get-box-page-data',
+                    'admin.outbound-order-delivery-boxes.get-store-box-data',
                     'admin.scan-order.batch-charge',
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
@@ -930,7 +932,8 @@ return [
                 'name_en' => 'Create Outbound Sub-box',
                 'values' => [
                     'admin.outbound-orders.subBox',
-                    'admin.delivery-boxes.store'
+                    'admin.delivery-boxes.store',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
             [
@@ -939,6 +942,7 @@ return [
                 'name_en' => 'Edit Outbound Sub-box',
                 'values' => [
                     'admin.delivery-boxes.update',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
             [
@@ -948,6 +952,7 @@ return [
                 'values' => [
                     'admin.delivery-boxes.destroy',
                     'admin.outbound-order-delivery-boxes.delete-all',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
         ],
