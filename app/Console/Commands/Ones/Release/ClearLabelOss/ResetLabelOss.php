@@ -37,6 +37,11 @@ class ResetLabelOss extends Command
     public function handle()
     {
         $prefix = $this->option('prefix');
+        // 判断下 $prefix 这个字符串中是否携带了 '/' 这个字符，如果有的话，则给出提示
+        if (strpos($prefix, '/') !== false) {
+            $this->error('要回滚的目录 一定不能携带 / 这个字符， 目录名字是什么这里就填什么，请重新输入');
+            return;
+        }
         $sqlDate = $this->option('sqlDate');
         if (!isset($prefix) || !isset($sqlDate)) {
             $this->error('请提供参数：--prefix 要恢复的路径前缀，--sqlDate 实例2025-11-01 - 2025-12-01');
@@ -78,11 +83,12 @@ class ResetLabelOss extends Command
             }
             // 接下来拼接一下路径，去除path 里面的 $prefix 内容，拼接出来一个新的路径
             $newPath = str_replace($prefix . '/', '', $path);
+            $this->info("从 {$path} 路径 回滚至 {$newPath} 路径");
             try {
                 // 首先copy oss
                 $this->ossClient->copyObject($this->ossBucket, $path, $this->ossBucket, $newPath);
                 // 接下来删除 oss
-                $this->ossClient->deleteObject($this->ossBucket, $newPath);
+                $this->ossClient->deleteObject($this->ossBucket, $path);
             } catch (\Exception $e) {
                 $this->error('复制删除过程异常！异常oss路径：' . $path . '错误信息：' . $e->getMessage());
             }

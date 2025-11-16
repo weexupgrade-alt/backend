@@ -6,6 +6,7 @@ use App\BackendTask;
 use App\Helper;
 use App\Models\MigrationLabelImageUrlLogs;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use OSS\Credentials\StaticCredentialsProvider;
@@ -72,8 +73,11 @@ class ClearLabelOss20251112 extends Command
         $this->recordLog('开始处理订单内label', 'info');
         // 第一批清理 22年之前的订单
         $orders = OutboundOrder::query()
-            ->where('created_at', '<', '2022-01-01')
-            ->where('state', OutboundOrder::STATE_FINISHED);
+            ->where('created_at', '<', '2022-01-01 00:00:00')
+//            ->where('created_at', '>=', '2024-01-01 00:00:00')
+//            ->where('created_at', '<=', '2025-01-01 00:00:00')
+            ->where('state', OutboundOrder::STATE_FINISHED)
+            ->withTrashed();
 
         $count = $orders->count();
         $this->recordLog('本次处理订单数：' . $count, 'info');
@@ -96,26 +100,37 @@ class ClearLabelOss20251112 extends Command
                     }
                     foreach ($boxes as $box) {
                         $labelImageUrls = $this->auditsGetLabelData($box->id);
+                        $labelImageUrls[] = $box->getRawOriginal('label_image_url');
+                        $labelImageUrls = array_unique($labelImageUrls);
+                        $labelImageUrls = array_filter($labelImageUrls);
                         if (count($labelImageUrls) <= 0) {
                             continue;
                         }
+
                         $orderLabelCount += count($labelImageUrls);
-                        $this->handleLabelOss($order->id, $order->orderId, $box->id, $labelImageUrls, 'box');
+                        $doesNotExistCount = $this->handleLabelOss($order->id, $order->orderId, $box->id, $labelImageUrls, 'box');
+                        $orderLabelCount -= $doesNotExistCount;
                     }
                     continue;
                 }
                 // 开始处理其他订单
-                // 开始进行处理
-                if (!isset($order->label_image_url)) {
+                // 去审计表中拿取历史 label记录
+                if (!isset($order->label_image_url) && !isset($order->tracking_no)) {
                     continue;
                 }
-                // 去审计表中拿取历史 label记录
                 $labelImageUrls = $this->auditsGetLabelData($order->id);
+                // 当前label 也加进来。
+                $labelImageUrls[] = $order->getRawOriginal('label_image_url');
+                $labelImageUrls = array_unique($labelImageUrls);
+                // 去除数组内的空值
+                $labelImageUrls = array_filter($labelImageUrls);
                 if (count($labelImageUrls) <= 0) {
                     continue;
                 }
+
                 $orderLabelCount += count($labelImageUrls);
-                $this->handleLabelOss($order->id, $order->orderId, null, $labelImageUrls, 'order');
+                $doesNotExistCount = $this->handleLabelOss($order->id, $order->orderId, null, $labelImageUrls, 'order');
+                $orderLabelCount -= $doesNotExistCount;
             }
         });
         $bar->finish();
@@ -131,8 +146,11 @@ class ClearLabelOss20251112 extends Command
         $backendTaskLabelCount = 0;
         // 开始处理 异步任务里面存储的oss
         $backendTask = BackendTask::query()
+            ->where('created_at', '<', '2022-01-01 00:00:00')
+//            ->where('created_at', '>=', '2024-01-01 00:00:00')
+//            ->where('created_at', '<=', '2025-01-01 00:00:00')
             ->whereIn('type', ['admin_batch_outbound_order_print_labels', 'admin_bulk_outbound_order_get_labels'])
-            ->where('created_at', '<', '2022-01-01');
+            ->withTrashed();
 
         $count = $backendTask->count();
 
@@ -153,7 +171,8 @@ class ClearLabelOss20251112 extends Command
                 }
                 $ossUrl = 'pdf-merge/' . $params['result']['pdf']['name'];
                 $backendTaskLabelCount++;
-                $this->handleLabelOss($task->id, null, null, [$ossUrl], 'backend_task');
+                $doesNotExistCount = $this->handleLabelOss($task->id, null, null, [$ossUrl], 'backend_task');
+                $backendTaskLabelCount -= $doesNotExistCount;
             }
         });
         $bar->finish();
@@ -168,7 +187,10 @@ class ClearLabelOss20251112 extends Command
     private function auditsGetLabelData($dataId): array
     {
         $labelImageUrls = [];
-        DB::table('audits')->where('auditable_id', $dataId)->chunkById(100, function ($items) use (&$labelImageUrls) {
+        $tableName = 'audits';
+//        $tableName = 'audits_2024';
+//        $tableName = 'audits_' . date('Y');
+        DB::table($tableName)->where('auditable_id', $dataId)->chunkById(100, function ($items) use (&$labelImageUrls) {
             foreach ($items as $item) {
                 $newValues = json_decode($item->new_values, true);
                 // 查看是否有 label_image_url 的值
@@ -177,6 +199,19 @@ class ClearLabelOss20251112 extends Command
                 }
             }
         });
+        // 订单是有可能跨年的，根据情况跨两个年份的审计表来查
+//        $tableName = 'audits_2024';
+//        $tableName = 'audits_2025';
+//        $tableName = 'audits_' . date('Y');
+//        DB::table($tableName)->where('auditable_id', $dataId)->chunkById(100, function ($items) use (&$labelImageUrls) {
+//            foreach ($items as $item) {
+//                $newValues = json_decode($item->new_values, true);
+//                // 查看是否有 label_image_url 的值
+//                if (isset($newValues['label_image_url'])) {
+//                    $labelImageUrls[] = $newValues['label_image_url'];
+//                }
+//            }
+//        });
         return array_unique($labelImageUrls);
     }
 
@@ -185,21 +220,29 @@ class ClearLabelOss20251112 extends Command
      */
     private function handleLabelOss($id, $orderId, $boxId, $labelUrls, $dataType)
     {
+        // 有些label 不存在，在oss内差不多，这些label数量应该排除在外
+        $doesNotExistCount = 0;
         // 在此处处理label
         if (count($labelUrls) == 0) {
-            $this->recordLog("订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，没有label", 'error');
-            return;
+            $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，没有label", 'error');
+            return $doesNotExistCount;
         }
         $insertData = [];
         foreach ($labelUrls as $labelUrl) {
             try {
                 $result = $this->ossClient->doesObjectExist($this->ossBucket, $labelUrl);
                 if (!$result) {
-                    $this->recordLog("订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，不存在", 'error');
-                    continue;
+                    // 这里不存在的话，可能是后缀的问题，加上.pdf 在试下
+                    $result = $this->ossClient->doesObjectExist($this->ossBucket, $labelUrl . '.pdf');
+                    if (!$result) {
+                        $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，不存在", 'error');
+                        $doesNotExistCount ++;
+                        continue;
+                    }
+                    $labelUrl .= '.pdf';
                 }
             } catch (\Exception $e) {
-                $this->recordLog("订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，获取oss是否存在异常：" . $e->getMessage(), 'error');
+                $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，获取oss是否存在异常：" . $e->getMessage(), 'error');
                 continue;
             }
             // 开始进行复制以及删除
@@ -211,7 +254,7 @@ class ClearLabelOss20251112 extends Command
                     // 接下来删除 oss
                     $this->ossClient->deleteObject($this->ossBucket, $labelUrl);
                     // 记录日志，以及记录到数据库变动内。
-                    $this->recordLog("订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，复制oss成功，删除oss成功，原本oss地址：{$labelUrl}，移动之后的地址：{$deleteOssPath}", 'info', false);
+                    $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，复制oss成功，删除oss成功，原本oss地址：{$labelUrl}，移动之后的地址：{$deleteOssPath}", 'info', false);
                     // 往数据库中记录一份
                     if ($this->type == 'fix') {
                         $insertData[] = [
@@ -221,10 +264,12 @@ class ClearLabelOss20251112 extends Command
                             'type' => $dataType,
                             'old_label_image_url' => $labelUrl,
                             'new_label_image_url' => $deleteOssPath,
+                            'created_at' => now(),
+                            'updated_at' => now(),
                         ];
                     }
                 } catch (\Exception $e) {
-                    $this->recordLog("订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，复制oss或者删除oss异常：" . $e->getMessage(), 'error');
+                    $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，复制oss或者删除oss异常：" . $e->getMessage(), 'error');
                     continue;
                 }
             }
@@ -234,6 +279,7 @@ class ClearLabelOss20251112 extends Command
             // 正式运行的时候，批量插入数据
             MigrationLabelImageUrlLogs::insert($insertData);
         }
+        return $doesNotExistCount;
     }
 
     private function recordLog($message, $level, $isShowLine = true): void
