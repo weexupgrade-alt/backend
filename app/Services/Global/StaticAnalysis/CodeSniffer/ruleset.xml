@@ -3,4 +3,8 @@
 
     <!-- Include custom sniffs -->
     <rule ref="./app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php"/>
+    <rule ref="./app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php">
+        <include-pattern>tests/Feature/*</include-pattern>
+        <include-pattern>tests/Unit/*</include-pattern>
+    </rule>
 </ruleset>
