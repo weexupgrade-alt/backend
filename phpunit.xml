@@ -26,8 +26,7 @@
         </testsuite>
 
         <testsuite name="NewUnit">
-            <directory suffix="Test.php">./tests/Feature</directory>
-            <exclude>./tests/Feature/Console/Commands/Ones/Acl/PermissionsAssignmentCheckTest.php</exclude>
+            <directory suffix="Test.php">./tests/Unit</directory>
         </testsuite>
 
         <testsuite name="Unit-Models-Default">
