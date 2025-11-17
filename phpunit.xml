@@ -20,8 +20,13 @@
             <exclude>./tests/old/Commands/Ones/NewAclCheckTest.php</exclude>
         </testsuite>
 
-        <testsuite name="NewCommands">
-            <directory suffix="Test.php">./tests/Feature/Console/Commands</directory>
+        <testsuite name="NewFeature">
+            <directory suffix="Test.php">./tests/Feature</directory>
+            <exclude>./tests/Feature/Console/Commands/Ones/Acl/PermissionsAssignmentCheckTest.php</exclude>
+        </testsuite>
+
+        <testsuite name="NewUnit">
+            <directory suffix="Test.php">./tests/Feature</directory>
             <exclude>./tests/Feature/Console/Commands/Ones/Acl/PermissionsAssignmentCheckTest.php</exclude>
         </testsuite>
 
