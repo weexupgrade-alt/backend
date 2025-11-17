@@ -24,7 +24,7 @@ class ClearLabelOss20251112 extends Command
 
     private $type;
 
-    private $deletePrefix = 'ready-to-delete-2022/';
+    private $deletePrefix = 'ready-to-delete-2017/';
 
     public function initOssClient()
     {
@@ -34,6 +34,7 @@ class ClearLabelOss20251112 extends Command
         $endpoint = config('filesystems.disks.oss.endpoint');
         $region = config('filesystems.disks.oss.region');
         $this->ossBucket = config('filesystems.disks.oss.bucket');
+//        $this->ossBucket = 'zipto';
 
         $this->ossClient = new \OSS\OssClient([
             "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
@@ -73,9 +74,9 @@ class ClearLabelOss20251112 extends Command
         $this->recordLog('开始处理订单内label', 'info');
         // 第一批清理 22年之前的订单
         $orders = OutboundOrder::query()
-            ->where('created_at', '<', '2022-01-01 00:00:00')
-//            ->where('created_at', '>=', '2024-01-01 00:00:00')
-//            ->where('created_at', '<=', '2025-01-01 00:00:00')
+//            ->where('created_at', '<', '2018-01-01 00:00:00')
+            ->where('created_at', '>=', '2017-05-01 00:00:00')
+            ->where('created_at', '<=', '2017-08-01 00:00:00')
             ->where('state', OutboundOrder::STATE_FINISHED)
             ->withTrashed();
 
@@ -146,9 +147,9 @@ class ClearLabelOss20251112 extends Command
         $backendTaskLabelCount = 0;
         // 开始处理 异步任务里面存储的oss
         $backendTask = BackendTask::query()
-            ->where('created_at', '<', '2022-01-01 00:00:00')
-//            ->where('created_at', '>=', '2024-01-01 00:00:00')
-//            ->where('created_at', '<=', '2025-01-01 00:00:00')
+//            ->where('created_at', '<', '2018-01-01 00:00:00')
+            ->where('created_at', '>=', '2017-05-01 00:00:00')
+            ->where('created_at', '<=', '2017-08-01 00:00:00')
             ->whereIn('type', ['admin_batch_outbound_order_print_labels', 'admin_bulk_outbound_order_get_labels'])
             ->withTrashed();
 
@@ -190,28 +191,26 @@ class ClearLabelOss20251112 extends Command
         $tableName = 'audits';
 //        $tableName = 'audits_2024';
 //        $tableName = 'audits_' . date('Y');
-        DB::table($tableName)->where('auditable_id', $dataId)->chunkById(100, function ($items) use (&$labelImageUrls) {
-            foreach ($items as $item) {
-                $newValues = json_decode($item->new_values, true);
-                // 查看是否有 label_image_url 的值
-                if (isset($newValues['label_image_url'])) {
-                    $labelImageUrls[] = $newValues['label_image_url'];
-                }
+        $items = DB::table($tableName)->where('auditable_id', $dataId)->get();
+        foreach ($items as $item) {
+            $newValues = json_decode($item->new_values, true);
+            // 查看是否有 label_image_url 的值
+            if (isset($newValues['label_image_url'])) {
+                $labelImageUrls[] = $newValues['label_image_url'];
             }
-        });
+        }
         // 订单是有可能跨年的，根据情况跨两个年份的审计表来查
 //        $tableName = 'audits_2024';
 //        $tableName = 'audits_2025';
 //        $tableName = 'audits_' . date('Y');
-//        DB::table($tableName)->where('auditable_id', $dataId)->chunkById(100, function ($items) use (&$labelImageUrls) {
-//            foreach ($items as $item) {
-//                $newValues = json_decode($item->new_values, true);
-//                // 查看是否有 label_image_url 的值
-//                if (isset($newValues['label_image_url'])) {
-//                    $labelImageUrls[] = $newValues['label_image_url'];
-//                }
+//        $items = DB::table($tableName)->where('auditable_id', $dataId)->get();
+//        foreach ($items as $item) {
+//            $newValues = json_decode($item->new_values, true);
+//            // 查看是否有 label_image_url 的值
+//            if (isset($newValues['label_image_url'])) {
+//                $labelImageUrls[] = $newValues['label_image_url'];
 //            }
-//        });
+//        }
         return array_unique($labelImageUrls);
     }
 
@@ -230,6 +229,9 @@ class ClearLabelOss20251112 extends Command
         $insertData = [];
         foreach ($labelUrls as $labelUrl) {
             try {
+                // 处理之前先去除一些域名相关
+                $labelUrl = str_replace('http://cdn-assets.zipto.cn/', '', $labelUrl);
+                $labelUrl = str_replace('https://cdn-assets.zipto.cn/', '', $labelUrl);
                 $result = $this->ossClient->doesObjectExist($this->ossBucket, $labelUrl);
                 if (!$result) {
                     // 这里不存在的话，可能是后缀的问题，加上.pdf 在试下
