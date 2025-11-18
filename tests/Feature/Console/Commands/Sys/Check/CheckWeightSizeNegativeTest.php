@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature\Console\Commands\Sys\Check;
+
+use App\Commodity;
+use App\InboundOrderBox;
+use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\PackingMaterial;
+use App\Services\Internal\Notify\Feishu;
+use App\User;
+use Carbon\Carbon;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
+
+// @codingStandardsIgnoreStart
+class CheckWeightSizeNegativeTest extends FeatureTestCase
+{
+    // 回滚测试数据
+
+
+    // 方便生成fake数据
+    use WithFaker;
+
+    // 方便登录
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        // mock Fei Shu 通知
+        $this->mock(Feishu::class, function ($mock) {
+            $mock->shouldReceive('sendNotifyText')->withAnyArgs();
+        });
+    }
+
+    private function checkTest($order)
+    {
+        $logPath = storage_path('logs/check-weight-size-negative.log');
+        if (file_exists($logPath)) {
+            file_put_contents($logPath, '');
+        }
+        $this->artisan("sys:check-weight-size-negative --symbol=2024-07-03 --sendType=feishu");
+        $this->assertFileExists($logPath);
+        $logContents = file_get_contents($logPath);
+        $this->assertStringContainsString('重量尺寸字段数据有异常', $logContents);
+    }
+
+    /**
+     * @group CheckWeightSizeNegativeTest1
+     * @return void
+     */
+    public function testHandleWhenCheckOutboundOrder()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $order->updated_at = '2024-07-02 01:00:00';
+        $order->created_at = Carbon::now()->subDays(10);
+        $fields = ['weight', 'actual_weight', 'actual_length', 'actual_width', 'actual_height'];
+        $queryFieldKey = array_rand($fields);
+        $checkField = $fields[$queryFieldKey];
+        $order->$checkField = -10;
+        $order->save();
+        $this->checkTest($order);
+    }
+
+    /**
+     * @group CheckWeightSizeNegativeTest1
+     * @return void
+     */
+    public function testHandleWhenCheckBulkOutboundOrderDeliveryBox()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $box->weight = -10;
+        $box->save();
+        $this->checkTest($box);
+    }
+
+    /**
+     * @group CheckWeightSizeNegativeTest1
+     * @return void
+     */
+    public function testHandleWhenCheckCommodity()
+    {
+        $query = factory(Commodity::class)->create();
+        $fields = ['weight', 'weight', 'length', 'width', 'height'];
+        $queryFieldKey = array_rand($fields);
+        $checkField = $fields[$queryFieldKey];
+        $query->$checkField = -10;
+        $query->save();
+        $this->checkTest($query);
+    }
+
+    /**
+     * @group CheckWeightSizeNegativeTest1
+     * @return void
+     */
+    public function testHandleWhenCheckPackingMaterials()
+    {
+        $query = factory(PackingMaterial::class)->create();
+        $fields = ['weight', 'weight', 'length', 'width', 'height'];
+        $queryFieldKey = array_rand($fields);
+        $checkField = $fields[$queryFieldKey];
+        $query->$checkField = -10;
+        $query->save();
+        $this->checkTest($query);
+    }
+
+    /**
+     * @group CheckWeightSizeNegativeTest1
+     * @return void
+     */
+    public function testHandleWhenCheckWarehouseEntryBoxes()
+    {
+        $query = factory(InboundOrderBox::class)->create();
+        $fields = ['weight', 'weight', 'length', 'width', 'height'];
+        $queryFieldKey = array_rand($fields);
+        $checkField = $fields[$queryFieldKey];
+        $query->$checkField = -10;
+        $query->save();
+        $this->checkTest($query);
+    }
+}
+// @codingStandardsIgnoreEnd

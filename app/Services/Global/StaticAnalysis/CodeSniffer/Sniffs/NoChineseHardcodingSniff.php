@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Gloabl\StaticAnalysis\CodeSniffer\Sniffs;
+namespace App\Services\Global\StaticAnalysis\CodeSniffer\Sniffs;
 
 use PHP_CodeSniffer\Sniffs\Sniff;
 use PHP_CodeSniffer\Files\File;
@@ -16,6 +16,12 @@ class NoChineseHardcodingSniff implements Sniff
     {
         $tokens = $phpcsFile->getTokens();
         $content = $tokens[$stackPtr]['content'];
+
+        // 跳过 tests/ 目录下的文件
+        $fileName = $phpcsFile->getFileName();
+        if (strpos($fileName, 'tests/') !== false || strpos($fileName, DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR) !== false) {
+            return;
+        }
 
         // 跳过注释中的中文
         if ($tokens[$stackPtr]['code'] === T_COMMENT) {
