@@ -468,7 +468,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     public function getWarehouseMenus($warehouse_id)
     {
         // 查询管理员所属角色指定仓库的菜单 keys
-        $adminRoleWarehouseMenuKeys = $this->role->getWarehouseMenuKeysByWarehouseId($warehouse_id);
+        $adminRoleWarehouseMenuKeys = (array)$this->role->getWarehouseMenuKeysByWarehouseId($warehouse_id);
         $adminUserWarehouseMenuKeys = (array)$this->getWarehouseMenuKeysByWarehouseId($warehouse_id);
 
         // 合并角色和用户的菜单 keys，如果有相同的 key，则合并他们的值
