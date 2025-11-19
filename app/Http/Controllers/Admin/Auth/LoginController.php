@@ -95,7 +95,7 @@ class LoginController extends Controller
         // 获取可用菜单
         /** @var Warehouse $currentWarehouse */
         $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
-        $menuData = $userInfo->role->getWarehouseMenus($currentWarehouse->id);
+        $menuData = $userInfo->getWarehouseMenus($currentWarehouse->id);
 
         // 多语言，当前语言为中文时返回 name，英文时返回 name_en
         if (app()->getLocale() == 'en_US') {

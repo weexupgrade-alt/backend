@@ -5,6 +5,7 @@ namespace App;
 use App\Interfaces\RoleUserContract;
 use App\Models\Acl\AdminPermission;
 use App\Services\Global\SingletonPool\PoolAdminUserOwnUsers;
+use App\Services\Menu\MenuService;
 use App\Traits\AdminRoleUser;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -448,7 +449,7 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
     }
 
     /**
-     * 获取管理员仓库菜单
+     * 获取管理员仓库菜单 keys
      * @return array
      */
     public function getWarehouseMenuKeysByWarehouseId(int $warehouse_id)
@@ -457,6 +458,28 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
             ->where('admin_user_id', $this->id)
             ->where('warehouse_id', $warehouse_id)
             ->value('menu_keys');
+    }
+
+    /**
+     * 获取管理员指定仓库的可用菜单
+     * @param int $warehouse_id
+     * @return array
+     */
+    public function getWarehouseMenus($warehouse_id)
+    {
+        // 查询管理员所属角色指定仓库的菜单 keys
+        $adminRoleWarehouseMenuKeys = $this->role->getWarehouseMenuKeysByWarehouseId($warehouse_id);
+        $adminUserWarehouseMenuKeys = (array)$this->getWarehouseMenuKeysByWarehouseId($warehouse_id);
+
+        // 合并角色和用户的菜单 keys，如果有相同的 key，则合并他们的值
+        $warehouseMenuKeys = array_merge_recursive($adminRoleWarehouseMenuKeys, $adminUserWarehouseMenuKeys);
+
+        if (empty($warehouseMenuKeys)) {
+            return [];
+        }
+
+        $menuService = app(MenuService::class);
+        return $menuService->filterMenusByKeys(config('admin_menus'), $warehouseMenuKeys);
     }
 
     /**
