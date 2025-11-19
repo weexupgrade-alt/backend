@@ -503,6 +503,158 @@ class AdminUsersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 管理员- 自定义权限 - 菜单同步更新 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testSyncPermissionsWithRelatedMenusSyncSuccess()
+    {
+        $adminUser = AdminUser::query()->find(1);
+        $adminUserId = $adminUser->id;
+
+        $updateFormdata = [
+            'permissions' => [
+                '1' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    [
+                        'group' => 'users',
+                        'permission' => 'users',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'users',
+                                'permission' => 'users-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ],
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.show',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                '2' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ],
+                            [
+                                'group' => 'tools',
+                                'permission' => 'packing-materials-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.packing-materials.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                $adminUserId
+            ),
+            $updateFormdata
+        );
+        $response->assertStatus(200);
+
+        $adminUser->refresh();
+        $expectedMenus = [
+            "customer-management" => [
+                "customer-info-list"
+            ],
+            "logistics-management" => [
+                "daily-review"
+            ]
+        ];
+
+        // 测试仓库1的菜单
+        $this->assertEquals($expectedMenus, $adminUser->getWarehouseMenuKeysByWarehouseId(1));
+
+        // 测试仓库2的菜单
+        $expectedMenus = [
+            "logistics-management" => [
+                "daily-review"
+            ],
+            "system-setting" => [
+                "packing-materials-setting"
+            ]
+        ];
+
+        $this->assertEquals($expectedMenus, $adminUser->getWarehouseMenuKeysByWarehouseId(2));
+    }
+
+    /**
      * 管理员 - 自定义权限 - 管理员不存在
      * @test
      * @group feature/admin
