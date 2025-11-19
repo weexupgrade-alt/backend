@@ -9,6 +9,7 @@ use Tests\old\FeatureTestCase;
 
 /**
  * original_file = /www/zipto/app/Http/Controllers/Admin/AdminUsersController.php
+ * 重复，可以废弃
  */
 class AdminUsersControllerTest extends FeatureTestCase
 {
