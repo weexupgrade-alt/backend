@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\AdminRole;
+use App\AdminRoleMenu;
 use App\Http\Requests\Admin\AdminRolesController\ShowRequest;
 use App\Models\Acl\AdminPermission;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ class AdminRolesController extends BaseController
         /** @var AdminRole $role */
         $role = $request->input('role');
         $role->append('role_permissions');
-        $role->menu_list = config('admin_menues');
+        $role->menu_list = config('admin_menus');
+        $role->append('warehouse_menu_keys');
 
         return $this->response($role); // 追加角色权限参数
     }
@@ -55,11 +57,10 @@ class AdminRolesController extends BaseController
         $this->validate($request, [
             'name' => 'required',
             'role_permissions' => 'array',
-            'menu_keys' => 'array',
         ]);
 
         $role = AdminRole::find($id);
-        $role->update($request->only(['name', 'menu_keys']));
+        $role->update($request->only(['name']));
         $role->syncPermissions($request->input('role_permissions', []));
 
         return $this->response();
@@ -67,9 +68,11 @@ class AdminRolesController extends BaseController
 
     public function destroy($id)
     {
+        /** @var AdminRole $role */
         $role = AdminRole::find($id);
-        if ($role) {
+        if ($role) { /** @phpstan-ignore-line */
             $role->deletePermissions();
+            AdminRoleMenu::query()->where('admin_role_id', $role->id)->delete();
             $role->delete();
         }
 

@@ -12,7 +12,7 @@ trait SignIn
      * 模拟host用户登录
      * 如果没有传入用户，创建一个用户
      * @param \App\User|null $user
-     * @return \Tests\FeatureTestCase
+     * @return \Tests\old\FeatureTestCase
      */
     public function signIn(\App\User $user = null)
     {
@@ -31,7 +31,7 @@ trait SignIn
     /**
      * 模拟管理员登录
      * @param AdminUser|null $adminUser
-     * @return \Tests\FeatureTestCase
+     * @return \Tests\old\FeatureTestCase
      */
     public function adminSignIn(AdminUser $adminUser = null)
     {

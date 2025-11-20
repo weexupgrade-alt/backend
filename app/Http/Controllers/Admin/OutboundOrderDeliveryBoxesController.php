@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\BatchStoreRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DeleteAllRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetLabelRequest;
+use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\GetStoreBoxDataRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\StoreRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
@@ -58,6 +60,101 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $box->weight               = $request->input('weight');
         $box->packing_material_id  = $request->input('packing_material_id');
         $box->save();
+
+        return $this->response();
+    }
+
+    public function getStoreBoxData(GetStoreBoxDataRequest $request)
+    {
+        $order = $request->input('order');
+        // 先整理箱子数据，随后开始整理箱号
+        $returnData = [];
+        // 这里 重量，类型，包材，以及产品相同的箱子放在一起，并且计算箱子数量
+        $boxes = $order->boxes;
+        foreach ($boxes as $box) {
+            $hashStr = '';
+            $items = $box->items;
+            // 这里将需要计算的数据做一个字符串拼接， 相同的字符串进行累加
+            $weight = $box->weight;
+            $type = $box->type;
+            $packing_material_id = $box->packing_material_id;
+            foreach ($items as $item) {
+                $hashStr .= $item->commodity_id . '|' . $item->count . '|';
+            }
+            $hashStr .= $weight . '|' . $type . '|' . $packing_material_id . '|' . $hashStr;
+            if (isset($returnData[$hashStr])) {
+                $returnData[$hashStr]['box_count'] += 1;
+                continue;
+            }
+            $returnData[$hashStr] = [
+                'box_id' => $box->id,
+                'box_count' => 1,
+                'weight' => $weight,
+                'type' => $type,
+                'packing_material_id' => $packing_material_id,
+                'items' => $items,
+            ];
+        }
+
+        // 在进行返回之前进行箱号的处理
+        $returnData = array_values($returnData);
+        // 开始整理箱号
+        $boxNumber = 1;
+        foreach ($returnData as &$box) {
+            // 拿取箱子数量
+            $boxCount = $box['box_count'];
+            $box['box_number'] = $boxNumber . '-' . ($boxNumber + $boxCount - 1);
+            // 重置箱号
+            $boxNumber += $boxCount;
+        }
+        return $this->response($returnData);
+    }
+
+    /**
+     * 批量创建修改箱子
+     */
+    public function batchStore(BatchStoreRequest $request)
+    {
+        $order = $request->input('order');
+        $boxes = $request->input('boxes');
+        // 先将已有箱子以及物品删除
+        DB::transaction(function () use ($order, $boxes) {
+            $orderBoxes = $order->boxes;
+            if (isset($orderBoxes)) {
+                foreach ($orderBoxes as $box) {
+                    $box->items()->each(function ($item) {
+                        $item->delete();
+                    });
+                    $box->delete();
+                }
+            }
+
+            // 开始整理新的箱子以及物品
+            foreach ($boxes as $box) {
+                // 批量创建箱子
+                $boxCount = $box['box_count'];
+                for ($i = 0; $i < $boxCount; $i++) {
+                    // 常规验证， 验证订单是否是单sku类型，这种类型的订单， 每个箱子只能有一个物品
+                    $this->validateSubBoxType($order->sub_box_type, $box);
+
+                    $orderBoxes = new OutboundOrderDeliveryBox([
+                        'weight' => $box['weight'],
+                        'type' => $box['type'],
+                        'packing_material_id' => $box['packing_material_id'],
+                    ]);
+                    $order->boxes()->save($orderBoxes);
+
+                    foreach ($box['items'] as $itemData) {
+                        $item = new OutboundOrderDeliveryBoxItem([
+                            'count' => $itemData['count'],
+                            'commodity_id' => $itemData['commodity_id']
+                        ]);
+                        /** @psalm-suppress InvalidArgument */
+                        $orderBoxes->items()->save($item);
+                    }
+                }
+            }
+        });
 
         return $this->response();
     }

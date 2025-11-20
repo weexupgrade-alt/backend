@@ -1,0 +1,86 @@
+<?php
+
+namespace Tests\old\Unit\Controllers\Http\Controllers\Admin\BulkWarehouseEntriesControllerTests;
+
+use App\Commodity;
+use App\InboundOrder;
+use App\InboundOrderBox;
+use App\InboundOrderBoxItem;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use Database\Seeders\TestingSeeder;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Tests\old\TestCase;
+use Tests\old\Traits\SignIn;
+
+class ExportSkuTest extends TestCase
+{
+    // 重置数据
+    use DatabaseTransactions;
+    // 方便登陆
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(TestingSeeder::class);
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+    }
+
+    /**
+     * @test
+     * @group unit-http-admin-bulk-warehouse-entries-controller
+     * @return void
+     */
+    public function testExportSku()
+    {
+        $this->adminSignIn();
+        $commodityList = [
+            'com1' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ]),
+            'com2' => factory(Commodity::class)->create([
+                'user_id' => 80000,
+            ])
+        ];
+        // 组织一下测试数据
+        $order = factory(InboundOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => 80000,
+        ]);
+        $box = factory(InboundOrderBox::class)->create([
+           'entry_id' => $order->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodityList['com1']->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodityList['com2']->id,
+        ]);
+        $order->load('items');
+        $order = collect([$order]);
+        $entries = InboundOrder::getFirstPutOnTimeBatch($order);
+
+        $export = (new InboundOrderWriter($entries, '大宗头程单导出'));
+        $exportData = $export->toDataArray();
+        $order = $order->first()->load('items.commodity');
+        $commoditySku = '';
+        foreach ($order->items as $boxItem) {
+            $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
+        }
+        // 查看到导出的数据中是否有SKU * 数量;
+        $this->assertEquals($exportData[0][9], $commoditySku);
+    }
+}

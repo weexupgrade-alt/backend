@@ -41,6 +41,7 @@ class AdminPermissionsController extends Controller
         $validated = $request->validated();
         $validated['depend_permissions'] = $validated['depend_permissions'] ?? [];
         $validated['values'] = $validated['values'] ?? [];
+        $validated['related_menus'] = $validated['related_menus'] ?? [];
 
         $permission = new AdminPermission($validated);
         if ($request->has('parent_id')) {
@@ -65,6 +66,7 @@ class AdminPermissionsController extends Controller
         $validated = $request->validated();
         $validated['depend_permissions'] = $validated['depend_permissions'] ?? [];
         $validated['values'] = $validated['values'] ?? [];
+        $validated['related_menus'] = $validated['related_menus'] ?? [];
         $permission = $request->offsetGet('permission');
         unset($validated['permission']);
 

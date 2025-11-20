@@ -51,6 +51,10 @@ class CompareChargeJob implements ShouldQueue
         if (!$this->chargeable) {
             return 0;
         }
+        if ($this->chargeable->user_id == 84571) {
+            // SF 用户不比较计算价格
+            return 0;
+        }
         if (get_class($this->chargeable) == InboundOrder::class) {
             $this->chargeable->setChargeType(InboundOrder::CHARGE_UNLOADING);
         }

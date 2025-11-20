@@ -12,48 +12,57 @@
          stopOnFailure="false">
     <testsuites>
         <testsuite name="Api">
-            <directory suffix="Test.php">./tests/Api</directory>
+            <directory suffix="Test.php">./tests/old/Api</directory>
         </testsuite>
 
         <testsuite name="Commands">
-            <directory suffix="Test.php">./tests/Commands</directory>
-            <exclude>./tests/Commands/Ones/NewAclCheckTest.php</exclude>
+            <directory suffix="Test.php">./tests/old/Commands</directory>
+            <exclude>./tests/old/Commands/Ones/NewAclCheckTest.php</exclude>
+        </testsuite>
+
+        <testsuite name="NewFeature">
+            <directory suffix="Test.php">./tests/Feature</directory>
+            <exclude>./tests/Feature/Console/Commands/Ones/Acl/PermissionsAssignmentCheckTest.php</exclude>
+        </testsuite>
+
+        <testsuite name="NewUnit">
+            <directory suffix="Test.php">./tests/Unit</directory>
         </testsuite>
 
         <testsuite name="Unit-Models-Default">
-            <directory suffix="Test.php">./tests/Unit/Events</directory>
-            <directory suffix="Test.php">./tests/Unit/Helpers</directory>
-            <directory suffix="Test.php">./tests/Unit/Models</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Events</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Helpers</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Models</directory>
         </testsuite>
 
         <testsuite name="Unit-Models-HttpControllers-Default">
-            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Api</directory>
-            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Home</directory>
-            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Traits</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Controllers/Http/Controllers/Api</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Controllers/Http/Controllers/Home</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Controllers/Http/Controllers/Traits</directory>
         </testsuite>
 
         <testsuite name="Unit-Models-HttpControllers-Admin">
-            <directory suffix="Test.php">./tests/Unit/Controllers/Http/Controllers/Admin</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Controllers/Http/Controllers/Admin</directory>
         </testsuite>
 
         <testsuite name="Unit-Services">
-            <directory suffix="Test.php">./tests/Unit/Services</directory>
-            <directory suffix="Test.php">./tests/Unit/Traits</directory>
-            <directory suffix="Test.php">./tests/Unit/Jobs</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Services</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Traits</directory>
+            <directory suffix="Test.php">./tests/old/Unit/Jobs</directory>
         </testsuite>
 
         <testsuite name="Feature">
-            <directory suffix="Test.php">./tests/Feature/Home</directory>
-            <directory suffix="Test.php">./tests/Feature/Console</directory>
-            <directory suffix="Test.php">./tests/Feature/External</directory>
-            <directory suffix="Test.php">./tests/Feature/Middleware</directory>
-            <directory suffix="Test.php">./tests/Feature/Models</directory>
-            <directory suffix="Test.php">./tests/Feature/Service</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Home</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Console</directory>
+            <directory suffix="Test.php">./tests/old/Feature/External</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Middleware</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Models</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Service</directory>
         </testsuite>
 
         <testsuite name="Feature-Http">
-            <directory suffix="Test.php">./tests/Feature/Http</directory>
-            <directory suffix="Test.php">./tests/Feature/Admin</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Http</directory>
+            <directory suffix="Test.php">./tests/old/Feature/Admin</directory>
         </testsuite>
     </testsuites>
     <coverage>
