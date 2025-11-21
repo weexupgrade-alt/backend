@@ -74,6 +74,18 @@ return [
                 'user_id' => 3,
                 'name' => '张昊铱',
             ],
+        ],
+        'surcharge' => [
+            [
+                'amount' => [
+                    'gt' => 0,
+                    'lte' => 99999999
+                ],
+                'type' => 'role',
+                'role_id' => 15,
+                'name' => '财务',
+
+            ],
         ]
     ]
 ];
