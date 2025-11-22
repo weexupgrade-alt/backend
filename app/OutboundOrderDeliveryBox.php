@@ -389,6 +389,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $message['apiType'] = 'image-convert';
         $message['ids'] = $this->id;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_md5;
 
         Helper::WriteLog(
             'kafka_outbound_delivery_box_label_to_pdf',

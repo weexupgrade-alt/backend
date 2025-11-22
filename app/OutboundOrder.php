@@ -1012,6 +1012,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['orderId'] = $this->orderId;
         $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_md5;
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
@@ -1075,6 +1076,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['apiType'] = 'image-convert';
         $message['ids'] = $this->id;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_md5;
 
         Helper::WriteLog(
             'kafka_outbound_label_to_pdf',

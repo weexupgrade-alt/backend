@@ -257,6 +257,7 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
 
         $outboundOrder->label_image_url = 'http://baidu.com';
+        $outboundOrder->label_md5 = '123456';
         $outboundOrder->save();
         $outboundOrder->labelImageToPdfByKafka('confirm');
         \Queue::assertPushedOn('file-service', OutboundOrderLabelImageToPdf::class);
