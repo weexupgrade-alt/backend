@@ -104,6 +104,7 @@ class LogisticsService extends Carrier
             'package' => $this->getPackage(),
             'payment' => $this->getPayment(),
             'meta' => $this->getMeta()['default'],
+            'labelMd5Suffix' => $this->getLabelMd5Suffix(),
         ];
 
         return $requestBody;
@@ -118,6 +119,8 @@ class LogisticsService extends Carrier
         $labelInfo = $this->getLabelRequest();
         // 因为 meta 信息是不固定的，所以 MD5 加密时，过滤掉 meta 信息
         unset($labelInfo['meta']);
+        // 过滤掉 labelMd5Suffix 信息
+        unset($labelInfo['labelMd5Suffix']);
         return $labelInfo;
     }
 
@@ -171,6 +174,15 @@ class LogisticsService extends Carrier
             "dimensions" => $this->getPackageDimensions(),
             "meta" => $this->getMeta()['package'],
         ];
+    }
+
+    /**
+     * 获取 label md5 后缀
+     * @return string
+     */
+    protected function getLabelMd5Suffix()
+    {
+        return $this->order->label_md5;
     }
 
     protected function getReferences()

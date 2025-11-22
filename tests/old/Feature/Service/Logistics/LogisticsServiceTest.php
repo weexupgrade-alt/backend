@@ -209,5 +209,7 @@ class LogisticsServiceTest extends FeatureTestCase
         $this->assertArrayHasKey('shipTo', $labelInfo);
         $this->assertArrayHasKey('package', $labelInfo);
         $this->assertArrayHasKey('payment', $labelInfo);
+        $this->assertArrayNotHasKey('meta', $labelInfo);
+        $this->assertArrayNotHasKey('labelMd5Suffix', $labelInfo);
     }
 }
