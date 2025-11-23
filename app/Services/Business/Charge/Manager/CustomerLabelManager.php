@@ -27,12 +27,19 @@ class CustomerLabelManager extends BulkOutboundOrderManager
 
         $trayCount = $this->getTrayCount();
         $packingMaterialCharge = 0;
+        $packingMaterialCode = "UNDFN"; // 无包材
         $weight = $this->chargeable->weight;
         if ($this->chargeable->packingMaterial) {
             $packingMaterialCharge += $this->chargeable->packingMaterial->charge;
             $weight += $this->chargeable->packingMaterial->weight;
+            $packingMaterialCode = $this->chargeable->packingMaterial->barcode ?? "UNDFN";
         }
-        $orderItemsCount = $this->chargeable->countItems();
+        $orderItemsCount = 0;
+        $orderItems = [];
+        foreach ($this->chargeable->items as $item) {
+            $orderItemsCount += $item->count;
+            $orderItems[] = ['count' => $item->count,'weight' => $item->commodity->weight ?? 0];
+        }
 
         // 计费需要计算的额外参数
         $extraParam = [
@@ -40,6 +47,8 @@ class CustomerLabelManager extends BulkOutboundOrderManager
             'order_weight' => (float)$weight,
             'tray_count' => $trayCount,
             'packing_material_charge' => $packingMaterialCharge,
+            'packing_material_code' => $packingMaterialCode,
+            'order_items' => $orderItems,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
             'order_type' => $this->chargeable->order_type,

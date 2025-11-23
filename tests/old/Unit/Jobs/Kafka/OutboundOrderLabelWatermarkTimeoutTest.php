@@ -1,0 +1,374 @@
+<?php
+
+namespace Tests\old\Unit\Jobs\Kafka;
+
+use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
+use App\OrderAddress;
+use App\OutboundOrder;
+use App\ShippingChannel;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Cache;
+use Mockery;
+use Mockery\MockInterface;
+use Tests\old\TestCase;
+
+// @codingStandardsIgnoreStart
+class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
+{
+    use DatabaseTransactions;
+    use WithFaker;
+
+    public function testQueue()
+    {
+        \Queue::fake();
+
+        $taskHash = md5('OutboundOrderLabelWatermarkTimeout');
+
+        $data = [
+            'taskHash' => $taskHash,
+            'fileUrls' => [
+                'http://www.baidu.com',
+                'http://www.google.com',
+            ],
+        ];
+
+        OutboundOrderLabelWatermarkTimeout::dispatch($data);
+
+        \Queue::assertPushed(OutboundOrderLabelWatermarkTimeout::class, function ($job) use ($taskHash) {
+            return $job->data['taskHash'] === $taskHash;
+        });
+    }
+
+    /**
+     * 测试正常
+     */
+    public function testHandle()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+
+
+        $order->runEvent('confirming');
+
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $order->refresh();
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
+    }
+
+    /**
+     * 测试重试
+     */
+    public function testRetry()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+
+
+        $order->runEvent('confirming');
+
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $this->assertStringContainsString(
+            '重新发送打水印请求',
+            file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
+        );
+        $retryTimes = Cache::get('outbound_order_watermark_timeout_retry_times_' . $order->orderId);
+        $this->assertEquals(1, $retryTimes);
+
+        $order->refresh();
+        //重试打水印时，订单状态不变
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
+    }
+
+    /**
+     * 测试回滚为草稿
+     */
+    public function testRollback()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+
+
+        $order->runEvent('confirming');
+
+        $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->currentState());
+
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->meta = [
+            'origin_label' => $order->getAttributes()['label_image_url']
+        ];
+        $order->save();
+
+        Cache::put('outbound_order_watermark_timeout_retry_times_' . $order->orderId, 5, 10);
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+
+        $this->assertEquals($code, -2);
+        $this->assertStringContainsString(
+            '回滚为草稿',
+            file_get_contents(storage_path('logs/kafka_outbound_order_watermark_timeout.log'))
+        );
+
+        $order->refresh();
+        // 检查订单回滚为草稿
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->currentState());
+        $this->assertEquals('打水印失败，重试上限，回滚为草稿，错误订单：' . $order->orderId, $order->refresh()->async_error);
+    }
+
+    /**
+     * 测试已经打过水印了
+     * @group v300
+     */
+    public function testAlreadyWatermarked()
+    {
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ]
+        ];
+
+        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
+        $order->save();
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $job->handle();
+        $this->assertTrue( true);
+    }
+
+
+    /**
+     * 测试订单不存在
+     */
+    public function testOrderNotExists()
+    {
+        $data = [
+            'ids' => 2, //不存在的订单ID
+        ];
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+    }
+
+    /**
+     * 测试订单拿不到锁
+     */
+    public function testOrderCanNotGetLock()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+        });
+        $data = [
+            'ids' => 2, //不存在的订单ID
+        ];
+        Cache::lock('OutboundOrderLabelWatermarkLock' . $data['ids'], 20)->get();
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $return = $job->handle();
+        $this->assertEquals(-5, $return);
+    }
+
+    /**
+     * 测试抛出异常
+     */
+    public function testException()
+    {
+        $data = [
+            'ids' => 'exception',
+        ];
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -6);
+    }
+
+    /**
+     * 测试订单已经是草稿状态时，无需重试
+     */
+    public function testOrderIsDraft()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
+                    'name' => 'CHARGE_NAME_SHIPPING',
+                ]
+            ]);
+        });
+
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'UPS_GRD',
+
+        ]);
+
+        $data = [
+            'ids' => $order->id,
+            'result' => [
+                'files' => [],
+            ],
+        ];
+
+        $job = new OutboundOrderLabelWatermarkTimeout($data);
+        $code = $job->handle();
+        $this->assertEquals($code, -1);
+                $this->assertEquals("打水印失败，订单状态为草稿，取消处理，错误订单：" . $order->orderId, $order->refresh()->async_error);
+    }
+}
+// @codingStandardsIgnoreEnd

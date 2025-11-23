@@ -98,7 +98,9 @@ class TestingSeeder extends Seeder
             "mobile_country_code" => 86,
             "phone" => "13333333333",
             "mobile" => "13333333333",
-            "address" => "test address"
+            "address" => "test address",
+            "balance" => 100,
+            "credit" => 100,
         ]);
 
         // 3，创建一个角色

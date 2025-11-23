@@ -7,7 +7,7 @@ use App\CommodityWarehouse;
 
 trait CommodityWarehouseHelper
 {
-    function commodityWarehouseCreateOrUpdate(array $attributes = [], $isCreate = false)
+    public function commodityWarehouseCreateOrUpdate(array $attributes = [], $isCreate = false)
     {
         if (!$isCreate) {
             $commodityId = 0;

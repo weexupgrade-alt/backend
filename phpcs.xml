@@ -4,6 +4,7 @@
 
     <!-- Scan Folder Settings -->
     <file>app</file>
+    <file>tests</file>
     <exclude-pattern>resources/*</exclude-pattern>
 
     <!-- Default Settings -->
@@ -14,6 +15,7 @@
 
     <rule ref="PSR12">
          <exclude name="Generic.Files.LineLength.TooLong" />
+         <exclude-pattern>tests/*</exclude-pattern>
     </rule>
 
     <rule ref="./app/Services/Global/StaticAnalysis/CodeSniffer/ruleset.xml"/>
