@@ -5,6 +5,8 @@ namespace App\Console;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
@@ -507,6 +509,9 @@ class Kernel extends ConsoleKernel
         MonitorShippingPropertyCommand::class,
         // SF入库单关单检查脚本
         InboundClosingTimeoutCheck::class,
+
+        ClearLabelOss20251112::class, // 清理过期label
+        ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
     /**
