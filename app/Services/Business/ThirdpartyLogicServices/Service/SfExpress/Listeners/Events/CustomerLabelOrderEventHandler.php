@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listen
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\SfExpress\SfCustomerLabelOrderCancelStatus;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDetailPush;
 use App\Jobs\SfExpress\SfCustomerLabelOrderStatusChange;
@@ -43,14 +44,14 @@ class CustomerLabelOrderEventHandler
         switch ($toState) {
             case ShippingOrder::STATE_DRAFT:
                 // 某些极端情况会出系统回滚出库单到草稿状态(如库存核算失败)
-                SfCustomerLabelOrderCancelStatus::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-label-order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
+                SfCustomerLabelOrderCancelStatus::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-cancel-status')->afterCommit()->delay(now()->addSeconds(LockableOrder::LOCK_ORDER_TIME));
                 break;
             case ShippingOrder::STATE_FINISHED:
                 $sfCustomerLabelOrder->runEvent('ship');
                 // 出库单状态变更回传
-                SfCustomerLabelOrderStatusChange::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-label-order-status-change')->afterCommit();
+                SfCustomerLabelOrderStatusChange::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-status-change')->afterCommit();
                 // 出库单详情推送
-                SfCustomerLabelOrderDetailPush::dispatch($model, $fromState, $toState)->onQueue('sf-express:customer-label-order-detail-push')->afterCommit();
+                SfCustomerLabelOrderDetailPush::dispatch($model, $fromState, $toState, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-detail-push')->afterCommit();
                 break;
             default:
                 break;

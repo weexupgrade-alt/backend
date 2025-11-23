@@ -4,6 +4,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listen
 
 use App\Events\StateMachineAfterEvent;
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Models\SfExpress\SfInboundOrder;
@@ -43,7 +44,9 @@ class InboundOrderOrderEventHandler
                     $model,
                     $fromState,
                     $toState,
-                    SfInboundOrder::STATE_SF_ARRIVED
+                    SfInboundOrder::STATE_SF_ARRIVED,
+                    null,
+                    Helper::getCurrentRequestUUidAndUserAndRoleName()
                 )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //到仓
                 break;
             case InboundOrder::STATE_SHIPPING://运输中

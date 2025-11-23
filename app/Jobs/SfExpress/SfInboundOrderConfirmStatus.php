@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfInboundOrder;
@@ -26,15 +27,18 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
 
 
     private SfInboundOrder $sfInboundOrder;
+    private ?array $batchUuidAndUsers;
 
     /**
      * 3.14 入库单下发接口 确认顺丰入库单单
      *
-     * @param SfInboundOrder $sfInboundOrder
+     * @param  SfInboundOrder  $sfInboundOrder
+     * @param  array|null      $batchUuidAndUsers
      */
-    public function __construct(SfInboundOrder $sfInboundOrder)
+    public function __construct(SfInboundOrder $sfInboundOrder, array|null $batchUuidAndUsers = null)
     {
         $this->sfInboundOrder = $sfInboundOrder;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -45,6 +49,11 @@ class SfInboundOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
         if (SfInboundOrder::onlyTrashed()->find($this->sfInboundOrder->id)) {
             return;

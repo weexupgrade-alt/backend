@@ -3,6 +3,7 @@
 namespace App\Models\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\SfExpress\SfCustomerLabelOrderConfirmStatus;
 use App\OutboundOrder;
 use App\ShippingOrder;
@@ -588,7 +589,7 @@ class SfCustomerLabelOrder extends Model implements Auditable
     public function confirmBulkOutboundOrder(): void
     {
         if ($this->outboundOrder) {
-            SfCustomerLabelOrderConfirmStatus::dispatch($this)->onQueue('sf-express:bulk-order-confirm-status')->afterCommit();
+            SfCustomerLabelOrderConfirmStatus::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:bulk-order-confirm-status')->afterCommit();
         } else {
             throw new LogicException('SfBulk third-party upload order does not exist');
         }

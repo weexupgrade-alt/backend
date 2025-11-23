@@ -190,7 +190,7 @@ class InventoryLog extends AppModel
             }
             if ($model->user_id == SfTools::getSfUserId() && in_array($model->warehouse_id, SfTools::getConfigWarehouseIds())) {
                 // 分发顺丰库存变动队列
-                SfInventoryChangePush::dispatch($model)->onQueue('sf-express:inventory-change')->afterCommit();
+                SfInventoryChangePush::dispatch($model, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:inventory-change')->afterCommit();
             }
         });
     }

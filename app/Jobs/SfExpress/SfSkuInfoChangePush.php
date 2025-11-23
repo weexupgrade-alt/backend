@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCommodity;
@@ -25,24 +26,25 @@ class SfSkuInfoChangePush implements ShouldQueue
     private int $user_id;       // 用户id
     private array $updateData;  // 更新数据
     private array $newData;     // 更新后model v2_commodities
+    private ?array $batchUuidAndUsers;
 
 
     /**
      * 3.11 商品回传接口
      *
-     * @param  int    $commodity_id
-     * @param  int    $user_id
-     * @param  array  $updateData
-     * @param  array  $newData
-     *
-     * @return void
+     * @param  int         $commodity_id
+     * @param  int         $user_id
+     * @param  array       $updateData
+     * @param  array       $newData
+     * @param  array|null  $batchUuidAndUsers
      */
-    public function __construct(int $commodity_id, int $user_id, array $updateData, array $newData)
+    public function __construct(int $commodity_id, int $user_id, array $updateData, array $newData, array|null $batchUuidAndUsers = null)
     {
         $this->commodity_id = $commodity_id;
         $this->user_id = $user_id;
         $this->updateData = $updateData;
         $this->newData = $newData;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -53,6 +55,11 @@ class SfSkuInfoChangePush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $service = config('sf_express.common_service.sku-change-info-push.service');
         $uri = config('sf_express.common_service.sku-change-info-push.uri');
         $pushType = config('sf_express.common_service.sku-change-info-push.push_type');

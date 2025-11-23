@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCustomerLabelOrder;
@@ -29,6 +30,7 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
     // 出库明细  DataStatus固定传900
     // 装箱明细  DataStatus固定传700
     // 复核明细  DataStatus固定传650
+    private ?array $batchUuidAndUsers;
 
     /**
      * 3.14 出库明细回传接口
@@ -36,12 +38,14 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
      * @param  OutboundOrder  $outboundOrder
      * @param  string         $fromState
      * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -51,6 +55,11 @@ class SfCustomerLabelOrderDetailPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $pushType = config('sf_express.common_service.customer-label-order-detail-push.push_type');
         $service = config('sf_express.common_service.customer-label-order-detail-push.service');
         $uri = config('sf_express.common_service.customer-label-order-detail-push.uri');

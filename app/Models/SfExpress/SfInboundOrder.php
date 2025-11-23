@@ -430,7 +430,7 @@ class SfInboundOrder extends Model implements Auditable
      */
     public function afterAccept(): void
     {
-        SfInboundOrderConfirmStatus::dispatch($this)->onQueue('sf-express:inbound-order-confirm-status')->afterCommit();
+        SfInboundOrderConfirmStatus::dispatch($this, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:inbound-order-confirm-status')->afterCommit();
     }
 
     /**
@@ -494,6 +494,7 @@ class SfInboundOrder extends Model implements Auditable
             self::STATE_ON_SHELVES,
             SfInboundOrder::STATE_SF_UNLOAD,
             $stockTakeId, // 批次数据Id
+            Helper::getCurrentRequestUUidAndUserAndRoleName()
         )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //卸货状态回传
 
         SfInboundOrderStatusChange::dispatch(
@@ -502,6 +503,7 @@ class SfInboundOrder extends Model implements Auditable
             self::STATE_ON_SHELVES,
             SfInboundOrder::STATE_SF_RECEIVED,
             $stockTakeId, // 批次数据Id
+            Helper::getCurrentRequestUUidAndUserAndRoleName()
         )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //收货状态回传
 
         SfInboundOrderStatusChange::dispatch(
@@ -510,6 +512,7 @@ class SfInboundOrder extends Model implements Auditable
             self::STATE_ON_SHELVES,
             SfInboundOrder::STATE_SF_SHELVED,
             $stockTakeId, // 批次数据Id
+            Helper::getCurrentRequestUUidAndUserAndRoleName()
         )->onQueue('sf-express:inbound-order-status-change')->afterCommit(); //上架状态回传
     }
 

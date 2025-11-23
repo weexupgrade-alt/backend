@@ -956,7 +956,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
             // 顺丰商品信息变更推送-管理端
             if (SfTools::getSfUserId() == $model->user_id) {
                 /** @psalm-suppress UndefinedMagicPropertyFetch */
-                SfSkuInfoChangePush::dispatch($model->id, $model->user_id, $model->toArray(), $model->toArray())->onQueue('sf-express:sku-info-change')->afterCommit();
+                SfSkuInfoChangePush::dispatch($model->id, $model->user_id, $model->toArray(), $model->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:sku-info-change')->afterCommit();
             }
         });
 

@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands\Sys\SfExpress\Inbound;
 
+use App\Helper;
 use App\Jobs\SfExpress\SfInboundOrderDetailPush;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -66,7 +66,8 @@ class InboundClosingTimeoutCheck extends Command
                 SfInboundOrderDetailPush::dispatch(
                     $order->inboundOrder,
                     SfInboundOrder::STATE_RESERVED,
-                    SfInboundOrder::STATE_ON_SHELVES
+                    SfInboundOrder::STATE_ON_SHELVES,
+                    Helper::getCurrentRequestUUidAndUserAndRoleName()
                 )->onQueue('sf-express:customer-inbound-order-detail-push');
             });
         });

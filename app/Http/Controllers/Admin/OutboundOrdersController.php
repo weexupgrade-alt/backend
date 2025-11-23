@@ -623,7 +623,7 @@ class OutboundOrdersController extends BaseController
                 }
             } elseif ($order->isSfOrder()) {
                 if (!$order->isSmallOrder()) {
-                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state)
+                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
                 }
             } else {
