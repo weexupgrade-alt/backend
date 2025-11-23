@@ -49,6 +49,7 @@ class CommoditiesControllerTest extends FeatureTestCase
 
     /**
      * 校验 Store Request 的规则
+     * @group test112233
      */
     public function testStoreRequestRules()
     {
@@ -382,8 +383,8 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         // 200
         $data = [
-            'barCode'            => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
-            'SKU'                => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'barCode'            => $this->faker->randomNumber(5, true),
+            'SKU'                => $this->faker->randomNumber(5, true),
             'declareEnglishName' => 'English Name',
             'declareChineseName' => '中文名称',
             'declareValue'       => 1,
@@ -412,8 +413,8 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         // 测试 中文申报名称 有换行符
         $data = [
-            'barCode'            => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
-            'SKU'                => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'barCode'            => $this->faker->randomNumber(5, true),
+            'SKU'                => $this->faker->randomNumber(5, true),
             'declareEnglishName' => 'English Name',
             'declareChineseName' => "中文
             名称\n",
@@ -430,8 +431,8 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         // 测试 英文申报名称 有换行符
         $data = [
-            'barCode'            => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
-            'SKU'                => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+            'barCode'            => $this->faker->randomNumber(5, true),
+            'SKU'                => $this->faker->randomNumber(5, true),
             'declareEnglishName' => "English
              Name\n",
             'declareChineseName' => '中文名称',
@@ -455,8 +456,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)
             ->create(
                 [
-                    'SKU' => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
-                    'barCode' => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+                    'SKU' => $this->faker->randomNumber(5, true),
+                    'barCode' => $this->faker->randomNumber(5, true),
                 ]
             );
         $data = [

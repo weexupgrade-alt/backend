@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Http\Controllers\Admin;
+namespace Tests\old\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use Database\Seeders\TestingSeeder;

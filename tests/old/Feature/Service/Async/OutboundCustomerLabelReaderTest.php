@@ -4,6 +4,7 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -13,6 +14,7 @@ use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Queue\Queue;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Redis;
 use Tests\old\FeatureTestCase;
@@ -131,7 +133,7 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
     /**
      * @return void
      * test 兜底脚本清理脏数据
-     * @group v2excel
+     * @group v2excel2211
      */
     public function testItDeletesDirtyDataAndClearsRedis()
     {
@@ -159,7 +161,8 @@ class OutboundCustomerLabelReaderTest extends FeatureTestCase
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound-customer-label:{$task->id}:" . $order->id;
         Redis::set($redisKey, $order->id);
         // 执行命令
-        Artisan::call('sys:backend-task-import-del');
+        $command = new BackendTaskImportDel();
+        $command->handle(); // 直接执行 handle 方法
 
         // 断言已被软删
         $this->assertSoftDeleted('outbound_orders', ['id' => $order->id]);
