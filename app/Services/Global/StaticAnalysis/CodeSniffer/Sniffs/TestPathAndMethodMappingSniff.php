@@ -176,7 +176,7 @@ class TestPathAndMethodMappingSniff implements Sniff
             return '';
         }
 
-        $name = preg_replace('/(Success|Fail|Failure|Error|When[A-Z].*|With[A-Z].*)$/', '', $name);
+        $name = preg_replace('/(Success|Fail|Failure|Error|Request|When[A-Z].*|With[A-Z].*)$/', '', $name);
         if ($name === null) {
             return '';
         }

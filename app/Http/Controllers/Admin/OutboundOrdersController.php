@@ -344,6 +344,11 @@ class OutboundOrdersController extends BaseController
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
+        if ($SKU) {
+            $removeTime = true;
+            $ordersQuery->bySKU($SKU);
+        }
+
         if (!$removeTime) {
             if ($queryDateRange) {
                 [$startDate, $endDate] = explode(' - ', $queryDateRange);
@@ -356,9 +361,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereBetween('outbound_orders.created_at', [$fromDate, $toDate]);
         }
 
-        if ($SKU) {
-            $ordersQuery->bySKU($SKU, $removeTime ? null : $fromDate, $removeTime ? null : $toDate);
-        }
 
         $ordersQuery->outOfStock($isOutOfStock);
         return $ordersQuery;

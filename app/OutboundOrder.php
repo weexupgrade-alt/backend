@@ -4095,16 +4095,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->bySKU($querySkus[0])->get();
         }
         if ($commodities->isNotEmpty()) {
+            $commodityIds = $commodities->pluck('id');
             $query->whereIn('user_id', $commodities->pluck('user_id'))
-                ->whereExists(function ($query) use ($commodities, $toDate, $fromDate) {
-                    $query->select(DB::raw(1))
+                ->whereIn('outbound_orders.id', function ($subQuery) use ($commodityIds, $toDate, $fromDate) {
+                    $subQuery->select('orderable_id')
                         ->from('order_items')
-                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
-                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
-                        ->when($fromDate && $toDate, function ($query) use ($toDate, $fromDate) {
-                            return $query->whereBetween('order_items.created_at', [$fromDate, $toDate]);
+                        ->where('order_items.orderable_type', OutboundOrder::class)
+                        ->whereIn('order_items.commodity_id', $commodityIds)
+                        ->when($fromDate && $toDate, function ($innerQuery) use ($toDate, $fromDate) {
+                            return $innerQuery->whereBetween('order_items.created_at', [$fromDate, $toDate]);
                         })
-                        ->whereNull('order_items.deleted_at');
+                        ->whereNull('order_items.deleted_at')
+                        ->distinct();
                 });
         } else {
             $query->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集

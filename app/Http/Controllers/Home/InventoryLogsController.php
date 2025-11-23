@@ -33,8 +33,11 @@ class InventoryLogsController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
-        $startDate = null;
-        $endDate = null;
+        // 精准查询移除时间限制
+        $removeTime = false;
+        // 没有传时间的情况下，默认查询最近三个月的订单
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
 
         $logsQuery = WarehouseInventoryLog::query()
             ->with('commodity')
@@ -49,6 +52,7 @@ class InventoryLogsController extends BaseController
             ->hideAutoOperation();
 
         if ($multiSkuOrBarCode) {
+            $removeTime = true;
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 if (SfTools::isSfUser() && count($multiSkuOrBarCode) == 1) {//如果是顺丰账户-支持单个 SKU 模糊查询
@@ -78,17 +82,19 @@ class InventoryLogsController extends BaseController
             }
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new \App\Exceptions\LogicException(Helper::trans('inventory-logs.index.export-time-range-exceeded'));
+        if (!$removeTime) {
+            if ($queryDateRange) {
+                list($startDate, $endDate) = explode(' - ', $queryDateRange);
+                $fromDate = Carbon::parse($startDate)->startOfDay();
+                $toDate = Carbon::parse($endDate)->endOfDay();
+                // 导出时限制查询范围不能超过三个月
+                if ($exportExcel && $fromDate->copy()->endOfDay()->floatDiffInMonths($toDate) > 3) {
+                    throw new \App\Exceptions\LogicException(Helper::trans('inventory-logs.index.export-time-range-exceeded'));
+                }
             }
-
-            $logsQuery->whereBetween('created_at', [$from, $to]);
+            $logsQuery->whereBetween('created_at', [$fromDate, $toDate]);
         }
+
 
         if ($queryType == 'in') {
             $logsQuery->where('add_quantity', '>', 0);
@@ -101,9 +107,9 @@ class InventoryLogsController extends BaseController
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             if (!$queryDateRange) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $logsQuery->whereBetween('created_at', [$from, $to]);
+                $toDate = \now()->endOfDay();
+                $fromDate = $toDate->copy()->addMonths(-3)->startOfDay();
+                $logsQuery->whereBetween('created_at', [$fromDate, $toDate]);
             }
             $ids = $request->input('ids', null);
             if ($ids) {

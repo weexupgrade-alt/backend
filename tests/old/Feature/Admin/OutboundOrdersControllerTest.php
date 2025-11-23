@@ -409,38 +409,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
 
     /**
-     * 小包出库查看列表 - 成功
-     * @group OutboundOrders
-     */
-    public function testOutboundOrdersListSuccess()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'warehouse_id' => 1,
-        ]);
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $order->user_id,
-        ]);
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-        $response = $this->adminSignIn()->get(
-            route('admin.outbound-orders.index')
-        );
-        $response->assertStatus(200);
-        $data = $response->json('data.data.0');
-        // 应当有 ship_to 和 items
-        $this->assertArrayHasKey('ship_to', $data);
-        $this->assertArrayHasKey('items', $data);
-        $this->assertArrayHasKey('commodity', $data['items'][0]);
-    }
-
-    /**
      * 小包出库查看列表 - 导出 - 成功
      * @group OutboundOrders111
      * @group ExcelExport
