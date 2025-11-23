@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
@@ -28,6 +29,7 @@ class SfInboundOrderDetailPush implements ShouldQueue
     private InboundOrder $inboundOrder;
     private string $fromState;
     private string $toState;
+    private ?array $batchUuidAndUsers;
 
     /**
      * 3.13 入库明细回传接口
@@ -35,12 +37,14 @@ class SfInboundOrderDetailPush implements ShouldQueue
      * @param  InboundOrder  $inboundOrder
      * @param  string        $fromState
      * @param  string        $toState
+     * @param  array|null    $batchUuidAndUsers
      */
-    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState)
+    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->inboundOrder = $inboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -51,6 +55,11 @@ class SfInboundOrderDetailPush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $pushType = config('sf_express.common_service.sf-inbound-order-detail-push.push_type');
         $service = config('sf_express.common_service.sf-inbound-order-detail-push.service');
         $uri = config('sf_express.common_service.sf-inbound-order-detail-push.uri');

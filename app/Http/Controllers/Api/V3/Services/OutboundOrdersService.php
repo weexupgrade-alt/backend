@@ -204,12 +204,13 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'user']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
 
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
 
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
+            $order->makeHidden(['user', 'actions']);
             $order->trackings = $order->trackings(true, 2);
             $order->skus = $order->getCachedSkus(true, 2);
 

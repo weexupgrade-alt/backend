@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\OutboundOrder;
@@ -35,6 +36,7 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
     private OutboundOrder $bulkOutboundOrder;
     private string $fromState;
     private string $toState;
+    private ?array $batchUuidAndUsers;
 
 
     /**
@@ -43,12 +45,14 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
      * @param  OutboundOrder  $outboundOrder
      * @param  string         $fromState
      * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -58,6 +62,11 @@ class SfCustomerLabelOrderStatusChange implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $pushType = config('sf_express.common_service.customer-label-order-status-change.push_type');
         $service = config('sf_express.common_service.customer-label-order-status-change.service');
         $uri = config('sf_express.common_service.customer-label-order-status-change.uri');
