@@ -175,6 +175,7 @@ use App\Console\Commands\Ones\Release\Acl\AssignMenusToRoles;
 use App\Console\Commands\Ones\Release\Acl\ConvertCsvToJsonCommand;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermissions;
+use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -376,6 +377,8 @@ class Kernel extends ConsoleKernel
         ConvertCsvToJsonCommand::class,
         // 从管理员角色权限同步管理员角色菜单
         SyncAdminRoleMenusFromAdminRolePermissions::class,
+        // 从管理员自定义权限同步管理员自定义菜单
+        SyncAdminUserMenusFromAdminUserPermissions::class,
 
         HandleInboundBoxTrackingAt::class,
 
