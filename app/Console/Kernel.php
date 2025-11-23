@@ -145,6 +145,8 @@ use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderPushCheck;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderStatusCheck;
 use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
@@ -440,11 +442,11 @@ class Kernel extends ConsoleKernel
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
         OrderPushCheck::class, // 检查temu订单推送情况
-
-        // 更新等待发货的平台自提订单为已分拣
-        OrderPushCheck::class, // 检查temu订单推送情况x
         // temu统计
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
+        // 顺丰检查统计相关
+        CustomerLabelOrderPushCheck::class,
+        CustomerLabelOrderStatusCheck::class,
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
@@ -615,6 +617,10 @@ class Kernel extends ConsoleKernel
         // temu 统计
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
+        // 顺丰检查统计相关命令
+        $schedule->command(CustomerLabelOrderPushCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(CustomerLabelOrderStatusCheck::class)->everyFourHours()->runInBackground();
+
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
         // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
@@ -622,7 +628,8 @@ class Kernel extends ConsoleKernel
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
         // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
-        $schedule->command(UpdateItemCountCommand::class)
+        $schedule
+            ->command(UpdateItemCountCommand::class)
             ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()

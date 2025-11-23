@@ -89,14 +89,14 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
             // 这里先提交事务 因为顺丰会有回调请求过来 这里先提交事务删除成功以后再发送请求
             DB::commit();
             $this->sendRequestJson($businessData, [
-                'push_type'                   => $pushType,
-                'service'                     => $service,
-                'bulk_outbound_orders_id'     => $this->bulkOutboundOrder->id,
-                'sf_customer_label_orders_id' => $sfCustomerLabelOrder->id,
-                'user_id'                     => $this->bulkOutboundOrder->user_id,
-                'sf_company_code'             => $sfCustomerLabelOrder->company_code,
-                'from_state'                  => $this->fromState,
-                'to_state'                    => $this->toState,
+                'push_type'                  => $pushType,
+                'service'                    => $service,
+                'bulk_outbound_orders_id'    => $this->bulkOutboundOrder->id,
+                'sf_customer_label_order_id' => $sfCustomerLabelOrder->id,
+                'user_id'                    => $this->bulkOutboundOrder->user_id,
+                'sf_company_code'            => $sfCustomerLabelOrder->company_code,
+                'from_state'                 => $this->fromState,
+                'to_state'                   => $this->toState,
             ], $pushType, $uri);
         } catch (Throwable $th) {
             DB::rollBack();
