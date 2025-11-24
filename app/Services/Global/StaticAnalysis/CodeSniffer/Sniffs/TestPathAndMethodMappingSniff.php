@@ -164,7 +164,7 @@ class TestPathAndMethodMappingSniff implements Sniff
     }
 
     /**
-     * 将测试方法名转换为被测方法名：去掉 test 前缀及 Success/Fail/When* 等后缀，并转为驼峰首字母小写。
+     * 将测试方法名转换为被测方法名：去掉 test 前缀及 Success/Fail/When*\/With* 等后缀，并转为驼峰首字母小写。
      *
      * @param string $testMethod
      * @return string
@@ -176,7 +176,7 @@ class TestPathAndMethodMappingSniff implements Sniff
             return '';
         }
 
-        $name = preg_replace('/(Success|Fail|Failure|Error|When[A-Z].*)$/', '', $name);
+        $name = preg_replace('/(Success|Fail|Failure|Error|Request|When[A-Z].*|With[A-Z].*)$/', '', $name);
         if ($name === null) {
             return '';
         }

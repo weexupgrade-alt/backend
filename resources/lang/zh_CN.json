@@ -1861,6 +1861,7 @@
   "commodities.update.declare-english-name-required": "英文申报名称不能为空",
   "commodities.update.declare-english-name-max": "英文申报名称长度不能超过 255 个字符",
   "commodities.update.declare-english-name-not-regex": "英文申报名称不能包含特殊字符",
+  "commodities.update.declare-english-name-regex": "英文申报名称只允许字母、数字、特定符号",
   "commodities.update.declare-chinese-name-required": "中文申报名称不能为空",
   "commodities.update.declare-chinese-name-max": "中文申报名称长度不能超过 255 个字符",
   "commodities.update.declare-chinese-name-not-regex": "中文申报名称不能包含特殊字符",

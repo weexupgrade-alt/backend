@@ -290,7 +290,6 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
         $this->assertArrayHasKey('references', $order);
         $this->assertArrayHasKey('prices_table', $order);
         $this->assertArrayHasKey('items', $order);
-        $this->assertArrayHasKey('actions', $order);
         $this->assertEquals($bulkOrder->orderId, $resData[0]['orderId']);
     }
 

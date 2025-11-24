@@ -334,6 +334,19 @@ class AdminRole extends AppModel implements RoleContract, Auditable
     }
 
     /**
+     * 获取管理员角色仓库菜单 keys
+     * @return array
+     */
+    public function getWarehouseMenuKeysByWarehouseId(int $warehouse_id)
+    {
+        return AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->whereNotNull('menu_keys')
+            ->value('menu_keys');
+    }
+
+    /**
      * 获取角色指定仓库拥有的菜单数据
      * @param int $warehouse_id
      * @return array

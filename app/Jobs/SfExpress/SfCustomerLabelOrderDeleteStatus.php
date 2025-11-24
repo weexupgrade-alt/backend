@@ -3,6 +3,7 @@
 namespace App\Jobs\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCustomerLabelOrder;
@@ -30,12 +31,14 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
     private OutboundOrder $bulkOutboundOrder;
     private string $fromState;
     private string $toState;
+    private ?array $batchUuidAndUsers;
 
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -44,6 +47,11 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $sfCustomerLabelOrder = SfCustomerLabelOrder::where('outbound_order_id', $this->bulkOutboundOrder->id)->first();
 
         if (!$sfCustomerLabelOrder) {
@@ -89,14 +97,14 @@ class SfCustomerLabelOrderDeleteStatus implements ShouldQueue
             // 这里先提交事务 因为顺丰会有回调请求过来 这里先提交事务删除成功以后再发送请求
             DB::commit();
             $this->sendRequestJson($businessData, [
-                'push_type'                   => $pushType,
-                'service'                     => $service,
-                'bulk_outbound_orders_id'     => $this->bulkOutboundOrder->id,
-                'sf_customer_label_orders_id' => $sfCustomerLabelOrder->id,
-                'user_id'                     => $this->bulkOutboundOrder->user_id,
-                'sf_company_code'             => $sfCustomerLabelOrder->company_code,
-                'from_state'                  => $this->fromState,
-                'to_state'                    => $this->toState,
+                'push_type'                  => $pushType,
+                'service'                    => $service,
+                'bulk_outbound_orders_id'    => $this->bulkOutboundOrder->id,
+                'sf_customer_label_order_id' => $sfCustomerLabelOrder->id,
+                'user_id'                    => $this->bulkOutboundOrder->user_id,
+                'sf_company_code'            => $sfCustomerLabelOrder->company_code,
+                'from_state'                 => $this->fromState,
+                'to_state'                   => $this->toState,
             ], $pushType, $uri);
         } catch (Throwable $th) {
             DB::rollBack();

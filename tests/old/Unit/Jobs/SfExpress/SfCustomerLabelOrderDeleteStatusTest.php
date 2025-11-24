@@ -121,7 +121,7 @@ class SfCustomerLabelOrderDeleteStatusTest extends FeatureTestCase
             $this->assertSame($pushType, $logAppend['push_type'] ?? null);
             $this->assertSame(config('sf_express.common_service.customer-label-order-delete-status.service'), $logAppend['service'] ?? null);
             $this->assertEquals($bulkOrder->id, $logAppend['bulk_outbound_orders_id'] ?? null);
-            $this->assertEquals($sfOrder->id, $logAppend['sf_customer_label_orders_id'] ?? null);
+            $this->assertEquals($sfOrder->id, $logAppend['sf_customer_label_order_id'] ?? null);
             $this->assertEquals($bulkOrder->user_id, $logAppend['user_id'] ?? null);
             $this->assertSame($sfOrder->company_code, $logAppend['sf_company_code'] ?? null);
             $this->assertSame($fromState, $logAppend['from_state'] ?? null);

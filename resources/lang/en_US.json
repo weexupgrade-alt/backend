@@ -1956,6 +1956,7 @@
   "commodities.update.declare-english-name-required": "English declared name is required",
   "commodities.update.declare-english-name-max": "English declared name cannot exceed 255 characters",
   "commodities.update.declare-english-name-not-regex": "English declared name cannot contain special characters",
+  "commodities.update.declare-english-name-regex": "English declared names are only allowed to contain letters, numbers, and certain symbols",
   "commodities.update.declare-chinese-name-required": "Chinese declared name is required",
   "commodities.update.declare-chinese-name-max": "Chinese declared name cannot exceed 255 characters",
   "commodities.update.declare-chinese-name-not-regex": "Chinese declared name cannot contain special characters",

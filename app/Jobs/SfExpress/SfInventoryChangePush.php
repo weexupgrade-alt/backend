@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCommodity;
@@ -25,16 +26,19 @@ class SfInventoryChangePush implements ShouldQueue
     use SfLogService;
 
     private WarehouseInventoryLog $data;        // warehouse_inventory_logs 表的数据
+    private ?array $batchUuidAndUsers;
 
 
     /**
      * 3.31 库存调整接口
      *
      * @param  WarehouseInventoryLog  $data
+     * @param  array|null             $batchUuidAndUsers
      */
-    public function __construct(WarehouseInventoryLog $data)
+    public function __construct(WarehouseInventoryLog $data, array|null $batchUuidAndUsers = null)
     {
         $this->data = $data;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -45,6 +49,11 @@ class SfInventoryChangePush implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $commodityId = $this->data->commodity_id;
         // 检查commodityId是否存在
         $sfCommodity = SfCommodity::where('commodity_id', $commodityId)->first();

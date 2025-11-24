@@ -411,7 +411,7 @@ class CommodityTransferCommand extends Command
                 'line' => $line,                    //行号
             ];
         }
-        //检查转出的总库存是否满足
+        //检查转出的总库存是否满足，剩余库存不足够时，则剩余有多少，就全部转移过去
         foreach ($needData as $barCode => $items) {
             $commodity = $commodityModels[$barCode] ?? null;
             if (!$commodity) {
@@ -422,15 +422,33 @@ class CommodityTransferCommand extends Command
             $oldCommodityMountedCount = $commodityMountedCount;
             $realMountedCount = 0;
             foreach ($items as $itemKey => $item) {
+                $lastMountedCount = $commodityMountedCount;
                 $commodityMountedCount -= $item['count'];
                 if ($commodityMountedCount < 0) {
                     if ($realMountedCount > 0) {
-                        $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ',需要转移数量：' . $realMountedCount . ' 剩余库存无法满足转出库存');
+                        //剩余库存不足够时，则剩余有多少，就全部转移过去
+                        if ($lastMountedCount > 0) {
+                            $needData[$barCode][$itemKey]['count'] = $lastMountedCount;
+                            $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，剩余转出数量已经不足，剩余可转出数量为：'
+                                . $lastMountedCount . '，需要转出数量为：' . $item['count']);
+                        } else {
+                            $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，剩余可转出数量为：'
+                                . $commodityMountedCount . '，不能处理转移，需要转出数量为：' . $item['count']);
+                            unset($needData[$barCode][$itemKey]);
+                        }
+
                     } else {
-                        $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量：' . $item['count'] . '，总库存数量：' . $oldCommodityMountedCount . ' 转出库存不足');
+                        //第一次不满足，则把全部库存转移
+                        if ($oldCommodityMountedCount <= 0) {
+                            $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，剩余可转出数量为：'
+                                . $oldCommodityMountedCount . '，不能处理转移，需要转出数量为：' . $item['count']);
+                            unset($needData[$barCode][$itemKey]);
+                        } else {
+                            $needData[$barCode][$itemKey]['count'] = $oldCommodityMountedCount;
+                            $this->error('条码:' . trim($barCode) . '，行号：' . $item['line'] . '，转出数量已经不足，可转出数量为：' .
+                                $oldCommodityMountedCount . '，需要转出数量为：' . $item['count']);
+                        }
                     }
-                    unset($needData[$barCode][$itemKey]);
-                    $commodityMountedCount += $item['count'];//不满足时，恢复数量
                 } else {
                     $realMountedCount += $item['count'];
                 }

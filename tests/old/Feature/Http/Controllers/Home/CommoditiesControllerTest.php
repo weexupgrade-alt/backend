@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Http\Controllers\Home;
+namespace Tests\old\Feature\Http\Controllers\Home;
 
 use App\BackendTask;
 use App\Commodity;

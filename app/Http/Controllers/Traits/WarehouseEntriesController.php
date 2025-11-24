@@ -180,6 +180,7 @@ trait WarehouseEntriesController
             $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
 
             if (!empty($multiSkuOrBarCodes)) {
+                $removeTime = true;
                 if (count($multiSkuOrBarCodes) == 1 && SfTools::isSfUser()) {// 顺丰用户-单个 SKU 查询- 允许模糊查询
                     $singleSKU = array_values($multiSkuOrBarCodes)[0];
                     $commodityIds = Commodity::query();
