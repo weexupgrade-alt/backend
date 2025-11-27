@@ -6,6 +6,7 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -2831,7 +2832,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
+                throw new LogicException(
+                    Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]),
+                    TemuController::TEMU_COMMODITY_EMPTY_EXCEPTION_CODE
+                );
             }
 
             $orderItem = new OrderItem(

@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\Temu;
 use App\Commodity;
 use App\Http\Requests\Temu\CommoditiesController\CommodityDetailRequest;
 use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
+use App\Http\Requests\Temu\CommoditiesController\OutboundSkuInfoRequest;
 use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
@@ -26,7 +28,7 @@ class CommoditiesController extends TemuController
 
 
     /**
-     * @desc 2.1 商品查询（新）
+     * @desc 2.3 商品查询（新）
      * bg.certified.warehouse.sku.infos.list.get
      *
      * @param  SkuInfoListRequest  $request
@@ -50,6 +52,7 @@ class CommoditiesController extends TemuController
             // 查询商品总数
             $totalCount = Cache::remember($cacheKeyTotalCount, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList) {
                 return Commodity::where('user_id', $userId)
+                    ->withoutDisabled()
                     ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
                     ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
                     ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
@@ -59,6 +62,7 @@ class CommoditiesController extends TemuController
             // 查询商品信息
             $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList, $pageNum, $pageSize) {
                 return Commodity::where('user_id', $userId)
+                    ->withoutDisabled()
                     ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
                     ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
                     ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
@@ -107,7 +111,7 @@ class CommoditiesController extends TemuController
 
 
     /**
-     * @desc 2.2 商品查询（旧）
+     * @desc 2.1 商品查询（旧）
      * bg.certified.warehouse.sku.infos.get
      * 只查小包的商品信息
      *
@@ -128,6 +132,7 @@ class CommoditiesController extends TemuController
             // 查询商品信息
             $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($cwSkuCodeList, $userId) {
                 return Commodity::whereIn('SKU', $cwSkuCodeList)
+                    ->withoutDisabled()
                     ->where('user_id', $userId)
                     ->get()
                     ->groupBy('SKU')
@@ -195,6 +200,7 @@ class CommoditiesController extends TemuController
             // 查询商品总数
             $totalCount = Cache::remember($cacheKeyTotalCount, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList) {
                 return Commodity::where('user_id', $userId)
+                    ->withoutDisabled()
                     ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
                     ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
                     ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
@@ -204,6 +210,7 @@ class CommoditiesController extends TemuController
             // 查询商品信息
             $commodities = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($userId, $updateTimeFrom, $updateTimeTo, $cwSkuCodeList, $pageNum, $pageSize) {
                 return Commodity::where('user_id', $userId)
+                    ->withoutDisabled()
                     ->when($updateTimeFrom, fn ($query) => $query->where('updated_at', '>=', Carbon::createFromTimestamp($updateTimeFrom)))
                     ->when($updateTimeTo, fn ($query) => $query->where('updated_at', '<=', Carbon::createFromTimestamp($updateTimeTo)))
                     ->when($cwSkuCodeList, fn ($query) => $query->whereIn('SKU', $cwSkuCodeList))
@@ -281,6 +288,76 @@ class CommoditiesController extends TemuController
                 'success' => false,
                 'errorCode' => self::COMMODITY_QUERY_FAILED_NEW['code'],
                 'errorMsg' => self::COMMODITY_QUERY_FAILED_NEW['msg'],
+                'result' => [],
+                'serverTime' => time()
+            ];
+        }
+    }
+
+    /**
+     * @desc 2.5 运单号关联商品信息查询
+     * bg.certified.warehouse.outbound.sku.info.get
+     * 只查小包的商品信息
+     *
+     * @param  OutboundSkuInfoRequest  $request
+     *
+     * @return array
+     * @throws Throwable
+     */
+    public function outboundSkuInfo(OutboundSkuInfoRequest $request)
+    {
+        try {
+            // tacking 运单号
+            $trackingNumber = $request->json('trackingNumber');
+            $userId = auth()->id();
+
+            $cacheKeyCommodities = "commodities_outbound_sku_info_{$userId}_" . $trackingNumber;
+            // 查询订单信息
+            $skuInfo = Cache::remember($cacheKeyCommodities, TemuTools::getConfigCacheTime(), function () use ($trackingNumber, $userId) {
+                $order = OutboundOrder::query()
+                    ->with(['items.commodity'])
+                    ->where('tracking_no', $trackingNumber)
+                    ->where('user_id', $userId)
+                    ->first();
+                $returnData = [];
+                /** @var $item $orderItems */
+                foreach ($order->items as $item) {
+                    /** @var Commodity $commodity */
+                    $commodity = $item->commodity;
+                    if (isset($returnData[$commodity->SKU])) {
+                        $returnData[$commodity->SKU]['shippedQuantity'] += $item->count;
+                    } else {
+                        $returnData[$commodity->SKU] = [
+                            'cwSkuCode' => $commodity->SKU,
+                            'length' => $commodity->length,
+                            'width' => $commodity->width,
+                            'height' => $commodity->height,
+                            'weight' => $commodity->weight,
+                            'shippedQuantity' => $item->count
+                        ];
+                    }
+                }
+                return array_values($returnData);
+            });
+
+            $this->updateSkuMaps($userId, $skuInfo);
+
+            return [
+                'success' => true,
+                'errorCode' => 0,
+                'errorMsg' => '',
+                'result' => [
+                    'skuInfoList' => $skuInfo
+                ],
+                'serverTime' => time()
+            ];
+        } catch (Throwable $e) {
+            TemuNotify::responseError(self::COMMODITY_OUTBOUND_QUERY_FAILED['msg'] . ':' . $e->getMessage(), $e);
+            DB::rollBack();
+            return [
+                'success' => false,
+                'errorCode' => self::COMMODITY_OUTBOUND_QUERY_FAILED['code'],
+                'errorMsg' => self::COMMODITY_OUTBOUND_QUERY_FAILED['msg'],
                 'result' => [],
                 'serverTime' => time()
             ];

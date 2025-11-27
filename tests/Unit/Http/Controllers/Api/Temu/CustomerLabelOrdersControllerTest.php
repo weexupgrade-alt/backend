@@ -1,8 +1,9 @@
 <?php
 
-namespace Tests\old\Api\Temu;
+namespace Tests\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
@@ -86,6 +87,59 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         $this->assertNotNull($orderList = TemuQueryCustomerLabelBatchOrderList::where('batch_order_no', $batchNo)->first());
         $this->assertNotNull($orderList->bulkOutboundOrder);
         $this->assertEquals($orderList->bulkOutboundOrder->order_type, OutboundOrder::TYPE_CUSTOMER_LABEL);
+    }
+
+    /**
+     * @group Temu
+     * 测试创建带面单出库单产品被禁用的情况下 抛出正确的异常
+     */
+    public function testCreateTemuQueryBulkBatchOrderErroeWithCommodityEmpty()
+    {
+        Queue::fake();
+        $batchNo = $this->faker->numerify('test-batch-order-no-###');
+        // 创建一个 被禁用的产品
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->userId,
+            'state' => 'disabled',
+        ]);
+        $batchData = [
+            "batchOrderNo" => $batchNo,
+            "createOrderTs" => Carbon::now()->timestamp,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            "cwProviderCode" => "XX",
+            "cwProviderName" => "XXXX",
+            "cwWarehouseCode" => "IL1",
+            "cwWarehouseRegionCode" => "US",
+            "logisticsProductList" => [],
+            "orderList" => [
+                [
+                    "cwSkuCode" => "{$commodity->SKU}",
+                    "orderSn" => "o00001",
+                    "qty" => "2"
+                ],
+            ],
+            "platform" => "Temu",
+            "carrierName" => "UPS_GRD",
+            "carrierService" => "UPS Next Day Air",
+            "trackingNumber" => "xxxxxxx",
+            "shippingLabel" => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+            "imgType" => "PDF",
+            "interface_type" => "bg.certified.warehouse.order.createWithLabel",
+            "source_app_key" => "b6817d656d6cd7777cacc44fa",
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
+        ];
+        $batchData['sign'] = TemuTools::makeSign($batchData);
+
+        $response = $this->postJson(route('temu.warehouse.order.create.with.label'), $batchData);
+
+        $response->assertStatus(200);
+        $response->assertJsonFragment(['success' => false]);
+        $this->assertEquals(
+            TemuController::BULK_ORDER_CREATE_ERROR_FOR_COMMODITY_EMPTY['msg'],
+            $response->json()['errorMsg']
+        );
     }
 
     public function testStoreAdds92PrefixToFedexGroundEconomyTrackingNumber(): void

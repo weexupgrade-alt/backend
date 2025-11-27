@@ -1,20 +1,23 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\Temu;
+namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
-use App\Jobs\Temu\CustomerLabelOrderInfoPush;
-use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
+use App\Jobs\Temu\OutboundOrderInfoPush;
+use App\Models\Temu\TemuQueryBatchOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Queue;
 use Tests\old\FeatureTestCase;
 
-class CustomerLabelOrderInfoPushTest extends FeatureTestCase
+class OutboundOrderInfoPushTest extends FeatureTestCase
 {
     use WithFaker;
     use RefreshDatabase;
@@ -40,25 +43,62 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
         $sku = array_get($temuMap->skus, 0);
         $this->commodity = Commodity::where('SKU', $sku)->first();
     }
+
+    /**
+     * @group Temu
+     * 测试小包出库单确认触发订单状态推送 - 成功
+     */
+    public function testOrderWaitForSortShippingInfoPushSuccess()
+    {
+        Queue::fake();
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder->state = OutboundOrder::STATE_UNCHARGED;
+        $outboundOrder->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
+        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->state = TemuQueryBatchOrderList::STATE_SORTED;
+        $batchOrderList->save();
+        $batchOrder = $batchOrderList->BatchOrder;
+        $batchOrder->state = TemuQueryBatchOrder::STATE_SORTED;
+        $batchOrder->save();
+        $outboundOrder->runEvent('deduce_success');
+        $this->assertEquals(OutboundOrder::STATE_FINISHED, $outboundOrder->refresh()->currentState());
+        Queue::assertPushedOn('temu:outbound-order-info-push', OutboundOrderInfoPush::class);
+    }
     /**
      * @group Temu
      * 测试小包出库单信息推送 - 成功
      */
     public function testOrderShippingInfoPushSuccess()
     {
-        $batchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel, 'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => $shippingChannel
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
-        $batchOrderList->bulk_outbound_order_id = $outboundOrder->id;
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->split_order_list = json_decode(
+            '{"211-20300294497833529": [{"qty": 1, "orderSn": "211-20300294497833529", "cwSkuCode": "MFF0B16B1"}]}',
+            true
+        );
         $batchOrderList->save();
-        $instance = new FakeCustomerLabelOrderInfoPush(
+        $instance = new FakeOutboundOrderInfoPush(
             $outboundOrder,
             OutboundOrder::STATE_SORTED,
             OutboundOrder::STATE_FINISHED
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
-            $this->assertEquals('bulk.' . config('temu.common_uri.outbound-order-info-push'), $pushType);
+            $this->assertEquals(config('temu.common_uri.outbound-order-info-push'), $pushType);
+            // 校验skuInfoList内容
+            $this->assertArrayHasKey('cwSkuCode', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('quantity', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('orderSn', $request['skuInfoList'][0]);
             // 校验推送包含信息
             $this->assertArrayHasKey('statusChangeTime', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
@@ -92,7 +132,7 @@ class CustomerLabelOrderInfoPushTest extends FeatureTestCase
     }
 }
 // @codingStandardsIgnoreStart
-class FakeCustomerLabelOrderInfoPush extends CustomerLabelOrderInfoPush
+class FakeOutboundOrderInfoPush extends OutboundOrderInfoPush
 {
     private $testFunc;
     /**
