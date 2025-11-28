@@ -2,6 +2,7 @@
 
 namespace App\Jobs\SfExpress;
 
+use App\Helper;
 use App\InboundOrder;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
@@ -31,6 +32,7 @@ class SfInboundOrderStatusChange implements ShouldQueue
     private string $toState;
     private string $toSfState;
     private ?int $stockTakeId;
+    private ?array $batchUuidAndUsers;
 
 
     /**
@@ -41,14 +43,16 @@ class SfInboundOrderStatusChange implements ShouldQueue
      * @param  string        $toState
      * @param  string        $toSfState    //对应的顺丰状态码
      * @param  int|null      $stockTakeId  //对应本次上架品批次Id
+     * @param  array|null    $batchUuidAndUsers
      */
-    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, string $toSfState, int $stockTakeId = null)
+    public function __construct(InboundOrder $inboundOrder, string $fromState, string $toState, string $toSfState, int $stockTakeId = null, array|null $batchUuidAndUsers = null)
     {
         $this->inboundOrder = $inboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
         $this->toSfState = $toSfState;
         $this->stockTakeId = $stockTakeId;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -56,6 +60,11 @@ class SfInboundOrderStatusChange implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         $pushType = config('sf_express.common_service.inbound-order-status-change.push_type');
         $service = config('sf_express.common_service.inbound-order-status-change.service');
         $uri = config('sf_express.common_service.inbound-order-status-change.uri');
@@ -132,7 +141,8 @@ class SfInboundOrderStatusChange implements ShouldQueue
                 SfInboundOrderDetailPush::dispatch(
                     $this->inboundOrder,
                     SfInboundOrder::STATE_RESERVED,
-                    SfInboundOrder::STATE_ON_SHELVES
+                    SfInboundOrder::STATE_ON_SHELVES,
+                    Helper::getCurrentRequestUUidAndUserAndRoleName()
                 )->onQueue('sf-express:customer-inbound-order-detail-push')->afterCommit();
             }
         }

@@ -3,6 +3,7 @@
 namespace App\Jobs\SfExpress;
 
 use App\Exceptions\LogicException;
+use App\Helper;
 use App\Jobs\SfExpress\Http\SfHttp;
 use App\Jobs\SfExpress\Log\SfLogService;
 use App\Models\SfExpress\SfCustomerLabelOrder;
@@ -30,6 +31,7 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
     private OutboundOrder $bulkOutboundOrder;
     private string $fromState;
     private string $toState;
+    private ?array $batchUuidAndUsers;
 
     /**
      * 3.15 出库单状态回传接口
@@ -37,12 +39,14 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
      * @param  OutboundOrder  $outboundOrder
      * @param  string         $fromState
      * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
-    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState)
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
         $this->bulkOutboundOrder = $outboundOrder;
         $this->fromState = $fromState;
         $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
     /**
@@ -53,6 +57,11 @@ class SfCustomerLabelOrderCancelStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
         if (OutboundOrder::onlyTrashed()->find($this->bulkOutboundOrder->id)) {
             return;

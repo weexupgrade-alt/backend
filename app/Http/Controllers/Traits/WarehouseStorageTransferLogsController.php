@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Traits;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
+use App\Helper;
 use App\Http\Requests\Traits\WarehouseStorageTransferLogsController\IndexRequest;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTransferLogs;
@@ -25,6 +27,18 @@ trait WarehouseStorageTransferLogsController
         $barCodeOrSku = $request->input('barcodeOrSku');
         $userId = $request->input('userId');
         $source = $request->input('source');
+        $removeTime = false;
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
+            }
+        }
 
         $query = $this->getResourceQuery()
             ->with(['commodity'])
@@ -33,17 +47,20 @@ trait WarehouseStorageTransferLogsController
         $query->when($userId, function ($query) use ($userId) {
             return $query->where('user_id', $userId);
         });
-        $query->when($fromContainerId, function ($query) use ($fromContainerId) {
-            return $query->where('from_container_id', $fromContainerId);
-        });
-        $query->when($toContainerId, function ($query) use ($toContainerId) {
-            return $query->where('to_container_id', $toContainerId);
-        });
-        $query->when($barCodeOrSku, function ($query) use ($barCodeOrSku) {
-            return $query->whereHas('commodity', function ($query) use ($barCodeOrSku) {
+        if ($fromContainerId) {
+            $removeTime = true;
+            $query->where('from_container_id', $fromContainerId);
+        }
+        if ($toContainerId) {
+            $removeTime = true;
+            $query->where('to_container_id', $toContainerId);
+        }
+        if ($barCodeOrSku) {
+            $removeTime = true;
+            $query->whereHas('commodity', function ($query) use ($barCodeOrSku) {
                 return $query->where('barCode', $barCodeOrSku)->orWhere('SKU', $barCodeOrSku);
             });
-        });
+        }
         $query->when($source, function ($query) use ($source) {
             if ($source == 'transfer') {
                 return $query->where('source', WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER);
@@ -52,11 +69,8 @@ trait WarehouseStorageTransferLogsController
             }
         });
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $query->whereBetween('created_at', [$from, $to]);
+        if (!$removeTime) {
+            $query->whereBetween('created_at', [$fromDate, $toDate]);
         }
 
         $response = $query->orderByDesc('created_at')

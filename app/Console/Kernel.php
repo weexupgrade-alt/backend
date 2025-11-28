@@ -5,6 +5,8 @@ namespace App\Console;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
@@ -145,6 +147,8 @@ use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderPushCheck;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderStatusCheck;
 use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
@@ -443,11 +447,11 @@ class Kernel extends ConsoleKernel
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
         OrderPushCheck::class, // 检查temu订单推送情况
-
-        // 更新等待发货的平台自提订单为已分拣
-        OrderPushCheck::class, // 检查temu订单推送情况x
         // temu统计
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
+        // 顺丰检查统计相关
+        CustomerLabelOrderPushCheck::class,
+        CustomerLabelOrderStatusCheck::class,
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
@@ -505,6 +509,9 @@ class Kernel extends ConsoleKernel
         MonitorShippingPropertyCommand::class,
         // SF入库单关单检查脚本
         InboundClosingTimeoutCheck::class,
+
+        ClearLabelOss20251112::class, // 清理过期label
+        ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
     /**
@@ -618,6 +625,10 @@ class Kernel extends ConsoleKernel
         // temu 统计
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
+        // 顺丰检查统计相关命令
+        $schedule->command(CustomerLabelOrderPushCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(CustomerLabelOrderStatusCheck::class)->everyFourHours()->runInBackground();
+
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
         // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
@@ -625,7 +636,8 @@ class Kernel extends ConsoleKernel
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
         // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
-        $schedule->command(UpdateItemCountCommand::class)
+        $schedule
+            ->command(UpdateItemCountCommand::class)
             ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()

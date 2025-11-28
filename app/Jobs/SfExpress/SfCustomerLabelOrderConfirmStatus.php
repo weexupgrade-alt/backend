@@ -31,15 +31,18 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
 
 
     private SfCustomerLabelOrder $sfCustomerLabelOrder;
+    private ?array $batchUuidAndUsers;
 
     /**
      * 3.15 出库单状态回传接口 确认顺丰出库单
      *
      * @param  SfCustomerLabelOrder  $sfCustomerLabelOrder
+     * @param  array|null            $batchUuidAndUsers
      */
-    public function __construct(SfCustomerLabelOrder $sfCustomerLabelOrder)
+    public function __construct(SfCustomerLabelOrder $sfCustomerLabelOrder, array|null $batchUuidAndUsers = null)
     {
         $this->sfCustomerLabelOrder = $sfCustomerLabelOrder;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
     }
 
 
@@ -52,6 +55,11 @@ class SfCustomerLabelOrderConfirmStatus implements ShouldQueue
      */
     public function handle(): void
     {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
         // 加一个判定, 如果在确认之前这个单被取消了, 那么就不需要再确认了
         if (SfCustomerLabelOrder::onlyTrashed()->find($this->sfCustomerLabelOrder->id)) {
             return;

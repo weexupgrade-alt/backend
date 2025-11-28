@@ -186,6 +186,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             self::ERP_JIJIA,
             self::ERP_DATACACIQUES,// 数字酋长
             self::ERP_STCTERP,// 街猫ERP
+            self::ERP_MIAOSHOW,// 妙手
         ];
     }
 

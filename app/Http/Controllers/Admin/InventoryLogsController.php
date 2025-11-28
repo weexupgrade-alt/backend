@@ -28,6 +28,7 @@ class InventoryLogsController extends BaseController
         // 默认时间查询范围：最近三个月
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
+        $removeTime = false;
 
         $logsQuery = WarehouseInventoryLog::query()
             ->whereIn('event', [
@@ -44,6 +45,7 @@ class InventoryLogsController extends BaseController
         }
 
         if ($multiSkuOrBarCode) {
+            $removeTime = true;
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
                 $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
@@ -77,18 +79,20 @@ class InventoryLogsController extends BaseController
             });
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        if (!$removeTime) {
+            if ($queryDateRange) {
+                list($startDate, $endDate) = explode(' - ', $queryDateRange);
+                $fromDate = Carbon::parse($startDate)->startOfDay();
+                $toDate = Carbon::parse($endDate)->endOfDay();
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('inventory-logs.index.time-range-exceeded'));
+                // 限制最大查询范围为3个月
+                if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                    throw new LogicException(Helper::trans('inventory-logs.index.time-range-exceeded'));
+                }
             }
-        }
 
-        $logsQuery->whereBetween('created_at', [$fromDate, $toDate]);
+            $logsQuery->whereBetween('created_at', [$fromDate, $toDate]);
+        }
 
         if ($queryType == 'in') {
             $logsQuery->where('add_quantity', '>', 0);

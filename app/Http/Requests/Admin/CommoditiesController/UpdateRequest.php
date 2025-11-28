@@ -37,7 +37,7 @@ class UpdateRequest extends Request
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
                     ->whereNull('deleted_at'),
             ],
-            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
+            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/', 'regex:/^[a-zA-Z0-9\s\-_.(),&\/\\\\]+$/u'],
             'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareValue'       => ['required', 'numeric', 'min:0.01'],
             'weight'             => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -68,6 +68,7 @@ class UpdateRequest extends Request
             'declareEnglishName.required' => Helper::trans('commodities.update.declareEnglishName-required'),
             'declareEnglishName.max'      => Helper::trans('commodities.update.declareEnglishName-max'),
             'declareEnglishName.not_regex' => Helper::trans('commodities.update.declareEnglishName-not_regex'),
+            'declareEnglishName.regex'     => Helper::trans('commodities.update.declare-english-name-regex'),
 
             'declareChineseName.required' => Helper::trans('commodities.update.declareChineseName-required'),
             'declareChineseName.max'      => Helper::trans('commodities.update.declareChineseName-max'),
