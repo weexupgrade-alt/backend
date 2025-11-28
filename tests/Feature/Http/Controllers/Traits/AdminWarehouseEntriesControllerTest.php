@@ -73,4 +73,3 @@ class AdminWarehouseEntriesControllerTest extends FeatureTestCase
         return $inboundOrder;
     }
 }
-

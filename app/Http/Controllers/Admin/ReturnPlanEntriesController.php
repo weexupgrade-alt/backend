@@ -63,6 +63,7 @@ class ReturnPlanEntriesController extends BaseController
         $queryState = $request->input('state');
         $queryDateRange = $request->input('queryDateRange');
         $multiOrderIdOrTrackingNo = $request->input('multiOrderIdOrTrackingNo');
+        $sku = $request->input('SKU');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         // 精准查询移除时间限制
@@ -91,6 +92,15 @@ class ReturnPlanEntriesController extends BaseController
                     ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
             // 根据订单ID/跟踪号查询，属于精确查询，不用限制时间了
+            $removeTime = true;
+        }
+
+        if ($sku) {
+            $ordersQuery->whereHas('items', function (Builder $query) use ($sku) {
+                $query->whereHas('commodity', function (Builder $_query) use ($sku) {
+                    $_query->where('SKU', $sku);
+                });
+            });
             $removeTime = true;
         }
 

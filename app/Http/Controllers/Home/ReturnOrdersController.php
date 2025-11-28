@@ -54,6 +54,7 @@ class ReturnOrdersController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
+        $sku = $request->input('SKU');
 
         // 精准查询移除时间限制
         $removeTime = false;
@@ -78,6 +79,16 @@ class ReturnOrdersController extends BaseController
                 });
             }
             // 根据订单查找，属于精确查找，不用限制时间了
+            $removeTime = true;
+        }
+
+        if ($sku) {
+            $ordersQuery->whereHas('items', function ($query) use ($sku) {
+                $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
+                    $commodityQuery->where('SKU', $sku);
+                });
+            });
+            // SKU 精准查询，不限制时间
             $removeTime = true;
         }
 
@@ -162,6 +173,7 @@ class ReturnOrdersController extends BaseController
                             'queryOrderId'   => $queryOrderId,
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
+                            'SKU'            => $sku,
                         ],
                         'concurrency' => ReturnOrderClientExcelWriter::$concurrency
                     ],

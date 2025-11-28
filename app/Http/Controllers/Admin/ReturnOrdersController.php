@@ -82,6 +82,7 @@ class ReturnOrdersController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
         $reference = $request->input('reference');
+        $sku = $request->input('SKU');
         // 精准查询移除时间限制
         $removeTime = false;
 
@@ -117,6 +118,16 @@ class ReturnOrdersController extends BaseController
 
         if ($queryUserId) {
             $orders_query->where('user_id', $queryUserId);
+        }
+
+        if ($sku) {
+            $orders_query->whereHas('items', function ($query) use ($sku) {
+                $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
+                    $commodityQuery->where('SKU', $sku);
+                });
+            });
+            // SKU 精准查询，不限制时间
+            $removeTime = true;
         }
 
         if ($queryState) {
@@ -190,6 +201,7 @@ class ReturnOrdersController extends BaseController
                             'state'          => $queryState,
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
+                            'SKU'            => $sku,
                             'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
                         ],
                         'concurrency' => ReturnOrderExcelWriter::$concurrency
