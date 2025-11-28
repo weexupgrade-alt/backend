@@ -48,15 +48,16 @@ class ChargeOrdersController extends Controller
             'user_id' => 'nullable|integer|exists:users,id',
             'charge_order_id' => 'nullable|string',
             'charge_type' => 'nullable|string|in:online,offline',
-            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid',
+            'pay_state' => 'nullable|string|in:draft,unpaid,paid_failed,pending,rejected,paid',
             'statement_id' => 'nullable|string',
             'currency' => 'nullable|string|in:USD,CAD',
             'bank_transaction_no' => 'nullable|string',
             'queryDateRange' => 'nullable|string',
             'invoice_type' => 'nullable|string|in:vat,invoice',
-            'invoice_status' => 'nullable|string|in:pending,issued,rejected',
+            'invoice_status' => 'nullable|string|in:uninvoiced,pending,issued,rejected',
             'remittance_currency' => 'nullable|string|in:USD,CAD,CNY',
             'remittanceDateRange' => 'nullable|string',
+            'remittance_channel' => 'nullable|string',
             'creator' => 'nullable|string',
             'creditedDateRange' => 'nullable|string',
         ]);
@@ -65,7 +66,7 @@ class ChargeOrdersController extends Controller
             $filters = $request->only([
                 'user_id', 'charge_order_id', 'charge_type', 'pay_state',
                 'statement_id', 'currency', 'bank_transaction_no',
-                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator','creditedDateRange'
+                'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator','creditedDateRange','remittance_channel'
             ]);
             $perPage = $request->input('per_page', 15);
             $exportExcel = $request->input('exportExcel', false);

@@ -12,7 +12,7 @@ use App\Http\Requests\Admin\OfflineChargeController\UpdateRequest;
 use Illuminate\Http\JsonResponse;
 use Carbon\Carbon;
 use App\AdminUser;
-use App\User;
+use App\ChargeOrder;
 use Illuminate\Support\Facades\Auth;
 
 class OfflineChargeController extends Controller
@@ -194,5 +194,20 @@ class OfflineChargeController extends Controller
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.resubmit-failed'), 500);
         }
+    }
+
+    public function destroy($id)
+    {
+        $chargeOrder = $this->rechargeRecordManager->getRechargeRecordDetail($id, null);
+        if ($chargeOrder->pay_state != ChargeOrder::STATUS_DRAFT) {
+            throw new LogicException(Helper::trans('charge-orders.order-cannot-destroy'));
+        }
+        if ($chargeOrder->creator_id != Auth::id()) {
+            throw new LogicException(Helper::trans('charge-orders.only-order-creator-can-destroy'));
+        }
+        if ($chargeOrder) {
+            $chargeOrder->delete();
+        }
+        return $this->response();
     }
 }

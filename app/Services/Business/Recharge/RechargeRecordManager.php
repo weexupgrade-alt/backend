@@ -22,7 +22,7 @@ class RechargeRecordManager
 {
     public function getUnifiedRechargeRecords($userId = null, array $filters = [], int $perPage = 15, $export = false)
     {
-        $query = ChargeOrder::with(['invoice', 'bank', 'user' => function ($query) {
+        $query = ChargeOrder::withTrashed()->with(['invoice', 'bank', 'user' => function ($query) {
             $query->select('id', 'username');
         }, 'creator'  => function ($query) {
             $query->select('id', 'username');
@@ -45,7 +45,7 @@ class RechargeRecordManager
     public function getRechargeRecordDetail(int $chargeOrderId, $userId)
     {
 
-        $query = ChargeOrder::where('id', $chargeOrderId)
+        $query = ChargeOrder::withTrashed()->where('id', $chargeOrderId)
             ->with(['invoice', 'bank', 'user' => function ($query) {
                 $query->select('id', 'username');
             }, 'creator'  => function ($query) {
@@ -163,9 +163,14 @@ class RechargeRecordManager
             }]);
         }
 
-        // 创建者
+        // 汇款币种
         if (isset($filters['remittance_currency'])) {
             $query->where('remittance_currency', $filters['remittance_currency']);
+            $removeTime = true;
+        }
+        // 收款渠道
+        if (isset($filters['remittance_channel'])) {
+            $query->where('remittance_channel', $filters['remittance_channel']);
             $removeTime = true;
         }
         // 创建者
@@ -178,11 +183,16 @@ class RechargeRecordManager
 
         // 发票类型
         if (isset($filters['invoice_status'])) {
-            $query->whereHas('invoice', function ($q) use ($filters) {
-                $q->where('invoice_status', $filters['invoice_status']);
-            })->with(['invoice' => function ($q) use ($filters) {
-                $q->where('invoice_status', $filters['invoice_status']);
-            }]);
+            if ($filters['invoice_status'] === 'uninvoiced') {
+                // 已充值，未申请开票
+                $query->where('pay_state', ChargeOrder::STATUS_PAID)->whereDoesntHave('invoice');
+            } else {
+                $query->whereHas('invoice', function ($q) use ($filters) {
+                    $q->where('invoice_status', $filters['invoice_status']);
+                })->with(['invoice' => function ($q) use ($filters) {
+                    $q->where('invoice_status', $filters['invoice_status']);
+                }]);
+            }
         }
 
         // 创建时间范围筛选

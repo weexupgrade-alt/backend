@@ -186,7 +186,8 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         // 确认和撤回草稿
         Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('home.offline-charge.confirm');
         Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('home.offline-charge.revert');
-
+        // 删除
+        Route::delete('offline-charge/{id}', 'OfflineChargeController@destroy')->name('home.offline-charge.destroy');
         // 发票管理
     });
 });
@@ -550,4 +551,6 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     // 确认和撤回草稿
     Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('admin.offline-charge.confirm');
     Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('admin.offline-charge.revert');
+    // 删除
+    Route::delete('offline-charge/{id}', 'OfflineChargeController@destroy')->name('admin.offline-charge.destroy');
 });

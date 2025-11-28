@@ -3130,6 +3130,8 @@
   "offline-recharge.cad-must-cad": "When the recharge currency is CAD, the credited currency must be CAD.",
   "offline-recharge.order-not-found": "Offline Charge Order Not Found",
   "charge-orders.order-cannot-apply-invoice": "This order status cannot apply for an invoice",
+  "charge-orders.order-cannot-destroy": "Order status does not allow deletion",
+  "charge-orders.only-order-creator-can-destroy": "Only the order creator is permitted to delete",
   "charge-orders.human-state.draft": "Draft",
   "charge-orders.index.export-time-range-exceeded": "The export time range cannot exceed three months.",
   "charge-orders.human-state.unpaid": "Unpaid",

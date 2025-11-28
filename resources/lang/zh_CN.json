@@ -3045,6 +3045,8 @@
   "offline-recharge.cad-must-cad": "当充值币种为 CAD 时，入账币种必须是 CAD",
   "offline-recharge.order-not-found": "线下充值记录不存在",
   "charge-orders.order-cannot-apply-invoice": "该订单状态无法申请发票",
+  "charge-orders.order-cannot-destroy": "该订单状态无法删除",
+  "charge-orders.only-order-creator-can-destroy": "只有创建者允许删除",
   "charge-orders.human-state.draft": "草稿",
   "charge-orders.cannot-apply-invoice-type": "无法申请该类型的发票",
   "charge-orders.index.export-time-range-exceeded": "导出时间范围不能超过三个月",

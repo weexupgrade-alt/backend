@@ -111,7 +111,8 @@ class ChargeOrder extends Model implements Auditable
         'account',
         'remittance_amount',
         'deposit_amount',
-        'service_fee'
+        'service_fee',
+        'show_state',
     ];
 
     /**
@@ -200,6 +201,8 @@ class ChargeOrder extends Model implements Auditable
     public const STATUS_REJECTED = 'rejected'; // 审核失败
     // 公共状态
     public const STATUS_PAID = 'paid'; // 已充值
+    // 已删除
+    public const SHOW_STATE_DELETED = 'deleted';
 
     /**
      * Get the invoice for this charge order.
@@ -296,7 +299,15 @@ class ChargeOrder extends Model implements Auditable
         return $query->where('pay_state', self::STATUS_PENDING);
     }
 
-
+    public function getShowStateAttribute()
+    {
+        $showState = $this->pay_state;
+        if (!empty($this->deleted_at)) {
+            // 已删除
+            return self::SHOW_STATE_DELETED;
+        }
+        return $showState;
+    }
 
     public function getActionsAttribute()
     {
@@ -324,7 +335,7 @@ class ChargeOrder extends Model implements Auditable
         }
 
         if ($this->pay_state === static::STATUS_DRAFT && $this->creator_id == Auth::id()) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
+            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
         }
 
         if ($this->pay_state === static::STATUS_PENDING && $this->creator_id == Auth::id()) {
@@ -353,7 +364,7 @@ class ChargeOrder extends Model implements Auditable
         }
 
         if ($this->pay_state === static::STATUS_DRAFT && $this->creator_id == Auth::id()) {
-            $actions = array_merge($actions, ['edit', 'confirm']);
+            $actions = array_merge($actions, ['edit', 'confirm', 'delete']);
         }
 
         if ($this->pay_state === static::STATUS_PENDING && $this->creator_id == Auth::id()) {

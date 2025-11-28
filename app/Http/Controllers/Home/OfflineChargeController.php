@@ -8,6 +8,7 @@ use App\Services\Business\Recharge\RechargeRecordManager;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\User;
+use App\ChargeOrder;
 use App\Http\Requests\Home\OfflineChargeController\StoreRequest;
 use App\Http\Requests\Home\OfflineChargeController\UpdateRequest;
 use Illuminate\Http\JsonResponse;
@@ -184,5 +185,17 @@ class OfflineChargeController extends Controller
         } catch (\Exception $e) {
             return $this->response([], Helper::trans('offline-recharge.resubmit-failed'), 500);
         }
+    }
+
+    public function destroy($id)
+    {
+        $chargeOrder = $this->rechargeRecordManager->getRechargeRecordDetail($id, Auth::id());
+        if ($chargeOrder->pay_state != ChargeOrder::STATUS_DRAFT) {
+            throw new LogicException(Helper::trans('charge-orders.order-cannot-destroy'));
+        }
+        if ($chargeOrder) {
+            $chargeOrder->delete();
+        }
+        return $this->response();
     }
 }

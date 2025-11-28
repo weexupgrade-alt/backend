@@ -42,15 +42,16 @@ class ChargeOrdersController extends Controller
         $this->validate($request, [
             'charge_order_id' => 'nullable|string',
             'charge_type' => 'nullable|string|in:online,offline',
-            'pay_state' => 'nullable|string|in:unpaid,paid_failed,pending,rejected,paid',
+            'pay_state' => 'nullable|string|in:draft,unpaid,paid_failed,pending,rejected,paid',
             'statement_id' => 'nullable|string',
             'currency' => 'nullable|string|in:USD,CAD',
             'bank_transaction_no' => 'nullable|string',
             'queryDateRange' => 'nullable|string',
             'invoice_type' => 'nullable|string|in:vat,invoice',
-            'invoice_status' => 'nullable|string|in:pending,issued,rejected',
+            'invoice_status' => 'nullable|string|in:uninvoiced,pending,issued,rejected',
             'remittance_currency' => 'nullable|string|in:USD,CAD,CNY',
             'remittanceDateRange' => 'nullable|string',
+            'remittance_channel' => 'nullable|string',
             'creator' => 'nullable|string',
             'creditedDateRange' => 'nullable|string',
         ]);
@@ -151,5 +152,17 @@ class ChargeOrdersController extends Controller
                 'created_at' => $invoice->created_at,
             ]
         ], Helper::trans('invoice.submit-success'));
+    }
+
+    public function destroy($id)
+    {
+        $chargeOrder = $this->rechargeRecordManager->getRechargeRecordDetail($id, Auth::id());
+        if ($chargeOrder->pay_state != ChargeOrder::STATUS_DRAFT) {
+            throw new LogicException(Helper::trans('charge-orders.order-cannot-destroy'));
+        }
+        if ($chargeOrder) {
+            $chargeOrder->delete();
+        }
+        return $this->response();
     }
 }
