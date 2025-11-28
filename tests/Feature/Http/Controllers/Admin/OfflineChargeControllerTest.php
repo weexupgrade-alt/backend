@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\BankAccount;
@@ -8,8 +8,8 @@ use App\ChargeOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class OfflineChargeControllerTest extends FeatureTestCase
 {
@@ -17,20 +17,12 @@ class OfflineChargeControllerTest extends FeatureTestCase
     use WithFaker;
 
     private $adminUser = null;
-    private $user = null;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
 
         $this->adminUser = factory(AdminUser::class)->create();
-        $this->user = factory(User::class)->create([
-            'confirmed_clause' => true,
-            'email_verify' => 1,
-            'default_warehouse' => 1,
-        ]);
     }
 
     /**
@@ -103,7 +95,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试重新提交充值申请失败 - 订单不存在
      * @group OfflineCharge
      */
-    public function testResubmitOrderNotFound()
+    public function testResubmitWhenOrderNotFound()
     {
         $response = $this->adminSignIn($this->adminUser)->get(
             route('admin.offline-charge.resubmit', 999999)
@@ -116,7 +108,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试重新提交充值申请失败 - 订单状态不允许重新提交
      * @group OfflineCharge
      */
-    public function testResubmitOrderNotResubmittable()
+    public function testResubmitWhenOrderNotResubmittable()
     {
         // 创建一个已支付的充值订单
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -215,7 +207,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试更新充值申请 - 订单不存在
      * @group OfflineCharge
      */
-    public function testUpdateOrderNotFound()
+    public function testUpdateWhenOrderNotFound()
     {
         $updateData = [
             'user_id' => $this->user->id,
@@ -264,7 +256,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试确认提交充值申请 - 订单不存在
      * @group OfflineCharge
      */
-    public function testConfirmOrderNotFound()
+    public function testConfirmWhenOrderNotFound()
     {
         $response = $this->adminSignIn($this->adminUser)->patch(
             route('admin.offline-charge.confirm', 999999)
@@ -277,7 +269,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试确认提交充值申请 - 订单状态不是草稿
      * @group OfflineCharge
      */
-    public function testConfirmOrderNotDraft()
+    public function testConfirmWhenOrderNotDraft()
     {
         // 创建一个已提交状态的充值订单
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -323,7 +315,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试撤回草稿充值申请 - 订单不存在
      * @group OfflineCharge
      */
-    public function testRevertOrderNotFound()
+    public function testRevertWhenOrderNotFound()
     {
         $response = $this->adminSignIn($this->adminUser)->patch(
             route('admin.offline-charge.revert', 999999)
@@ -336,7 +328,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试撤回草稿充值申请 - 订单状态不是待审核
      * @group OfflineCharge
      */
-    public function testRevertOrderNotPending()
+    public function testRevertWhenOrderNotPending()
     {
         // 创建一个草稿状态的充值订单
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -358,7 +350,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试提交充值申请 - 验证请求参数
      * @group OfflineCharge
      */
-    public function testStoreValidation()
+    public function testStoreWhenValidation()
     {
         $response = $this->adminSignIn($this->adminUser)->post(
             route('admin.offline-charge.store'),
@@ -372,7 +364,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试提交充值申请 - 缺少用户ID
      * @group OfflineCharge
      */
-    public function testStoreWithoutUserId()
+    public function testStoreWhenWithoutUserId()
     {
         $requestData = [
             'amount' => 100.00,
@@ -396,7 +388,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试提交充值申请 - 缺少金额
      * @group OfflineCharge
      */
-    public function testStoreWithoutAmount()
+    public function testStoreWhenWithoutAmount()
     {
         $requestData = [
             'user_id' => $this->user->id,
@@ -420,7 +412,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试提交充值申请 - 缺少币种
      * @group OfflineCharge
      */
-    public function testStoreWithoutCurrency()
+    public function testStoreWhenWithoutCurrency()
     {
         $requestData = [
             'user_id' => $this->user->id,
@@ -519,7 +511,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试更新充值申请 - 验证请求参数
      * @group OfflineCharge
      */
-    public function testUpdateValidation()
+    public function testUpdateWhenValidation()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -541,7 +533,7 @@ class OfflineChargeControllerTest extends FeatureTestCase
      * 测试更新充值申请 - 订单状态不允许更新
      * @group OfflineCharge
      */
-    public function testUpdateOrderNotUpdatable()
+    public function testUpdateWhenOrderNotUpdatable()
     {
         // 创建一个已支付状态的充值订单
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -569,5 +561,30 @@ class OfflineChargeControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(400);
+    }
+
+         /**
+     * 测试删除充值申请成功
+     * @group OfflineCharge
+     */
+    public function testDestroySuccess()
+    {
+
+        // 创建一个草稿状态的充值订单
+        $chargeOrder = factory(ChargeOrder::class)->create([
+            'user_id' => $this->user->id,
+            'pay_state' => ChargeOrder::STATUS_DRAFT,
+            'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
+            'amount' => 100.00,
+            'currency' => 'CNY',
+            'creator_id' => $this->adminUser->id,
+            'creator_type' => AdminUser::class,
+        ]);
+
+        $response = $this->adminSignIn($this->adminUser)->delete(
+            route('admin.offline-charge.destroy', $chargeOrder->id)
+        );
+
+        $response->assertStatus(200);
     }
 }

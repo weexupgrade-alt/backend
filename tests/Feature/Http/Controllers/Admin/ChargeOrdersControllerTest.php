@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\ChargeOrder;
@@ -8,8 +8,8 @@ use App\ChargeInvoice;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ChargeOrdersControllerTest extends FeatureTestCase
 {
@@ -19,9 +19,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' => true, 'email_verify' => 1]);
-        $this->mockUserPanel($user->getAttributes(), [
+        $this->mockUserPanel($this->user->getAttributes(), [
             'charge' => [
                 'return' => [
                     'statement' =>
@@ -37,7 +35,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-查看列表 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexSuccess()
+    public function testIndexSuccess()
     {
         $this->withoutExceptionHandling();
         $adminUser = factory(AdminUser::class)->create();
@@ -63,7 +61,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-查看列表（带新增过滤器）- 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithNewFiltersSuccess()
+    public function testIndexWithNewFiltersSuccess()
     {
         $this->withoutExceptionHandling();
         $adminUser = factory(AdminUser::class)->create();
@@ -95,7 +93,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-按充值日期筛选- 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithCreditedDateRangeFiltersSuccess()
+    public function testIndexWithCreditedDateRangeFiltersSuccess()
     {
         $this->withoutExceptionHandling();
         $adminUser = factory(AdminUser::class)->create();
@@ -140,7 +138,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-查看详情 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersShowSuccess()
+    public function testShowSuccess()
     {
         $this->withoutExceptionHandling();
         $adminUser = factory(AdminUser::class)->create();
@@ -161,7 +159,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-审核通过 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersApproveSuccess()
+    public function testApproveSuccess()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -196,7 +194,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-审核通过（带新增字段）- 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersApproveWithNewFieldsSuccess()
+    public function testApproveWithNewFieldsSuccess()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -231,7 +229,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-审核通过 - 验证请求参数
      * @group ChargeOrders
      */
-    public function testChargeOrdersApproveValidation()
+    public function testApproveWithValidation()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -251,7 +249,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-拒绝申请 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersRejectSuccess()
+    public function testRejectSuccess()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -280,7 +278,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-拒绝申请 - 验证请求参数
      * @group ChargeOrders
      */
-    public function testChargeOrdersRejectValidation()
+    public function testRejectWithValidation()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -300,7 +298,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-完成开票 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersInvoiceApproveSuccess()
+    public function testInvoiceApproveSuccess()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -332,7 +330,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-完成开票 - 验证请求参数
      * @group ChargeOrders
      */
-    public function testChargeOrdersInvoiceApproveValidation()
+    public function testInvoiceApproveWithValidation()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -357,7 +355,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-拒绝开票 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersInvoiceRejectSuccess()
+    public function testInvoiceRejectSuccess()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -391,7 +389,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-拒绝开票 - 验证请求参数
      * @group ChargeOrders
      */
-    public function testChargeOrdersInvoiceRejectValidation()
+    public function testInvoiceRejectWithValidation()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -416,7 +414,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-审核已处理的订单 - 应该返回错误
      * @group ChargeOrders
      */
-    public function testChargeOrdersApproveAlreadyProcessedOrder()
+    public function testApproveWithAlreadyProcessedOrder()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();
@@ -440,7 +438,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值订单-拒绝已处理的订单 - 应该返回错误
      * @group ChargeOrders
      */
-    public function testChargeOrdersRejectAlreadyProcessedOrder()
+    public function testRejectWithAlreadyProcessedOrder()
     {
         $adminUser = factory(AdminUser::class)->create();
         $user = factory(User::class)->create();

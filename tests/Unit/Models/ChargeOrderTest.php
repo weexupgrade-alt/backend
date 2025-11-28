@@ -1,22 +1,20 @@
 <?php
 
-namespace Tests\old\Unit\Models;
+namespace Tests\Unit\Models;
 
 use App\AdminUser;
 use App\ChargeOrder;
 use App\ChargeInvoice;
 use App\User;
-use Tests\old\TestCase;
+use Tests\UnitTestCase;
 
-class ChargeOrderTest extends TestCase
+class ChargeOrderTest extends UnitTestCase
 {
     protected $chargeOrder;
-    protected $user;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->user = factory(User::class)->make();
         $this->chargeOrder = new ChargeOrder([
             'user_id' => 1,
             'charge_type' => ChargeOrder::CHARGE_TYPE_OFFLINE,
@@ -27,7 +25,7 @@ class ChargeOrderTest extends TestCase
         $this->chargeOrder->setRelation('user', $this->user);
     }
 
-    public function testGetUserActionsForPendingOfflineCharge()
+    public function testGetUserActionsWhenPendingOfflineCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getUserActions');
@@ -42,7 +40,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view'], $actions);
     }
 
-    public function testGetUserActionsForRejectedOfflineCharge()
+    public function testGetUserActionsWhenRejectedOfflineCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getUserActions');
@@ -56,7 +54,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view', 'resubmit'], $actions);
     }
 
-    public function testGetUserActionsForCompletedCharge()
+    public function testGetUserActionsWhenCompletedCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getUserActions');
@@ -69,7 +67,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view', 'apply-invoice'], $actions);
     }
 
-    public function testGetUserActionsForOnlineCharge()
+    public function testGetUserActionsWhenOnlineCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getUserActions');
@@ -83,7 +81,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view', 'apply-invoice'], $actions);
     }
 
-    public function testGetUserActionsForDeletedCharge()
+    public function testGetUserActionsWhenDeletedCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getUserActions');
@@ -95,7 +93,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view'], $actions);
     }
 
-    public function testGetAdminActionsForPendingOfflineCharge()
+    public function testGetAdminActionsWhenPendingOfflineCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getAdminActions');
@@ -110,7 +108,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view', 'approve', 'reject'], $actions);
     }
 
-    public function testGetAdminActionsForApprovedCharge()
+    public function testGetAdminActionsWhenApprovedCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getAdminActions');
@@ -123,7 +121,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view'], $actions);
     }
 
-    public function testGetAdminActionsForCompletedCharge()
+    public function testGetAdminActionsWhenCompletedCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getAdminActions');
@@ -136,7 +134,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view'], $actions);
     }
 
-    public function testGetAdminActionsForOnlineCharge()
+    public function testGetAdminActionsWhenOnlineCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getAdminActions');
@@ -167,7 +165,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals(['view', 'invoice-approve','invoice-reject'], $actions);
     }
 
-    public function testGetAdminActionsForDeletedCharge()
+    public function testGetAdminActionsWhenDeletedCharge()
     {
         $class = new \ReflectionClass(ChargeOrder::class);
         $method = $class->getMethod('getAdminActions');
@@ -208,14 +206,14 @@ class ChargeOrderTest extends TestCase
         $this->assertFalse($this->chargeOrder->isPending());
     }
 
-    public function testIsCompleted()
+    public function testIsPaid()
     {
         $this->chargeOrder->pay_state = ChargeOrder::STATUS_PAID;
         $this->assertTrue($this->chargeOrder->isPaid());
         $this->assertFalse($this->chargeOrder->isPending());
     }
 
-    public function testGetRemittanceAmountAttributeForOfflineCharge()
+    public function testGetRemittanceAmountAttributeWhenOfflineCharge()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_OFFLINE;
         $this->chargeOrder->amount = 100.00;
@@ -225,7 +223,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals('100(USD)', $result);
     }
 
-    public function testGetRemittanceAmountAttributeForOnlineChargeWithPaymentCurrency()
+    public function testGetRemittanceAmountAttributeWhenOnlineChargeWithPaymentCurrency()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_ONLINE;
         $this->chargeOrder->req_payment_amount = 500.00;
@@ -237,7 +235,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals('500(CNY)', $result);
     }
 
-    public function testGetRemittanceAmountAttributeForOnlineChargeWithoutPaymentCurrency()
+    public function testGetRemittanceAmountAttributeWhenOnlineChargeWithoutPaymentCurrency()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_ONLINE;
         $this->chargeOrder->payment_amount_currency = null;
@@ -272,7 +270,7 @@ class ChargeOrderTest extends TestCase
         $this->assertEquals('95(CNY)', $result);
     }
 
-    public function testCanApplyInvoiceTypeForOfflineChargeWithCNY()
+    public function testCanApplyInvoiceTypeWhenOfflineChargeWithCNY()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_OFFLINE;
         $this->chargeOrder->remittance_currency = 'CNY';
@@ -281,7 +279,7 @@ class ChargeOrderTest extends TestCase
         $this->assertFalse($this->chargeOrder->canApplyInvoiceType('invoice'));
     }
 
-    public function testCanApplyInvoiceTypeForOfflineChargeWithUSD()
+    public function testCanApplyInvoiceTypeWhenOfflineChargeWithUSD()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_OFFLINE;
         $this->chargeOrder->remittance_currency = 'USD';
@@ -290,7 +288,7 @@ class ChargeOrderTest extends TestCase
         $this->assertTrue($this->chargeOrder->canApplyInvoiceType('invoice'));
     }
 
-    public function testCanApplyInvoiceTypeForOnlineChargeWithPaymentCurrency()
+    public function testCanApplyInvoiceTypeWhenOnlineChargeWithPaymentCurrency()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_ONLINE;
         $this->chargeOrder->payment_amount_currency = 'CNY';
@@ -300,7 +298,7 @@ class ChargeOrderTest extends TestCase
         $this->assertFalse($this->chargeOrder->canApplyInvoiceType('invoice'));
     }
 
-    public function testCanApplyInvoiceTypeForOnlineChargeWithoutPaymentCurrency()
+    public function testCanApplyInvoiceTypeWhenOnlineChargeWithoutPaymentCurrency()
     {
         $this->chargeOrder->charge_type = ChargeOrder::CHARGE_TYPE_ONLINE;
         $this->chargeOrder->payment_amount_currency = null;
@@ -310,7 +308,7 @@ class ChargeOrderTest extends TestCase
         $this->assertTrue($this->chargeOrder->canApplyInvoiceType('invoice'));
     }
 
-    public function testCreatorRelationship()
+    public function testCreator()
     {
         $adminUser = new AdminUser();
         $adminUser->id = 1;

@@ -1,40 +1,25 @@
 <?php
 
-namespace Tests\old\Feature\Home;
+namespace Tests\Feature\Http\Controllers\Home;
 
 use App\ChargeOrder;
 use App\ChargeInvoice;
 use App\User;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class ChargeOrdersControllerTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
 
-    private $user = null;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $user = factory(User::class)->make(['balance' => 100, 'credit' => 100, 'confirmed_clause' => true, 'email_verify' => 1]);
-        $this->mockUserPanel($user->getAttributes());
-        $this->user = factory(User::class)->create([
-            'confirmed_clause' => true,
-            'email_verify' => 1,
-            'default_warehouse' => 1,
-        ]);
-    }
 
     /**
      * 充值记录-查看列表 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexSuccess()
+    public function testIndexSuccess()
     {
         $this->withoutExceptionHandling();
 
@@ -59,7 +44,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-查看列表 - 验证用户隔离
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexUserIsolation()
+    public function testIndexWithUserIsolation()
     {
         // 创建另一个用户的充值订单
         $otherUser = factory(User::class)->create();
@@ -89,7 +74,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-查看详情 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersShowSuccess()
+    public function testShowSuccess()
     {
         $this->withoutExceptionHandling();
 
@@ -108,7 +93,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-查看其他用户的记录 - 应该失败
      * @group ChargeOrders
      */
-    public function testChargeOrdersShowOtherUserRecord()
+    public function testShowWithOtherUserRecord()
     {
         $otherUser = factory(User::class)->create();
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -126,7 +111,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-查看不存在的记录
      * @group ChargeOrders
      */
-    public function testChargeOrdersShowNotFound()
+    public function testShowWhenNotFound()
     {
         $this->signIn($this->user)->get(
             route('home.charge-orders.show', ['id' => 999999])
@@ -137,7 +122,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-申请增值税发票 - 成功
      * @group ChargeOrders
      */
-    public function testApplyVatInvoiceSuccess()
+    public function testApplyInvoiceWithVat()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -203,7 +188,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-申请开票 - 验证请求参数
      * @group ChargeOrders
      */
-    public function testApplyInvoiceValidation()
+    public function testApplyInvoiceWithValidation()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -220,7 +205,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-申请增值税发票不提供税号 - 应该成功（tax_number 现在是可选的）
      * @group ChargeOrders
      */
-    public function testApplyVatInvoiceWithoutTaxNumber()
+    public function testApplyInvoiceWhenVatWithoutTaxNumber()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -253,7 +238,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-申请普通发票缺少注册号
      * @group ChargeOrders
      */
-    public function testApplyInvoiceWithoutRegistrationNumber()
+    public function testApplyInvoiceWhenWithoutRegistrationNumber()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -276,7 +261,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-对其他用户的订单申请开票 - 应该失败
      * @group ChargeOrders
      */
-    public function testApplyInvoiceForOtherUserOrder()
+    public function testApplyInvoiceWhenOtherUserOrder()
     {
         $otherUser = factory(User::class)->create();
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -300,7 +285,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-对未支付订单申请开票 - 应该返回错误
      * @group ChargeOrders
      */
-    public function testApplyInvoiceForUnpaidOrder()
+    public function testApplyInvoiceWhenUnpaidOrder()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -323,7 +308,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-重复申请开票 - 应该返回错误
      * @group ChargeOrders
      */
-    public function testApplyInvoiceDuplicate()
+    public function testApplyInvoiceWhenDuplicate()
     {
         $chargeOrder = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -353,7 +338,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-申请不支持的发票类型 - 应该返回错误
      * @group ChargeOrders
      */
-    public function testApplyUnsupportedInvoiceType()
+    public function testApplyInvoiceWhenUnsupportedInvoiceType()
     {
         // 创建美元充值订单，但申请增值税发票（不支持）
         $chargeOrder = factory(ChargeOrder::class)->create([
@@ -377,7 +362,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-使用汇款币种过滤 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithRemittanceCurrencyFilter()
+    public function testIndexWithRemittanceCurrencyFilter()
     {
         $chargeOrderCNY = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -409,7 +394,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-使用创建人过滤 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithCreatorFilter()
+    public function testIndexWithCreatorFilter()
     {
         $admin = factory(\App\AdminUser::class)->create([
             'username' => 'testadmin',
@@ -445,7 +430,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-使用汇款日期范围过滤 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithRemittanceDateRangeFilter()
+    public function testIndexWithRemittanceDateRangeFilter()
     {
         $chargeOrderInRange = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
@@ -478,7 +463,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
      * 充值记录-使用充值日期范围过滤 - 成功
      * @group ChargeOrders
      */
-    public function testChargeOrdersIndexWithCreditedDateRangeFilter()
+    public function testIndexWithCreditedDateRangeFilter()
     {
         $chargeOrderInRange = factory(ChargeOrder::class)->create([
             'user_id' => $this->user->id,
