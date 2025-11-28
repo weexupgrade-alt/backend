@@ -1975,6 +1975,11 @@ return [
                 'values' => [
                     'admin.user-panel.get-charge-packages-transfer'
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'charge-packages',
+                    ],
+                ],
             ],
             [
                 'key' => 'user-panel-get-charge-items-transfer',
