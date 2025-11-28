@@ -1352,7 +1352,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());
 
         // 2. 当 label_image_url 打水印时，在没有 meta.origin_label 的情况下，还是返回 label_image_url
-        $order->label_image_url = 'label-of-O8100012345.pdf';
+        $order->label_image_url = 'watermark-label-of-O8100012345.pdf';
         $order->meta = [];
         $order->save();
         $this->assertEquals($order->label_image_url, $order->getOriginLabelForMark());

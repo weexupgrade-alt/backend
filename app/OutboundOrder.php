@@ -898,12 +898,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        // 如果文件名包含 orderId ， 是未打水印的
-        if (str_contains($this->label_image_url, $this->orderId)) {
-            return false;
-        }
-
-        if (str_contains($this->label_image_url, '.pdf')) {
+        // 如果文件名包含 watermark ， 是打过水印的
+        if (str_contains($this->label_image_url, 'watermark')) {
             return true;
         }
         return false;
