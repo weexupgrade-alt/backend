@@ -1,14 +1,13 @@
 <?php
 
-namespace Tests\Unit\Http\Controllers\Api\Temu;
+namespace Tests\Feature\Http\Controllers\Api\Temu;
 
 use App\Commodity;
 use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 class CommoditiesControllerTest extends FeatureTestCase
 {
@@ -20,8 +19,6 @@ class CommoditiesControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();
@@ -33,7 +30,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试商品查询成功（新）
      */
-    public function testGetSkuInfoListSuccess()
+    public function testSkuInfoListSuccess()
     {
         $queryData = [
             "cwAccessToken" => $this->temuMap->cw_access_token,
@@ -56,7 +53,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试商品查询成功（新）
      */
-    public function testGetSkuInfoListWithSkuSuccess()
+    public function testSkuInfoListWhenSkuSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -91,7 +88,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试商品查询成功（新）
      */
-    public function testGetSkuInfoListWithSkuEmpty()
+    public function testSkuInfoListWhenSkuEmpty()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -130,7 +127,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试库存查询成功(旧)
      */
-    public function testGetCommodityListSuccess()
+    public function testCommodityListSuccess()
     {
         $sku =  (string)array_get($this->temuMap->skus, 0);
         $queryData = [
@@ -156,7 +153,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试库存查询成功(旧)
      */
-    public function testGetCommodityListEmpty()
+    public function testCommodityListWhenCommodityEmpty()
     {
         $sku =  (string)array_get($this->temuMap->skus, 0);
         $queryData = [
@@ -185,7 +182,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试商品查询成功
      */
-    public function testGetCommodityDetailSuccess()
+    public function testCommodityDetailSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -222,7 +219,7 @@ class CommoditiesControllerTest extends FeatureTestCase
      * @group Temu
      * 测试商品查询成功
      */
-    public function testGetCommodityDetailEmpty()
+    public function testCommodityDetailWhenCommodityEmpty()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,

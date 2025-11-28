@@ -11,26 +11,21 @@ use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\old\FeatureTestCase;
+use Tests\TestCase;
 
-class OutboundOrderInfoPushTest extends FeatureTestCase
+class OutboundOrderInfoPushTest extends TestCase
 {
     use WithFaker;
-    use RefreshDatabase;
 
-    private $user;
+    public $user;
     private $commodity;
     private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel();
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();

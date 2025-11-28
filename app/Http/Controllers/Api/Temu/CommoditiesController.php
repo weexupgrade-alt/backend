@@ -8,6 +8,7 @@ use App\Http\Requests\Temu\CommoditiesController\CommodityListRequest;
 use App\Http\Requests\Temu\CommoditiesController\OutboundSkuInfoRequest;
 use App\Http\Requests\Temu\CommoditiesController\SkuInfoListRequest;
 use App\Models\TemuSkuMap;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Business\Notify\TemuNotify;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
@@ -320,7 +321,7 @@ class CommoditiesController extends TemuController
                     ->where('user_id', $userId)
                     ->first();
                 $returnData = [];
-                /** @var $item $orderItems */
+                /** @var OrderItem $item */
                 foreach ($order->items as $item) {
                     /** @var Commodity $commodity */
                     $commodity = $item->commodity;

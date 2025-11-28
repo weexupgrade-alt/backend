@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Http\Controllers\Api\Temu;
+namespace Tests\Feature\Http\Controllers\Api\Temu;
 
 use App\Commodity;
 use App\Http\Controllers\Api\Temu\TemuController;
@@ -10,15 +10,12 @@ use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 class CustomerLabelOrdersControllerTest extends FeatureTestCase
 {
-    use RefreshDatabase;
     use WithFaker;
 
     private $userId;
@@ -27,8 +24,6 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();
@@ -40,7 +35,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试创建带面单出库单成功
      */
-    public function testCreateTemuQueryBulkBatchOrderSuccess()
+    public function testOrderCreateWithLabelSuccess()
     {
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
@@ -93,7 +88,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试创建带面单出库单产品被禁用的情况下 抛出正确的异常
      */
-    public function testCreateTemuQueryBulkBatchOrderErroeWithCommodityEmpty()
+    public function testOrderCreateWithLabelFailWhenCommodityEmpty()
     {
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
@@ -142,7 +137,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
         );
     }
 
-    public function testStoreAdds92PrefixToFedexGroundEconomyTrackingNumber(): void
+    public function testOrderCreateWithLabelWhenStoreAdds92PrefixToFedexGroundEconomyTrackingNumber(): void
     {
         Queue::fake();
         $batchNo = $this->faker->numerify('test-batch-order-no-###');
@@ -192,7 +187,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试重复创建出库单成功
      */
-    public function testReCreateTemuQueryBulkBatchOrderSuccess()
+    public function testOrderCreateWithLabelWhenReSuccess()
     {
         $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
         $batchOrder = $orderList->bulkBatchOrder;
@@ -239,7 +234,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试重复创建出库单失败 - 不支持的图片格式
      */
-    public function testCreateTemuQueryBulkBatchOrderWrongImgTypeFail()
+    public function testOrderCreateWithLabelWhenWrongImgTypeFail()
     {
         $commodity = factory(Commodity::class)->create(
             ['user_id' => $this->userId]
@@ -282,7 +277,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试重复创建出库单失败 - 参数异常
      */
-    public function testCreateTemuQueryBulkBatchOrderFail()
+    public function testOrderCreateWithLabelFail()
     {
         $batchData = [
             'batchOrderNo' => $this->faker->numerify('test-batch-order-no-###'),
@@ -317,7 +312,7 @@ class CustomerLabelOrdersControllerTest extends FeatureTestCase
      * @group Temu
      * 测试状态流转成功
      */
-    public function testTemuQueryBulkBatchOrderListChangeState()
+    public function testOrderCreateWithLabelWhenTemuQueryBulkBatchOrderListChangeState()
     {
         $orderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
         $batchOrder = $orderList->bulkBatchOrder;

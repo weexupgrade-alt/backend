@@ -9,25 +9,20 @@ use App\Models\TemuSkuMap;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\TestCase;
 
-class CustomerLabelOrderInfoPushTest extends FeatureTestCase
+class CustomerLabelOrderInfoPushTest extends TestCase
 {
     use WithFaker;
-    use RefreshDatabase;
 
-    private $user;
+    public $user;
     private $commodity;
     private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel();
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();
