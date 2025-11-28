@@ -988,11 +988,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } else {
             // 其他订单
             // 构造 label_md5 信息并保存
-            $api = $this->getChannelApi();
-            if ($this->isBillThirdParty()) {
-                $api->setBillThirdPartyInApi($this->order_type);
-            }
-            $labelInfo = $api->getLabelInfoForMd5();
+            $labelInfo = $this->getLabelInfoForMd5();
         }
 
         // 追加水印参数
@@ -2063,6 +2059,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                /** @var OutboundOrder $model */
                 // erp_order_id 去重
                 if ($model->erp_name) {
                     $order = OutboundOrder::where('erp_name', $model->erp_name)
@@ -2074,6 +2071,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
                 }
                 $model->holdEntryBox(true);
+
+                // 更新 label_image_url 时，进行 label 一致性检查
+                // label_image_url 有值，label_md5 有值，label_image_url
+                if ($model->label_image_url && $model->label_md5) {
+                    $model->validateLabelConsistency($model->label_image_url);
+                }
             }
         );
 
@@ -4120,6 +4123,53 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         Helper::deprecatedLog("getOrderPriceTableAttribute");
         return $this->userViewPriceTable();
+    }
+
+    /**
+     * 验证 label 一致性
+     */
+    private function validateLabelConsistency(string $labelImageUrl)
+    {
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
+        } elseif (strpos($labelImageUrl, 'watermark') !== false) {
+            // 类型： watermark
+            preg_match('/watermark-[^.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+            // 追加水印参数
+            // 过滤掉换行符号
+            $desc = $this->itemsToDescription();
+            $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'watermark');
+        } else {
+            $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel 和 watermark」, labelImageUrl:{$labelImageUrl}";
+            Feishu::sendNotifyText($msg);
+        }
     }
 
     /** -------- scope 通用查询函数，放在下面 */

@@ -1375,6 +1375,19 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     }
 
     /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $api = $this->getChannelApi();
+        if ($this->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($this->order_type);
+        }
+        return $api->getLabelInfoForMd5();
+    }
+
+    /**
      * get order's shipping label image url
      *
      * @return string | null

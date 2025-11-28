@@ -3,7 +3,9 @@
 namespace Tests\old\Unit\Models;
 
 use App\Models\LabelChangeLog;
+use App\OrderAddress;
 use App\ReturnOrder;
+use App\Services\Internal\Label\LabelService;
 use App\ShippingChannel;
 use App\User;
 use App\Warehouse;
@@ -202,5 +204,113 @@ class ReturnOrderTest extends TestCase
 
         $returnOrder->refresh();
         $this->assertEquals($returnOrder->label_md5, 'getlabel-73cdf8ebaab04aacb2441f31dbcf9a61-' . $returnOrder->orderId);
+    }
+
+    /**
+     * 测试 label 一致性检查
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testValidateLabelConsistencySuccess()
+    {
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
+                [
+                    'key' => 'CHARGE_NAME_SHIPPING',
+                    'chinese_name' => '测试费用',
+                ]
+            ]);
+        });
+
+        $returnOrder = factory(ReturnOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->times(3)->andReturn($labelInfo);
+        });
+        $this->setPrivateValue($returnOrder, 'api', $shippingChannel);
+
+        // 获取 label
+        // 构造 label_md5 信息并保存
+        $labelInfo = $returnOrder->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $returnOrder->orderId);
+        $returnOrder->label_md5 = $labelMd5Suffix;
+        $returnOrder->save();
+
+        // 匹配
+        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $returnOrder->label_image_url = $url1;
+        $returnOrder->save();
+        $this->assertStringContainsString($url1, $returnOrder->label_image_url);
+
+        // 不匹配，第一阶段允许更新
+        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $returnOrder->label_image_url = $url2;
+        $returnOrder->save();
+        $this->assertStringContainsString($url2, $returnOrder->label_image_url);
+
+        // 其他类型
+        $url5 = config('filesystems.disks.oss.domains') . "/test-other-type-2.png";
+        $returnOrder->label_image_url = $url5;
+        $returnOrder->save();
+        $this->assertStringContainsString($url5, $returnOrder->label_image_url);
     }
 }

@@ -182,7 +182,8 @@ class LogisticsService extends Carrier
      */
     protected function getLabelMd5Suffix()
     {
-        return $this->order->label_md5;
+        /** @var OutboundOrder|ReturnOrder|\App\OutboundOrderDeliveryBox $this->order */
+        return $this->order->label_md5 ?? '';
     }
 
     protected function getReferences()

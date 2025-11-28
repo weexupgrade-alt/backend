@@ -11,6 +11,8 @@ use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\Inventory\AssignWarehouse;
+use App\Services\Internal\Label\LabelService;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -494,6 +496,44 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::observe(ValidationTrackingObserver::class);
 
         self::observe(UserDisableObserver::class);
+
+        self::updating(
+            function ($model) {
+                /** @var ReturnOrder $model */
+                // 更新 label_image_url 时，进行 label 一致性检查
+                // label_image_url 有值，label_md5 有值，label_image_url
+                if ($model->label_image_url && $model->label_md5) {
+                    $model->validateLabelConsistency($model->label_image_url);
+                }
+            }
+        );
+    }
+
+    /**
+     * 验证 label 一致性
+     */
+    private function validateLabelConsistency(string $labelImageUrl)
+    {
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
+        } else {
+            $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
+            Feishu::sendNotifyText($msg);
+        }
     }
 
     protected function getBackendTaskMark()

@@ -2,6 +2,8 @@
 
 namespace App\Services\Internal\Label;
 
+use App\Services\Internal\Notify\Feishu;
+
 class LabelService
 {
     /**
@@ -56,5 +58,38 @@ class LabelService
             }
         }
         return $result;
+    }
+
+    /**
+     * 校验label的md5后缀是否一致
+     * @param string $labelImageUrl
+     * @param array $waitCheckStrings
+     * @param string $orderId
+     * @param string $type
+     * @return void
+     */
+    public static function validateLabelConsistency(string $labelImageUrl, array $waitCheckStrings, string $orderId, string $type)
+    {
+        $stringsForCheck = array_values($waitCheckStrings);
+        if (count(array_unique($stringsForCheck)) !== 1) {
+            // 发布第一阶段，允许更新，只进行飞书通知
+            $msg = "订单:{$orderId} 更新 label_image_url 异常，label_md5 信息不匹配";
+            $msg .= "```json" . PHP_EOL;
+            $msg .= json_encode([
+                'type' => $type,
+                'orderId' => $orderId,
+                'labelImageUrl' => $labelImageUrl,
+                'labelMd5SuffixFromUrl' => $waitCheckStrings['labelMd5SuffixFromUrl'],
+                'labelMd5SuffixFromDb' => $waitCheckStrings['labelMd5SuffixFromDb'],
+                'labelMd5SuffixFromNow' => $waitCheckStrings['labelMd5SuffixFromNow'],
+            ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+            $msg .= PHP_EOL . "```" . PHP_EOL;
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+
+            // 发布第二阶段，阻断业务不允许更新
+            // TODO
+        } else {
+            Feishu::sendNotifyText("订单:{$orderId} 更新 label_image_url 成功", Feishu::LEVEL_ERROR);
+        }
     }
 }

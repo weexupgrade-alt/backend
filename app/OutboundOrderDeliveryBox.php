@@ -9,6 +9,7 @@ use App\Helper;
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use App\Models\LabelChangeLog;
 use App\Services\Internal\Label\LabelService;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Class BulkOutboundOrderDeliveryBox
@@ -125,12 +127,19 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         });
 
         self::updating(function (OutboundOrderDeliveryBox $model) {
+            /** @var OutboundOrderDeliveryBox $model */
             $order = OutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, OutboundOrder::typesForScan())) {
                 throw new LogicException(Helper::trans('outbound-order-delivery-box.updating.box-info-not-allowed', [
                     'type' => $order->order_type,
                     'orderId' => $order->orderId
                 ]));
+            }
+
+            // 更新 label_image_url 时，进行 label 一致性检查
+            // label_image_url 有值，label_md5 有值，label_image_url
+            if ($model->label_image_url && $model->label_md5) {
+                $model->validateLabelConsistency($model->label_image_url);
             }
         });
         self::updated(function (OutboundOrderDeliveryBox $model) {
@@ -398,6 +407,46 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         OutboundOrderDeliveryBoxLabelImageToPdf::dispatch($message);
         return true;
+    }
+
+    /**
+     * 验证 label 一致性
+     */
+    private function validateLabelConsistency(string $labelImageUrl)
+    {
+        $orderId = $this->order->orderId . '-' . $this->id;
+        $box = OutboundOrderDeliveryBox::find($this->id);
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            // 构造 label_md5
+            $channel = $this->order->getShippingChannel();
+            if (!$channel) {
+                throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
+            }
+            $adapter = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
+            $api = $this->api ?? $channel->getApiClassInstance($adapter);
+
+            // 三方支付
+            if ($this->isBillThirdParty()) {
+                $api->setBillThirdPartyInApi($this->order->order_type);
+            }
+            $labelInfo = $api->getLabelInfoForMd5();
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $orderId, 'getlabel');
+        } else {
+            $msg = "订单:{$orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
+            Feishu::sendNotifyText($msg);
+        }
     }
 
     public function calculateBoxTotalWeight()

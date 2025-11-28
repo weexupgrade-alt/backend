@@ -36,6 +36,7 @@ use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
 use App\Models\LabelChangeLog;
+use App\Services\Internal\Label\LabelService;
 use Tests\old\FeatureTestCase;
 
 // @codingStandardsIgnoreStart
@@ -1705,6 +1706,124 @@ class OutboundOrderTest extends FeatureTestCase
 
         $this->assertTrue($outboundOrder->labelChangeLogs()->where('change_type', 'getlabel')->exists());
 
+    }
+
+    /**
+     * 测试 label 一致性检查
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testValidateLabelConsistencySuccess()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->times(7)->andReturn($labelInfo);
+        });
+        $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
+
+        // 获取 label
+        // 构造 label_md5 信息并保存
+        $labelInfo = $outboundOrder->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $outboundOrder->orderId);
+        $outboundOrder->label_md5 = $labelMd5Suffix;
+        $outboundOrder->save();
+
+        // 匹配
+        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $outboundOrder->label_image_url = $url1;
+        $outboundOrder->save();
+        $this->assertStringContainsString($url1, $outboundOrder->label_image_url);
+
+        // 不匹配，第一阶段允许更新
+        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $outboundOrder->label_image_url = $url2;
+        $outboundOrder->save();
+        $this->assertStringContainsString($url2, $outboundOrder->label_image_url);
+
+        // 打水印
+        // 构造 label_md5 信息并保存
+        $labelInfo = $outboundOrder->getLabelInfoForMd5();
+        $desc = $outboundOrder->itemsToDescription();
+        $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $outboundOrder->orderId);
+        $outboundOrder->label_md5 = $labelMd5Suffix;
+        $outboundOrder->save();
+
+        // 匹配
+        $url3 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $outboundOrder->label_image_url = $url3;
+        $outboundOrder->save();
+        $this->assertStringContainsString($url3, $outboundOrder->label_image_url);
+
+        // 不匹配，第二阶段不允许更新
+        $url4 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $outboundOrder->label_image_url = $url4;
+        $outboundOrder->save();
+        $this->assertStringContainsString($url4, $outboundOrder->label_image_url);
+
+        // 其他类型
+        $url5 = config('filesystems.disks.oss.domains') . "/test-other-type-2.png";
+        $outboundOrder->label_image_url = $url5;
+        $outboundOrder->save();
+        $this->assertStringContainsString($url5, $outboundOrder->label_image_url);
     }
 }
 // @codingStandardsIgnoreEnd
