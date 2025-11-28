@@ -41,7 +41,7 @@ class ChannelsRemoteAreaTable extends Model implements Auditable
     ];
 
     // 主服务是否切换为从文件获取数据
-    public static bool $isGetDataForFile = false;
+    public static bool $isGetDataForFile = true;
 
     // 用户面板是否从文件获取数据
     public static bool $isUserPanelGetDataForFile = true;

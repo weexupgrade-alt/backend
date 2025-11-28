@@ -2,75 +2,86 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\Commodity;
+use App\InventoryLog;
+use App\WarehouseInventoryLog;
 use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Admin/InventoryLogsController.php
- */
 class InventoryLogsControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
-    public function setUp(): void
+    /**
+     * host 端默认只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3Months()
     {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $logToday = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $logAgo = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+            ]));
+
+        $response->assertSee((string)$logToday->id)
+            ->assertDontSee((string)$logAgo->id);
     }
 
-    public function testIndex()
+    /**
+     * host 端 SKU 筛选不再只看三个月
+     */
+    public function testIndexWhenSkuFilterNotLimited3Months()
     {
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1680315793675',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'g' => '1680315793675',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'multiSkuOrBarCode' => 'SS58',
-                ),
-            2 =>
-                array(
-                    'g' => '1680315793675',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'multiSkuOrBarCode' => 'SS58,55SS8',
-                ),
-            3 =>
-                array(
-                    'g' => '1680484658923',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'warehouseId' => '1',
-                    'multiSkuOrBarCode' => 'AAP73252202',
-                ),
-            4 =>
-                array(
-                    'g' => '1680771319280',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryUserId' => '81948',
-                    'warehouseId' => '2',
-                    'multiSkuOrBarCode' => 'HPNCD2-CHI',
-                    'containerId' => '1234',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/inventory-logs
-             * method = GET
-             * body = [{"g":"1680315793675","perPage":"50","page":"1"},{"g":"1680315793675","perPage":"50","page":"1","queryBarcode":"SS58"},{"g":"1680315793675","perPage":"50","page":"1","queryBarcode":null,"querySKU":"SS58"},{"g":"1680484658923","perPage":"50","page":"1","queryBarcode":null,"warehouseId":"1","querySKU":"AAP73252202"},{"g":"1680771319280","perPage":"50","page":"1","queryBarcode":null,"queryUserId":"81948","warehouseId":"2","querySKU":"HPNCD2-CHI"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/inventory-logs', $body);
-            $response->assertStatus(200);
-        }
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'barCode' => 'BARCODE-SKU-1',
+        ]);
+
+        $logToday = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        $logAgo = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()
+            ->get(route('admin.inventory-logs.index', [
+                'warehouseId' => 1,
+                'multiSkuOrBarCode' => $commodity->barCode,
+            ]));
+
+        $response->assertSee((string)$logToday->id)
+            ->assertSee((string)$logAgo->id);
     }
 }

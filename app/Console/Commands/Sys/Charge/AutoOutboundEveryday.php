@@ -311,9 +311,16 @@ class AutoOutboundEveryday extends Command
         Helper::writeLog('auto-outbound-for-users', "Row {$rowNumber}: Found " . $matchedOrders->count() . " matching orders");
 
         // 处理每个匹配的订单
-        $matchedOrders->each(function ($order) use ($queryCondition, &$processedCount) {
-            $this->processOrder($order, $queryCondition);
-            $processedCount++;
+        $matchedOrders->each(function ($order) use ($queryCondition, &$processedCount, $rowNumber, &$skippedCount) {
+            try {
+                $this->processOrder($order, $queryCondition);
+                $processedCount++;
+            } catch (\Exception $e) {
+                $this->newLine();
+                $this->error("处理第 " . ($rowNumber + 1) . " 行时发生错误: " . $e->getMessage() . "; 订单编号：{$order->orderId}");
+                Helper::writeLog('auto-outbound-for-users', "Error processing row " . ($rowNumber + 1) . ": " . $e->getMessage() . "; 订单编号：{$order->orderId}");
+                $skippedCount++;
+            }
         });
     }
 

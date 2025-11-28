@@ -3,6 +3,10 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
+use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingRemoteExtraTable;
 use App\Console\Commands\Ones\Release\Shipping\InitShippingZoneAndPriceTable;
@@ -145,6 +149,9 @@ use App\Console\Commands\Sys\Robot\RetryRobotCallback;
 use App\Console\Commands\Sys\Robot\RobotOrderJobsTimeout;
 use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderPushCheck;
+use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderStatusCheck;
+use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
 use App\Console\Commands\Sys\Temu\Check\OrderPushCheck;
@@ -168,8 +175,11 @@ use App\Console\Commands\Ones\AddOrderInfoForInventoryLogCommand;
 use App\Console\Commands\Ones\ChannelsZoneToDb;
 use App\Console\Commands\Ones\Fixtures\CorrectHybridPickingOrderJobsStateWhichNotScanned;
 use App\Console\Commands\Ones\Fixtures\CorrectRobotOrderJobsStateWhichNotScanned;
-use App\Console\Commands\Ones\Release\Acl\AssignMenuesToRoles;
+use App\Console\Commands\Ones\Release\Acl\AssignMenusToRoles;
+use App\Console\Commands\Ones\Release\Acl\ConvertCsvToJsonCommand;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
+use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermissions;
+use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -338,6 +348,10 @@ class Kernel extends ConsoleKernel
         AddChargeOrdersPermissionsToAdminRole20250831::class,
         AddOfflineChargePermissionsToAdminRole20251103::class,
 
+        // 分箱优化，新增2个接口权限处理
+        AddOrderBoxStorePermissionsToAdminRole20251231::class,
+        AddOrderBoxStoreGetPermissionsToAdminRole20251231::class,
+
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
         RemoveAdminRolePermissionWhichExcess::class,
@@ -365,7 +379,12 @@ class Kernel extends ConsoleKernel
 
         // host 权限配置导入到数据库
         ImportAdminPermissionsToDatabase::class,
-        AssignMenuesToRoles::class,
+        AssignMenusToRoles::class,
+        ConvertCsvToJsonCommand::class,
+        // 从管理员角色权限同步管理员角色菜单
+        SyncAdminRoleMenusFromAdminRolePermissions::class,
+        // 从管理员自定义权限同步管理员自定义菜单
+        SyncAdminUserMenusFromAdminUserPermissions::class,
 
         HandleInboundBoxTrackingAt::class,
 
@@ -432,11 +451,11 @@ class Kernel extends ConsoleKernel
         OrderStatusCheck::class, // 检查订单状态
         RePushErrorRequest::class, // 手动重试temu失败推送
         OrderPushCheck::class, // 检查temu订单推送情况
-
-        // 更新等待发货的平台自提订单为已分拣
-        OrderPushCheck::class, // 检查temu订单推送情况x
         // temu统计
         RoughStatistics::class, // temu统计每天的订单数量以及注册用户数量
+        // 顺丰检查统计相关
+        CustomerLabelOrderPushCheck::class,
+        CustomerLabelOrderStatusCheck::class,
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
@@ -492,6 +511,11 @@ class Kernel extends ConsoleKernel
         InitShippingRemoteExtraTable::class, // 初始化偏远地区附加费表存入数据库
         CheckInitShippingMigrate20251005::class, // 第三批渠道属性迁移，检查数据是否准确
         MonitorShippingPropertyCommand::class,
+        // SF入库单关单检查脚本
+        InboundClosingTimeoutCheck::class,
+
+        ClearLabelOss20251112::class, // 清理过期label
+        ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
     /**
@@ -605,6 +629,10 @@ class Kernel extends ConsoleKernel
         // temu 统计
         $schedule->command(RoughStatistics::class)->dailyAt('11:00')->runInBackground();
 
+        // 顺丰检查统计相关命令
+        $schedule->command(CustomerLabelOrderPushCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(CustomerLabelOrderStatusCheck::class)->everyFourHours()->runInBackground();
+
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
         // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥
         // $schedule->command(PullOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
@@ -612,7 +640,8 @@ class Kernel extends ConsoleKernel
         // $schedule->command(DispatchOrders::class)->hourly()->runInBackground()->onOneServer()->withoutOverlapping();
 
         // 北京时间 每天晚上八点 到 第二天早上6点 ，每小时准点执行一次
-        $schedule->command(UpdateItemCountCommand::class)
+        $schedule
+            ->command(UpdateItemCountCommand::class)
             ->hourlyAt(0)
             ->between('20:00', '06:00')
             ->runInBackground()
@@ -625,6 +654,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(RobotOrderJobsTimeout::class)->dailyAt("20:30");
         $schedule->command(HybridOrderJobsTimeout::class)->dailyAt("20:30");
 
+        // 每天定时检查 InboundClosingTimeoutCheck SF 入库单关单超时
+        $schedule->command(InboundClosingTimeoutCheck::class)->dailyAt('12:00');
         // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();

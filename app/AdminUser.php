@@ -3,7 +3,9 @@
 namespace App;
 
 use App\Interfaces\RoleUserContract;
+use App\Models\Acl\AdminPermission;
 use App\Services\Global\SingletonPool\PoolAdminUserOwnUsers;
+use App\Services\Menu\MenuService;
 use App\Traits\AdminRoleUser;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -427,6 +429,8 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                         }
                     }
                 }
+                // 同步管理员指定仓库的菜单
+                $this->organizeAndSyncWarehouseMenuKeys($warehouse_id);
             }
         });
         // @codingStandardsIgnoreEnd
@@ -442,6 +446,100 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
             $this->adminUserPermissions()->delete();
             Enforcer::deletePermissionsForUser($this->id);
         });
+    }
+
+    /**
+     * 获取管理员仓库菜单 keys
+     * @return array
+     */
+    public function getWarehouseMenuKeysByWarehouseId(int $warehouse_id)
+    {
+        return AdminUserMenu::query()
+            ->where('admin_user_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->value('menu_keys');
+    }
+
+    /**
+     * 获取管理员指定仓库的可用菜单
+     * @param int $warehouse_id
+     * @return array
+     */
+    public function getWarehouseMenus($warehouse_id)
+    {
+        // 查询管理员所属角色指定仓库的菜单 keys
+        $adminRoleWarehouseMenuKeys = (array)$this->role->getWarehouseMenuKeysByWarehouseId($warehouse_id);
+        $adminUserWarehouseMenuKeys = (array)$this->getWarehouseMenuKeysByWarehouseId($warehouse_id);
+
+        // 合并角色和用户的菜单 keys，如果有相同的 key，则合并他们的值
+        $warehouseMenuKeys = array_merge_recursive($adminRoleWarehouseMenuKeys, $adminUserWarehouseMenuKeys);
+
+        if (empty($warehouseMenuKeys)) {
+            return [];
+        }
+
+        $menuService = app(MenuService::class);
+        return $menuService->filterMenusByKeys(config('admin_menus'), $warehouseMenuKeys);
+    }
+
+    /**
+     * 同步管理员仓库菜单
+     * @param array $warehousesMenuKeys
+     * @return void
+     */
+    public function syncWarehouseMenuKeys(array $warehousesMenuKeys)
+    {
+        foreach ($warehousesMenuKeys as $warehouseMenuKeys) {
+            AdminUserMenu::updateOrCreate(
+                [
+                    'admin_user_id' => $this->id,
+                    'warehouse_id' => $warehouseMenuKeys['warehouse_id'],
+                ],
+                [
+                    'menu_keys' => $warehouseMenuKeys['menu_keys'],
+                ]
+            );
+        }
+    }
+
+    /**
+     * 整理管理员仓库菜单数据并同步
+     * @param int $warehouse_id
+     * @return void
+     */
+    public function organizeAndSyncWarehouseMenuKeys(int $warehouse_id)
+    {
+        // 1. 拿到所有二级权限的 key
+        $subGroupPermissionKeys = AdminUserPermission::query()
+            ->where('admin_user_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->where('parent_id', '<>', null)
+            ->where('ismenu', true)
+            ->pluck('permission')
+            ->toArray();
+
+        // 2. 拿到权限的关联菜单数据
+        $relatedMenus = AdminPermission::query()
+            ->whereIn('key', $subGroupPermissionKeys)
+            ->whereRaw("related_menus::text <> '[]'")
+            ->pluck('related_menus')
+            ->toArray();
+
+        // 3. 将取到的关联菜单，相同的 key 合并到一起
+        $mergedMenus = collect($relatedMenus)
+            ->mapToGroups(fn ($item) => $item)
+            ->map(fn ($group) => array_merge(...$group))
+            ->all();
+
+        $warehousesMenuKeys = [
+            [
+                'warehouse_id' => $warehouse_id,
+                'menu_keys' => $mergedMenus,
+            ]
+        ];
+
+        // 4. 同步角色仓库菜单
+        $this->syncWarehouseMenuKeys($warehousesMenuKeys);
     }
 
     /**

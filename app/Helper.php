@@ -704,6 +704,25 @@ class Helper
     }
 
     /**
+     * @desc 将数组的key转换为下划线命名(多维数组-递归所有级)
+     * @param array $preData
+     * @return array
+     */
+    public static function arrayKeyToSnakeMulti(array $preData): array
+    {
+        $data = [];
+        foreach ($preData as $key => $value) {
+            $newKey = Str::snake($key); // key 转 snake_case
+            if (is_array($value)) {
+                $data[$newKey] = self::arrayKeyToSnakeMulti($value); // 递归自己
+            } else {
+                $data[$newKey] = $value;
+            }
+        }
+        return $data;
+    }
+
+    /**
      * @desc   判断是否为系统生成的参考号2
      * @param string $referenceString
      * @param int $userId

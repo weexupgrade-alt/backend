@@ -316,6 +316,7 @@ trait AdminCommoditiesController
             $commodity->update($data);
             // temu商品信息变更推送-管理端
             if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
                 SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
             }
         } catch (LogicException $ex) {

@@ -325,8 +325,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
 
         $this->save();
-
-        $this->refresh();
         if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
             // 图片转 pdf
             $this->labelImageToPdfByKafka();

@@ -80,6 +80,15 @@ class CommodityDiscardController extends BaseController
     {
         $query = $this->getQueries($request);
 
+        $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
+        $removeTimeLimit = false;
+        if ($multiSkuOrBarCode) {
+            $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
+            if (!empty($multiSkuOrBarCodes)) {
+                $removeTimeLimit = true;
+            }
+        }
+
         $queryDateRange = $request->input('queryDateRange');
 
         // 默认时间查询范围：最近三个月
@@ -98,7 +107,9 @@ class CommodityDiscardController extends BaseController
         }
 
         // 应用默认时间过滤：只查看最近三个月的数据
-        $query->whereBetween('created_at', [$fromDate, $toDate]);
+        if (!$removeTimeLimit) {
+            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
