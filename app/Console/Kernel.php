@@ -180,6 +180,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermiss
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
+use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -442,6 +443,7 @@ class Kernel extends ConsoleKernel
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoOutboundEveryday::class,
+        AutoOutboundWaitingForSortAndSortingOrders::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
         OrderStatusCheck::class, // 检查订单状态

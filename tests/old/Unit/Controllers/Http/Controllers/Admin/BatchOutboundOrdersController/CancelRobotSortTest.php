@@ -218,6 +218,37 @@ class CancelRobotSortTest extends RobotTestCase
     }
 
     /**
+     * cancelRobotSort - 不指定作业 - 从 PROCESSING - 成功
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelRobotSortWhenNotSpecifyJobAndHaveNoCanCancelJobsFailed()
+    {
+        $batchOutboundOrder = $this->sortWithRobot();
+        $this->newRobotCallback($batchOutboundOrder, false, true);
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        $batchOutboundOrder->robotOrderJobs()->update([
+            'state' => RobotOrderJob::STATE_CANCELED,
+        ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.cancel-robot-sort', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'robotJobIds' => []
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '该批次没有可取消的作业',
+            'code' => 400,
+        ]);
+    }
+
+    /**
      * cancelRobotSort - 批次状态不是 sorting
      * @test
      * @group Unit/Controllers

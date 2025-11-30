@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Home;
+namespace Tests\old\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
@@ -40,7 +40,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $params = [
             //"id"=>$this->faker->numerify('##'),
             "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-            'declareEnglishName' => $this->faker->realText(20),
+            'declareEnglishName' => $this->faker->bothify(str_repeat('?#', 10)), // 共 20 字符
             'declareChineseName' => $this->faker->realText(20),
             'declareValue' => $this->faker->numerify('##'),
             'weight' => $this->faker->numberBetween(1, 100),
@@ -69,7 +69,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             $params = [
                 "id" => $this->faker->numerify('##'),
                 "SKU" => $skuVal,
-                'declareEnglishName' => $this->faker->realText(20),
+                'declareEnglishName' => $this->faker->bothify(str_repeat('?#', 10)), // 共 20 字符
                 'declareChineseName' => $this->faker->realText(20),
                 'declareValue' => $this->faker->randomNumber(),
                 'weight' => $this->faker->numberBetween(1, 100),
