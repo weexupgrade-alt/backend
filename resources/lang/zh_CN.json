@@ -2537,6 +2537,7 @@
   "v3.outbound-orders.show.order-not-found": "找不到订单:orderId",
   "v3.outbound-orders.store.commodity-not-exist": "产品ID不存在",
   "v3.outbound-orders.cancel.order-not-exist": "订单不存在: :orderId",
+  "v3.outbound-orders.cancel.order-already-deleted": "订单已被删除: :orderId",
   "v3.outbound-orders.cancel.order-sent-to-third-party": "该订单已发送至第三方合作平台，无法操作。",
   "v3.outbound-orders.cancel.order-cannot-delete": "该订单目前状态已无法删除，请联系至美通。",
   "v3.outbound-orders.update-tracking.order-not-found": "找不到订单，请重新确认Tracking",

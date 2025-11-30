@@ -2630,6 +2630,7 @@
   "v3.outbound-orders.show.order-not-found": "Order not found: :orderId",
   "v3.outbound-orders.store.commodity-not-exist": "Commodity ID does not exist",
   "v3.outbound-orders.cancel.order-not-exist": "Order not found: :orderId",
+  "v3.outbound-orders.cancel.order-already-deleted": "The order has been deleted: :orderId",
   "v3.outbound-orders.cancel.order-sent-to-third-party": "This order has been sent to a third-party platform and cannot be operated.",
   "v3.outbound-orders.cancel.order-cannot-delete": "This order cannot be deleted in its current state, please contact ZMT.",
   "v3.outbound-orders.update-tracking.order-not-found": "Order not found, please confirm the tracking number",
