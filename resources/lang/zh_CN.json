@@ -2236,6 +2236,8 @@
   "batch-outbound-orders.cancel-robot-sort.not-sorting-state": ":attribute不是「分拣中状态」不支持取消",
   "batch-outbound-orders.cancel-robot-sort.not-hold-or-processing": ":robotJobId-:id-不是「暂停」、「处理中」或「已接受」状态不支持取消",
   "batch-outbound-orders.cancel-robot-sort.received-pick-callback": ":robotJobId-:id-已收到 PICK 回调，不支持取消",
+  "batch-outbound-orders.cancel-robot-sort.not-can-cancel-jobs": "该批次没有可取消的作业",
+  "batch-outbound-orders.cancel-hybrid-picking.not-can-cancel-jobs": "该批次没有可取消的作业",
   "batch-outbound-orders.cancel.not-exist": ":attribute不存在",
   "batch-outbound-orders.cancel.not-sorting-state": ":attribute不是「分拣中状态」不支持取消",
   "batch-outbound-orders.cancel.has-robot-jobs": "该批次已创建机器人拣货作业，且作业未全部取消，不支持撤销",
