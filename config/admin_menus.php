@@ -512,7 +512,13 @@ return [
                 'path' => '/admin/warehouse-address',
                 'name' => '仓库管理',
                 'name_en' => 'Warehouse management'
-            ]
+            ],
+            [
+                'key' => 'charge-packages',
+                'path' => '/admin/settings/charge-packages',
+                'name' => '计费套餐',
+                'name_en' => 'Billing package'
+            ],
         ],
     ]
 ];
