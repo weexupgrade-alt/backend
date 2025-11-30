@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
@@ -454,6 +455,7 @@ class Kernel extends ConsoleKernel
         // 顺丰检查统计相关
         CustomerLabelOrderPushCheck::class,
         CustomerLabelOrderStatusCheck::class,
+        SfRePushErrorRequest::class,
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
