@@ -99,8 +99,8 @@ trait CommoditiesController
 
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', $name)
-                    ->orWhere('declareEnglishName', $name);
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                    ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
             })
                 ->where('user_id', Auth::user()->id)
                 ->orderBy('id');
@@ -156,6 +156,7 @@ trait CommoditiesController
                     $message = $e->getMessage();
                     $traceText = $e->getTraceAsString();
                     Feishu::sendNotifyText(
+                        // @codingStandardsIgnoreLine
                         CommoditiesExcelWriter::$name . "异常信息 {$message}",
                         Feishu::LEVEL_WARN,
                         [
@@ -164,6 +165,7 @@ trait CommoditiesController
                     );
                     Helper::writeLog(
                         'async_excel_writer_log',
+                        // @codingStandardsIgnoreLine
                         CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
                     );
                     throw new LogicException($e->getMessage());
@@ -283,9 +285,9 @@ trait CommoditiesController
         $commodity->update($data);
         // temu商品信息变更推送-用户端
         if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
         }
-
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 

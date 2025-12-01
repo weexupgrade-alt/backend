@@ -3,6 +3,10 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Models\ChannelsPriceTable;
+use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsRemoteExtraTable;
+use App\Models\ChannelsZoneTable;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
@@ -32,6 +36,8 @@ class ShippingChannel
         'enabled_parameters',
         'disabled',
         'warehouse_id',
+        'extra_params', // 附加参数
+        'over_extra_price_and_rules', // 附加费计算公式
     ];
 
     /**
@@ -266,7 +272,7 @@ class ShippingChannel
         $extraPrice = 0;
 
         //特定省份附加费, 针对CA省份额外收取17美金 , 无论发件还是收件
-        $provinceExtraPrice = $this->getAttribute('province_extra_price');
+        $provinceExtraPrice = $this->getProvinceExtraPriceValue();
 
         if (!$provinceExtraPrice) {
             return $extraPrice;
@@ -377,13 +383,13 @@ class ShippingChannel
             return false;
         }
 
-        $codeList = config('shipping.remote_area_zone');
         $remoteKey = $this->getRemoteZoneTable();
+        $remoteArea = ChannelsRemoteAreaTable::getData($remoteKey);
 
         if (
-            in_array(substr($customPostalCode, 0, 5), $codeList[$remoteKey])
+            in_array(substr($customPostalCode, 0, 5), $remoteArea)
             ||
-            in_array(substr($customPostalCode, 0, 3), $codeList[$remoteKey])
+            in_array(substr($customPostalCode, 0, 3), $remoteArea)
         ) {
             return true;
         }
@@ -892,8 +898,9 @@ class ShippingChannel
     public function getRemoteExtraZoneTable()
     {
         $zoneTableName = $this->getRemoteExtraZoneTableName();
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
-        return static::readCsv($zoneTableFilePath);
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
+        return ChannelsRemoteExtraTable::getData($key, $warehouseId, $zoneTableName);
     }
 
     /**
@@ -920,22 +927,23 @@ class ShippingChannel
             return $this->attributes['zone_table'];
         }
 
+        // 开始从数据库拿取分区表文件
+        $key = $this->getAttribute('key');
         // 分仓文件
         if ($this->getAttribute('use_warehouse_zone', 'false') != 'true') {
-            $warehouseId = "";
+            $warehouseId = null;
         } else {
             // 有分仓但没有指定仓库ID 默认用1号仓库
-            $warehouseId = $warehouseId ? $warehouseId : 1;
+            $warehouseId = $warehouseId ?: 1;
         }
 
-        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
-
-        if (!file_exists($zoneTableFilePath)) {
+        // 优先拿取缓存数据
+        /** @phpstan-ignore-next-line */
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);
+        if (!$zoneTable) {
             return [];
         }
-
-        return static::readCsv($zoneTableFilePath);
+        return $zoneTable;
     }
 
     /**
@@ -953,9 +961,11 @@ class ShippingChannel
                 //价格表数组
                 return $this->attributes[$tableType];
             } else {
-                //价格表配置文件
-                $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->attributes[$tableType] . '.csv';
-                return static::readCsv($priceTableFilePath);
+                // 从数据库 or 缓存拿取价格表
+                $key = $this->getAttribute('key');
+                $warehouseId = null;
+                $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
+                return $priceTable;
             }
         } else {
             return null;
@@ -1177,7 +1187,7 @@ class ShippingChannel
      */
     public function getBusySeasonPrice()
     {
-        return [];
+        return $this->getAttribute('busy_season_price') ?? null;
     }
 
     /**
@@ -1185,7 +1195,7 @@ class ShippingChannel
      */
     public function getBusySeasonTimeSlot()
     {
-        return [];
+        return $this->getAttribute('busy_season_time_slot');
     }
 
     /**
@@ -1202,7 +1212,7 @@ class ShippingChannel
      */
     public function getResidentialExtraTime()
     {
-        return [];
+        return $this->getAttribute('residential_extra_time') ?? null;
     }
 
     /**
@@ -1219,8 +1229,7 @@ class ShippingChannel
 
     public function getSigconPrice()
     {
-        $apiParams = $this->getApiParams();
-        return isset($apiParams['sigconPrice']) ? $apiParams['sigconPrice'] : null;
+        return $this->getAttribute('sigcon_price') ?? null;
     }
 
     public function isPlusPackage()
@@ -1528,17 +1537,25 @@ class ShippingChannel
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
         // 获取渠道的配置信息 从数据库获取
-        $channelsConfig =  ChannelsConfig::query()->get();
-        $channelsConfig = $channelsConfig->keyBy('key')->toArray();
-        if (!isset($channelsConfig[$key])) {
-            if ($noException) {
-                return null;
-            } else {
-                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+        // 从中心缓存渠道表数据，会直接从缓存中读取到数据
+        $channelConfig = ChannelsConfig::query()->where('key', $key)->first();
+        if ($channelConfig) {
+            $channelConfig = $channelConfig->toArray();
+        } else {
+            $channelsConfig = Cache::remember('channels_config', 1, function () {
+                return ChannelsConfig::query()->get();
+            });
+            $channelsConfig = $channelsConfig->keyBy('key')->toArray();
+            if (!isset($channelsConfig[$key])) {
+                if ($noException) {
+                    return null;
+                } else {
+                    throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+                }
             }
-        }
 
-        $channelConfig = $channelsConfig[$key];
+            $channelConfig = $channelsConfig[$key];
+        }
         $channelConfig['key'] = $key;
 
         // 获取面板配置
@@ -2158,7 +2175,7 @@ class ShippingChannel
      */
     public function getLowestPrice()
     {
-        return null;
+        return $this->getAttribute('lowest_price') ?? null;
     }
 
     /**
@@ -2167,7 +2184,7 @@ class ShippingChannel
      */
     public function getChargePacking()
     {
-        return null;
+        return $this->getAttribute('charge_packing') ?? null;
     }
 
     /**
@@ -2177,7 +2194,7 @@ class ShippingChannel
      */
     public function getChargeService()
     {
-        return null;
+        return $this->getAttribute('charge_service') ?? null;
     }
 
     /**
@@ -2203,7 +2220,7 @@ class ShippingChannel
      */
     public function getProvinceExtraPriceValue()
     {
-        return null;
+        return $this->getAttribute('province_extra_price') ?? null;
     }
 
     public function getEnabledParameters()
@@ -2235,20 +2252,45 @@ class ShippingChannel
             return [];
         }
 
-        $warehouseId = "";
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
         // 分仓文件
         if ($this->getAttribute('use_warehouse_zone', 'false') == 'true') {
             // 有分仓但没有指定仓库ID 默认用1号仓库
             $warehouseId = $this->getAttribute('warehouse_id') ?? 1;
         }
 
-        $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
+        // 如果是从文件来获取分区表的话，这里直接从文件拿取数据
+        if (ChannelsZoneTable::$isUserPanelGetDataForFile) {
+            $zoneTableName = $this->attributes['zone_table'] . $warehouseId;
+            $zoneTableFilePath = config_path() . '/shipping/zone_tables/' . $zoneTableName . '.csv';
 
-        if (!file_exists($zoneTableFilePath)) {
+            if (!file_exists($zoneTableFilePath)) {
+                return [];
+            }
+            return file_get_contents($zoneTableFilePath);
+        }
+        // 否则的话，从缓存以及数据库拿取数据
+        /** @phpstan-ignore-next-line */
+        $zoneTable = ChannelsZoneTable::getData($key, $warehouseId, $this->attributes['zone_table'] ?? null);
+
+        if (!$zoneTable) {
             return [];
         }
-        return file_get_contents($zoneTableFilePath);
+        // 拼接一下数据，按照之前的数据格式返回
+        $strTitle = '';
+        $str = '';
+        foreach ($zoneTable as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
 
     /**
@@ -2257,11 +2299,35 @@ class ShippingChannel
      */
     public function getPriceTableJson()
     {
-        $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
-        if (!file_exists($priceTableFilePath)) {
+        // 从数据库or缓存拿取价格表
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
+        // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
+        if (ChannelsPriceTable::$isUserPanelGetDataForFile) {
+            $priceTableFilePath = config_path() . '/shipping/price_tables/' . $this->price_table . '.csv';
+            if (!file_exists($priceTableFilePath)) {
+                return [];
+            }
+            return file_get_contents($priceTableFilePath);
+        }
+        $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $this->attributes['price_table'] ?? null);
+        if (!$priceTable) {
             return [];
         }
-        return file_get_contents($priceTableFilePath);
+
+        $strTitle = '';
+        $str = '';
+        foreach ($priceTable as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
 
     /**
@@ -2270,12 +2336,38 @@ class ShippingChannel
      */
     public function getRemoteExtraZoneTableJson()
     {
+        // 从数据库or缓存拿取价格表
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
         $zoneTableName = $this->getRemoteExtraZoneTableName();
-        $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
-        if (!file_exists($zoneTableFilePath)) {
+
+        // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
+        if (ChannelsRemoteExtraTable::$isUserPanelGetDataForFile) {
+            $zoneTableFilePath = config_path() . '/shipping/zone_tables/remote_extra/' . $zoneTableName . '.csv';
+            if (!file_exists($zoneTableFilePath)) {
+                return [];
+            }
+
+            return file_get_contents($zoneTableFilePath);
+        }
+        $zoneTableFilePath = ChannelsRemoteExtraTable::getData($key, $warehouseId, $zoneTableName);
+        if (!$zoneTableFilePath) {
             return [];
         }
-        return file_get_contents($zoneTableFilePath);
+
+        $strTitle = '';
+        $str = '';
+        foreach ($zoneTableFilePath as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
     }
     /**
      * 将偏远地区表的数据以原始格式返回
@@ -2286,7 +2378,18 @@ class ShippingChannel
         if (!$this->isUseRemoteZone()) {
             return [];
         }
-        return config('shipping.remote_area_zone');
+        // 如果用户面板从文件获取数据的话，直接返回
+        if (ChannelsRemoteAreaTable::$isUserPanelGetDataForFile) {
+            return config('shipping.remote_area_zone');
+        }
+        // 从数据库拿取偏远地区表
+        return ChannelsRemoteAreaTable::query()
+            ->get()
+            ->keyBy('key')
+            ->map(function ($item) {
+                return $item->remote_area;
+            })
+            ->toArray();
     }
     /**
      * 将附加参数的数据以 Array 格式返回
@@ -2294,7 +2397,7 @@ class ShippingChannel
      */
     public function getExtraParamsJson()
     {
-        return [];
+        return $this->getAttribute('extra_params') ?? [];
     }
 
     /**
@@ -2303,7 +2406,7 @@ class ShippingChannel
      */
     public function getOverExtraPriceJson()
     {
-        return [
+        return $this->getAttribute('over_extra_price_and_rules') ?? [
             'over_long_rule'    => [],
             'over_long_price'   => [],
             'over_weight_rule'  => [],

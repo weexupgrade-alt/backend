@@ -2,27 +2,19 @@
 
 namespace Tests\Feature\Http\Controllers\Admin\Auth;
 
+use App\AdminRoleMenu;
 use App\AdminUser;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\AdminUserMenu;
 use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Admin/Auth/LoginController.php
- */
 class LoginControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
     }
 
-    public function testAdminLogin()
+    public function testLoginSuccess()
     {
         $name = 'testAdmin';
         $pass = $this->faker->word();
@@ -47,7 +39,7 @@ class LoginControllerTest extends FeatureTestCase
         )->assertOk()->json();
     }
 
-    public function testLoginAsUser()
+    public function testLoginAsUserSuccess()
     {
         $bodyList = array(
             0 =>
@@ -72,24 +64,58 @@ class LoginControllerTest extends FeatureTestCase
         }
     }
 
-    public function testMe()
+    public function testMeSuccess()
     {
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/me
-             * method = GET
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/me', $body);
-            $response->assertStatus(200);
+        $menuData = config('admin_menus');
+        $menuKeys = [];
+
+        foreach ($menuData as $key => $menu) {
+            // 仅处理包含 children 的菜单项
+            if (isset($menu['key'], $menu['children']) && is_array($menu['children'])) {
+                $childKeys = array_column($menu['children'], 'key');
+                $menuKeys[$menu['key']] = $childKeys;
+
+                // 模拟 children 为空的情况
+                if ('storage-management' == $menu['key']) {
+                    $menuKeys[$menu['key']] = [];
+                }
+            }
         }
+
+        AdminRoleMenu::query()->firstOrCreate([
+            'admin_role_id' => 1,
+            'warehouse_id' => 1,
+        ], [
+            'menu_keys' => $menuKeys,
+        ]);
+
+        AdminUserMenu::query()->firstOrCreate([
+            'admin_user_id' => 1,
+            'warehouse_id' => 1,
+        ], [
+            'menu_keys' => $menuKeys,
+        ]);
+
+        $response = $this->adminSignIn()->json('GET', 'admin/me');
+        $response->assertStatus(200);
+        $response->assertSee('menuData');
+        $response->assertSee('truck-service');
+        $response->assertSee('robot-management');
+        $response->assertSee('new-sorting-outbound');
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
+
+        // 切换英文
+        app()->setLocale('en_US');
+        $response = $this->adminSignIn()->json('GET', 'admin/me');
+        $response->assertStatus(200);
+        $response->assertSee('menuData');
+        $response->assertSee('truck-service');
+        $response->assertSee('robot-management');
+        $response->assertSee('new-sorting-outbound');
+        $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
     }
 
-    public function testLoginAsOtherAdmin()
+    public function testLoginAsOtherAdminSuccess()
     {
         $adminUser = AdminUser::query()->find(2);
         $response = $this->adminSignIn()->json('GET', route('admin.admin-users.login', 2));

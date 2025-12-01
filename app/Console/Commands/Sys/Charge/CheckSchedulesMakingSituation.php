@@ -176,8 +176,9 @@ class CheckSchedulesMakingSituation extends Command
             }
         }
         if ($unlockCount >= count($lockCheckTypes)) {
+            //调整成延迟 20分钟
             \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
-                ->delay(400);
+                ->delay(1200);
         }
         //}}}
     }

@@ -106,8 +106,8 @@ class Warehouse extends Model implements Auditable
     public static function getCurrencyName()
     {
         return [
-            self::CURRENCY_USD => '美元',
-            self::CURRENCY_CAD => '加拿大元',
+            self::CURRENCY_USD => '美元', // @codingStandardsIgnoreLine
+            self::CURRENCY_CAD => '加拿大元', // @codingStandardsIgnoreLine
         ];
     }
 
@@ -249,5 +249,21 @@ class Warehouse extends Model implements Auditable
         } else {
             return $item->warehouseMountedCount($warehouseId);
         }
+    }
+
+
+    /**
+     * 获得可以创建入库单的仓库ID列表
+     * @return array
+     */
+    public static function canInboundWarehouseList()
+    {
+        return Warehouse::whereIn('code', [
+            'ON1',
+            'CA1',
+            'IL1',
+            'NC1',
+            'TX1'
+        ])->get()->pluck('id')->toArray();
     }
 }

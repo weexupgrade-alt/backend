@@ -38,10 +38,10 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
-use Darabonba\GatewaySpi\Models\InterceptorContext\request;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 
 class UserPanelController extends BaseController
@@ -1235,7 +1235,20 @@ class UserPanelController extends BaseController
      */
     public function takeStatementsTransfer(TakeStatementsTransferRequest $request)
     {
-        $retData = $this->userPanel->getStatementsForTransfer($request->validated());
+        $queryData = $request->validated();
+
+        // 如果没有传时间，默认查最近3个月的数据
+        if (!isset($queryData['created_from']) && !isset($queryData['created_to'])) {
+            $queryData['created_from'] = Carbon::now()->subMonths(3)->addSecond()->format("Y-m-d H:i:s");
+            $queryData['created_to'] = Carbon::now()->format("Y-m-d H:i:s");
+        }
+
+        // 当有order_id或statement_id时，忽略时间筛选 #4933
+        if ((isset($queryData['order_id']) && $queryData['order_id']) || (isset($queryData['statement_id']) && $queryData['statement_id'])) {
+            unset($queryData['created_from']);
+            unset($queryData['created_to']);
+        }
+        $retData = $this->userPanel->getStatementsForTransfer($queryData);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
     }
 

@@ -88,13 +88,21 @@ class WarehouseEntriesController extends BaseController
                     // 开始循环整理所有数据
                     $shelvesPreData = $stockTakeItems->groupBy('commodity_id')->map(function ($items) {
                         $first = $items->first();
-                        $first->count = $items->sum('count');
+                        // 获取储位推荐，要推荐的数量应该是清点数量 - 清点中已上架的数量
+                        $first->count = $items->sum('count') - $items->sum('put_item_count');
                         return $first;
                     })
                     ->values();
 
                     foreach ($shelvesPreData as $stockTakeItem) {
-                        $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $warehouseId, $stockTakeItem->count, $source, $stockTakeItem->commodity_id);
+                        $manager = new ShelvesManager(
+                            "",
+                            $stockTakeItem->commodity_id,
+                            $warehouseId,
+                            $stockTakeItem->count,
+                            $source,
+                            $stockTakeItem->commodity_id
+                        );
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         foreach ($shelvesStorageInfo as $key => $info) {
                             $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -125,7 +133,16 @@ class WarehouseEntriesController extends BaseController
                         }
 
                         foreach ($stockTakeItems as $stockTakeItem) {
-                            $manager = new ShelvesManager("", $stockTakeItem->commodity_id, $stockTakeItem->warehouse_id, $stockTakeItem->count, $stockTake->source, $stockTake->source_id);
+                            /** @psalm-suppress all */
+                            $stockTakeCount = $stockTakeItem->count - $stockTakeItem->put_item_count;
+                            $manager = new ShelvesManager(
+                                "",
+                                $stockTakeItem->commodity_id,
+                                $stockTakeItem->warehouse_id,
+                                $stockTakeCount,
+                                $stockTake->source,
+                                $stockTake->source_id
+                            );
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
                                 $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
@@ -236,32 +253,47 @@ class WarehouseEntriesController extends BaseController
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $userId = $request->input('userId', null);
 
+        $removeTime = false;
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $query = InboundOrderBox::query()
             ->whereNotNull('tracking_no')
             ->with(['entry'])
             ->whereHas('entry', function ($query) use ($warehouseId) {
                 $query->where('warehouse_id', $warehouseId);
             })
-            ->when($entryId, function ($query) use ($entryId) {
-                $query->whereHas('entry', function ($query2) use ($entryId) {
-                    $query2->where('entryId', $entryId);
-                });
-            })
-            ->when($trackingNo, function ($query) use ($trackingNo) {
-                $query->where('tracking_no', $trackingNo);
-            })
             ->when($userId, function ($query) use ($userId) {
                 $query->whereHas('entry', function ($query2) use ($userId) {
                     $query2->where('user_id', $userId);
                 });
             })
-            ->when($queryDateRange, function ($query) use ($queryDateRange) {
-                list($startDate, $endDate) = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                $query->whereBetween('tracking_at', [$from, $to]);
-            })
             ->orderBy('tracking_at', 'desc');
+
+        if ($entryId) {
+            $removeTime = true;
+            $query->whereHas('entry', function ($query2) use ($entryId) {
+                $query2->where('entryId', $entryId);
+            });
+        }
+
+        if ($trackingNo) {
+            $removeTime = true;
+            $query->where('tracking_no', $trackingNo);
+        }
+
+        if ($queryDateRange) {
+            list($startDate, $endDate) = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
+            }
+        }
+
+        if (!$removeTime) {
+            $query->whereBetween('tracking_at', [$fromDate, $toDate]);
+        }
         /** @psalm-suppress InvalidArgument */
         $data = $query->paginate(request('perPage', 20));
         return $this->response($data);

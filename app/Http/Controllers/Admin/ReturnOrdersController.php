@@ -85,6 +85,10 @@ class ReturnOrdersController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $orders_query = ReturnOrder::query()->withTrashed()
             ->where('warehouse_id', $warehouseId)
             ->orderBy('deleted_at', 'desc')
@@ -113,8 +117,6 @@ class ReturnOrdersController extends BaseController
 
         if ($queryUserId) {
             $orders_query->where('user_id', $queryUserId);
-            // 根据用户id查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         if ($queryState) {
@@ -147,29 +149,27 @@ class ReturnOrdersController extends BaseController
 
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $orders_query->whereBetween('created_at', [$from, $to]);
-            $removeTime = true;
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('return-orders.index.time-range-exceeded'));
+            }
         }
 
         if ($reference) {
             $orders_query->where('ref_no', $reference);
         }
 
+        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $orders_query->whereBetween('created_at', [$fromDate, $toDate]);
+        }
+
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
             if ($ids) {
                 $orders_query->whereIn('id', explode(',', $ids));
-            }
-            /**
-             * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
-             * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
-             * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
-             */
-            if (!$removeTime) {
-                $orders_query->where('created_at', '<', now())
-                    ->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();

@@ -398,6 +398,13 @@ return [
                 ],
             ],
             [
+                'name' => '装箱单批量导入',
+                'name_en' => 'Box Batch Import',
+                'values' => [
+                    'home.warehouse-entries.batch-store-boxes',
+                ],
+            ],
+            [
                 'name' => '查看',
                 'name_en' => 'View',
                 'values' => [
@@ -650,6 +657,13 @@ return [
                     'home.outbound-order-deliveries.batch-upload-tracking',
                 ],
             ],
+            [
+                'name' => '批量修改订单包材',
+                'name_en' => 'Batch Edit Package Type',
+                'values' => [
+                    'home.outbound-orders.update-order-package-type',
+                ],
+            ]
         ]
     ],
     [

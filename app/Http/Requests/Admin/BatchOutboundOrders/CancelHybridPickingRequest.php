@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
+use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\HybridPickingOrderJob;
 use App\OutboundOrderPickingBatch;
@@ -60,6 +61,9 @@ class CancelHybridPickingRequest extends Request
                             $hybridPickingOrderJobs =  $batchOutboundOrder->hybridPickingOrderJobs()
                                 ->whereIn('state', [HybridPickingOrderJob::STATE_PROCESSING, HybridPickingOrderJob::STATE_CREATED])
                                 ->get();
+                        }
+                        if (0 == $hybridPickingOrderJobs->count()) {
+                            return $fail(Helper::trans('batch-outbound-orders.cancel-hybrid-picking.not-can-cancel-jobs'));
                         }
                     }
                     foreach ($hybridPickingOrderJobs as $orderJob) {

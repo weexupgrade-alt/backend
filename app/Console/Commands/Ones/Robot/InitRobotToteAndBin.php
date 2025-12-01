@@ -109,7 +109,7 @@ class InitRobotToteAndBin extends Command
             'X3' => 999,
             'X6' => 999,
             'X9' => 999,
-            'W30' => 999,
+            'W3X' => 999,
         ];
 
         // 初始化仓库
@@ -133,9 +133,12 @@ class InitRobotToteAndBin extends Command
             }
 
             foreach ($init_array as $bin_type => $tote_count) {
-                $bin_count = $bin_type == 'T' ? 1 : substr($bin_type, 1);
+                $bin_count_prefix = $bin_type == 'T' ? 1 : substr($bin_type, 1);
+                // X 替换为 0
+                $bin_count = str_replace('X', '0', $bin_count_prefix);
+
                 // 料格数量是几位数，方便补全
-                $binCountLen = strlen((string)$bin_count);
+                $binCountLen = strlen($bin_count);
                 $type = RobotToteType::where('bin_count', $bin_count)->first();
                 for ($i = 1; $i <= $tote_count; $i++) {
                     $tote_serial = str_pad((string)$i, 3, '0', STR_PAD_LEFT);
@@ -148,7 +151,7 @@ class InitRobotToteAndBin extends Command
                         'occupied' => false,
                     ]);
                     for ($j = 1; $j <= $bin_count; $j++) {
-                        $label_sn = 'P' . $bin_count . $tote_serial . str_pad((string)$j, $binCountLen, '0', STR_PAD_LEFT);
+                        $label_sn = 'P' . $bin_count_prefix . $tote_serial . str_pad((string)$j, $binCountLen, '0', STR_PAD_LEFT);
                         RobotToteBin::create([
                             'tote_id' => $tote->id,
                             'type_id' => $type->id,

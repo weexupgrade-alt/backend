@@ -64,13 +64,9 @@ class OutboundOrdersController extends ApiController
         $data = $this->outboundOrdersService->index($request);
 
         $duration = round((microtime(true) - $start) * 1000, 2);
-
-        $responseJson = json_encode($data);
-        $responseSize = strlen($responseJson);
         // @codingStandardsIgnoreLine
         Helper::writeLog('debug', '[出库单接口] 请求结束' . json_encode([
             'duration_ms' => $duration,
-            'response_size_bytes' => $responseSize,
         ]));
 
         return $this->response($data);
@@ -407,13 +403,15 @@ class OutboundOrdersController extends ApiController
                     );
                 }
                 $transformedBarcodes = [];
-
-                foreach ($item['newBarcodes'] as $barcode) {
-                    $transformedBarcodes[] = [
-                        'new_barcode' => $barcode['newBarcode'],// 转换字段名
-                        'count' => $barcode['count'],
-                    ];
+                if (!empty($item['newBarcodes'])) {
+                    foreach ($item['newBarcodes'] as $barcode) {
+                        $transformedBarcodes[] = [
+                            'new_barcode' => $barcode['newBarcode'],// 转换字段名
+                            'count' => $barcode['count'],
+                        ];
+                    }
                 }
+
                 $commodityItems[] = [
                     'id' => $item['commodityId'],// 字段名转换
                     'count' => $item['count'],

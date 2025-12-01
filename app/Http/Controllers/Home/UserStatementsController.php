@@ -9,7 +9,9 @@ use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,6 +31,13 @@ class UserStatementsController extends BaseController
         $perPage        = $request->input('perPage', 50);
         $currency       = $request->input('currency');
 
+        // 精确查询移除时间限制
+        $removeTime = false;
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $query = [
             'user_id'   => Auth::user()->id,
             'page'      => $page,
@@ -39,14 +48,32 @@ class UserStatementsController extends BaseController
         $orderId        && $query['order_id']       = $orderId;
         $direction      && $query['direction']      = $direction;
         $currency       && $query['currency']       = $currency;
+
+        // 根据流水ID或订单ID查询，属于精确查询，不用限制时间了
+        if ($statementId || $orderId) {
+            $removeTime = true;
+        }
+
         if ($queryDateRange) {
             [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
+            $fromDate = Carbon::createFromTimestamp((int)$createdFrom);
+            $toDate = Carbon::createFromTimestamp((int)$createdTo);
 
-            $query['created_from']  = date('Y-m-d H:i:s', (int)$createdFrom);
-            $query['created_to']    = date('Y-m-d H:i:s', (int)$createdTo);
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('user-statements.index.time-range-exceeded'));
+            }
+        }
+
+        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $query['created_from'] = $fromDate->format('Y-m-d H:i:s');
+            $query['created_to'] = $toDate->format('Y-m-d H:i:s');
         }
 
         if ($exportExcel) {
+            // 扣费期间不允许导出用户流水
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $startTime = date('Y-m-d H:i:s', time());
             $fileName = $query['user_id'];
             foreach ($query as $k => $v) {

@@ -3,6 +3,8 @@
 namespace App;
 
 use App\Interfaces\RoleContract;
+use App\Models\Acl\AdminPermission;
+use App\Services\Menu\MenuService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\Role;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -17,6 +19,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $name
  * @property string|null $description
  * @property array $permissions
+ * @property mixed $menu_list
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property \Illuminate\Support\Carbon|null $deleted_at
@@ -29,14 +32,14 @@ use OwenIt\Auditing\Contracts\Auditable;
  */
 class AdminRole extends AppModel implements RoleContract, Auditable
 {
+    // @codingStandardsIgnoreStart
     use \OwenIt\Auditing\Auditable;
     use Role;
     use HasSnowflakePrimary;
     use SoftDeletes;
 
-    protected $fillable = ['name', 'permissions'];
-    protected $casts = [
-        'permissions' => 'array',
+    protected $fillable = [
+        'name',
     ];
     protected $appends = [
         'permission_list',
@@ -56,7 +59,14 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function getPermissionListAttribute()
     {
-        return config('admin_permissions');
+        /** @phpstan-ignore-next-line */
+        return AdminPermission::query()->get()->makeHidden([
+            'id',
+            'parent_id',
+            'created_at',
+            'updated_at',
+            'deleted_at',
+        ])->toTree();
     }
 
     public function rolePermissions()
@@ -98,24 +108,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
 
     public function permissions($warehouse)
     {
-        $permissions = $this->permissions;
-        if (!isset($permissions[$warehouse->code])) {
-            return [];
-        }
-
-        $res = [];
-        $permissions = $permissions[$warehouse->code];
-        foreach ($permissions as $group) {
-            foreach ($group as $p) {
-                if (str_contains($p, ",")) {
-                    $res = array_merge($res, explode(",", $p));
-                } else {
-                    $res[] = $p;
-                }
-            }
-        }
-
-        return $res;
+        return [];
     }
 
     /**
@@ -158,7 +151,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                             ->where('warehouse_id', $rolePermission->warehouse_id)
                                             ->where('id', '<>', $rolePermission->id)
                                             ->where('permission', $rolePermission->permission)
-                                            ->where('ismenu', true)
+                                            ->where('ismenu', false)
                                             ->where('effect', $rolePermission->effect)
                                             ->exists()
                                     ) {
@@ -219,7 +212,7 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                                     ->where('warehouse_id', $rolePermission->warehouse_id)
                                                     ->where('id', '<>', $rolePermission->id)
                                                     ->where('permission', $rolePermission->permission)
-                                                    ->where('ismenu', true)
+                                                    ->where('ismenu', false)
                                                     ->where('effect', $rolePermission->effect)
                                                     ->exists()
                                             ) {
@@ -306,6 +299,9 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                         }
                     }
                 }
+
+                // 同步指定角色仓库的菜单
+                $this->organizeAndSyncWarehouseMenuKeys($warehouse_id);
             }
         });
     }
@@ -325,4 +321,132 @@ class AdminRole extends AppModel implements RoleContract, Auditable
             Enforcer::deletePermissionsForUser('r_' . $this->id);
         });
     }
+
+    public function getWarehouseMenuKeysAttribute()
+    {
+        return AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->get([
+                'warehouse_id',
+                'menu_keys',
+            ])
+            ->toArray();
+    }
+
+    /**
+     * 获取管理员角色仓库菜单 keys
+     * @return array
+     */
+    public function getWarehouseMenuKeysByWarehouseId(int $warehouse_id)
+    {
+        return AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->whereNotNull('menu_keys')
+            ->value('menu_keys');
+    }
+
+    /**
+     * 获取角色指定仓库拥有的菜单数据
+     * @param int $warehouse_id
+     * @return array
+     */
+    public function getWarehouseMenus($warehouse_id)
+    {
+        $warehouseMenuKeys = AdminRoleMenu::query()
+            ->where('admin_role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->whereNotNull('menu_keys')
+            ->value('menu_keys');
+
+        if (empty($warehouseMenuKeys)) {
+            return [];
+        }
+
+        $menuService = app(MenuService::class);
+        return $menuService->filterMenusByKeys(config('admin_menus'), $warehouseMenuKeys);
+    }
+
+    /**
+     * 同步角色仓库菜单
+     * @param array $warehousesMenuKeys
+     * @return void
+     */
+    public function syncWarehouseMenuKeys(array $warehousesMenuKeys)
+    {
+        foreach ($warehousesMenuKeys as $warehouseMenuKeys) {
+            AdminRoleMenu::updateOrCreate(
+                [
+                    'admin_role_id' => $this->id,
+                    'warehouse_id' => $warehouseMenuKeys['warehouse_id'],
+                ],
+                [
+                    'menu_keys' => $warehouseMenuKeys['menu_keys'],
+                ]
+            );
+        }
+    }
+
+    /**
+     * 整理角色仓库菜单数据并同步
+     * @param int $warehouse_id
+     * @return void
+     */
+    public function organizeAndSyncWarehouseMenuKeys(int $warehouse_id)
+    {
+        // 1. 拿到所有二级权限的 key
+        $subGroupPermissionKeys = AdminRolePermission::query()
+            ->where('role_id', $this->id)
+            ->where('warehouse_id', $warehouse_id)
+            ->where('parent_id', '<>', null)
+            ->where('ismenu', true)
+            ->pluck('permission')
+            ->toArray();
+
+        // 2. 拿到权限的关联菜单数据
+        $relatedMenus = AdminPermission::query()
+            ->whereIn('key', $subGroupPermissionKeys)
+            ->whereRaw("related_menus::text <> '[]'")
+            ->pluck('related_menus')
+            ->toArray();
+
+        // 3. 将取到的关联菜单，相同的 key 合并到一起
+        $mergedMenus = collect($relatedMenus)
+            ->mapToGroups(fn ($item) => $item)
+            ->map(fn ($group) => array_merge(...$group))
+            ->all();
+
+        // 追加通用菜单
+        // 首页面板菜单，所有管理员都有这个菜单，没有对应的权限配置，需要单独追加
+        $mergedMenus = array_merge($mergedMenus, [
+            'menu-home' => [
+                'menu-home-child'
+            ]
+        ]);
+
+        // 密码修改菜单，所有管理员都有这个菜单，没有对应的权限配置，需要单独追加
+        $mergedMenus['system-setting'] = array_merge(
+            $mergedMenus['system-setting'] ?? [],
+            ['change-password']
+        );
+
+        // 超级管理员角色，追加「权限管理」菜单，因为这个功能只对超级管理角色开放，没有对应的权限配置，需要单独追加
+        if ($this->isSuperAdmin()) {
+            $mergedMenus['system-setting'] = array_merge(
+                $mergedMenus['system-setting'],
+                ['admin-permissions-setting']
+            );
+        }
+
+        $warehousesMenuKeys = [
+            [
+                'warehouse_id' => $warehouse_id,
+                'menu_keys' => $mergedMenus,
+            ]
+        ];
+
+        // 4. 同步角色仓库菜单
+        $this->syncWarehouseMenuKeys($warehousesMenuKeys);
+    }
+    // @codingStandardsIgnoreEnd
 }

@@ -3,6 +3,163 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '6b9a8c50-1ae9-418d-b324-48f9d306c0c8',
+        'title' => [
+            'cn' => '美国感恩节放假通知',
+            'en' => 'U.S. Thanksgiving Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国感恩节至美通美国海外仓当地时间11月27日周四（北京时间11月28日周五）放假一天。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年11月11日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+Zipto\'s U.S. overseas warehouse will be closed for one day on Thursday, November 27 (local time), which is Friday, November 28 (Beijing time), for the U.S. Thanksgiving holiday.<br><br>
+
+During the holiday:<br>
+Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations.<br>
+Zipto\'s domestic office will operate as usual, and overseas warehouses in other regions will continue normal receiving and shipping operations.<br><br>
+
+Please arrange your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+Thank you for your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+November 11, 2025',
+        ],
+        'end_at' => '2025-11-30',
+    ],
+    [
+        'uuid' => '2c12b77f-52c2-4dfa-9740-a87a3222b36e',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+         您好，FedEx渠道将于2025/9/29-2026/1/18期间加收旺季附加费。其中超长/超重/异形包裹加收$6；超大件包裹加收$65；超渠道包裹加收$550。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear ZMT Customer:  <br>
+          Greetings! FedEx will apply peak season surcharges from September 29, 2025, to January 18, 2026. The additional fees are as follows: $6 for oversized/overweight/irregular packages; $65 for oversized packages; and $550 for packages exceeding channel limits. Please be aware of these fee adjustments. For detailed pricing information, please contact your designated sales manager.  <br>
+          Wishing you success in your work and a pleasant life!',
+        ]
+    ],
+    [
+        'uuid' => '283b5d3f-c4cb-42e2-bcec-a72e6d024e50',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+          您好，ZIPTO-EXP/PLUS渠道将于2025/10/5-2026/1/18每单收取$0.45起的旺季附加费，DHL-EC-EXP/PLUS、DHL-EC-MAX渠道将于2025/10/1-2026/2/16每单收取$0.62起的旺季附加费。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear ZIPTO Customer,  <br>
+          Greetings, the ZIPTO-EXP/PLUS channel will charge a peak season surcharge starting from $0.45 per order from 2025/10/5 to 2026/1/18, while the DHL-EC-EXP/PLUS and DHL-EC-MAX channels will charge a peak season surcharge starting from $0.62 per order from 2025/10/1 to 2026/2/16. Please be aware of the fee changes, and for specific charging details, you may consult the corresponding sales manager.  <br>
+          Wishing you a smooth work and a happy life!',
+        ]
+    ],
+    [
+        'uuid' => 'd7449bb4-35dc-4314-a1ab-38680e12e674',
+        'title' => [
+            'cn' => '关于优化货物出库包装方式的处理办法',
+            'en' => 'Regarding the Optimization of Outbound Packaging Methods',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为进一步提升服务品质，优化仓库作业流程，提高整体发货效率。我司对货物出库时的包装方式做出如下优化调整，以下处理办法即日生效。<br><br>
+
+1.一单一件货物<br>
+若货物不具备密闭外包装，建议您做单选择袋子/纸箱包材。<br><br>
+
+2.一单多件货物<br>
+1）电商小包渠道发货（如USPS、DHL或UniUni等）：建议做单选择袋子包材。<br>
+2）UPS或FedEx渠道发货：建议做单选择纸箱包材。<br>
+3）大尺寸或重货物：建议您进行拆分发货。<br><br>
+
+即日起，客户未预先选择添加包材出库的订单，仓库将根据实际情况添加合适包材。建议您优先在国内出货前做好包装，如用袋子打包请记得裹紧四个角。<br><br>
+
+感谢您一直以来对我们工作的支持与理解。我们相信，通过此次包装方式的优化，可有效避免在运输途中产生的货物丢失或包装破损的情况,为您带来更加优质、高效的服务体验。<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年9月18日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+In order to further enhance service quality, optimize warehouse operations, and improve overall shipping efficiency, our company has made the following adjustments to the packaging methods for outbound goods. These measures are effective immediately.<br><br>
+
+1. Single Item per Order<br>
+If the item does not have a sealed outer package, it is recommended that you choose bag or cardboard box packaging materials when placing the order.<br><br>
+
+2. Multiple Items per Order<br>
+1) For small parcel e-commerce channels (such as USPS, DHL, or UniUni, etc.): it is recommended to choose bag packaging materials when placing the order.<br>
+2) For UPS or FedEx channels: it is recommended to choose cardboard box packaging materials when placing the order.<br>
+3) For large-sized or heavy items: it is recommended to split the shipment.<br><br>
+
+Effective immediately, for orders where customers have not pre-selected and added packaging materials, the warehouse will add appropriate packaging materials based on the actual situation. It is recommended that you prioritize packaging before domestic shipment. If using a bag for packaging, please remember to tightly wrap the four corners.<br><br>
+
+Thank you for your continued support and understanding of our work. We believe that through this optimization of packaging methods, we can effectively avoid issues such as lost items or damaged packaging during transportation, providing you with a more high-quality and efficient service experience.<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+September 18, 2025',
+        ]
+    ],
+    [
+        'uuid' => 'ddfaab1f-c5cb-47ef-a9fc-dc6fcb4ae08f',
+        'title' => [
+            'cn' => '至美通中秋国庆放假通知',
+            'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+至美通中国公司中秋节、国庆节10月1日至10月8日放假调休，共8天。9月28日(星期日)、10月11日(星期六)上班。<br><br>
+
+放假期间：<br>
+至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br>
+客服周天放假，其他时间正常值班（北京时间9:00-17:00），晚班客服暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+ 
+顺颂商祺<br>
+至美通供应链<br>
+2025年09月17日',
+            'en' => 'Dear Zipto Customers,  <br><br>
+
+Zipto China will observe the Mid-Autumn Festival and National Day holiday from October 1 to October 8, with a total of 8 days off. Work will resume on September 28 (Sunday) and October 11 (Saturday).  <br><br>
+
+During the holiday:  <br>
+Zipto warehouses in Shenzhen, Changsha, Ningbo, Shanghai, and Zhengzhou will suspend receiving goods. Overseas warehouses will operate normally (local time Monday to Friday).  <br>
+Customer service will be off on Sunday, but available during other days (Beijing time 9:00-17:00). Evening shift customer service will be suspended.  <br><br>
+
+Please make necessary shipping arrangements in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br>
+Thank you for your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain <br> 
+September 17, 2025',
+        ],
+        'end_at' => '2025-10-10',
+    ],
+    [
         'uuid' => 'cd277218-eda6-4104-ad29-f8e697077e95',
         'title' => [
             'cn' => '美国劳动节海外仓放假通知',
@@ -68,7 +225,7 @@ Once again, we sincerely appreciate your understanding, support, and cooperation
 
 Best regards!',
         ],
-        'end_at' => '2025-10-02',
+        'end_at' => '2026-01-31',
     ],
     [
         'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',

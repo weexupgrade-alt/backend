@@ -42,7 +42,6 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
 use App\ShippingChannel;
-use App\Traits\ImagesToPdf;
 use App\Warehouse;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
@@ -58,7 +57,6 @@ use Milon\Barcode\Facades\DNS1DFacade;
 
 class BatchOutboundOrdersController extends BaseController
 {
-    use ImagesToPdf;
     use RobotCommonTrait;
 
     /**
@@ -331,8 +329,14 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($layer) {
-            $query = $query->whereHas('backlogs.container', function ($q) use ($layer) {
-                $q->where('layer', $layer);
+            // 增加一些查询条件，加快查询速度
+            $query = $query->whereHas('backlogs', function ($q) use ($layer, $warehouseId) {
+                $q->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('container', function ($q) use ($layer, $warehouseId) {
+                        $q->where('layer', $layer)
+                            ->where('warehouse_id', $warehouseId);
+                    });
             });
         }
 
@@ -468,7 +472,8 @@ class BatchOutboundOrdersController extends BaseController
                 $query = OutboundOrder::query();
                 $ordersQuery = $query->whereIn('id', $ids);
                 // 后面要用到下架方案，提前关联出来提升性能
-                $ordersQuery->with(['backlogs.container']);
+                $ordersQuery->with(['items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress',
+                    'packingMaterial', 'warehouse', 'user', 'backlogs.container']);
                 // 机器人分拣默认跳过拣货失败的订单
                 if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
                     $ordersQuery->whereNull('pick_failed_at');
@@ -522,7 +527,8 @@ class BatchOutboundOrdersController extends BaseController
                             }
 
                             // 统计发货区域
-                            $storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                            //$storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
+                            $storageArea = $item['area'];
                             if (Warehouse::AREA_RACK == $storageArea) {
                                 $areaRack++;
                             } elseif (Warehouse::AREA_STACK == $storageArea) {

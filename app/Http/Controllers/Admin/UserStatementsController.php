@@ -53,8 +53,14 @@ class UserStatementsController extends BaseController
         }
         return $order;
     }
+
+    /**
+     * @deprecated
+     * 实际上金额流水是走 app/Http/Controllers/Admin/UserPanelController.php -> takeStatementsTransfer 方法 的
+     */
     public function index(IndexRequest $request)
     {
+        Helper::deprecatedLog("UserStatementsController@index");
         $queryOrderId = $request->input('queryOrderId');
         $queryUserId = $request->input('queryUserId');
         $queryStatementId = $request->input('queryStatementId');
@@ -64,10 +70,19 @@ class UserStatementsController extends BaseController
 
         $exportExcel = $request->input('exportExcel', false);
 
+        // 精确查询移除时间限制
+        $removeTime = false;
+
+        // 默认时间查询范围：最近三个月
+        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
+        $toDate = Carbon::now()->endOfDay();
+
         $statementsQuery = DeprecatedUserStatement::orderBy('id', 'desc');
 
         if ($queryOrderId) {
             $statementsQuery->where('order_id', $queryOrderId);
+            // 根据订单ID查询，属于精确查询，不用限制时间了
+            $removeTime = true;
         }
 
         if ($queryUserId) {
@@ -76,6 +91,8 @@ class UserStatementsController extends BaseController
 
         if ($queryStatementId) {
             $statementsQuery->where('statementId', $queryStatementId);
+            // 根据流水ID查询，属于精确查询，不用限制时间了
+            $removeTime = true;
         }
 
         if ($queryShopName) {
@@ -84,15 +101,20 @@ class UserStatementsController extends BaseController
             });
         }
 
-        $startDate = null;
-        $endDate = null;
-
         if ($queryDateRange) {
             list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+            $fromDate = Carbon::parse($startDate)->startOfDay();
+            $toDate = Carbon::parse($endDate)->endOfDay();
 
-            $statementsQuery->whereBetween('created_at', [$from, $to]);
+            // 限制最大查询范围为3个月
+            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
+                throw new LogicException(Helper::trans('user-statements.index.time-range-exceeded'));
+            }
+        }
+
+        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
+        if (!$removeTime) {
+            $statementsQuery->whereBetween('created_at', [$fromDate, $toDate]);
         }
 
         if ($queryCatgory) {
@@ -106,6 +128,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
+            Helper::deprecatedLog("UserStatementsController@index-export");
             $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();

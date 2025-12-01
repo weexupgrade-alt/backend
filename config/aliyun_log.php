@@ -154,5 +154,14 @@ return [
         'hybrid-picking-order-job-service', // 混合拣货作业服务日志
         'hybrid-picking-tote-service', // 混合拣货料箱服务日志
         'dispatch_check_order_logs',
+        'outbound_price_table_cache',
+        'monitor-shipping-property', // 监控渠道属性变动日志
+        'sf-zipto-confirm-warn',
+        'sf-zipto-push-success',
+        'sf-zipto-push-fail',
+        'sf-zipto-push-logic_error',
+        'sf-zipto-push-error',
+        'sf-request-response',
+        'sf-zipto-admin-delete-order-warn',
     ],
 ];

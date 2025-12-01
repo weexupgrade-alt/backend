@@ -15,6 +15,11 @@ return [
                     'admin.admin-users.index',
                     'admin.admin-users.user-manager',
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'admin-users-setting',
+                    ],
+                ],
             ],
             [
                 'key' => 'admin-users-create',
@@ -42,6 +47,11 @@ return [
                     'admin-roles-index',
                     'users-index',
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'customer-ownership-management',
+                    ],
+                ],
             ],
             [
                 'key' => 'admin-users-sync-permissions',
@@ -65,6 +75,11 @@ return [
                 'name_en' => 'Admin Roles List',
                 'values' => [
                     'admin.admin-roles.index',
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'admin-roles-setting',
+                    ],
                 ],
             ],
             [
@@ -103,6 +118,7 @@ return [
             [
                 'key' => 'users-full-access',
                 'name' => '完整数据访问',
+                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.users.full-access'
                 ],
@@ -117,6 +133,11 @@ return [
                 ],
                 'depend_permissions' => [
                     'v3-erp-list',
+                ],
+                'related_menus' => [
+                    'customer-management' => [
+                        'customer-info-list',
+                    ],
                 ],
             ],
             [
@@ -180,6 +201,7 @@ return [
             [
                 'key' => 'commodities-full-access',
                 'name' => '完整数据访问',
+                'name_en' => 'Full Data Access',
                 'values' => [
                     'admin.commodities.full-access'
                 ],
@@ -190,6 +212,11 @@ return [
                 'name_en' => 'Product List',
                 'values' => [
                     'admin.commodities.index'
+                ],
+                'related_menus' => [
+                    'commodity-management' => [
+                        'commodity-list',
+                    ],
                 ],
             ],
             [
@@ -234,6 +261,11 @@ return [
                     'admin.commodity-discard.cancel',
                     'admin.commodity-discard.batch-cancel',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-disposal',
+                    ],
+                ],
             ],
             [
                 'key' => 'commodities-discard-records',
@@ -241,6 +273,11 @@ return [
                 'name_en' => 'Product Discard Records',
                 'values' => [
                     'admin.commodities.discard-records'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-disposal-records',
+                    ],
                 ],
             ]
         ],
@@ -257,6 +294,11 @@ return [
                 'values' => [
                     'admin.inventory-logs.index',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inventory-logs',
+                    ],
+                ],
             ],
         ],
     ],
@@ -265,13 +307,6 @@ return [
         'name' => '储位',
         'name_en' => 'Storage Locations',
         'children' => [
-            // [
-            //     'key' => 'warehouse-storages-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.warehouse-storages.full-access'
-            //     ],
-            // ],
             [
                 'key' => 'set-warehouse-storage-allow-type',
                 'name' => '设置储位允许类型',
@@ -328,6 +363,11 @@ return [
                 'values' => [
                     'admin.return-plan-entry-storage',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'container-management',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-commodities-index',
@@ -335,6 +375,11 @@ return [
                 'name_en' => 'Inventory Query',
                 'values' => [
                     'admin.warehouse-commodities.index'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inventory-query',
+                    ],
                 ],
             ],
             [
@@ -376,6 +421,11 @@ return [
                 'values' => [
                     'admin.scattered-put-away.index',
                     'admin.scattered-put-away.update'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'scattered-put-on-away',
+                    ],
                 ],
             ],
             [
@@ -429,6 +479,11 @@ return [
                 'name_en' => 'Storage Task List',
                 'values' => [
                     'admin.storage-task.list'
+                ],
+                'related_menus' => [
+                    'todo-tasks' => [
+                        'warehouse-commodity-tasks',
+                    ],
                 ],
             ],
             [
@@ -497,6 +552,11 @@ return [
                 'values' => [
                     'admin.storage-task.commodity-transfer-search'
                 ],
+                'related_menus' => [
+                    'commodity-transfer' => [
+                        'intra-warehouse-transfer',
+                    ],
+                ],
             ],
             [
                 'key' => 'storage-task-commodity-transfer-create',
@@ -524,6 +584,11 @@ return [
                 'name_en' => 'View Commodity Transfer Log',
                 'values' => [
                     'admin.warehouse-storage-transfer-logs.index',
+                ],
+                'related_menus' => [
+                    'commodity-transfer' => [
+                        'warehouse-storage-transfer-logs',
+                    ],
                 ],
             ],
 
@@ -563,6 +628,11 @@ return [
                 'depend_permissions' => [
                     'storage-task-can-transfer-list'
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-restock',
+                    ],
+                ],
             ],
         ],
     ],
@@ -571,33 +641,17 @@ return [
         'name' => '头程单',
         'name_en' => 'Inbound Orders',
         'children' => [
-            // [
-            //     'key' => 'warehouse-entries-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.warehouse-entries.full-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'warehouse-entries-users-access',
-            //     'name' => '仓库客户数据访问',
-            //     'values' => [
-            //         'admin.warehouse-entries.users-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'warehouse-entries-commodities-access',
-            //     'name' => '仓库产品数据访问',
-            //     'values' => [
-            //         'admin.warehouse-entries.commodities-access'
-            //     ],
-            // ],
             [
                 'key' => 'warehouse-entries-index',
                 'name' => '头程单列表',
                 'name_en' => 'Inbound Order List',
                 'values' => [
                     'admin.warehouse-entries.index'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'inbound-orders-list',
+                    ],
                 ],
             ],
             [
@@ -648,6 +702,11 @@ return [
                 'depend_permissions' => [
                     'warehouse-entries-index',
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'scheduled-stock-in',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-entries.put-away',
@@ -664,6 +723,27 @@ return [
                     'warehouse-entries-recommend',
                     'warehouse-storage-stock-take-print',
                     'warehouse-storage-stock-take',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-on-shelf',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'warehouse-entries.pda-put-away',
+                'name' => 'pda头程单上架',
+                'name_en' => 'PDA Inbound Order Shelving',
+                'values' => [
+                    'admin.warehouse-storage.get-stock-barcode-recommend',
+                    'admin.warehouse-entries.pda-put-away'
+                ],
+                'depend_permissions' => [
+                    'warehouse-storage-get-stock-take',
+                    'warehouse-entries-recommend',
+                    'warehouse-storage-stock-take-print',
+                    'warehouse-storage-stock-take',
+                    'admin.warehouse-entries.search',
                 ],
             ],
             [
@@ -696,6 +776,11 @@ return [
                 'name_en' => 'Robot Search Inbound Orders',
                 'values' => [
                     'admin.robot.robot-warehouse-entry-search',
+                ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-commodity-on-shelf',
+                    ],
                 ],
             ],
             [
@@ -736,11 +821,29 @@ return [
             ],
             [
                 'key' => 'admin-warehouse-entries-preprocess-inbound-box',
-                'name' => '入库单箱子签收操作',
+                'name' => '入库单箱子签收-扫描/操作',
+                'name_en' => 'Warehouse entry form box receipt operation',
                 'values' => [
                     'admin.warehouse-entries.preprocess-inbound-box',
                     'admin.warehouse-entries.bind-box-tracking',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'preprocess-inbound-orders',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'admin-warehouse-entries-preprocess-inbound-box-list',
+                'name' => '入库单箱子签收-列表',
+                'name_en' => 'Warehouse entry received boxes',
+                'values' => [
                     'admin.warehouse-entries.received-boxes',
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'received-boxes',
+                    ],
                 ],
             ],
         ],
@@ -750,33 +853,17 @@ return [
         'name' => '出库单',
         'name_en' => 'Outbound Orders',
         'children' => [
-            // [
-            //     'key' => 'outbound-orders.full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.outbound-orders.full-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'outbound-orders-users-access',
-            //     'name' => '仓库客户数据访问', //
-            //     'values' => [
-            //         'admin.outbound-orders.users-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'outbound-orders-commodities-access',
-            //     'name' => '仓库产品数据访问',
-            //     'values' => [
-            //         'admin.outbound-orders.commodities-access'
-            //     ],
-            // ],
             [
                 'key' => 'outbound-orders-index',
                 'name' => '出库订单列表',
                 'name_en' => 'Outbound Order List',
                 'values' => [
                     'admin.outbound-orders.index',
+                ],
+                'related_menus' => [
+                    'outbound-order-management' => [
+                        'outbound-order-list',
+                    ],
                 ],
             ],
             [
@@ -794,6 +881,7 @@ return [
                 'values' => [
                     'admin.outbound-orders.show',
                     'admin.outbound-orders.get-box-page-data',
+                    'admin.outbound-order-delivery-boxes.get-store-box-data',
                 ],
             ],
             [
@@ -824,9 +912,15 @@ return [
                     'admin.scan-order.uncharged',
                     'admin.outbound-orders.show',
                     'admin.outbound-orders.get-box-page-data',
+                    'admin.outbound-order-delivery-boxes.get-store-box-data',
                     'admin.scan-order.batch-charge',
                     'admin.scan-order.charge',
                     'admin.scan-order.revert',
+                ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'uncharged-orders',
+                    ],
                 ],
             ],
             [
@@ -839,6 +933,11 @@ return [
                 ],
                 'depend_permissions' => [
                     'outbound-orders-show',
+                ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'change-shipping-channel',
+                    ],
                 ],
             ],
             [
@@ -904,7 +1003,8 @@ return [
                 'name_en' => 'Create Outbound Sub-box',
                 'values' => [
                     'admin.outbound-orders.subBox',
-                    'admin.delivery-boxes.store'
+                    'admin.delivery-boxes.store',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
             [
@@ -913,6 +1013,7 @@ return [
                 'name_en' => 'Edit Outbound Sub-box',
                 'values' => [
                     'admin.delivery-boxes.update',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
             [
@@ -922,6 +1023,7 @@ return [
                 'values' => [
                     'admin.delivery-boxes.destroy',
                     'admin.outbound-order-delivery-boxes.delete-all',
+                    'admin.outbound-order-delivery-boxes.batch-store',
                 ],
             ],
         ],
@@ -945,6 +1047,11 @@ return [
                 'name_en' => 'Pending Sorting List',
                 'values' => [
                     'admin.batch-outbound-orders.wait-sort'
+                ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'commodity-picking',
+                    ],
                 ],
             ],
             [
@@ -1037,6 +1144,12 @@ return [
                 'depend_permissions' => [
                     'packing-materials-index',
                 ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'scan-order',
+                        'geometry-scan-order',
+                    ],
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-batch-sort-with-robot',
@@ -1070,24 +1183,6 @@ return [
                     'admin.batch-outbound-orders.cancel-robot-sort'
                 ],
             ],
-            // [
-            //     'key' => 'batch-outbound-orders-hold-robot-sort',
-            //     'name' => '暂停机器人分拣',
-            //     'values' => [
-            //          'admin.batch-outbound-orders.hold-robot-sort'
-            //      ],
-            // ],
-            // [
-            //     'key' => 'batch-outbound-orders-held-robot-sort-release',
-            //     'name' => '释放已暂停机器人分拣',
-            //     'values' => [
-            //          'admin.batch-outbound-orders.held-robot-sort-release'
-            //      ],
-            // ],
-            // [
-            //     'name' => '更新机器人分拣',
-            //     'values' => ['admin.batch-outbound-orders.update-robot-sort'],
-            // ],
             [
                 'key' => 'batch-outbound-orders-remove-order-from-robot-sort',
                 'name' => '从机器人分拣移除订单',
@@ -1115,6 +1210,11 @@ return [
                     'packing-materials-index',
                     'outbound-orders-search',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-scan-order',
+                    ],
+                ],
             ],
             [
                 'key' => 'batch-outbound-orders-cancel-hybrid-picking',
@@ -1131,6 +1231,11 @@ return [
                 'values' => [
                     'admin.hybrid-picking.order-job-status'
                 ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-pickup-create',
+                    ],
+                ],
             ],
             [
                 'key' => 'hybrid-picking-get-order-job',
@@ -1138,6 +1243,11 @@ return [
                 'name_en' => 'Hybrid Picking - Query Tote Picking Job',
                 'values' => [
                     'admin.hybrid-picking.get-order-job'
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'complete-hybrid-pickup',
+                    ],
                 ],
             ],
             [
@@ -1150,6 +1260,11 @@ return [
                 'depend_permissions' => [
                     'packing-materials-index',
                     'outbound-orders-search',
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-scan',
+                    ],
                 ],
             ],
             [
@@ -1168,33 +1283,17 @@ return [
         'name' => '退件订单',
         'name_en' => 'Return Orders',
         'children' => [
-            // [
-            //     'key' => 'return-orders.full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.return-orders.full-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'return-orders-users-access',
-            //     'name' => '仓库客户数据访问', //
-            //     'values' => [
-            //         'admin.return-orders.users-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'return-orders-commodities-access',
-            //     'name' => '仓库小包产品数据访问',
-            //     'values' => [
-            //         'admin.return-orders.commodities-access'
-            //     ],
-            // ],
             [
                 'key' => 'return-orders-index',
                 'name' => '退件订单列表',
                 'name_en' => 'Return Order List',
                 'values' => [
                     'admin.return-orders.index'
+                ],
+                'related_menus' => [
+                    'return-order-management' => [
+                        'return-order-list',
+                    ],
                 ],
             ],
             [
@@ -1218,6 +1317,11 @@ return [
                     'warehouse-storage-stock-take',
                     'warehouse-storage-stock-take-print',
                     'warehouse-entries-recommend',
+                ],
+                'related_menus' => [
+                    'return-order-management' => [
+                        'return-order-put-away',
+                    ],
                 ],
             ],
             [
@@ -1244,27 +1348,6 @@ return [
         'name' => '退仓订单',
         'name_en' => 'Return Warehouse Orders',
         'children' => [
-            // [
-            //     'key' => 'return-plan-entries-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.return-plan-entries.full-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'return-plan-entries-users-access',
-            //     'name' => '仓库客户数据访问', //
-            //     'values' => [
-            //         'admin.return-plan-entries.users-access'
-            //     ],
-            // ],
-            // [
-            //     'key' => 'return-plan-entries-commodities-access',
-            //     'name' => '仓库产品数据访问',
-            //     'values' => [
-            //         'admin.return-plan-entries.commodities-access'
-            //     ],
-            // ],
             [
                 'key' => 'return-plan-entries-list',
                 'name' => '退仓订单列表',
@@ -1273,6 +1356,11 @@ return [
                     'admin.return-plan-entries.list',
                     'admin.return-plan-entries.show-box',
                     'admin.return-plan-entries.show'
+                ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-list',
+                    ],
                 ],
             ],
             [
@@ -1283,6 +1371,11 @@ return [
                     'admin.return-plan-entries.put-away-shelves',
                     'admin.return-plan-entries.put-away-batch-shelves',
                     'admin.return-plan-entries.search',
+                ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-delete',
+                    ],
                 ],
             ],
             [
@@ -1299,7 +1392,12 @@ return [
                 'name_en' => 'Abnormal Goods List',
                 'values' => [
                     'admin.return-plan-entry-errors.index'
-                ]
+                ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-errors',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-plan-entry-errors-show',
@@ -1365,6 +1463,11 @@ return [
                     'warehouse-entries-recommend',
                     'warehouse-storage-stock-take-print',
                 ],
+                'related_menus' => [
+                    'return-plan-management' => [
+                        'return-plan-entry-scan',
+                    ],
+                ],
             ],
             [
                 'key' => 'return-plan-entries-print-label',
@@ -1391,6 +1494,11 @@ return [
                     'admin.truck.queries.show',
                     'admin.truck.queries.search',
                 ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-inquiry-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'truck.queries-update',
@@ -1408,6 +1516,11 @@ return [
                     'admin.truck.deliveries.index',
                     'admin.truck.deliveries.view',
                     'admin.truck.deliveries.show',
+                ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-delivery-list',
+                    ],
                 ],
             ],
             [
@@ -1429,6 +1542,11 @@ return [
                     'admin.truck.inbound-orders.index',
                     'admin.truck.inbound-orders.view',
                     'admin.truck.inbound-orders.show'
+                ],
+                'related_menus' => [
+                    'truck-service' => [
+                        'truck-service-inbound-outbound-orders',
+                    ],
                 ],
             ],
             [
@@ -1474,6 +1592,11 @@ return [
                     'admin.robot.robot-putaway-job.detail',
                     'admin.robot.robot-putaway-job.task',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-putaway-jobs',
+                    ],
+                ],
             ],
             [
                 'key' => 'robot-robot-order-jobs-index',
@@ -1482,6 +1605,12 @@ return [
                 'values' => [
                     'admin.robot.robot-order-jobs.index',
                     'admin.robot.robot-order-jobs.task',
+                ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-pickup-jobs',
+                        'robot-pickup-failed-orders',
+                    ],
                 ],
             ],
             [
@@ -1493,6 +1622,11 @@ return [
                     'admin.robot.robot-tote-bins.index',
                     'admin.robot.robot-tote.detail',
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-tote-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'robot-event-logs-index',
@@ -1501,12 +1635,18 @@ return [
                 'values' => [
                     'admin.robot.event-logs.index'
                 ],
+                'related_menus' => [
+                    'robot-management' => [
+                        'robot-event-logs',
+                    ],
+                ],
             ],
         ]
     ],
     [
         'key' => 'hybrid-picking',
         'name' => '混合拣货服务',
+        'name_en' => 'Hybrid Picking Services',
         'children' => [
             [
                 'key' => 'hybrid-picking-order-jobs-index',
@@ -1516,6 +1656,13 @@ return [
                     'admin.hybrid-picking.order-jobs.index',
                     'admin.hybrid-picking.order-job-tasks',
                 ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-job-list',
+                        'hybrid-picking-failed-list',
+                        'hybrid-picking-wait-scan',
+                    ],
+                ],
             ],
             [
                 'key' => 'hybrid-picking-event-logs-index',
@@ -1523,6 +1670,43 @@ return [
                 'name_en' => 'Query Hybrid Picking Job Logs',
                 'values' => [
                     'admin.hybrid-picking.event-logs.index'
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-event-logs',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-status',
+                'name' => '混合拣货-二次分拣统计',
+                'name_en' => 'Hybrid Picking - Resort Status',
+                'values' => [
+                    'admin.hybrid-picking.resort-status'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-get',
+                'name' => '混合拣货-二次分拣领取',
+                'name_en' => 'Hybrid Picking - Resort Get',
+                'values' => [
+                    'admin.hybrid-picking.resort-get'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-query',
+                'name' => '混合拣货-二次分拣查询',
+                'name_en' => 'Hybrid Picking - Resort Query',
+                'values' => [
+                    'admin.hybrid-picking.resort-query'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-finish',
+                'name' => '混合拣货-二次分拣完成',
+                'name_en' => 'Hybrid Picking - Resort Finish',
+                'values' => [
+                    'admin.hybrid-picking.resort-finish'
                 ],
             ],
         ]
@@ -1543,6 +1727,11 @@ return [
                     'admin.messages.destroy',
                     'admin.messages.destroy-storage'
                 ],
+                'related_menus' => [
+                    'message-management' => [
+                        'messages',
+                    ],
+                ],
             ],
             [
                 'key' => 'reminder-sorting-index',
@@ -1559,19 +1748,17 @@ return [
         'name' => '工单',
         'name_en' => 'Support Tickets',
         'children' => [
-            // [
-            //     'key' => 'support-tickets-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.support-tickets.full-access'
-            //     ],
-            // ],
             [
                 'key' => 'support-tickets-index',
                 'name' => '工单列表',
                 'name_en' => 'Ticket List',
                 'values' => [
                     'admin.support-tickets.index'
+                ],
+                'related_menus' => [
+                    'message-management' => [
+                        'support-tickets-list',
+                    ],
                 ],
             ],
             [
@@ -1609,13 +1796,6 @@ return [
         'name' => '转发前端对应用户面板的请求',
         'name_en' => 'Forward User Panel Requests',
         'children' => [
-            // [
-            //     'key' => 'user-panel-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.user-panel.full-access',
-            //     ],
-            // ],
             [
                 'key' => 'user-panel-reset-discounts-transfer',
                 'name' => '删除/重置用户折扣数据',
@@ -1667,6 +1847,7 @@ return [
             [
                 'key' => 'user-panel-confirm-vendors-transfer',
                 'name' => '审核用户渠道配置',
+                'name_en' => 'Review User Channel Config',
                 'values' => [
                     'admin.user-panel.confirm-vendors-transfer',
                 ],
@@ -1674,6 +1855,7 @@ return [
             [
                 'key' => 'user-panel-reset-vendors-transfer',
                 'name' => '重置用户渠道配置',
+                'name_en' => 'Reset User Channel Config',
                 'values' => [
                     'admin.user-panel.reset-vendors-transfer',
                 ],
@@ -1725,6 +1907,11 @@ return [
                 'values' => [
                     'admin.user-panel.take-invoices-to-bills-transfer',
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'user-statements-bill-list',
+                    ],
+                ],
             ],
             [
                 'key' => 'user-panel-export-invoices-transfer',
@@ -1741,6 +1928,11 @@ return [
                 'name_en' => 'View User Transactions',
                 'values' => [
                     'admin.user-panel.take-statements-transfer',
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'user-statements',
+                    ],
                 ],
             ],
             [
@@ -1782,6 +1974,11 @@ return [
                 'name_en' => 'Get Charge Packages',
                 'values' => [
                     'admin.user-panel.get-charge-packages-transfer'
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'charge-packages',
+                    ],
                 ],
             ],
             [
@@ -1831,13 +2028,6 @@ return [
         'name' => '账单与金额流水',
         'name_en' => 'Billing & Transactions',
         'children' => [
-            // [
-            //     'key' => 'user-statements-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.user-statements.full-access'
-            //     ],
-            // ],
             [
                 'key' => 'user-statements-index',
                 'name' => '金额流水列表',
@@ -1870,6 +2060,11 @@ return [
                     'admin.user-statements.create',
                     'admin.user-statements.store',
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-recharge',
+                    ],
+                ],
             ],
         ],
     ],
@@ -1878,13 +2073,6 @@ return [
         'name' => '数据统计',
         'name_en' => 'Statistics',
         'children' => [
-            // [
-            //     'key' => 'statistical-data-full-access',
-            //     'name' => '完整数据访问',
-            //     'values' => [
-            //         'admin.statistical-data.full-access'
-            //     ],
-            // ],
             [
                 'key' => 'statistical-data-outbound-orders',
                 'name' => '出库订单统计',
@@ -1955,6 +2143,11 @@ return [
                 'values' => [
                     'admin.daily-orders.index'
                 ],
+                'related_menus' => [
+                    'logistics-management' => [
+                        'daily-review',
+                    ],
+                ],
             ],
             [
                 'key' => 'manifests-create',
@@ -1975,6 +2168,11 @@ return [
                 'values' => [
                     'admin.shipping-channels.index'
                 ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'shipping-channels-setting',
+                    ],
+                ],
             ],
             [
                 'key' => 'shipping-channels-batch-query-warehouse-channels',
@@ -1990,6 +2188,11 @@ return [
                 'name_en' => 'Packing Materials List',
                 'values' => [
                     'admin.packing-materials.index'
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'packing-materials-setting',
+                    ],
                 ],
             ],
             [
@@ -2032,6 +2235,11 @@ return [
                 'name_en' => 'Warehouse Address List',
                 'values' => [
                     'admin.warehouse-address.index',
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'warehouse-address-setting',
+                    ],
                 ],
             ],
             [

@@ -19,6 +19,8 @@ Route::group(['middleware' => ['auth.guard:web', 'home'], 'namespace' => 'Home',
     Route::patch('outbound-orders/spread-batch-confirm', 'OutboundOrdersController@spreadBatchConfirm')->name('home.outbound-orders.spread-batch-confirm');
     // 批量删除
     Route::delete('outbound-orders/spread-batch-delete', 'OutboundOrdersController@spreadBatchDelete')->name('home.outbound-orders.spread-batch-delete');
+    // 草稿订单批量修改包材信息
+    Route::patch('outbound-orders/update-order-package-type', 'OutboundOrdersController@updateOrderPackageType')->name('home.outbound-orders.update-order-package-type');
 
     // 更改状态：小包确认/取消确认 也走这里
     Route::patch('outbound-orders/{id}/change-state', 'OutboundOrdersController@changeState')->name('home.outbound-orders.change-state');
@@ -135,7 +137,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     Route::patch('outbound-order-delivery-boxes/{id}/upload-tracking', 'OutboundOrderDeliveryBoxesController@uploadTracking')->name('admin.outbound-order-delivery-boxes.upload-tracking');
     Route::post('outbound-order-delivery-boxes/{id}/get-label', 'OutboundOrderDeliveryBoxesController@getLabel')->name('admin.outbound-order-delivery-boxes.get-label');
-
+    Route::post(
+        'delivery-boxes/batch-store',
+        'OutboundOrderDeliveryBoxesController@batchStore'
+    )->name('admin.outbound-order-delivery-boxes.batch-store');
+    Route::get(
+        'delivery-boxes/get-store-box-data',
+        'OutboundOrderDeliveryBoxesController@getStoreBoxData'
+    )->name('admin.outbound-order-delivery-boxes.get-store-box-data');
     Route::resource('delivery-boxes', 'OutboundOrderDeliveryBoxesController', ['as' => 'admin']);
+
     Route::delete('delivery-boxes/{id}/delete-all', 'OutboundOrderDeliveryBoxesController@deleteAllBox')->name('admin.outbound-order-delivery-boxes.delete-all');
 });

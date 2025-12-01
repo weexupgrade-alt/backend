@@ -20,4 +20,12 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
 
     Route::get('order-job-status', 'ScanToteController@orderJobStatus')->name('order-job-status');
     Route::get('get-order-job', 'ScanToteController@getOrderJobs')->name('get-order-job');
+
+    // 二次分拣任务情况
+    Route::get('resort-status', 'HybridPickingOrderJobsController@resortStatus')->name('resort-status');
+    Route::post('resort-get', 'HybridPickingOrderJobsController@resortGet')->name('resort-get');
+
+    // 完成二次分拣任务
+    Route::post('resort-query', 'HybridPickingOrderJobsController@resortQuery')->name('resort-query');
+    Route::post('resort-finish', 'HybridPickingController@resortFinish')->name('resort-finish');
 });

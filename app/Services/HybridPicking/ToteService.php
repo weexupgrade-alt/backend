@@ -180,7 +180,9 @@ class ToteService
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
             ->with('tasks', function ($query) {
-                $query->with('picks');
+                $query->with('picks')
+                    // 只查询未提交的任务
+                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKED]);
             })
             ->get();
     }
@@ -307,8 +309,8 @@ class ToteService
             // 如果是 SINGLE 任务，直接返回 X1 料箱
             return 'X1';
         } else {
-            // 如果是 STANDARD 任务，直接返回 W30 料箱
-            return 'W30';
+            // 如果是 STANDARD 任务，直接返回 W9X 料箱
+            return 'W9X';
         }
 //        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
 //        $orderJobToteType = null;

@@ -14,6 +14,8 @@ use Vtiful\Kernel\Excel;
 
 class ExcelReader
 {
+    public static string $importStatusIng = 'importing'; // 导入中状态
+    public static string $importStatusEd = 'imported'; // 导入完成状态
     protected array $map = [];
 
     /**

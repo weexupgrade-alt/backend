@@ -156,7 +156,7 @@ class StorageManager
             $commodityIdShelvesList = collect($shelvesData)->pluck('commodity_id')->toArray();
             /** @psalm-suppress InaccessibleProperty */
             foreach ($stockTake->items as $item) {
-                //清点数量为0的跳过
+                //清点数量为0的跳过 以及 剩余上架数量为0的也跳过
                 if ($item->count <= 0) {
                     continue;
                 }
@@ -164,13 +164,18 @@ class StorageManager
                     throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.commodity-not-shelved'));
                 }
                 foreach ($shelvesData as $datum) {
-                    if ($datum['commodity_id'] == $item->commodity_id) {
-                        $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
-                            return $row['commodity_id'] == $item->commodity_id;
-                        })->sum('count');
-                        if ($commodityShelvesCount != intval($item->count)) {
-                            $commodity = $item->commodity;
-                            throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
+                    $stocktakeItemId = $datum['stocktake_item_id'] ?? null;
+                    if ($stocktakeItemId) {
+                        if ($stocktakeItemId == $item->id) {
+                            if ($datum['commodity_id'] == $item->commodity_id) {
+                                $commodityShelvesCount = collect($shelvesData)->filter(function ($row) use ($item) {
+                                    return $row['commodity_id'] == $item->commodity_id;
+                                })->sum('count');
+                                if ($commodityShelvesCount != intval($item->count - $item->put_item_count)) {
+                                    $commodity = $item->commodity;
+                                    throw new LogicException(Helper::trans('storage-manager.validate-stock-take-and-put-away-data-agree.stock-take-shelves-count-mismatch', ['barCode' => $commodity->barCode]));
+                                }
+                            }
                         }
                     }
                 }
@@ -436,6 +441,7 @@ class StorageManager
             $query->withoutGlobalScopes($withoutGlobalScopes);
         }
         $query->whereNull('commodity_id')
+            ->whereNull('user_id')
             ->where('warehouse_id', $warehouseId)
             ->where('storage_area', $warehouseArea)
             ->whereNotIn('id', $excludeIds)

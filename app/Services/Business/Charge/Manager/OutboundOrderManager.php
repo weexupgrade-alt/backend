@@ -19,6 +19,8 @@ class OutboundOrderManager extends ChargeManager
     public const PACKAGE_NAME_OUTBOUND_ORDER = 'outbound_order';
 
     private $chargeItemsAtOnceData = null; // 优化扣费速度
+    private $chargeItemsAtOnceDataParallel = null;
+    private $chargedMeta = [];
 
     public function __construct(OutboundOrder $shippingOrder)
     {
@@ -27,8 +29,8 @@ class OutboundOrderManager extends ChargeManager
 
     public function chargeItemsAtOnceParallel()
     {
-        if (!$this->chargeItemsAtOnceData) {
-            $this->chargeItemsAtOnceData =  collect([
+        if (!$this->chargeItemsAtOnceDataParallel) {
+            $this->chargeItemsAtOnceDataParallel = collect([
                 $this->getShippingCharge(),
                 $this->getSigconCharge(),
                 $this->getHandleCharge(),
@@ -46,7 +48,7 @@ class OutboundOrderManager extends ChargeManager
                 return $item && $item->base() > 0;
             })->toArray();
         }
-        return $this->chargeItemsAtOnceData;
+        return $this->chargeItemsAtOnceDataParallel;
     }
 
     private function isManualPriceTable()
@@ -80,81 +82,111 @@ class OutboundOrderManager extends ChargeManager
 
     public function chargeItemsAtOnce()
     {
-        if ($this->isManualPriceTable()) {
-            // 手动设置的价格表
-            $priceItem = [
-                static::getChargeName('CHARGE_NAME_SHIPPING'),
-                static::getChargeName('CHARGE_NAME_HANDLE'),
-                static::getChargeName('CHARGE_NAME_PACKING'),
-                static::getChargeName('CHARGE_NAME_SERVICE'),
-                static::getChargeName('CHARGE_NAME_FUEL'),
+        if (!$this->chargeItemsAtOnceData) {
+            // 基础信息参数，保存到 charged_meta 中
+            $length = $this->chargeable->length;
+            $width = $this->chargeable->width;
+            $height = $this->chargeable->height;
+            $weight = $this->chargeable->weight;
+            $address = $this->chargeable->shipToAddress();
+            $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
+
+            $baseMeta = [
+                    'address' => $address,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'actual_weight' => $weight,
+                    'total_volume' => $totalVolume,
             ];
-            $manualPriceTable = [];
-            foreach ($priceItem as $itemName) {
-                $manualPriceTable[] = new ChargeItem($itemName, $this->chargeable->getPriceTableItemPrice($itemName, true));
+
+            if ($this->isManualPriceTable()) {
+                // 手动设置的价格表
+                $priceItem = [
+                    static::getChargeName('CHARGE_NAME_SHIPPING'),
+                    static::getChargeName('CHARGE_NAME_HANDLE'),
+                    static::getChargeName('CHARGE_NAME_PACKING'),
+                    static::getChargeName('CHARGE_NAME_SERVICE'),
+                    static::getChargeName('CHARGE_NAME_FUEL'),
+                ];
+                $manualPriceTable = [];
+                foreach ($priceItem as $itemName) {
+                    $manualPriceTable[] = new ChargeItem($itemName, $this->chargeable->getPriceTableItemPrice($itemName, true));
+                }
+                $this->syncChargedMeta($baseMeta);
+                $this->chargeItemsAtOnceData = collect($manualPriceTable)->filter(function ($item, $key) {
+                    return $item && $item->base() > 0;
+                })->toArray();
+            } else {
+                $service = app('user_panel');
+
+                $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
+                $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
+                $isSigcon = $this->chargeable->isSigcon() ?? false;
+                $isResicence = isset($address->is_residence) ? $address->is_residence == 1 : false;
+                $shipToState = $address->state ?? '';
+                $shipFromState = $this->chargeable->shipFromAddress()->state ?? '';
+                $packingCharge = $this->chargeable->packing_charge ?? 0;
+
+                $orderWeight = $weight;
+                $trayCount = $this->getTrayCount();
+                if ($this->chargeable->packingMaterial) {
+                    $orderWeight += $this->chargeable->packingMaterial->weight;
+                }
+                $orderItemsCount = $this->chargeable->countItems();
+                // 计费需要计算的额外参数
+                $extraParam = [
+                    'shipping_channel_key' => $this->chargeable->shipping_channel_key,
+                    'postal_code' => $postalCode,
+                    'country_code' => $countryCode,
+                    'is_sigcon' => $isSigcon,
+                    'is_residence' => $isResicence,
+                    'ship_to_state' => $shipToState,
+                    'ship_from_state' => $shipFromState,
+                    'packing_material_charge' => $packingCharge,
+                    'length' => $length,
+                    'width' => $width,
+                    'height' => $height,
+                    'weight' => $weight,
+                    'total_volume' => $totalVolume,
+                    'chargeable_id' => (string)$this->chargeable->id,
+                    'chargeable_class' => get_class($this->chargeable),
+                    // 处理费
+                    'order_weight' => (float)$orderWeight,
+                    'tray_count' => $trayCount,
+                    'order_items_count' => $orderItemsCount,
+                    'order_type' => $this->chargeable->order_type
+                ];
+
+                $res = $service->getChargePackages(
+                    self::PACKAGE_NAME_OUTBOUND_ORDER,
+                    UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
+                    UserPanelService::CHARGE_TYPE_AT_ONCE,
+                    $this->chargeable->currency,
+                    $this->chargeable->user_id,
+                    $this->chargeable->warehouse_id,
+                    $extraParam,
+                    true
+                );
+                $priceTable = isset($res['price_table']) ? $res['price_table'] : $res;
+                $metaData = $res['meta_data'] ?? [];
+
+                $this->syncChargedMeta(array_merge($baseMeta, [
+                    'zone' => array_get($metaData, 'shipping_zone', ''),
+                    'weight' => array_get($metaData, 'shipping_weight', 0),
+                    'volume_weight' => array_get($metaData, 'volume_weight', 0),
+                    'over_long_weight' => array_get($metaData, 'over_weight', 0),
+                    'over_long' => array_get($metaData, 'is_over_long', false),
+                    'over_weight' => array_get($metaData, 'is_over_weight', false),
+                    'shipping_charge' => array_get($metaData, 'base_shipping_charge', 0),
+                    'base_shipping_charge' => array_get($metaData, 'base_shipping_charge', 0),
+                    'extra_shipping_charge' => array_sum([array_get($metaData, 'over_long_price', 0), array_get($metaData, 'over_weight_price', 0), array_get($metaData, 'over_large_price', 0)]),
+                    'remote_extra_shipping_charge' => array_get($metaData, 'remote_extra_shipping_charge', 0),
+                ]));
+                $this->chargeItemsAtOnceData = $priceTable;
             }
-            return collect($manualPriceTable)->filter(function ($item, $key) {
-                return $item && $item->base() > 0;
-            })->toArray();
         }
-        $service = app('user_panel');
-
-        $length = $this->chargeable->length;
-        $width = $this->chargeable->width;
-        $height = $this->chargeable->height;
-        $weight = $this->chargeable->weight;
-        $totalVolume = OutboundOrder::getTotalVolume($this->chargeable);
-        $postalCode = $this->chargeable->getCustomPostalCode() ?? '';
-        $countryCode = $this->chargeable->getCustomCountryCode() ?? '';
-        $isSigcon = $this->chargeable->isSigcon() ?? false;
-        $address = $this->chargeable->shipToAddress();
-        $isResicence = isset($address->is_residence) ? $address->is_residence == 1 : false;
-        $shipToState = $address->state ?? '';
-        $shipFromState = $this->chargeable->shipFromAddress()->state ?? '';
-        $packingCharge = $this->chargeable->packing_charge ?? 0;
-
-        $orderWeight = $weight;
-        $trayCount = $this->getTrayCount();
-        if ($this->chargeable->packingMaterial) {
-            $orderWeight += $this->chargeable->packingMaterial->weight;
-        }
-        $orderItemsCount = $this->chargeable->countItems();
-        // 计费需要计算的额外参数
-        $extraParam = [
-            'shipping_channel_key' => $this->chargeable->shipping_channel_key,
-            'postal_code' => $postalCode,
-            'country_code' => $countryCode,
-            'is_sigcon' => $isSigcon,
-            'is_residence' => $isResicence,
-            'ship_to_state' => $shipToState,
-            'ship_from_state' => $shipFromState,
-            'packing_material_charge' => $packingCharge,
-            'length' => $length,
-            'width' => $width,
-            'height' => $height,
-            'weight' => $weight,
-            'total_volume' => $totalVolume,
-            'chargeable_id' => (string)$this->chargeable->id,
-            'chargeable_class' => get_class($this->chargeable),
-            // 处理费
-            'order_weight' => (float)$orderWeight,
-            'tray_count' => $trayCount,
-            'order_items_count' => $orderItemsCount,
-            'order_type' => $this->chargeable->order_type
-        ];
-        $packageTable = $service->getChargePackages(
-            self::PACKAGE_NAME_OUTBOUND_ORDER,
-            UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $this->chargeable->currency,
-            $this->chargeable->user_id,
-            $this->chargeable->warehouse_id,
-            $extraParam
-        );
-
-        return collect($packageTable)->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
+        return $this->chargeItemsAtOnceData;
     }
     public function doChargeSuccess()
     {
@@ -180,7 +212,7 @@ class OutboundOrderManager extends ChargeManager
         }
 
         // 基础价格存在最低价，则基础价格要取最低价与计算价格中较大的那个
-        $hasLowest = $channel->getAttribute('lowest_price');
+        $hasLowest = $channel->getLowestPrice();
         $zone = $channel->getAttribute('zone');
         if ($hasLowest && $zone) {
             $shippingCharge = ($shippingCharge > $hasLowest["z{$zone}"]) ? $shippingCharge : $hasLowest["z{$zone}"];
@@ -338,8 +370,8 @@ class OutboundOrderManager extends ChargeManager
             // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
             $handleCharge = max($handleCharge, $charge);
 
-            // 10月1日之前沿用历史处理费
-            if (Carbon::now()->lt(Carbon::parse('2025-10-01'))) {
+            // 2026年1月1日之前沿用历史处理费
+            if (Carbon::now()->lt(Carbon::parse('2026-01-01'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1,
                     Warehouse::CURRENCY_CAD => 1,
@@ -367,8 +399,8 @@ class OutboundOrderManager extends ChargeManager
             $packingCharge = $this->chargeable->getPriceTableItemPrice($chargeName, true);
         } else {
             $channel = $this->chargeable->getShippingChannel();
-            $channelPackingCharge = $channel->getAttribute('charge_packing');
-            $packingCharge = $channelPackingCharge ?: $this->chargeable->packing_charge;
+            $channelPackingCharge = $channel->getChargePacking();
+            $packingCharge = $channelPackingCharge !== null ? $channelPackingCharge : $this->chargeable->packing_charge;
 
             // 如果渠道指定了包材费，即使订单没有选择包材也需要算折扣
             if ($this->chargeable->package_id > 0 || $channelPackingCharge) {
@@ -394,7 +426,7 @@ class OutboundOrderManager extends ChargeManager
     private function getLongestSideExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }
@@ -417,7 +449,7 @@ class OutboundOrderManager extends ChargeManager
     private function getPostalCodeExtraPrice()
     {
         $channel = $this->chargeable->getShippingChannel();
-        $chargeSetting = $channel->getAttribute('charge_service');
+        $chargeSetting = $channel->getChargeService();
         if (!$chargeSetting) {
             return 0;
         }
@@ -609,29 +641,89 @@ class OutboundOrderManager extends ChargeManager
         if (!$this->isBusySeason()) {
             return null;
         }
-        $overLongPrice = $this->getOverLongPrice();
-        $overWeightPrice = $this->getOverWeightPrice();
-        $overLargePrice = $this->getOverLargePrice();
 
-        if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
-            $charge = $this->getBusySeasonPrice('long_weight');
-            return new ChargeItem(
-                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                $charge
-            );
-        } elseif ($overLargePrice->price() > 0) {
-            $charge = $this->getBusySeasonPrice('large');
-            return new ChargeItem(
-                static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
-                $charge
-            );
-        } else {
-            return null;
+        $channel = $this->chargeable->getShippingChannel();
+        if ($channel) {
+            $channelPrice = $channel->getBusySeasonPrice();
+            $calcType = $channelPrice['calculate_type'] ?? '';
+
+            if ($calcType == 'over_price') {
+                $overLongPrice = $this->getOverLongPrice();
+                $overWeightPrice = $this->getOverWeightPrice();
+                $overLargePrice = $this->getOverLargePrice();
+
+                if ($overLongPrice->price() > 0 || $overWeightPrice->price() > 0) {
+                    $charge = $this->getBusySeasonOverPrice($channelPrice, 'long_weight');
+                    return new ChargeItem(
+                        static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                        $charge
+                    );
+                } elseif ($overLargePrice->price() > 0) {
+                    $charge = $this->getBusySeasonOverPrice($channelPrice, 'large');
+                    return new ChargeItem(
+                        static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                        $charge
+                    );
+                }
+            }
+
+            if ($calcType == 'weight_stage') {
+                $shippingResult = $this->chargeable->getShippingPrice(true);
+                $shippingZone = array_get($shippingResult, 'chargeable.zone');
+                $shippingWeight = array_get($shippingResult, 'chargeable.weight');
+                $charge = $this->getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight);
+                return new ChargeItem(
+                    static::getChargeName('CHARGE_NAME_BUSY_SEASON'),
+                    $charge
+                );
+            }
         }
+        return null;
     }
 
     protected function getTrayCount()
     {
         return $this->chargeable->meta['tray_count'] ?? 0;
+    }
+
+    protected function syncChargedMeta($extra = [])
+    {
+        if (empty($this->chargedMeta)) {
+            $order = $this->chargeable;
+            $channel = $this->chargeable->getShippingChannel();
+            $this->chargedMeta =  [
+                "key" => get_class($order) . "-" . ($order->getOrderId() ?: $order->id),
+                "attributes" => $channel->toArray(),
+                "warehouse" => $order->warehouse_id,
+                "address" => [],
+                "zone" => '',
+                // 扫描实重
+                "actual_weight" => 0,
+                "actual_weight_unit" => 'g',
+                // 产品总重
+                "items_weight" => $order->itemsWeight(),
+                "items_weight_unit" => 'g',
+                // 体积重
+                'volume_weight' => 0,
+                "volume_weight_unit" => 'g',
+                // 计费重 = max(扫描实重, 体积重, 产品总重)
+                'weight' => 0,
+                'weight_unit' => $channel->getPriceTableWeightUnit(),
+                "length" => 0,
+                "width" => 0,
+                "height" => 0,
+                "base_shipping_charge" => 0,
+                "over_long" => false,
+                "over_long_weight" => 0,
+                "over_weight" => false,
+                "extra_shipping_charge" => 0,
+                "remote_extra_shipping_charge" => 0,
+                "shipping_charge" => 0,
+                "cal_price_without_zone" => false,
+            ];
+        }
+
+        $this->chargedMeta = array_merge($this->chargedMeta, $extra);
+        $this->meta['charged_meta'] = $this->chargedMeta;
     }
 }

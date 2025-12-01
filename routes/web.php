@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminPermissionController;
 use App\Http\Controllers\AsyncTask\BackendTaskController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
@@ -36,13 +37,13 @@ Route::post('/home/online-charge/join-pay-bank', 'Home\OnlineChargeController@jo
 Route::get('/support-tickets-notice', 'SupportTicketController@index');
 
 // 异步导出回调方法
-Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback']);
-Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask']);
-Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData']);
+Route::post('/async-excel-writer-callback', [BackendTaskController::class, 'asyncExcelWriterCallback'])->middleware('async.api');
+Route::post('/async-excel-reader-task', [BackendTaskController::class, 'asyncExcelReaderTask'])->middleware('async.api');
+Route::post('/async-check-data', [BackendTaskController::class, 'asyncCheckData'])->middleware('async.api');
 // 异步导出-记录本次导出需要导出的所有主键 Id
-Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData'])->name('admin.async-excel-writer-task-data');
+Route::post('/async-excel-writer-task-data', [BackendTaskController::class, 'asyncExcelWriterTaskData'])->name('admin.async-excel-writer-task-data')->middleware('async.api');
 // 异步导出-通过接口的形式获取一批导出数据
-Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData'])->name('admin.async-excel-writer-task-get-data');
+Route::get('/async-excel-writer-task-get-data', [BackendTaskController::class, 'asyncExcelWriterTaskGetData'])->name('admin.async-excel-writer-task-get-data')->middleware('async.api');
 
 // 用户面板查询
 Route::post('/shipping-channel-query', 'UserPanel\ShippingChannelsController@query')
@@ -88,6 +89,7 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         // 入库单
         Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('home.warehouse-entries.spread-batch-delete');
         Route::post('warehouse-entries/batch-create', 'WarehouseEntriesController@batchStore')->name('home.warehouse-entries.batch-store');
+        Route::post('warehouse-entries/batch-create-box', 'WarehouseEntriesController@batchStoreBox')->name('home.warehouse-entries.batch-store-boxes');
         Route::get('warehouse-entries/{id}/print', 'WarehouseEntriesController@print')->name('home.warehouse-entries.print');
         Route::patch('warehouse-entries/{id}/change-state', 'WarehouseEntriesController@changeState')->name('home.warehouse-entries.change-state');
         Route::resource('warehouse-entries', 'WarehouseEntriesController', ['as' => 'home']);
@@ -343,6 +345,15 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-storage/set-storage-allow-type',
         'WarehouseStorageController@setStorageAllowType'
     )->name('admin.warehouse-storage.set-storage-allow-type');
+    // 关于pda上架相关
+    Route::get(
+        'warehouse-storage/get-stock-barcode-recommend',
+        'WarehouseStorageController@getStockBarcodeRecommend'
+    )->name('admin.warehouse-storage.get-stock-barcode-recommend');
+    Route::post(
+        'warehouse-entries/pda-put-away',
+        'WarehouseEntriesController@pdaPutAway'
+    )->name('admin.warehouse-entries.pda-put-away');
 
     // 入库单
     Route::delete('warehouse-entries/spread-batch-delete', 'WarehouseEntriesController@spreadBatchDelete')->name('admin.warehouse-entries.spread-batch-delete');
@@ -498,4 +509,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('activity-logs/list', [\App\Http\Controllers\Admin\ActivityLogController::class, 'list'])->name('admin.data-compass.activity-logs-list');
 
     Route::get('helper/format-tracking', 'HelperController@formatTracking')->name('admin.helper.format-tracking');
+
+    // 权限管理
+    Route::get('permissions/tree', 'AdminPermissionsController@tree')->name('admin.permissions.tree');
+    Route::post('permissions', 'AdminPermissionsController@store')->name('admin.permissions.store');
+    Route::put('permissions/{permission}', 'AdminPermissionsController@update')->name('admin.permissions.update');
+    Route::delete('permissions/{permission}', 'AdminPermissionsController@destroy')->name('admin.permissions.destroy');
 });

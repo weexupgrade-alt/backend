@@ -19,6 +19,7 @@ use App\Http\Requests\Home\OutboundOrdersController\RemarkSaveRequest;
 use App\Http\Requests\Home\OutboundOrdersController\ShowRequest;
 use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchConfirmRequest;
 use App\Http\Requests\Home\OutboundOrdersController\SpreadBatchDeleteRequest;
+use App\Http\Requests\Home\ReturnOrdersController\UpdateOrderPackageTypeRequest;
 use App\Http\Requests\OutboundOrderRequest;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
@@ -171,15 +172,14 @@ class OutboundOrdersController extends BaseController
         $ids = $request->input('ids', null);
 
         $isOutOfStock = $request->input('isOutOfStock', null);
-        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
-            $isOutOfStock = true;
-        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
-            $isOutOfStock = false;
-        }
+
         // 精准查询移除时间限制
         $removeTime = false;
         $this->user = \auth()->user();
-        $ordersQuery = OutboundOrder::query()->where('user_id', \auth()->id())->with(['items', 'shipTo', 'shipOrderAddress']);
+        $ordersQuery = OutboundOrder::query()
+            ->where('user_id', \auth()->id())
+            ->with(['items', 'shipTo', 'shipOrderAddress'])
+            ->excludeImporting();// 排除导入中的数据
         if (!$request->input('getIds')) {// 因为导出的时候会使用这个标识，不想在导出获取本次导出的 Ids 不想被这个排序影响
             $ordersQuery->orderBy('outbound_orders.created_at', $createdAtOrder)
                 ->orderBy('id', 'desc');
@@ -207,25 +207,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->where('warehouse_id', $warehouseId);
         }
 
-        if ($SKU) {
-            $querySkus = explode(',', $SKU);
-            $commodities = Commodity::query()->select(['id', 'user_id'])
-                ->whereIn('SKU', $querySkus)
-                ->orWhereIn('barCode', $querySkus)
-                ->get();
-            if ($commodities->isNotEmpty()) {
-                $ordersQuery->whereExists(function ($query) use ($commodities) {
-                    $query->select(DB::raw(1))
-                        ->from('order_items')
-                        ->whereColumn('outbound_orders.id', 'order_items.orderable_id')
-                        ->whereIn('order_items.commodity_id', $commodities->pluck('id'))
-                        ->whereNull('order_items.deleted_at');
-                });
-            } else {
-                $ordersQuery->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
-            }
-        }
-
         if ($queryChannel) {
             $ordersQuery->where('shipping_channel_key', $queryChannel);
         }
@@ -248,44 +229,25 @@ class OutboundOrdersController extends BaseController
 
         // 订单号 或 跟踪号查询
         if ($queryMultiOrderId) {
-            $queryOrderIds = explode(',', $queryMultiOrderId);
-            // 先提前找出订单，避免复杂的查询；
-            $idsByOrderId = OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                ->where(function ($query) use ($queryOrderIds) {
-                    $query->whereIn('orderId', $queryOrderIds)
-                        ->orWhereIn('tracking_no', $queryOrderIds)
-                        ->orWhereIn('erp_order_id', $queryOrderIds);
-                })
-                ->pluck('id')->toArray();
-
-            $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
-                ->pluck('order_id')
-                ->toArray();
-
-            $ordersQuery->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
+            $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId, $this->user->id);
             $removeTime = true;
         }
 
         if ($queryRefNo) {
-            $queryRefNos = explode(",", $queryRefNo);
-            $idsByRefNo =  OutboundOrder::withTrashed()->where('user_id', $this->user->id)
-                ->where(function ($query) use ($queryRefNos) {
-                    $query->whereIn('ref_no', $queryRefNos)
-                        ->orWhereIn('reference_1', $queryRefNos)
-                        ->orWhereIn('reference_2', $queryRefNos);
-                })
-                ->pluck('id')->toArray();
-            $ordersQuery->whereIn('id', $idsByRefNo);
+            $ordersQuery->refNo($queryRefNo, $this->user->id);
             $removeTime = true;
         }
 
         if ($queryContactName) {
-            $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $this->user->id)->whereHas('shipTo', function ($query) use ($queryContactName) {
-                $query->where('contact_name', $queryContactName);
-            })->pluck('id')->toArray();
-            $ordersQuery->whereIn('id', $idsByContactName);
+            $ordersQuery->contactName($queryContactName, $this->user->id);
             $removeTime = true;
         }
+
+        if ($SKU) {
+            $removeTime = true;
+            $ordersQuery->bySKU($SKU);
+        }
+
 
         if (!$removeTime) {
             if ($queryDateRange) {
@@ -298,6 +260,7 @@ class OutboundOrdersController extends BaseController
             }
             $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
         }
+
 
         if ($currentState == 'confirmed') {
             $ordersQuery->confirmed();
@@ -313,11 +276,7 @@ class OutboundOrdersController extends BaseController
             }
         }
 
-        if (true === $isOutOfStock) {
-            $ordersQuery->where('stock_sufficiency', false);
-        } elseif (false === $isOutOfStock) {
-            $ordersQuery->where('stock_sufficiency', true);
-        }
+        $ordersQuery->outOfStock($isOutOfStock);
 
         $returnParams = [
             'startDate' => $startDate,
@@ -637,7 +596,9 @@ class OutboundOrdersController extends BaseController
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
-
+        if ($order->state == OutboundOrder::STATE_DRAFT && $order->isSfOrder()) {
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
+        }
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             if ($order->state != OutboundOrder::STATE_DRAFT) {
                 throw new LogicException(Helper::trans('outbound-orders.update.invalid-state'));
@@ -1883,5 +1844,45 @@ class OutboundOrdersController extends BaseController
         return $this->response([
             'commodity' => $resources,
         ]);
+    }
+
+    /**
+     * 订单在草稿状态下批量修改订单包材
+     */
+    public function updateOrderPackageType(UpdateOrderPackageTypeRequest $request)
+    {
+        // 拿取需要修改的订单，并且循环进行修改
+        $ids = $request->input('ids');
+        $packageType = $request->input('packageType', null);
+        $orders = OutboundOrder::query()->whereIn('id', $ids)->get();
+
+        $orders->each(function ($order) use ($packageType) {
+            // 判断下订单类型，只有在 一件代发、平台自提（上传）、平台自提（直连）类型出库单
+            // 以及草稿状态下的出库单才可以修改
+            if (
+                !in_array($order->order_type, [
+                    OutboundOrder::TYPE_OUTBOUND_ORDER,
+                    OutboundOrder::TYPE_CUSTOMER_LABEL,
+                    OutboundOrder::TYPE_BILL_TO_THIRD,
+                ])
+            ) {
+                throw new LogicException(
+                    Helper::trans('outbound-orders.update-package-type.invalid-order-type', [
+                        'orderId' => $order->orderId,
+                        'orderType' => $order->order_type,
+                    ])
+                );
+            }
+            if ($order->state != OutboundOrder::STATE_DRAFT) {
+                throw new LogicException(
+                    Helper::trans('outbound-orders.update-package-type.invalid-order-status', [
+                        'orderId' => $order->orderId,
+                    ])
+                );
+            }
+            $order->package_type = $packageType;
+            $order->save();
+        });
+        return $this->response();
     }
 }
