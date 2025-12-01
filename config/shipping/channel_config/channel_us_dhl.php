@@ -203,7 +203,7 @@ return [
         'price_table' => 'dhl_ec_exp_max',
         'price_table_weight_unit' => 'g',
         'use_warehouse_zone' => 'true',
-        'use_remote_zone' => 'true',
+        'has_block_area' => 'true',
         'remote_extra_table' => 'dhl_zone',
         'remote_extra_price' => [
             'default' => 1.75,
@@ -222,7 +222,7 @@ return [
             'second_long_side',
             'third_long_side',
             'tracking_url',
-            'use_remote_zone',
+            'has_block_area',
             'use_warehouse_zone',
             'vol_weight_parameter',
             'volume_equation',

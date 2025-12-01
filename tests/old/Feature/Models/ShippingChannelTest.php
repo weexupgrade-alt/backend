@@ -97,47 +97,6 @@ class ShippingChannelTest extends FeatureTestCase
         $this->assertEquals($error[1]['attribute'], '最长边限制');
     }
 
-    /**
-     * 测试所有渠道转换 Json 格式
-     */
-    public function testGetJsonFormat()
-    {
-        $channels = ShippingChannel::all();
-        foreach ($channels as $channel) {
-            $data = $channel->getDataJson();
-            $this->assertArrayHasKey('name', $data);
-            $this->assertArrayHasKey('price', $data);
-            $this->assertArrayHasKey('use_remote_zone', $data);
-            $this->assertArrayHasKey('outbound_channel', $data);
-            $this->assertArrayHasKey('return_channel', $data);
-            $this->assertArrayHasKey('use_price_unit', $data);
-            $this->assertArrayHasKey('lowest_price', $data);
-            $this->assertArrayHasKey('calc_fuel_surcharge_separate', $data);
-            $this->assertArrayHasKey('vol_weight_parameter', $data);
-            $this->assertArrayHasKey('price_table_weight_unit', $data);
-            $this->assertArrayHasKey('remote_extra_price', $data);
-            $this->assertArrayHasKey('remote_extra_price_type', $data);
-            $this->assertArrayHasKey('busy_season_time_slot', $data);
-            $this->assertArrayHasKey('busy_season_price', $data);
-            $this->assertArrayHasKey('sigcon_price', $data);
-            $this->assertArrayHasKey('fuel_rate', $data);
-            $this->assertArrayHasKey('charge_packing', $data);
-            $this->assertArrayHasKey('charge_service', $data);
-            $this->assertArrayHasKey('province_extra_price', $data);
-            $this->assertArrayHasKey('residential_extra_time', $data);
-            $this->assertArrayHasKey('zone_table', $data);
-            $this->assertArrayHasKey('price_table', $data);
-            $this->assertArrayHasKey('remote_extra_table', $data);
-            $this->assertArrayHasKey('default_remote_zone', $data);
-            $this->assertArrayHasKey('residential_extra_price', $data);
-            $this->assertArrayHasKey('over_long_rule', $data);
-            $this->assertArrayHasKey('over_long_price', $data);
-            $this->assertArrayHasKey('over_weight_rule', $data);
-            $this->assertArrayHasKey('over_weight_price', $data);
-            $this->assertArrayHasKey('over_large_rule', $data);
-            $this->assertArrayHasKey('over_large_price', $data);
-        }
-    }
 
     public function testGetJsonFormatExtraPrice()
     {

@@ -5,7 +5,7 @@ namespace App\Console\Commands\Ones\Release\Shipping;
 use App\ChannelsConfig;
 use App\Exceptions\LogicException;
 use App\Models\ChannelsPriceTable;
-use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\ShippingChannel;
@@ -89,14 +89,15 @@ class InitShippingRemoteExtraTable extends Command
         }
 
         // 将偏远地区表写入数据库内
-        $remoteArea = new ChannelsRemoteAreaTable([
+        $blockAreaConfig = config('shipping.block_area') ?? [];
+        $remoteArea = new ChannelsBlockArea([
             'key' => 'default',
-            'remote_area' => config('shipping.remote_area_zone')['default']
+            'block_area' => $blockAreaConfig['default'] ?? []
         ]);
         $remoteArea->save();
-        $remoteArea = new ChannelsRemoteAreaTable([
+        $remoteArea = new ChannelsBlockArea([
             'key' => 'ups_cad_ground',
-            'remote_area' => []
+            'block_area' => []
         ]);
         $remoteArea->save();
         return 1;

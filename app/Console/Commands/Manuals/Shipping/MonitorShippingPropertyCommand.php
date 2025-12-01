@@ -5,7 +5,7 @@ namespace App\Console\Commands\Manuals\Shipping;
 use App\ChannelsConfig;
 use App\Helper;
 use App\Models\ChannelsPriceTable;
-use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\Models\WarehouseShippingChannel;
@@ -130,48 +130,62 @@ class MonitorShippingPropertyCommand extends Command
         $result = self::checkZoneTableData($rawConfig);
         $this->recordChange('check_zone_table_data', $result, $level);
 
-        $result = self::checkRemoteAreaData($rawConfig);
-        $this->recordChange('check_remote_area_data', $result, $level);
+        $result = self::checkBlockAreaData($rawConfig);
+        $this->recordChange('check_block_area_data', $result, $level);
     }
 
-    // 检测一下系统内所有的偏远地区邮编表本地文件是否和数据库数据不一致
-    public static function checkRemoteAreaData($rawConfig): array
+    // 检测系统内所有的不发货地区邮编表本地文件是否和数据库数据不一致
+    public static function checkBlockAreaData($rawConfig): array
     {
         $result = [];
-        $remoteAreaSqlData = ChannelsRemoteAreaTable::query()->get()->keyBy('key');
+        $blockAreaSqlData = ChannelsBlockArea::query()->get()->keyBy('key');
 
-        // 检查偏远地区邮编表
-        $remoteAreaFile = config('remote_area_zone');
-        collect($rawConfig)->filter(function ($config) {
-            return isset($config->remote_zone_table);
-        })
-            ->pluck('remote_zone_table')
-            ->unique()
-            ->each(function ($config) use ($remoteAreaSqlData, $remoteAreaFile, &$result) {
-                // 开始挨着检测
-                $remoteZoneTable = $config->remote_zone_table;
-                $remoteAreaFileData = $remoteAreaFile[$remoteZoneTable];
+        // 检查不发货地区邮编表
+        $blockAreaFile = config('shipping.block_area') ?? [];
+        $blockAreaTables = collect($rawConfig)->reduce(function ($carry, $config) {
+            $table = $config['block_area_table'] ?? null;
+            if ($table) {
+                $channelKey = $config['key'] ?? '';
+                if (!isset($carry[$table])) {
+                    $carry[$table] = [];
+                }
+                $carry[$table][] = $channelKey;
+            }
+            return $carry;
+        }, []);
 
-                $remoteAreaSql = $remoteAreaSqlData->where('key', $remoteZoneTable)->first();
-                if (!isset($remoteAreaSql->remote_zone_table)) {
-                    $result[] = [
-                        'status' => 'error',
-                        'log' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
-                        'msg' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
-                    ];
-                    return;
-                }
-                // 开始进行数据检查
-                $remoteAreaSql = $remoteAreaSql->remote_zone_table;
-                if (Arr::sortRecursive($remoteAreaFileData) !== Arr::sortRecursive($remoteAreaSql)) {
-                    // 记录相关日志
-                    $result[] = [
-                        'status' => 'error',
-                        'log' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，文件数据为：' . json_encode($remoteAreaFileData) . '， 数据库数据为：' . json_encode($remoteAreaSql),
-                        'msg' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，请进行检查',
-                    ];
-                }
-            });
+        foreach ($blockAreaTables as $blockAreaTable => $channelKeys) {
+            $channelLabel = implode(',', array_filter($channelKeys));
+            if (!array_key_exists($blockAreaTable, $blockAreaFile)) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未在配置文件中找到',
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未在配置文件中找到',
+                ];
+                continue;
+            }
+
+            $blockAreaFileData = $blockAreaFile[$blockAreaTable];
+            $blockAreaSql = $blockAreaSqlData->get($blockAreaTable);
+            if (!$blockAreaSql) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未写入数据库，请检查',
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未写入数据库，请检查',
+                ];
+                continue;
+            }
+
+            $blockAreaSqlDataArr = $blockAreaSql->block_area ?? $blockAreaSql->remote_area ?? [];
+            if (Arr::sortRecursive($blockAreaFileData) !== Arr::sortRecursive($blockAreaSqlDataArr)) {
+                // 记录相关日志
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . '，文件和数据库内数据不一致，文件数据为：' . json_encode($blockAreaFileData) . '， 数据库数据为：' . json_encode($blockAreaSqlDataArr),
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . '，文件和数据库内数据不一致，请进行检查',
+                ];
+            }
+        }
         return $result;
     }
 
