@@ -70,6 +70,7 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201;
 use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
@@ -352,6 +353,9 @@ class Kernel extends ConsoleKernel
         // 分箱优化，新增2个接口权限处理
         AddOrderBoxStorePermissionsToAdminRole20251231::class,
         AddOrderBoxStoreGetPermissionsToAdminRole20251231::class,
+
+        // 「获取出库订单Tracking」权限拆分为：「打印运单」和「自动获取跟踪号」
+        AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201::class,
 
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
