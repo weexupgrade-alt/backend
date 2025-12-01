@@ -1,48 +1,20 @@
 <?php
 
-namespace Payment;
+namespace Tests\Feature\Http\Controllers\Home;
 
 use App\ChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
-use App\Services\External\ExchangeRate;
 use App\User;
 use App\Warehouse;
-use Database\Seeders\AdminUserSeeder;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
 
-// @codingStandardsIgnoreStart
-class PaymentTest extends \Tests\old\TestCase
+class OnlineChargeControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
 
-    // 回滚测试数据
-    use RefreshDatabase;
-
     // 方便生成fake数据
     use WithFaker;
-
-    // 方便登录
-    use SignIn;
-
-    public function setUp(): void
-    {
-        parent::setUp();
-        $this->seed(AdminUserSeeder::class);
-        $this->seed(TestingSeeder::class);
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('charge')->withAnyArgs();
-        });
-
-        // 跳过银行卡回调签名验证， 这个验证在本地无法实现
-//        $this->mock(JoinPayBankService::class, function ($mock) {
-//            $mock->shouldReceive('joinpayCallBackSignVerify')->withAnyArgs()->andReturn(true);
-//        });
-    }
 
     /**
      * 微信支付前半段
@@ -50,7 +22,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @group test-payment2
      * @return void
      */
-    public function testWxPayPre()
+    public function testCreateWithWxPayPre()
     {
         // 首先判断不传入货币参数
         $params = [
@@ -79,7 +51,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @group test-payment3
      * @return void
      */
-    public function testAliPayPre()
+    public function testCreateWithAliPayPre()
     {
         // 首先判断不传入货币参数
         $params = [
@@ -107,9 +79,8 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment
      */
-    public function testWxPayCallBack()
+    public function testJoinpayCallbackWithWxPayCallBack()
     {
-
         $user = User::query()->where(['id' => 80000])->first();
         $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "230701823970001",
@@ -134,7 +105,6 @@ class PaymentTest extends \Tests\old\TestCase
             'hmac' => '7215a01e85ad146a9e016bdefe3daba8',
         ];
 
-
         $response = $this->get(route('home.online-charge.joinpay-callback', $params));
         $response->assertOk();
 
@@ -144,14 +114,20 @@ class PaymentTest extends \Tests\old\TestCase
             $response->assertSee('success');
 
             // 查看回调之后 保存的订单，具体字段是否保存正常
-            $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $order = ChargeOrder::query()->where([
+                'user_id' => $user->id
+            ])->where([
+                'payment_id' => $params['r2_OrderNo']
+            ])->first()->toArray();
             $this->assertEquals(100.00, $order['amount']);
             $this->assertEquals(727.31, $order['meta']['r3_Amount']);
             $this->assertEquals('paid', $order['pay_state']);
             $this->assertEquals(Warehouse::CURRENCY_CAD, $order['currency']);
 
             $user = User::query()->where(['id' => 80000])->first();
-            $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+            $response = $this->signIn($user)->get(route('home.online-charge.search', [
+                'charge_order_id' => $accountChargeOrder->charge_order_id
+            ]));
             $response->isOk();
             $resData = json_decode($response->getContent(), true);
             $this->assertEquals('paid', $resData['data']['pay_state']);
@@ -163,9 +139,8 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment23
      */
-    public function testWxPayCallBackFailed()
+    public function testJoinpayCallbackWithWxPayCallBackFailed()
     {
-
         $user = User::query()->where(['id' => 80000])->first();
         $accountChargeOrder = factory(ChargeOrder::class)->create([
             'charge_order_id' => "240727828920001",
@@ -196,14 +171,20 @@ class PaymentTest extends \Tests\old\TestCase
             $response->assertSee('success');
 
             // 查看回调之后 保存的订单，具体字段是否保存正常
-            $order = ChargeOrder::query()->where(['user_id' => $user->id])->where(['payment_id' => $params['r2_OrderNo']])->first()->toArray();
+            $order = ChargeOrder::query()->where([
+                'user_id' => $user->id
+            ])->where([
+                'payment_id' => $params['r2_OrderNo']
+            ])->first()->toArray();
             $this->assertEquals(200.00, $order['amount']);
             $this->assertEquals(1454.24, $order['meta']['r3_Amount']);
             $this->assertEquals('paid_failed', $order['pay_state']);
             $this->assertEquals(Warehouse::CURRENCY_USD, $order['currency']);
 
             $user = User::query()->where(['id' => 80000])->first();
-            $response = $this->signIn($user)->get(route('home.online-charge.search', ['charge_order_id' => $accountChargeOrder->charge_order_id]));
+            $response = $this->signIn($user)->get(route('home.online-charge.search', [
+                'charge_order_id' => $accountChargeOrder->charge_order_id
+            ]));
             $response->isOk();
             $resData = json_decode($response->getContent(), true);
             $this->assertEquals('paid_failed', $resData['data']['pay_state']);
@@ -215,7 +196,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment
      */
-    public function testBankCallBack()
+    public function testJoinpayCallbackBankWithCallBack()
     {
         $user = User::query()->where(['id' => 80000])->first();
         $accountChargeOrder = factory(ChargeOrder::class)->create([
@@ -246,17 +227,6 @@ class PaymentTest extends \Tests\old\TestCase
             'sign_type' => '2',
         ];
 
-//        $joinPayBankServiceMock = $this->getMockBuilder(JoinPayBankService::class)
-//            ->setMethods(['joinpayCallBackSignVerify'])
-//            ->getMock();
-//
-//        $joinPayBankServiceMock->expects($this->any())
-//            ->method('joinpayCallBackSignVerify')
-//            ->withAnyArgs()
-//            ->andReturn(true);
-//
-//        var_dump(JoinPayBankService::joinpayCallBackSignVerify([]));die();
-
         $publickey = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_get_publickey');
         $publickey->expects($this->any())->willReturn("eyJiaXpfY29kZSI6IkpTMDAwMDAwIg==");
         $verify = $this->getFunctionMock('App\Services\External\Payment\JoinPaySDK\utils', 'openssl_verify');
@@ -280,7 +250,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment
      */
-    public function testBankCallBackFailed()
+    public function testJoinpayCallbackBankWithBankCallBackFailed()
     {
         $user = User::query()->where(['id' => 80000])->first();
         $accountChargeOrder = factory(ChargeOrder::class)->create([
@@ -333,7 +303,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment
      */
-    public function testBankPayPre()
+    public function testCreateWithBankPayPre()
     {
         // 首先判断不传入货币参数
         $params = [
@@ -362,7 +332,7 @@ class PaymentTest extends \Tests\old\TestCase
      * @test
      * @group test-payment
      */
-    public function testPaypalPre()
+    public function testCreateWithPaypalPre()
     {
         // 首先判断不传入货币参数
         $params = [
@@ -391,46 +361,4 @@ class PaymentTest extends \Tests\old\TestCase
         $response = $this->signIn($user)->post(route('home.online-charge.create'), $params);
         $response->assertStatus(302);
     }
-
-    /**
-     * 尝试第二种汇率的拿取方式
-     * @test
-     * @group test-payment
-     * @return void
-     */
-    public function testGetRateForFunction2()
-    {
-        $currencyNames = Warehouse::getCurrencyList();
-        foreach ($currencyNames as $currencyName) {
-            $rate = ExchangeRate::getKYLCData($currencyName);
-            // 这里只要是能拿到$rate 则证明拿取成功
-            if ($rate) {
-                $this->assertTrue(true);
-            } else {
-                $this->fail();
-            }
-        }
-    }
-
-    /**
-     * 尝试第一种汇率的拿取方式
-     * @test
-     * @group test-payment
-     * @return void
-     */
-    public function testGetRateForFunction1()
-    {
-        $currencyNames = Warehouse::getCurrencyList();
-        foreach ($currencyNames as $currencyName) {
-            $rate = ExchangeRate::getChinaBankRate($currencyName);
-            // 这里只要是能拿到$rate 则证明拿取成功
-            if ($rate) {
-                $this->assertTrue(true);
-            } else {
-                // $this->fail();
-            }
-            $this->assertTrue(true);
-        }
-    }
 }
-// @codingStandardsIgnoreEnd

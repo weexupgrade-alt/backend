@@ -31,8 +31,12 @@ class ExchangeRate
         try {
             // 获取对应货币的名称，比如：美元，加拿大元。
             $currencyName = Warehouse::getCurrencyName()[$currency];
-            $client = new Client();
-            $response = $client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
+            /** @psalm-suppress TypeDoesNotContainType */
+            if (!self::$client) {
+                $client = new Client();
+                self::$client = $client;
+            }
+            $response = self::$client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
 
             $body = (string)$response->getBody();
 

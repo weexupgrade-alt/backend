@@ -260,4 +260,157 @@ class ExchangeRateTest extends UnitTestCase
         // 期望返回 null，因为 HTTP 请求失败
         $this->assertNull($rate);
     }
+
+    public function testGetKYLCDataWithUsdValidResponse()
+    {
+        $response = '
+        <html>
+        <body>
+        <table id="bank_rate_table">
+        <tbody>
+            <tr>
+                <td>美元</td>
+                <td>7.062</td>
+                <td>7.062</td>
+                <td>7.0917</td>
+            </tr>
+        </tbody>
+        </table>
+        </body>
+        </html>';
+
+        $mock = new MockHandler([
+            new Response(200, [], $response),
+        ]);
+
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        // 使用反射替换 Guzzle 客户端实例
+        $reflection = new \ReflectionClass(ExchangeRate::class);
+        $property = $reflection->getProperty('client');
+        $property->setAccessible(true);
+        $property->setValue(null, $client);
+
+        $rate = ExchangeRate::getKYLCData('USD');
+
+        $this->assertEquals(7.0917, $rate);
+    }
+
+    public function testGetKYLCDataWithCadValidResponse()
+    {
+        $response = '
+        <html>
+        <body>
+        <table id="bank_rate_table">
+        <tbody>
+            <tr>
+                <td>加拿大元</td>
+                <td>5.0424</td>
+                <td>5.0424</td>
+                <td>5.082</td>
+            </tr>
+        </tbody>
+        </table>
+        </body>
+        </html>';
+
+        $mock = new MockHandler([
+            new Response(200, [], $response),
+        ]);
+
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        // 使用反射替换 Guzzle 客户端实例
+        $reflection = new \ReflectionClass(ExchangeRate::class);
+        $property = $reflection->getProperty('client');
+        $property->setAccessible(true);
+        $property->setValue(null, $client);
+
+        $rate = ExchangeRate::getKYLCData('CAD');
+
+        $this->assertEquals(5.082, $rate);
+    }
+
+    public function testGetKYLCDataWhenReturnsNullCurrencyNotFound()
+    {
+        $response = '
+        <html>
+        <body>
+        <table id="bank_rate_table">
+        <tbody>
+            <tr>
+                <td>加大拿元</td>
+                <td>5.0424</td>
+                <td>5.0424</td>
+                <td>5.082</td>
+            </tr>
+        </tbody>
+        </table>
+        </body>
+        </html>';
+
+        $mock = new MockHandler([
+            new Response(200, [], $response),
+        ]);
+
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        // 使用反射替换 Guzzle 客户端实例
+        $reflection = new \ReflectionClass(ExchangeRate::class);
+        $property = $reflection->getProperty('client');
+        $property->setAccessible(true);
+        $property->setValue(null, $client);
+
+        $rate = ExchangeRate::getKYLCData('USD');
+
+        // 期望返回 null，因为 USD 不在响应中
+        $this->assertNull($rate);
+    }
+
+    public function testGetKYLCDataWhenReturnsNullNoTableFound()
+    {
+        $response = '<html><body>No table here</body></html>';
+
+        $mock = new MockHandler([
+            new Response(200, [], $response),
+        ]);
+
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        // 使用反射替换 Guzzle 客户端实例
+        $reflection = new \ReflectionClass(ExchangeRate::class);
+        $property = $reflection->getProperty('client');
+        $property->setAccessible(true);
+        $property->setValue(null, $client);
+
+        $rate = ExchangeRate::getKYLCData('USD');
+
+        // 期望返回 null，因为没有找到表格
+        $this->assertNull($rate);
+    }
+
+    public function testGetKYLCDataWhenReturnsNullOnHttpRequestFailure()
+    {
+        $mock = new MockHandler([
+            new Response(500),
+        ]);
+
+        $handlerStack = HandlerStack::create($mock);
+        $client = new Client(['handler' => $handlerStack]);
+
+        // 使用反射替换 Guzzle 客户端实例
+        $reflection = new \ReflectionClass(ExchangeRate::class);
+        $property = $reflection->getProperty('client');
+        $property->setAccessible(true);
+        $property->setValue(null, $client);
+
+        $rate = ExchangeRate::getKYLCData('USD');
+
+        // 期望返回 null，因为 HTTP 请求失败
+        $this->assertNull($rate);
+    }
 }
