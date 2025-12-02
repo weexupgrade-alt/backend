@@ -2060,11 +2060,6 @@ return [
                     'admin.user-statements.create',
                     'admin.user-statements.store',
                 ],
-                'related_menus' => [
-                    'financial-management' => [
-                        'order-rebilling-customer-recharge',
-                    ],
-                ],
             ],
         ],
     ],
@@ -2367,6 +2362,11 @@ return [
                     'admin.financial-transactions.edit',
                     'admin.financial-transactions.update',
                     'admin.financial-transactions.delete',
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-recharge',
+                    ],
                 ],
             ],
             [
