@@ -412,7 +412,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     /**
      * 验证 label 一致性
      */
-    private function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl)
     {
         $orderId = $this->order->orderId . '-' . $this->id;
         $box = OutboundOrderDeliveryBox::find($this->id);
@@ -445,6 +445,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $orderId, 'getlabel');
         } else {
             $msg = "订单:{$orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services\Internal\Label;
 
+use App\Helper;
 use App\Services\Internal\Notify\Feishu;
 
 class LabelService
@@ -84,6 +85,7 @@ class LabelService
                 'labelMd5SuffixFromNow' => $waitCheckStrings['labelMd5SuffixFromNow'],
             ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
             $msg .= PHP_EOL . "```" . PHP_EOL;
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
 
             // 发布第二阶段，阻断业务不允许更新

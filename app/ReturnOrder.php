@@ -512,7 +512,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
     /**
      * 验证 label 一致性
      */
-    private function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl)
     {
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
@@ -532,6 +532,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } else {
             $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg);
         }
     }

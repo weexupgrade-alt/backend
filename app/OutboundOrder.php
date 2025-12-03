@@ -4124,7 +4124,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * 验证 label 一致性
      */
-    private function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl)
     {
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
@@ -4164,6 +4164,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'watermark');
         } else {
             $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel 和 watermark」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg);
         }
     }
