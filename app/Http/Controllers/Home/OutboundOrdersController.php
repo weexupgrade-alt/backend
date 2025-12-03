@@ -243,6 +243,12 @@ class OutboundOrdersController extends BaseController
             $removeTime = true;
         }
 
+        if ($SKU) {
+            $removeTime = true;
+            $ordersQuery->bySKU($SKU);
+        }
+
+
         if (!$removeTime) {
             if ($queryDateRange) {
                 [$startDate, $endDate] = explode(' - ', $queryDateRange);
@@ -255,9 +261,6 @@ class OutboundOrdersController extends BaseController
             $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
         }
 
-        if ($SKU) {
-            $ordersQuery->bySKU($SKU, $removeTime ? null : $from, $removeTime ? null : $to);
-        }
 
         if ($currentState == 'confirmed') {
             $ordersQuery->confirmed();
@@ -593,7 +596,9 @@ class OutboundOrdersController extends BaseController
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
-
+        if ($order->state == OutboundOrder::STATE_DRAFT && $order->isSfOrder()) {
+            throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-third-platform'));
+        }
         if ($order->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
             if ($order->state != OutboundOrder::STATE_DRAFT) {
                 throw new LogicException(Helper::trans('outbound-orders.update.invalid-state'));

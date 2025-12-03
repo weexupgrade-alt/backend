@@ -24,7 +24,7 @@ class UpdateRequest extends Request
                 'nullable',
                 'letters',
                 'min:5',
-                'max:35',
+                'max:20',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
                     ->whereNull('deleted_at'),
@@ -37,7 +37,7 @@ class UpdateRequest extends Request
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
                     ->whereNull('deleted_at'),
             ],
-            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
+            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/', 'regex:/^[a-zA-Z0-9\s\-_.(),&\/\\\\]+$/u'],// 只允许字母、数字、特定符号
             'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareValue'       => ['required', 'numeric', 'min:0.01'],
             'weight'             => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -65,9 +65,10 @@ class UpdateRequest extends Request
             'SKU.max'    => Helper::trans('commodities.update.sku-max'),
             'SKU.unique' => Helper::trans('commodities.update.sku-unique'),
 
-            'declareEnglishName.required' => Helper::trans('commodities.update.declare-english-name-required'),
-            'declareEnglishName.max'      => Helper::trans('commodities.update.declare-english-name-max'),
+            'declareEnglishName.required'  => Helper::trans('commodities.update.declare-english-name-required'),
+            'declareEnglishName.max'       => Helper::trans('commodities.update.declare-english-name-max'),
             'declareEnglishName.not_regex' => Helper::trans('commodities.update.declare-english-name-not-regex'),
+            'declareEnglishName.regex'     => Helper::trans('commodities.update.declare-english-name-regex'),
 
             'declareChineseName.required' => Helper::trans('commodities.update.declare-chinese-name-required'),
             'declareChineseName.max'      => Helper::trans('commodities.update.declare-chinese-name-max'),

@@ -9,6 +9,7 @@ use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -74,6 +75,8 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
+            // 扣费期间不允许导出用户流水
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $startTime = date('Y-m-d H:i:s', time());
             $fileName = $query['user_id'];
             foreach ($query as $k => $v) {

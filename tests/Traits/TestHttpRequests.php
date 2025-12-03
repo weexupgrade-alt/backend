@@ -6,13 +6,12 @@ use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
-use Symfony\Component\HttpFoundation\Request as TestRequest;
 
 trait TestHttpRequests
 {
     use \Illuminate\Foundation\Testing\Concerns\MakesHttpRequests;
 
-    protected TestRequest $request;
+    protected SymfonyRequest $request;
     protected TestResponse $response;
 
     /**

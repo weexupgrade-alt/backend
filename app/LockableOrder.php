@@ -230,37 +230,39 @@ class LockableOrder extends AppModel
                 // 库存详情
                 list($availableCount, $total, $lockCount) = $item->commodity->getAvailableCount($this->warehouse_id);
 
-                // 查询商品被哪些业务锁定
-                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
-                    ->where('commodity_id', $item->commodity_id)
-                    ->where('warehouse_id', $this->warehouse_id)
-                    ->where('source_id', '<>', $this->id)
-                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
-                    ->get();
+                if ($item->count > $availableCount) {
+                    // 查询商品被哪些业务锁定
+                    $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                        ->where('commodity_id', $item->commodity_id)
+                        ->where('warehouse_id', $this->warehouse_id)
+                        ->where('source_id', '<>', $this->id)
+                        ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                        ->get();
 
-                $lockedBackLogsStr = '';
-                if ($lockedBackLogs->count() > 0) {
-                    // 拼接锁定的业务类型、业务单号、锁定数量
                     $lockedBackLogsStr = '';
-                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
-                    foreach ($lockedBackLogs as $lockedBackLog) {
-                        $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
-                            'source' => $lockedBackLog->source,
-                            'source_id' => $lockedBackLog->source_id,
-                            'count' => $lockedBackLog->count
-                        ]);
+                    if ($lockedBackLogs->count() > 0) {
+                        // 拼接锁定的业务类型、业务单号、锁定数量
+                        $lockedBackLogsStr = '';
+                        /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
+                        foreach ($lockedBackLogs as $lockedBackLog) {
+                            $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
+                                'source' => $lockedBackLog->source,
+                                'source_id' => $lockedBackLog->source_id,
+                                'count' => $lockedBackLog->count
+                            ]);
+                        }
                     }
-                }
 
-                throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
-                    'availableCount' => $availableCount,
-                    'total' => $total,
-                    'lockCount' => $lockCount,
-                    'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
-                    'barcode' => $item->commodity->barCode,
-                    'count' => $item->count,
-                    'lockedInfo' => $lockedBackLogsStr
-                ]));
+                    throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                        'availableCount' => $availableCount,
+                        'total' => $total,
+                        'lockCount' => $lockCount,
+                        'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
+                        'barcode' => $item->commodity->barCode,
+                        'count' => $item->count,
+                        'lockedInfo' => $lockedBackLogsStr
+                    ]));
+                }
             }
         }
     }

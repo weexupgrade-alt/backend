@@ -38,6 +38,7 @@ class UpdateRequest extends FormRequest
                 Rule::exists('admin_permissions', 'id')->whereNull('deleted_at')
             ],
             'depend_permissions' => 'nullable|array',
+            'related_menus' => 'nullable|array',
             'values' => 'required_with:parent_id|array',
         ];
     }

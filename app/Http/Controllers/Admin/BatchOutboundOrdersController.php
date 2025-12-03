@@ -329,8 +329,14 @@ class BatchOutboundOrdersController extends BaseController
         }
 
         if ($layer) {
-            $query = $query->whereHas('backlogs.container', function ($q) use ($layer) {
-                $q->where('layer', $layer);
+            // 增加一些查询条件，加快查询速度
+            $query = $query->whereHas('backlogs', function ($q) use ($layer, $warehouseId) {
+                $q->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                    ->where('warehouse_id', $warehouseId)
+                    ->whereHas('container', function ($q) use ($layer, $warehouseId) {
+                        $q->where('layer', $layer)
+                            ->where('warehouse_id', $warehouseId);
+                    });
             });
         }
 
