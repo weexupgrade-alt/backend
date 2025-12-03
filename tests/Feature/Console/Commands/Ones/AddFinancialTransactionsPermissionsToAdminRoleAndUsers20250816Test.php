@@ -1,17 +1,15 @@
 <?php
 
-namespace Tests\old\Feature\Console\Commands\Ones;
+namespace Tests\Feature\Console\Commands\Ones;
 
 use App\AdminRole;
 use App\AdminRolePermission;
 use App\Warehouse;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Tests\old\TestCase;
+use Tests\FeatureTestCase;
 
-class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816Test extends TestCase
+class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816Test extends FeatureTestCase
 {
-    use RefreshDatabase;
 
     public function testHandleWithSaveOption()
     {

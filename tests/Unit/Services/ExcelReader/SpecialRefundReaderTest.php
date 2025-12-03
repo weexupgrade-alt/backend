@@ -15,12 +15,12 @@ use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Redis;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 // @codingStandardsIgnoreStart
-class SpecialRefundReaderTest extends FeatureTestCase
+class SpecialRefundReaderTest extends UnitTestCase
 {
     use SignIn;
     use WithFaker;
@@ -31,9 +31,6 @@ class SpecialRefundReaderTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
-
         $admin = AdminUser::query()->first();
         $this->admin = $admin;
     }

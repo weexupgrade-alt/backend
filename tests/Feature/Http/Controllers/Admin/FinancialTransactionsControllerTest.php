@@ -4,9 +4,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Models\FinancialTransaction;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 use App\User;
 use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
@@ -16,13 +14,9 @@ use Carbon\Carbon;
  */
 class FinancialTransactionsControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
             'surcharge' => [],
             'virtualRecharge' => [],

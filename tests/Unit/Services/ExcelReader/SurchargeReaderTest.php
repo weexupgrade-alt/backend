@@ -13,12 +13,12 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Redis;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 use Tests\Traits\MockData;
 use Tests\Traits\SignIn;
 
 // @codingStandardsIgnoreStart
-class SurchargeReaderTest extends FeatureTestCase
+class SurchargeReaderTest extends UnitTestCase
 {
     use SignIn;
     use WithFaker;
@@ -29,7 +29,6 @@ class SurchargeReaderTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
 
         $admin = AdminUser::query()->first();

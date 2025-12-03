@@ -5,18 +5,16 @@ namespace Tests\Unit\Models;
 use App\Models\FinancialTransaction;
 use App\User;
 use App\AdminUser;
-use App\Incrementer;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Config;
-use Tests\old\Unit\UnitTestCase;
+use Tests\UnitTestCase;
 use Mockery;
 
 class FinancialTransactionTest extends UnitTestCase
 {
-    use DatabaseTransactions;
     use WithFaker;
 
     public function setUp(): void
@@ -59,7 +57,7 @@ class FinancialTransactionTest extends UnitTestCase
         ]);
     }
 
-    public function testCanCreateFinancialTransaction()
+    public function testBootWithFinancialTransaction()
     {
         $user = factory(User::class)->create();
         $admin = factory(AdminUser::class)->create();
@@ -82,7 +80,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertNotNull($transaction->transactionId);
     }
 
-    public function testGeneratesTransactionIdOnCreation()
+    public function testBootWhenGeneratesTransactionId()
     {
         $user = factory(User::class)->create();
         $transaction = factory(FinancialTransaction::class)->create([
@@ -95,7 +93,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertStringContainsString(date('ymd'), $transaction->transactionId);
     }
 
-    public function testUpdatesReviewerOnCreation()
+    public function testBootWhenUpdatesReviewerOnCreation()
     {
         $user = factory(User::class)->create();
 
@@ -118,7 +116,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertContains(1, $transaction2->reviewer_users);
     }
 
-    public function testCastsJsonFieldsCorrectly()
+    public function testBootWhenCastsJsonFieldsCorrectly()
     {
         $chargeItems = [
             ['key' => 'SHIPPING', 'name' => 'Shipping Fee', 'amount' => 10.5, 'currency' => 'USD']
@@ -136,13 +134,13 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals($statements, $transaction->statements);
     }
 
-    public function testHasCorrectDefaultState()
+    public function testBootWhenHasCorrectDefaultState()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
     }
 
-    public function testCanTransitionFromDraftToPendingReview()
+    public function testBootWhenCanTransitionFromDraftToPendingReview()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft')->create([
             'type' => FinancialTransaction::TYPE_REFUND
@@ -154,7 +152,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals(FinancialTransaction::STATE_PENDING_REVIEW, $transaction->state);
     }
 
-    public function testCanConfirmSurchargeDirectly()
+    public function testBootWhenCanConfirmSurchargeDirectly()
     {
 
         $transaction = factory(FinancialTransaction::class)->states('draft', 'surcharge')->create();
@@ -166,7 +164,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertNotNull($transaction->statementId);
     }
 
-    public function testCanApprovePendingReviewTransaction()
+    public function testBootWhenCanApprovePendingReviewTransaction()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'state' => FinancialTransaction::STATE_PENDING_REVIEW,
@@ -180,7 +178,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertNotNull($transaction->statementId);
     }
 
-    public function testCanRejectPendingReviewTransaction()
+    public function testBootWhenCanRejectPendingReviewTransaction()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'state' => FinancialTransaction::STATE_PENDING_REVIEW
@@ -192,7 +190,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals(FinancialTransaction::STATE_REJECTED, $transaction->state);
     }
 
-    public function testCanRevertPendingReviewTransaction()
+    public function testBootWhenCanRevertPendingReviewTransaction()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'state' => FinancialTransaction::STATE_PENDING_REVIEW
@@ -204,7 +202,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->state);
     }
 
-    public function testReturnsCorrectActionsForDraftState()
+    public function testBootWhenReturnsCorrectActionsForDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'surcharge')->create();
         $actions = $transaction->actions;
@@ -215,7 +213,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertContains('submit', $actions);
     }
 
-    public function testReturnsCorrectActionsForDraftRefund()
+    public function testBootWhenReturnsCorrectActionsForDraftRefund()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'refund')->create();
         $actions = $transaction->actions;
@@ -227,7 +225,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertNotContains('confirm', $actions);
     }
 
-    public function testReturnsCorrectActionsForPendingReviewState()
+    public function testBootWhenReturnsCorrectActionsForPendingReviewState()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
@@ -238,7 +236,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertNotContains('delete', $actions);
     }
 
-    public function testReturnsCorrectActionsForRejectedState()
+    public function testBootWhenReturnsCorrectActionsForRejectedState()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->state = FinancialTransaction::STATE_REJECTED;
@@ -248,7 +246,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertContains('duplicate', $actions);
     }
 
-    public function testShowsDeletedStateWhenSoftDeleted()
+    public function testBootWhenShowsDeletedStateWhenSoftDeleted()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->delete();
@@ -256,78 +254,78 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals(FinancialTransaction::SHOW_STATE_DELETED, $transaction->show_state);
     }
 
-    public function testShowsNormalStateWhenNotDeleted()
+    public function testBootWhenShowsNormalStateWhenNotDeleted()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $this->assertEquals(FinancialTransaction::STATE_DRAFT, $transaction->show_state);
     }
 
-    public function testCanUpdateWhenInDraftState()
+    public function testBootWhenCanUpdateWhenInDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft')->create();
         $this->assertTrue($transaction->canUpdate());
     }
 
-    public function testCannotUpdateWhenNotInDraftState()
+    public function testBootWhenCannotUpdateWhenNotInDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $this->assertFalse($transaction->canUpdate());
     }
 
-    public function testCanDuplicateWhenRejected()
+    public function testBootWhenCanDuplicateWhenRejected()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->state = FinancialTransaction::STATE_REJECTED;
         $this->assertTrue($transaction->canDuplicate());
     }
 
-    public function testCannotDuplicateWhenNotRejected()
+    public function testBootWhenCannotDuplicateWhenNotRejected()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft')->create();
         $this->assertFalse($transaction->canDuplicate());
     }
 
-    public function testCannotConfirmNonSurchargeTransaction()
+    public function testBootWhenCannotConfirmNonSurchargeTransaction()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'refund')->create();
         $this->assertFalse($transaction->canConfirm());
     }
 
-    public function testCanSubmitRefundInDraftState()
+    public function testBootWhenCanSubmitRefundInDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'refund')->create();
         $this->assertTrue($transaction->canSubmit());
     }
 
-    public function testCanSubmitVirtualRechargeInDraftState()
+    public function testBootWhenCanSubmitVirtualRechargeInDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft', 'virtual_recharge')->create();
         $this->assertTrue($transaction->canSubmit());
     }
 
 
-    public function testCanDeleteWhenInDraftStateAndNotTrashed()
+    public function testBootWhenCanDeleteWhenInDraftStateAndNotTrashed()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft')->create();
         $this->assertTrue($transaction->canDelete());
     }
 
-    public function testCannotDeleteWhenNotInDraftState()
+    public function testBootWhenCannotDeleteWhenNotInDraftState()
     {
         $transaction = factory(FinancialTransaction::class)->create();
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $this->assertFalse($transaction->canDelete());
     }
 
-    public function testCannotDeleteWhenTrashed()
+    public function testBootWhenCannotDeleteWhenTrashed()
     {
         $transaction = factory(FinancialTransaction::class)->states('draft')->create();
         $transaction->delete();
         $this->assertFalse($transaction->canDelete());
     }
 
-    public function testCanReviewWhenUserHasRolePermission()
+    public function testBootWhenCanReviewWhenUserHasRolePermission()
     {
         $admin = factory(AdminUser::class)->create(['role_id' => 1]);
         Auth::guard('admin')->login($admin);
@@ -337,7 +335,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue($transaction->canReview());
     }
 
-    public function testCanReviewWhenUserHasUserPermission()
+    public function testBootWhenCanReviewWhenUserHasUserPermission()
     {
         $admin = factory(AdminUser::class)->create();
         Auth::guard('admin')->login($admin);
@@ -349,7 +347,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue($transaction->canReview());
     }
 
-    public function testCannotReviewWhenUserHasNoPermission()
+    public function testBootWhenCannotReviewWhenUserHasNoPermission()
     {
         $admin = factory(AdminUser::class)->create(['role_id' => 3]);
         Auth::guard('admin')->login($admin);
@@ -362,7 +360,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertFalse($transaction->canReview());
     }
 
-    public function testCannotReviewWhenNoAdminLoggedIn()
+    public function testBootWhenCannotReviewWhenNoAdminLoggedIn()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'reviewer_roles' => [1, 2]
@@ -371,7 +369,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertFalse($transaction->canReview());
     }
 
-    public function testHasReviewerRelationship()
+    public function testBootWhenHasReviewerRelationship()
     {
         $reviewer = factory(AdminUser::class)->create();
         $transaction = factory(FinancialTransaction::class)->create([
@@ -382,7 +380,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals($reviewer->id, $transaction->reviewer->id);
     }
 
-    public function testCalculatesTransactionIdCorrectly()
+    public function testBootWhenCalculatesTransactionIdCorrectly()
     {
         $userId = 123;
         $today = date('ymd');
@@ -395,12 +393,12 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals(1 + strlen((string)$userId) + 6 + 5, strlen($transactionId)); // F + userId + ymd + 4位序号
     }
 
-    public function testReturnsCorrectTransactionIdPrefix()
+    public function testBootWhenReturnsCorrectTransactionIdPrefix()
     {
         $this->assertEquals('F', FinancialTransaction::getTransactionIdPrefix());
     }
 
-    public function testReturnsCorrectTypes()
+    public function testBootWhenReturnsCorrectTypes()
     {
         $types = FinancialTransaction::getTypes();
         $expectedTypes = [
@@ -412,7 +410,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals($expectedTypes, $types);
     }
 
-    public function testReturnsCorrectRefundTypes()
+    public function testBootWhenReturnsCorrectRefundTypes()
     {
         $refundTypes = FinancialTransaction::getRefundTypes();
         $expectedTypes = [
@@ -423,7 +421,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals($expectedTypes, $refundTypes);
     }
 
-    public function testConvertsImagesToOssUrls()
+    public function testBootWhenConvertsImagesToOssUrls()
     {
         $images = ['image1.jpg', 'image2.png'];
         $transaction = factory(FinancialTransaction::class)->make([
@@ -435,7 +433,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertIsArray($result);
     }
 
-    public function testHandlesNullImages()
+    public function testBootWhenHandlesNullImages()
     {
         $transaction = factory(FinancialTransaction::class)->make([
             'images' => null
@@ -444,7 +442,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals([], $transaction->images);
     }
 
-    public function testConvertsAttachmentsToOssUrls()
+    public function testBootWhenConvertsAttachmentsToOssUrls()
     {
         $attachments = ['file1.pdf', 'file2.doc'];
         $transaction = factory(FinancialTransaction::class)->make([
@@ -456,7 +454,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertIsArray($result);
     }
 
-    public function testHandlesNullAttachments()
+    public function testBootWhenHandlesNullAttachments()
     {
         $transaction = factory(FinancialTransaction::class)->make([
             'attachments' => null
@@ -465,7 +463,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals([], $transaction->attachments);
     }
 
-    public function testExecutesDoSurchargeCorrectly()
+    public function testBootWhenExecutesDoSurchargeCorrectly()
     {
         $chargeItems = [
             ['key' => 'SHIPPING', 'amount' => 10.5],
@@ -501,7 +499,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals('S123456', $transaction->statementId);
     }
 
-    public function testExecutesDoRefundCorrectly()
+    public function testBootWhenExecutesDoRefundCorrectly()
     {
         $statements = [
             ['statement_id' => 'S123', 'refund' => 50.0, 'currency' => 'USD', 'remark' => 'Test']
@@ -538,7 +536,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals('R123456', $transaction->statementId);
     }
 
-    public function testExecutesDoVirtualRechargeCorrectly()
+    public function testBootWhenExecutesDoVirtualRechargeCorrectly()
     {
         $chargedAt = Carbon::now()->format('Y-m-d H:i:s');
         $transaction = factory(FinancialTransaction::class)->create([
@@ -570,7 +568,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertEquals('V123456', $transaction->statementId);
     }
 
-    public function testValidateStatementsSkipsNonStatementRefund()
+    public function testBootWhenValidateStatementsSkipsNonStatementRefund()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'type' => FinancialTransaction::TYPE_REFUND,
@@ -584,7 +582,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue(true);
     }
 
-    public function testValidateStatementsThrowsExceptionWhenRefundNotEqualAmount()
+    public function testBootWhenValidateStatementsThrowsExceptionWhenRefundNotEqualAmount()
     {
         $this->expectException(\App\Exceptions\LogicException::class);
         $this->expectExceptionMessage(trans('financial-transactions.statement.refund-neq-amount'));
@@ -603,7 +601,7 @@ class FinancialTransactionTest extends UnitTestCase
         $transaction->validateStatements();
     }
 
-    public function testValidateStatementsThrowsExceptionWhenRefundExceedOut()
+    public function testBootWhenValidateStatementsThrowsExceptionWhenRefundExceedOut()
     {
         $this->expectException(\App\Exceptions\LogicException::class);
 
@@ -635,7 +633,7 @@ class FinancialTransactionTest extends UnitTestCase
         $transaction->validateStatements(false);
     }
 
-    public function testValidateStatementsWithReviewParameterTrue()
+    public function testBootWhenValidateStatementsWithReviewParameterTrue()
     {
         $this->expectException(\App\Exceptions\LogicException::class);
 
@@ -669,7 +667,7 @@ class FinancialTransactionTest extends UnitTestCase
         $transaction->validateStatements(true);
     }
 
-    public function testValidateStatementsPassesWithValidData()
+    public function testBootWhenValidateStatementsPassesWithValidData()
     {
         // 创建一个已审核的历史交易
         $existingTransaction = factory(FinancialTransaction::class)->create([
@@ -700,7 +698,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue(true);
     }
 
-    public function testValidateStatementsWithMultipleStatements()
+    public function testBootWhenValidateStatementsWithMultipleStatements()
     {
         $transaction = factory(FinancialTransaction::class)->create([
             'type' => FinancialTransaction::TYPE_REFUND,
@@ -719,7 +717,7 @@ class FinancialTransactionTest extends UnitTestCase
         $this->assertTrue(true);
     }
 
-    public function testValidateStatementsWithExactAmountMatch()
+    public function testBootWhenValidateStatementsWithExactAmountMatch()
     {
         // 创建已审核的历史交易，恰好等于 out
         $existingTransaction = factory(FinancialTransaction::class)->create([

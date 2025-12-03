@@ -7,18 +7,14 @@ use App\BackendTask;
 use App\Models\FinancialTransaction;
 use App\User;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class FinancialTransactionWriterTest extends FeatureTestCase
+class FinancialTransactionWriterTest extends UnitTestCase
 {
-    // use DatabaseTransactions;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
     }
 
     /**
@@ -28,7 +24,7 @@ class FinancialTransactionWriterTest extends FeatureTestCase
      * @group ExcelExport
      * @return void
      */
-    public function testItHostCanWriteExcelForFinancialTransaction(): void
+    public function testTransformWhenHostCanWriteExcelForFinancialTransaction(): void
     {
         // mock user_panel 的方法
         $this->mock('user_panel', function ($mock) {
@@ -105,7 +101,7 @@ class FinancialTransactionWriterTest extends FeatureTestCase
      * @group ExcelExport
      * @return void
      */
-    public function testItHostCanWriteExcelForFinancialTransactionWithConditions(): void
+    public function testTransformWhenHostCanWriteExcelForFinancialTransactionWithConditions(): void
     {
         // mock user_panel 的方法
         $this->mock('user_panel', function ($mock) {
@@ -162,7 +158,7 @@ class FinancialTransactionWriterTest extends FeatureTestCase
      * @group ExcelExport
      * @return void
      */
-    public function testItHostCanWriteExcelForFinancialTransactionByType(): void
+    public function testTransformWhenHostCanWriteExcelForFinancialTransactionByType(): void
     {
         // mock user_panel 的方法
         $this->mock('user_panel', function ($mock) {
@@ -218,7 +214,7 @@ class FinancialTransactionWriterTest extends FeatureTestCase
      * @group ExcelExport
      * @return void
      */
-    public function testItHostCanWriteExcelForFinancialTransactionByState(): void
+    public function testTransformWhenHostCanWriteExcelForFinancialTransactionByState(): void
     {
         // mock user_panel 的方法
         $this->mock('user_panel', function ($mock) {
