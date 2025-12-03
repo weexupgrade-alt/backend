@@ -24,7 +24,10 @@ class ClearLabelOss20251112 extends Command
 
     private $type;
 
-    private $deletePrefix = 'ready-to-delete-2017/';
+    private $deletePrefix = 'ready-to-delete-2021/';
+
+    private $startAt = '2021-06-20 00:00:00';
+    private $endAt = '2021-07-01 00:00:00';
 
     public function initOssClient()
     {
@@ -46,7 +49,9 @@ class ClearLabelOss20251112 extends Command
 
     public function handle(): void
     {
+        DB::statement('SET statement_timeout = 0;');
         // 记录运行时间
+        $startDay = date('Y-m-d H:i:s');
         $startTime = microtime(true);
         $this->type = $this->option('type');
         // 初始化oss库
@@ -65,7 +70,12 @@ class ClearLabelOss20251112 extends Command
         $this->recordLog('总计处理label数量：' . ($orderLabelCount + $backendTaskLabelCount), 'info');
 
         $endTime = microtime(true);
+        $endDay = date('Y-m-d H:i:s');
+        $startOrderAt = $this->startAt;
+        $endOrderAt = $this->endAt;
         $this->recordLog('脚本运行时间：' . round($endTime - $startTime, 2) . 's', 'info');
+        $this->recordLog("处理订单起止时间：{$startOrderAt} - {$endOrderAt}", 'info');
+        $this->recordLog("脚本开始时间：{$startDay}， 脚本结束时间：{$endDay}", 'info');
     }
 
     private function handleOrders(): array
@@ -75,20 +85,21 @@ class ClearLabelOss20251112 extends Command
         // 第一批清理 22年之前的订单
         $orders = OutboundOrder::query()
 //            ->where('created_at', '<', '2018-01-01 00:00:00')
-            ->where('created_at', '>=', '2017-05-01 00:00:00')
-            ->where('created_at', '<=', '2017-08-01 00:00:00')
+            ->where('created_at', '>=', $this->startAt)
+            ->where('created_at', '<=', $this->endAt)
             ->where('state', OutboundOrder::STATE_FINISHED)
-            ->withTrashed();
+            ->withTrashed()
+            ->select(['id', 'orderId', 'order_type', 'label_image_url', 'tracking_no', 'created_at']);
 
         $count = $orders->count();
         $this->recordLog('本次处理订单数：' . $count, 'info');
 
         $bar = $this->output->createProgressBar($count);
 
-        $orders->chunkById(500, function ($items) use ($bar, &$orderLabelCount) {
+        $orders->chunkById(20, function ($items) use ($bar, &$orderLabelCount) {
+            $bar->advance(count($items));
             /** @var OutboundOrder $order */
             foreach ($items as $order) {
-                $bar->advance();
                 // 如果不是一件代发，三方上传，三方直连，去箱子里面找label
                 if (in_array($order->order_type, [
                     OutboundOrder::TYPE_VC,
@@ -111,7 +122,9 @@ class ClearLabelOss20251112 extends Command
                         $orderLabelCount += count($labelImageUrls);
                         $doesNotExistCount = $this->handleLabelOss($order->id, $order->orderId, $box->id, $labelImageUrls, 'box');
                         $orderLabelCount -= $doesNotExistCount;
+                        unset($labelImageUrls);
                     }
+                    unset($boxes);
                     continue;
                 }
                 // 开始处理其他订单
@@ -132,6 +145,14 @@ class ClearLabelOss20251112 extends Command
                 $orderLabelCount += count($labelImageUrls);
                 $doesNotExistCount = $this->handleLabelOss($order->id, $order->orderId, null, $labelImageUrls, 'order');
                 $orderLabelCount -= $doesNotExistCount;
+
+                unset($labelImageUrls);
+            }
+            // 短暂延迟，减少cpu占用
+            usleep(100000); // 暂停0.1秒
+            // 强制垃圾回收
+            if (function_exists('gc_collect_cycles')) {
+                gc_collect_cycles();
             }
         });
         $bar->finish();
@@ -148,8 +169,8 @@ class ClearLabelOss20251112 extends Command
         // 开始处理 异步任务里面存储的oss
         $backendTask = BackendTask::query()
 //            ->where('created_at', '<', '2018-01-01 00:00:00')
-            ->where('created_at', '>=', '2017-05-01 00:00:00')
-            ->where('created_at', '<=', '2017-08-01 00:00:00')
+            ->where('created_at', '>=', $this->startAt)
+            ->where('created_at', '<=', $this->endAt)
             ->whereIn('type', ['admin_batch_outbound_order_print_labels', 'admin_bulk_outbound_order_get_labels'])
             ->withTrashed();
 
@@ -158,10 +179,10 @@ class ClearLabelOss20251112 extends Command
         $this->recordLog('查询完毕，需要处理的异步任务数量为：' . $count, 'info');
 
         $bar = $this->output->createProgressBar($count);
-        $backendTask->chunkById(500, function ($items) use ($bar, &$backendTaskLabelCount) {
+        $backendTask->chunkById(20, function ($items) use ($bar, &$backendTaskLabelCount) {
+            $bar->advance(count($items));
             /** @var BackendTask $task */
             foreach ($items as $task) {
-                $bar->advance();
 
                 $params = $task->params;
                 if (!isset($params)) {
@@ -175,6 +196,12 @@ class ClearLabelOss20251112 extends Command
                 $doesNotExistCount = $this->handleLabelOss($task->id, null, null, [$ossUrl], 'backend_task');
                 $backendTaskLabelCount -= $doesNotExistCount;
             }
+            // 短暂延迟，减少cpu占用
+            usleep(100000); // 暂停0.1秒
+            // 强制垃圾回收
+            if (function_exists('gc_collect_cycles')) {
+                gc_collect_cycles();
+            }
         });
         $bar->finish();
         echo PHP_EOL;
@@ -187,17 +214,21 @@ class ClearLabelOss20251112 extends Command
      */
     private function auditsGetLabelData($dataId): array
     {
+        if ($dataId >= 80000 && $dataId <= 90000) {
+            return [];
+        }
         $labelImageUrls = [];
         $tableName = 'audits';
 //        $tableName = 'audits_2024';
 //        $tableName = 'audits_' . date('Y');
-        $items = DB::table($tableName)->where('auditable_id', $dataId)->get();
+        $items = DB::table($tableName)->where('auditable_id', $dataId)->select('new_values')->get();
         foreach ($items as $item) {
             $newValues = json_decode($item->new_values, true);
             // 查看是否有 label_image_url 的值
             if (isset($newValues['label_image_url'])) {
                 $labelImageUrls[] = $newValues['label_image_url'];
             }
+            unset($newValues);
         }
         // 订单是有可能跨年的，根据情况跨两个年份的审计表来查
 //        $tableName = 'audits_2024';
@@ -232,6 +263,7 @@ class ClearLabelOss20251112 extends Command
                 // 处理之前先去除一些域名相关
                 $labelUrl = str_replace('http://cdn-assets.zipto.cn/', '', $labelUrl);
                 $labelUrl = str_replace('https://cdn-assets.zipto.cn/', '', $labelUrl);
+                $labelUrl = str_replace('http://cdn-assets.iannil.net/', '', $labelUrl);
                 $result = $this->ossClient->doesObjectExist($this->ossBucket, $labelUrl);
                 if (!$result) {
                     // 这里不存在的话，可能是后缀的问题，加上.pdf 在试下
@@ -294,9 +326,9 @@ class ClearLabelOss20251112 extends Command
             }
         }
         // 正式处理的时候 记录日志，检查运行之在命令行显示输出，不记录日志
-        if ($this->type == 'fix') {
-            Helper::writeLog('oss-upload-images', $message);
-        }
+//        if ($this->type == 'fix') {
+//            Helper::writeLog('oss-upload-images', $message);
+//        }
     }
 }
 // @codingStandardsIgnoreEnd
