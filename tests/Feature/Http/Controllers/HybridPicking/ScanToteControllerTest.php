@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\HybridPicking;
 
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
@@ -10,7 +10,7 @@ use App\Services\HybridPicking\OrderJobService;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 class ScanToteControllerTest extends FeatureTestCase
 {
@@ -19,7 +19,6 @@ class ScanToteControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $warehouse = Warehouse::find(1);
         $warehouse->has_hybrid_picking = true;

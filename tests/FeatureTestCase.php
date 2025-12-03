@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Message;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -160,5 +161,43 @@ class FeatureTestCase extends TestCase
         $user = factory(User::class)->make($userInfo);
         $user->save();
         return $this->signIn($user);
+    }
+
+    /**
+     * mock message_server
+     * @param array $mockParam 需要 mock 的方法和返回数据 [ 'methodName' => [ 'args' => [], 'return' => [],'skip' => false ] ]
+     * @return void
+     */
+    public function mockMessageServer(array $mockParam = [])
+    {
+        $mock = Mockery::mock(Message::class)->makePartial();
+
+        $defaultParam = [
+            'createMessage' => ['return' => null],
+            'getMessage' => ['return' => null],
+            'getMergedMessage' => ['return' => ['data' => [], 'meta' => ['total' => 0]]],
+            'getMergedMessageJsonFilter' => ['return' => ['data' => [], 'meta' => ['total' => 0]]],
+            'getUnreadMessageCount' => ['return' => ['data' => [], 'meta' => ['total' => 0]]],
+            'getMessageList' => ['return' => ['data' => [], 'meta' => ['total' => 0]]],
+            'sendGetRequest' => ['return' => null],
+            'sendPostRequest' => ['return' => null],
+        ];
+
+        $merged = array_merge($defaultParam, $mockParam);
+
+        foreach ($merged as $key => $value) {
+            $return = isset($value['return']) ? $value['return'] : null;
+            if (isset($value['skip']) && $value['skip']) {
+                // 若在 defaultParam 中设置了 mock 方法，可以在传入的 mockParam 中设置 skip => true 来跳过
+                continue;
+            }
+            if (isset($value['args'])) {
+                $mock->shouldReceive($key)->withArgs($value['args'])->andReturn($return);
+            } else {
+                $mock->shouldReceive($key)->withAnyArgs()->andReturn($return);
+            }
+        }
+
+        $this->instance('message_server', $mock);
     }
 }

@@ -1,25 +1,23 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Truck;
 
 use App\ChargeDetail;
 use App\Models\TruckDeliveryOrder;
 use App\Models\TruckQueryOrder;
 use App\Services\Internal\Sender\SenderService;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
-class TruckDeliveryControllerTest extends FeatureTestCase
+class DeliveryOrdersAdminControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([
             'credit' => 2000,
             'balance' => 2000,
@@ -39,7 +37,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新数据 - 成功
      * @group TruckService
      */
-    public function testUpdateDeliverySuccess()
+    public function testUpdateWhenDeliveryDataIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -58,7 +56,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新收费项目 - 成功
      * @group TruckService
      */
-    public function testUpdateDeliveryChargeDetailSuccess()
+    public function testUpdateWhenChargeDetailIsValidThenSuccess()
     {
         $chargeItems = [];
         foreach (config('truck_delivery_charge') as $item) {
@@ -82,7 +80,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新失败 - 提交空文件
      * @group TruckService
      */
-    public function testUpdateDeliveryWithEmptyFileFail()
+    public function testUpdateWhenExtraFilesIsEmptyThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -95,7 +93,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新失败 - 超重未提交文件
      * @group TruckService
      */
-    public function testUpdateDeliveryOverweightWithNullFileFail()
+    public function testUpdateWhenOverweightWithNullFileThenFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'weight' => 2000
@@ -131,7 +129,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 预约送货单成功
      * @group TruckService
      */
-    public function testDeliveryAppointSuccess()
+    public function testUpdateWhenAppointEventIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -147,7 +145,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 预约送货单失败
      * @group TruckService
      */
-    public function testDeliveryAppointFail()
+    public function testUpdateWhenAppointedAtIsNullThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHour(),
@@ -164,7 +162,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单提柜成功
      * @group TruckService
      */
-    public function testDeliveryLoadSuccess()
+    public function testUpdateWhenLoadEventIsValidThenSuccess()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => $this->faker->randomFloat(2, 1, 1999)
@@ -187,7 +185,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单提柜失败-余额+信用不足
      * @group TruckService
      */
-    public function testDeliveryLoadCreditCheckFail()
+    public function testUpdateWhenLoadEventAndCreditIsInsufficientThenFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => $this->faker->randomFloat(2, 4001, 5000)
@@ -211,7 +209,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单提柜失败-未填写提柜时间
      * @group TruckService
      */
-    public function testDeliveryLoadTimeCheckFail()
+    public function testUpdateWhenLoadedAtIsNullThenFail()
     {
         $query = factory(TruckQueryOrder::class)->create([
             'drayage' => $this->faker->randomFloat(2, 1001, 2000)
@@ -235,7 +233,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单送达成功
      * @group TruckService
      */
-    public function testDeliveryDeliverSuccess()
+    public function testUpdateWhenDeliverEventIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'arrivedAt' => Carbon::now()->subHours(2),
@@ -252,7 +250,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单送达失败-时间错误
      * @group TruckService
      */
-    public function testDeliveryDeliveredAtFail()
+    public function testUpdateWhenDeliveredAtIsBeforeLoadedAtThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'loaded_at' => Carbon::now()->addHour(),
@@ -269,7 +267,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单送达失败-未填写送达时间
      * @group TruckService
      */
-    public function testDeliveryNullDeliveredAtFail()
+    public function testUpdateWhenDeliveredAtIsNullThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'delivered_at' => null
@@ -286,7 +284,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单卸柜成功
      * @group TruckService
      */
-    public function testDeliveryUnloadSuccess()
+    public function testUpdateWhenUnloadEventIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => null,
@@ -302,7 +300,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单还柜成功
      * @group TruckService
      */
-    public function testDeliveryReturnSuccess()
+    public function testUpdateWhenReturnEventIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->subHour(),
@@ -318,7 +316,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单还柜失败-时间错误
      * @group TruckService
      */
-    public function testDeliveryReturnedAtFail()
+    public function testUpdateWhenReturnedAtIsBeforeUnloadedAtThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'unloaded_at' => Carbon::now()->addHour(),
@@ -335,7 +333,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单还柜失败-未填写时间
      * @group TruckService
      */
-    public function testDeliveryNullReturnedAtFail()
+    public function testUpdateWhenReturnedAtIsNullThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'returned_at' => null,
@@ -352,7 +350,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单还柜后更新参数失败
      * @group TruckService
      */
-    public function testUpdateDeliveryParamAfterReturnedFail()
+    public function testUpdateWhenStateIsReturnedThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -366,7 +364,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单完成或未扣费后更新参数失败
      * @group TruckService
      */
-    public function testUpdateDeliveryParamAfterFinishedFail()
+    public function testUpdateWhenStateIsFinishedOrUnchargedThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -387,7 +385,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单扣费成功
      * @group TruckService
      */
-    public function testDeliveryChargeSuccess()
+    public function testUpdateWhenFinishEventIsValidThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -409,7 +407,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单扣费失败-非扣费状态
      * @group TruckService
      */
-    public function testDeliveryChargeStateFail()
+    public function testUpdateWhenFinishEventAndStateIsInvalidThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -432,7 +430,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单完成失败-缺失POD
      * @group TruckService
      */
-    public function testDeliveryFinishNullPodFail()
+    public function testUpdateWhenFinishEventAndPodIsNullThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'pod' => null
@@ -449,7 +447,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单完成失败-缺失EIR
      * @group TruckService
      */
-    public function testDeliveryFinishNullEirFail()
+    public function testUpdateWhenFinishEventAndEirIsNullThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create([
             'eir' => null
@@ -466,7 +464,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目-非互斥项
      * @group TruckService
      */
-    public function testDeliveryAddChargeItemSuccess()
+    public function testUpdateWhenAddingNonMutexChargeItemsThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -506,7 +504,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目-老参数
      * @group TruckService
      */
-    public function testDeliveryAddOldChargeItemSuccess()
+    public function testUpdateWhenAddingOldFormatChargeItemsThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -547,7 +545,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目失败-超重互斥
      * @group TruckService
      */
-    public function testDeliveryAddMutexChargeItemFail()
+    public function testUpdateWhenAddingMutexChargeItemsThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -578,7 +576,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目失败-删除车架费
      * @group TruckService
      */
-    public function testDeliveryDeleteChassisFail()
+    public function testUpdateWhenDeletingChassisFeeThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -605,7 +603,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目失败-非法输入
      * @group TruckService
      */
-    public function testDeliveryWrongChargeItemFail()
+    public function testUpdateWhenChargeItemIsInvalidThenFail()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -638,7 +636,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目成功 - 新增
      * @group TruckService
      */
-    public function testDeliveryUpdateAddChargeItemSuccess()
+    public function testUpdateWhenAddingNewChargeItemsThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -673,7 +671,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单更新扣费项目成功 - 删除
      * @group TruckService
      */
-    public function testDeliveryUpdateSubChargeItemSuccess()
+    public function testUpdateWhenRemovingChargeItemsThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -705,10 +703,10 @@ class TruckDeliveryControllerTest extends FeatureTestCase
         )->assertStatus(200);
     }
     /**
-     * 送货单更新扣费项目成功 - 删除
+     * 送货单更新扣费项目成功 - 修改数量
      * @group TruckService
      */
-    public function testDeliveryUpdateSubChargeItemAmountSuccess()
+    public function testUpdateWhenChangingChargeItemAmountThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->runEvent('submit');
@@ -755,7 +753,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单详情
      * @group TruckService
      */
-    public function testDeliveryShowSuccess()
+    public function testShowWhenDeliveryExistsThenSuccess()
     {
         $delivery = factory(TruckDeliveryOrder::class)->create();
         $delivery->checkdetails()->save();
@@ -767,7 +765,7 @@ class TruckDeliveryControllerTest extends FeatureTestCase
      * 送货单列表查询
      * @group TruckService
      */
-    public function testDeliveryListSuccess()
+    public function testIndexWhenParametersAreValidThenSuccess()
     {
         $params = [
             'userId' => 80000,
