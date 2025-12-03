@@ -124,6 +124,36 @@ class CancelHybridPickingTest extends HybridPickingTestCase
     }
 
     /**
+     * cancelHybridPicking - 不指定作业 - 没有可取消的作业 - failed
+     * @test
+     * @group Unit/Controllers
+     */
+    public function testCancelHybridPickingWhenNotSpecifyJobAndHaveNoCanCancelJobsFailed()
+    {
+        $batchOutboundOrder = $this->sortWithHybrid();
+        $this->toteInDuctSuccess($batchOutboundOrder);
+
+        $batchOutboundOrder->refresh();
+        $batchOutboundOrder->hybridPickingOrderJobs()->update([
+            'state' => HybridPickingOrderJob::STATE_CANCELED,
+        ]);
+
+        $response = $this->adminSignIn()->patchJson(
+            route('admin.batch-outbound-orders.cancel-hybrid-picking', [
+                'id' => $batchOutboundOrder->id
+            ]),
+            [
+                'hybridPickingJobIds' => []
+            ]
+        );
+
+        $response->assertExactJson([
+            'message' => '该批次没有可取消的作业',
+            'code' => 400,
+        ]);
+    }
+
+    /**
      * cancelHybridPicking - 批次状态不是 sorting
      * @test
      * @group Unit/Controllers

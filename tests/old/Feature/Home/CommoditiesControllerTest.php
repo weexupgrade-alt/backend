@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Home;
+namespace Tests\old\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
@@ -40,7 +40,7 @@ class CommoditiesControllerTest extends FeatureTestCase
         $params = [
             //"id"=>$this->faker->numerify('##'),
             "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-            'declareEnglishName' => $this->faker->realText(20),
+            'declareEnglishName' => $this->faker->bothify(str_repeat('?#', 10)), // 共 20 字符
             'declareChineseName' => $this->faker->realText(20),
             'declareValue' => $this->faker->numerify('##'),
             'weight' => $this->faker->numberBetween(1, 100),
@@ -69,7 +69,7 @@ class CommoditiesControllerTest extends FeatureTestCase
             $params = [
                 "id" => $this->faker->numerify('##'),
                 "SKU" => $skuVal,
-                'declareEnglishName' => $this->faker->realText(20),
+                'declareEnglishName' => $this->faker->bothify(str_repeat('?#', 10)), // 共 20 字符
                 'declareChineseName' => $this->faker->realText(20),
                 'declareValue' => $this->faker->randomNumber(),
                 'weight' => $this->faker->numberBetween(1, 100),
@@ -263,7 +263,8 @@ class CommoditiesControllerTest extends FeatureTestCase
 
         $taskId = $responseArray['data']['id'];
         // 插入到确认出库单 ID 表
-        $response = $this->post('/async-excel-writer-task-data', [
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post('/async-excel-writer-task-data', [
             'taskId' => $taskId,
             'exportExcel' => true,
             'ids' => $commodity1->id,
@@ -276,7 +277,8 @@ class CommoditiesControllerTest extends FeatureTestCase
             ->first();
         $this->assertEquals($res->order_ids[0], $commodity1->id);
         // 获取导出订单信息 - 成功
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
             ]));
@@ -287,7 +289,8 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals(1, count($responseArray['data']));
         $this->assertEquals('continue', $responseArray['state']);
         //获取导出订单信息 - 获取完成 应该返回 end
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
             ]));

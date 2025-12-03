@@ -877,7 +877,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } else {
             parent::getLabel();
 
-            $this->refresh();
             if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
                 // 图片转 pdf
                 $this->labelImageToPdfByKafka();
