@@ -94,7 +94,8 @@ class ShippingChannelsController extends Controller
     public function edit($key)
     {
         $channel_file = ShippingChannel::get($key)->toArray();
-        $channel_file['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
+        $channel_file['common_parameters'] = collect(ShippingChannel::COMMON_PARAMETERS)->filter(fn ($item) => $item != 'enabled_parameters')->toArray();
+        $channel_file['common_parameters'] = array_values($channel_file['common_parameters']);
         return $this->response([
             'channel_file' => $channel_file,
             'channel_current' => $channel_file,
@@ -129,11 +130,16 @@ class ShippingChannelsController extends Controller
     public function metadata(): JsonResponse
     {
         $channelMetadata = config('shipping.channel_meta_data', []);
+        // 去除一些属性
+        unset($channelMetadata['enabled_parameters']);
+
         $language = app()->getLocale();
         $describeKey = $language === 'en_US' ? 'describe_english' : 'describe_chinese';
+        $referKey = $language === 'en_US' ? 'refer_english' : 'refer_chinese';
 
         foreach ($channelMetadata as &$channelMetadatum) {
             $channelMetadatum['describe'] = $channelMetadatum[$describeKey];
+            $channelMetadatum['refer'] = $channelMetadatum[$referKey];
         }
 
         return $this->response($channelMetadata);
