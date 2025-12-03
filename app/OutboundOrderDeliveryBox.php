@@ -138,7 +138,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
             // 更新 label_image_url 时，进行 label 一致性检查
             // label_image_url 有值，label_md5 有值，label_image_url
-            if ($model->label_image_url && $model->label_md5) {
+            if ($model->isDirty('label_image_url') && $model->label_md5) {
                 $model->validateLabelConsistency($model->label_image_url);
             }
         });
@@ -339,9 +339,11 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         try {
             // 构造 label_md5 信息并保存
             $labelInfo = $api->getLabelInfoForMd5();
-            $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->order->orderId . '-' . $this->id);
-            $this->label_md5 = $labelMd5Suffix;
-            $this->save();
+            if (is_array($labelInfo)) {
+                $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->order->orderId . '-' . $this->id);
+                $this->label_md5 = $labelMd5Suffix;
+                $this->save();
+            }
             $result = $api->getLabel();
         } catch (\Exception $exception) {
             throw new LogicException(

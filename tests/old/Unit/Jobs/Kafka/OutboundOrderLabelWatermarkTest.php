@@ -79,6 +79,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirming');
@@ -190,6 +191,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirming');

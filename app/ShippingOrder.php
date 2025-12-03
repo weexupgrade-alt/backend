@@ -1358,9 +1358,11 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
 
         // 构造 label_md5 信息并保存
         $labelInfo = $api->getLabelInfoForMd5();
-        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
-        $this->label_md5 = $labelMd5Suffix;
-        $this->save();
+        if (is_array($labelInfo)) {
+            $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            $this->label_md5 = $labelMd5Suffix;
+            $this->save();
+        }
 
         $result = $api->getLabel();
 

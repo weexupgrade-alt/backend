@@ -173,6 +173,7 @@ class OutboundOrderTest extends FeatureTestCase
         $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
             $mock->shouldReceive('getLabel')->once()->andThrow(new LogicException("server error"));
             $mock->shouldReceive('setBillThirdPartyInApi')->once()->andReturn([]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 
@@ -376,6 +377,7 @@ class OutboundOrderTest extends FeatureTestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->times(3)->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->runEvent('confirming');
@@ -1426,9 +1428,12 @@ class OutboundOrderTest extends FeatureTestCase
         $user = factory(User::class)->create();
 
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
-            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'user_id' => $user->id,
-            'label_image_url' => 'label-of-pdf/hello'
+            'label_image_url' => 'label-of-pdf/hello',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrder->id,
         ]);
 
         $bulkOutboundOrder = OutboundOrder::find($bulkOutboundOrder->id);
@@ -1557,10 +1562,15 @@ class OutboundOrderTest extends FeatureTestCase
 
         // 没有箱子是的正常的， 断言没有异常
         $this->expectNotToPerformAssertions(); // 表示此测试不执行任何断言，如果没有异常抛出则测试通过
-        $bulkOutboundOrder = factory(OutboundOrder::class)->make([
-            'type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
             'label_image_url' => 'label-of-pdf/hello'
         ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $bulkOutboundOrder->id,
+        ]);
+
         $bulkOutboundOrder->labelImageWatermarkByKafka();
     }
 
@@ -1775,7 +1785,7 @@ class OutboundOrderTest extends FeatureTestCase
                 ],
                 'payment' => []
             ];
-            $mock->shouldReceive('getLabelInfoForMd5')->times(7)->andReturn($labelInfo);
+            $mock->shouldReceive('getLabelInfoForMd5')->times(6)->andReturn($labelInfo);
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 

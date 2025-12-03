@@ -502,7 +502,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 /** @var ReturnOrder $model */
                 // 更新 label_image_url 时，进行 label 一致性检查
                 // label_image_url 有值，label_md5 有值，label_image_url
-                if ($model->label_image_url && $model->label_md5) {
+                if ($model->isDirty('label_image_url') && $model->label_md5) {
                     $model->validateLabelConsistency($model->label_image_url);
                 }
             }

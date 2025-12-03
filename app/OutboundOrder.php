@@ -2069,7 +2069,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                 // 更新 label_image_url 时，进行 label 一致性检查
                 // label_image_url 有值，label_md5 有值，label_image_url
-                if ($model->label_image_url && $model->label_md5) {
+                if ($model->isDirty('label_image_url') && $model->label_md5) {
                     $model->validateLabelConsistency($model->label_image_url);
                 }
             }
@@ -4131,9 +4131,21 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
 
-            // 构造 label_md5
-            $labelInfo = $this->getLabelInfoForMd5();
-            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            // 区分订单类型
+            if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+                $labelInfo = [
+                    'tracking_no' => $this->tracking_no,             // 追踪号
+                    'reference_1' => $this->reference_1,             // 参考号1
+                    'reference_2' => $this->reference_2,             // 参考号2
+                    'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                    'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+                ];
+                $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            } else {
+                // 构造 label_md5
+                $labelInfo = $this->getLabelInfoForMd5();
+                $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            }
 
             $waitCheckStrings = [
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
