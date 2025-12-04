@@ -24,16 +24,14 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 use Tests\old\Traits\SignIn;
 
 class CommodityDiscardControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
     use SignIn;
     use WithFaker;
 
-    private $user = null;
     protected $commodity;
     protected $userId;
     protected $warehouseId;
@@ -41,7 +39,6 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         // mock message service
         $this->mock('message_server', function (MockInterface $mock) {
@@ -147,7 +144,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 测试库存被锁住，应当无法弃置
      */
-    public function testDiscardWhileLockStore()
+    public function testFinishWhenStoreLocked()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -177,13 +174,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 完成-小包弃置订单-成功
      */
-    public function testDiscardFinishSuccess()
+    public function testFinishSuccess()
     {
         $storage = CommodityWarehouse::where([
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => $this->warehouseId,
         ])->first();
-        $this->mockDispatch([$storage]);
 
         $discard = factory(CommodityDiscard::class)->create([
             'commodity_id' => $this->commodity->id,
@@ -232,7 +228,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置完成参数不正确
      */
-    public function testDiscardFinishFail()
+    public function testFinishWhenOrderNotFound()
     {
         $this->adminSignIn()->putJson(
             route('admin.commodity-discard.finish', ['id' => 999])
@@ -243,7 +239,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置完成 - 状态不正确
      */
-    public function testDiscardFinishStateErrorFail()
+    public function testFinishWhenStateError()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -263,13 +259,12 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 作废-小包弃置订单-成功
      */
-    public function testDiscardCancelSuccess()
+    public function testCancelSuccess()
     {
         $storage = CommodityWarehouse::where([
             'commodity_id' => $this->commodity->id,
             'warehouse_id' => $this->warehouseId,
         ])->first();
-        $this->mockDispatch([$storage]);
 
         $discard = factory(CommodityDiscard::class)->create([
             'commodity_id' => $this->commodity->id,
@@ -301,7 +296,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 作废-小包弃置 - 状态不正确
      */
-    public function testDiscardCancelStateErrorFail()
+    public function testCancelWhenStateError()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -321,7 +316,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量作废成功
      */
-    public function testDiscardBatchCancelSuccess()
+    public function testBatchCancelSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -349,7 +344,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量作废 所有页执行
      */
-    public function testDiscardBatchCancelWithFilterSuccess()
+    public function testBatchCancelWhenWithFilter()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -377,7 +372,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量作废 所有页执行失败，数量过大
      */
-    public function testDiscardBatchCancelWithTotalExceedFail()
+    public function testBatchCancelWhenTotalExceed()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -403,7 +398,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量完成
      */
-    public function testDiscardBatchFinishSuccess()
+    public function testBatchFinishSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -432,7 +427,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量完成参数不正确
      */
-    public function testDiscardBatchFinishFail()
+    public function testBatchFinishWhenInvalidIds()
     {
         $response = $this->adminSignIn()->putJson(
             route('admin.commodity-discard.batch-finish'),
@@ -447,7 +442,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置批量完成参数不正确
      */
-    public function testDiscardBatchFinishWithWrongStateFail()
+    public function testBatchFinishWhenWrongState()
     {
         $this->adminSignIn()->putJson(
             route('admin.commodity-discard.batch-finish'),
@@ -462,7 +457,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     /**
      * 小包弃置搜索订单
      */
-    public function testDiscardSearchDeletedOnlySuccess()
+    public function testIndexWhenSearchDeletedOnly()
     {
         // 普通查询
         $response = $this->adminSignIn()->getJson(

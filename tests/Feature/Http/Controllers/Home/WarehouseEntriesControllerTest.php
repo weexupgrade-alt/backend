@@ -12,11 +12,9 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/WarehouseEntriesController.php
@@ -24,13 +22,11 @@ use Tests\old\FeatureTestCase;
 // @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
-    use RefreshDatabase;
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);
