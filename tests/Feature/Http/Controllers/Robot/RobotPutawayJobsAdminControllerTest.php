@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Robot;
 
 use App\BackendTask;
 use App\Commodity;
@@ -30,19 +30,17 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
-class RobotPutawayJobsControllerTest extends FeatureTestCase
+class RobotPutawayJobsAdminControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
     }
 
@@ -50,7 +48,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 获取机器人上架任务列表 - 成功
      * @group Robots
      */
-    public function testRobotPutawayJobListSuccess()
+    public function testIndexWhenValidQueryParameters()
     {
         $job = factory(RobotPutawayJob::class)->create([
             'order_sn' => 'testordersn'
@@ -92,7 +90,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 获取单个机器人上架任务详情 - 成功
      * @group Robots
      */
-    public function testRobotPutawayJobDetailSuccess()
+    public function testDetailWhenValidJobExists()
     {
         $job = factory(RobotPutawayJob::class)->create();
         $task = factory(RobotPutawayJobTask::class)->create([
@@ -127,7 +125,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 获取机器人上架子任务列表 - 成功
      * @group Robots
      */
-    public function testRobotPutawayJobTaskListSuccess()
+    public function testTaskWhenValidQueryParameters()
     {
         $task = factory(RobotPutawayJobTask::class)->create();
         $query_list = ['event_action','task_type','job_id','container_id','storage_area','item_no','item_upc'];
@@ -149,7 +147,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单时获取是否可以使用机器人
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchSuccess()
+    public function testWarehouseEntrySearchWhenValidEntry()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -243,7 +241,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单时不可使用机器人
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchNotAvailableFail()
+    public function testWarehouseEntrySearchWhenNoAvailableStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -274,7 +272,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单时获取是否可以使用机器人 - 搜索的BOX无可用储位
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchBoxIdFail()
+    public function testWarehouseEntrySearchWhenBoxHasNoAvailableStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -353,7 +351,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单失败
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchNullEntryFail()
+    public function testWarehouseEntrySearchWhenEntryNotFound()
     {
         $this->adminSignIn()->getJson(
             route(
@@ -367,7 +365,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单时头程单不可上架
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchCantPutAwayFail()
+    public function testWarehouseEntrySearchWhenEntryCannotBePutAway()
     {
         $warehouseEntry = factory(InboundOrder::class)->create([
             'warehouse_id' => 1,
@@ -384,7 +382,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人上架清点任务 - 成功
      * @group Robots
      */
-    public function testMakeRobotPutawayJobSuccess()
+    public function testWarehouseEntryStocktakeWhenValidData()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -508,7 +506,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人上架清点任务 - 拆分清点密集区储位成功
      * @group Robots
      */
-    public function testMakeRobotPutawayJobSplitWarehouseStorageSuccess()
+    public function testWarehouseEntryStocktakeWhenSplitDenseStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -686,7 +684,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人上架清点任务失败 - 没有可用储位
      * @group Robots
      */
-    public function testMakeRobotPutawayJobWithEmptyWarehouseStorageFail()
+    public function testWarehouseEntryStocktakeWhenNoAvailableStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -742,7 +740,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人上架清点任务失败 - 没有找到料箱格
      * @group Robots
      */
-    public function testMakeRobotPutawayJobWithWrongToteBinFail()
+    public function testWarehouseEntryStocktakeWhenInvalidToteBin()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -821,7 +819,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人上架清点任务失败 - 可用上架数量不足
      * @group Robots
      */
-    public function testMakeRobotPutawayJobWithInsufficientWarehouseStorageFail()
+    public function testWarehouseEntryStocktakeWhenInsufficientStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -974,7 +972,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 查询机器人上架已清点任务 - 成功
      * @group Robots
      */
-    public function testGetRobotPutawayJobStockTakeSuccess()
+    public function testWarehouseEntryGetStockTakeWhenValidStocktake()
     {
         $userId = 80000;
         $entry = factory(InboundOrder::class)->create([
@@ -1007,7 +1005,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 查询机器人上架已清点任务 - 空数据
      * @group Robots
      */
-    public function testGetRobotPutawayJobStockTakeWithEmptyResponse()
+    public function testWarehouseEntryGetStockTakeWhenNoRobotJob()
     {
         $userId = 80000;
         $entry = factory(InboundOrder::class)->create([
@@ -1035,7 +1033,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 重试机器人上架已清点任务 - 状态错误
      * @group Robots
      */
-    public function testRobotPutawayJobRetryFail()
+    public function testWarehouseEntryRetryPutAwayJobWhenInvalidState()
     {
         $job = factory(RobotPutawayJob::class)->create();
         $this->adminSignIn()->putJson(
@@ -1048,7 +1046,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人已清点任务失败 - 未找到
      * @group Robots
      */
-    public function testGetRobotPutawayJobDoPutawayFail()
+    public function testWarehouseEntryDoPutAwayJobWhenStocktakeNotFound()
     {
         $this->adminSignIn()->putJson(
             route("admin.robot.robot-warehouse-entry-do-put-away-job"),
@@ -1060,7 +1058,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人已清点任务上架 - 成功
      * @group Robots
      */
-    public function testGetRobotPutawayJobDoPutawaySuccess()
+    public function testWarehouseEntryDoPutAwayJobWhenValidStocktake()
     {
         Queue::fake();
         $userId = 80000;
@@ -1093,7 +1091,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人已清点任务取消上架 - 成功
      * @group Robots
      */
-    public function testGetRobotPutawayJobCancelPutawaySuccess()
+    public function testWarehouseEntryCancelPutAwayJobWhenValidJob()
     {
         Queue::fake();
         $userId = 80000;
@@ -1128,7 +1126,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人已清点任务取消上架 - 失败
      * @group Robots
      */
-    public function testGetRobotPutawayJobCancelPutawayFail()
+    public function testWarehouseEntryCancelPutAwayJobWhenTaskCompleted()
     {
         $userId = 80000;
         $entry = factory(InboundOrder::class)->create([
@@ -1164,7 +1162,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人商品补货任务 - 成功
      * @group Robots
      */
-    public function testRobotCreateTransferTaskSuccess()
+    public function testCreateTransferWhenValidStorage()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -1235,7 +1233,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人出库单补货任务 - 成功
      * @group Robots
      */
-    public function testRobotCreateOrderTransferTaskSuccess()
+    public function testCreateOrderTransferWhenValidOrder()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -1318,7 +1316,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 创建机器人补货上架清点任务 - 成功
      * @group Robots
      */
-    public function testMakeRobotTransferPutawayJobSuccess()
+    public function testTransferStocktakeWhenValidData()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -1423,7 +1421,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人补货已清点任务上架 - 成功
      * @group Robots
      */
-    public function testGetRobotPutawayJobTransferDoPutawaySuccess()
+    public function testTransferDoPutAwayJobWhenValidStocktake()
     {
         Queue::fake();
         $userId = 80000;
@@ -1456,7 +1454,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 请求机器人补货已清点任务取消上架 - 成功
      * @group Robots
      */
-    public function testGetRobotPutawayJobTransferCancelPutawaySuccess()
+    public function testTransferCancelPutAwayJobWhenValidJob()
     {
         Queue::fake();
         $userId = 80000;
@@ -1490,7 +1488,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 测试机器人重试完成头程上架作业成功
      * @group Robots/PutawayJobs
      */
-    public function testRobotWarehouseEntryRetryPutawayJobSuccess()
+    public function testWarehouseEntryRetryPutAwayJobWhenSystemFailed()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([
@@ -1613,7 +1611,7 @@ class RobotPutawayJobsControllerTest extends FeatureTestCase
      * 搜索机器人头程单时获取是否可以使用机器人 - 条码已修改
      * @group Robots
      */
-    public function testRobotWarehouseEntrySearchBarCodeChangedSuccess()
+    public function testWarehouseEntrySearchWhenBarCodeChanged()
     {
         $userId = 80000;
         $commodity = factory(Commodity::class)->create([

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Truck;
 
 use App\ChargeDetail;
 use App\Models\TruckInboundOrder;
@@ -9,16 +9,15 @@ use App\OrderAddress;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
-class TruckOutboundControllerTest extends FeatureTestCase
+class OutboundOrdersAdminControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([], [
             'getTruckChargesWithDefault' => []
         ]);
@@ -28,7 +27,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundShowSuccess()
+    public function testShowSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->get(
@@ -40,7 +39,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundListSuccess()
+    public function testIndexSuccess()
     {
         $this->adminSignIn()->get(
             route("admin.truck.outbound-orders.index"),
@@ -51,7 +50,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundDestroySuccess()
+    public function testDestroySuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $outbound->state = $this->faker->randomElement(
@@ -74,7 +73,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundDestroyWrongStateFail()
+    public function testDestroyWhenWrongStateFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $outbound->state = $this->faker->randomElement(
@@ -93,7 +92,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateParamFail()
+    public function testUpdateWhenFinishedStateFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create(
@@ -116,7 +115,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateWithInvalidShippingFeeFail()
+    public function testUpdateWhenInvalidShippingFeeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -130,7 +129,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateWithInvalidInputFail()
+    public function testUpdateWhenInvalidInputFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $invalid = [
@@ -154,7 +153,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateWithInvalidAddressFail()
+    public function testUpdateWhenInvalidAddressFails()
     {
         $address = [
             'country' => $this->faker->regexify('[A-Z]{2}'),
@@ -185,7 +184,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateWithNullPhoneAndEmailFail()
+    public function testUpdateWhenNullPhoneAndEmailFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -205,7 +204,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundUpdateAddressSuccess()
+    public function testUpdateWhenAddressSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $this->adminSignIn()->patchJson(
@@ -225,7 +224,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortTruckTypeSuccess()
+    public function testUpdateWhenSortTruckTypeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -257,7 +256,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortExpressTypeSuccess()
+    public function testUpdateWhenSortExpressTypeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -289,7 +288,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortHoldTypeSuccess()
+    public function testUpdateWhenSortHoldTypeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -321,7 +320,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortWithNullActualShippingTimeFail()
+    public function testUpdateWhenSortWithNullActualShippingTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -349,7 +348,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortWithNullActualCountFail()
+    public function testUpdateWhenSortWithNullActualCountFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -377,7 +376,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortWithWrongShippingFeeFail()
+    public function testUpdateWhenSortWithWrongShippingFeeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -404,7 +403,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortWithWrongCustomFeeFail()
+    public function testUpdateWhenSortWithWrongCustomFeeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -431,7 +430,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundSortWithNullShippingTimeFial()
+    public function testUpdateWhenSortWithNullShippingTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -455,7 +454,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmPauseSuccess()
+    public function testUpdateWhenConfirmPauseSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create(
@@ -477,7 +476,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmPauseWithNullActualShippingTimeFail()
+    public function testUpdateWhenConfirmPauseWithNullActualShippingTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -501,7 +500,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmPauseWithWrongActualShippingTimeFail()
+    public function testUpdateWhenConfirmPauseWithWrongActualShippingTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -527,7 +526,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundReadySuccess()
+    public function testUpdateWhenReadySuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create(
@@ -549,7 +548,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundReadyWithNullPalletCountFail()
+    public function testUpdateWhenReadyWithNullPalletCountFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -577,7 +576,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundReadyWithNullPalletTimeFail()
+    public function testUpdateWhenReadyWithNullPalletTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -605,7 +604,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundReadyWithWrongPalletTimeFail()
+    public function testUpdateWhenReadyWithWrongPalletTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -636,7 +635,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundReadyWithNullPalletSizeFail()
+    public function testUpdateWhenReadyWithNullPalletSizeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -664,7 +663,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundAddChargeItemSuccess()
+    public function testUpdateWhenAddChargeItemSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         factory(OrderAddress::class)->create(
@@ -692,7 +691,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testInboundAndOutboundChargeSuccess()
+    public function testUpdateWhenInboundAndOutboundChargeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -720,7 +719,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testInboundAndOutboundChargeSkipPausedSuccess()
+    public function testUpdateWhenInboundAndOutboundChargeSkipPausedSuccess()
     {
         $inbound = factory(TruckInboundOrder::class)->create();
         factory(TruckOutboundOrder::class, 3)->create(
@@ -755,7 +754,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChargeSuccess()
+    public function testUpdateWhenOutboundChargeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = TruckInboundOrder::find($outbound->inbound_id);
@@ -786,7 +785,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChargeWithStorageSuccess()
+    public function testUpdateWhenOutboundChargeWithStorageSuccess()
     {
         $storageDay = $this->faker()->numberBetween(8, 30);
         $palletCount = $this->faker()->numberBetween(1, 20);
@@ -836,7 +835,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishWithNullShippingFeeFail()
+    public function testUpdateWhenFinishWithNullShippingFeeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -863,7 +862,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishWithNullCustomFeeFail()
+    public function testUpdateWhenFinishWithNullCustomFeeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -890,7 +889,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundGetStorageWithNullShippingTimeFail()
+    public function testUpdateWhenGetStorageWithNullShippingTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create();
         $inbound = $outbound->inboundOrder;
@@ -904,7 +903,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishDestAmazon()
+    public function testUpdateWhenFinishDestAmazonWithNullFbaTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -934,7 +933,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishDestPrivateWithNullFbaTimeFail()
+    public function testUpdateWhenFinishDestPrivateWithNullFbaTimeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -964,7 +963,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundFinishWithNullPodFail()
+    public function testUpdateWhenFinishWithNullPodFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -992,7 +991,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundCustomFinishWithWrongStateFail()
+    public function testUpdateWhenCustomFinishWithWrongStateFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1011,7 +1010,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundNonCustomFinishWithWrongStateFail()
+    public function testUpdateWhenNonCustomFinishWithWrongStateFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1030,7 +1029,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChangeTypeAndReturnToSortedSuccess()
+    public function testUpdateWhenChangeTypeAndReturnToSortedSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1057,7 +1056,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChangeTypeHoldFail()
+    public function testUpdateWhenChangeTypeHoldFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1083,7 +1082,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChangeIsCustomTypeSuccess()
+    public function testUpdateWhenChangeIsCustomTypeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1111,7 +1110,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundChangeIsCustomTypeFail()
+    public function testUpdateWhenChangeIsCustomTypeFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1136,7 +1135,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundTypeHoldReadyFail()
+    public function testUpdateWhenTypeHoldReadyFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1155,7 +1154,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmCustomPickFail()
+    public function testUpdateWhenConfirmCustomPickFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1174,7 +1173,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmCustomPickWithNullBolFail()
+    public function testUpdateWhenConfirmCustomPickWithNullBolFails()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1194,7 +1193,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundConfirmCustomPickSuccess()
+    public function testUpdateWhenConfirmCustomPickSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1217,7 +1216,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundRejectCustomPickSuccess()
+    public function testUpdateWhenRejectCustomPickSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1237,7 +1236,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundExpressTypeFinishWithShippingTimeSuccess()
+    public function testUpdateWhenExpressTypeFinishWithShippingTimeSuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [
@@ -1262,7 +1261,7 @@ class TruckOutboundControllerTest extends FeatureTestCase
      *
      * @group TruckService
      */
-    public function testOutboundExpressTypeFinishWithShippingTimeDelaySuccess()
+    public function testUpdateWhenExpressTypeFinishWithShippingTimeDelaySuccess()
     {
         $outbound = factory(TruckOutboundOrder::class)->create(
             [

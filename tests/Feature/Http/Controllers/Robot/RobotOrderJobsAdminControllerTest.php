@@ -1,6 +1,5 @@
 <?php
-
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Robot;
 
 use App\AdminUser;
 use App\Models\RobotOrderJob;
@@ -12,16 +11,15 @@ use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
-class RobotOrderJobsControllerTest extends FeatureTestCase
+class RobotOrderJobsAdminControllerTest extends FeatureTestCase
 {
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
     }
 
@@ -29,7 +27,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 获取机器人拣货任务列表 - 成功
      * @group Robots
      */
-    public function testRobotOrderJobsListSuccess()
+    public function testIndexSuccess()
     {
         $job = factory(RobotOrderJob::class)->create();
         $job->tote_sn = $job->tote->tote_sn;
@@ -92,7 +90,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 获取机器人拣货子任务列表 - 成功
      * @group Robots
      */
-    public function testRobotOrderJobTasksListSuccess()
+    public function testTaskSuccess()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc', 'withTrashed', 'batchId'];
@@ -129,7 +127,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 成功
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderSuccess()
+    public function testScanOrderSuccess()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $job = RobotOrderJob::find($task->job_id);
@@ -171,7 +169,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 订单已被扫描失败
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderScanedFailed()
+    public function testScanOrderWhenOrderAlreadyScanned()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $job = RobotOrderJob::find($task->job_id);
@@ -193,7 +191,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderReturnMultiLabelSnSuccess()
+    public function testScanOrderWhenReturnMultipleLabelSn()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         factory(RobotOrderJobPicking::class)->create([
@@ -230,7 +228,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 成功
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderWithLabelSnSuccess()
+    public function testScanOrderWhenSearchByLabelSn()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $bin = factory(RobotToteBin::class)->create([
@@ -280,7 +278,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderWithLabelSnFail()
+    public function testScanOrderWhenLabelSnNotAllowed()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $bin = factory(RobotToteBin::class)->create([
@@ -299,7 +297,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应任务
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderNotFindTaskFail()
+    public function testScanOrderWhenTaskNotFound()
     {
         $this->adminSignIn()->get(
             route("admin.robot.robot-scan-order", ['query' => 'nonexist']),
@@ -310,7 +308,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应订单
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderNotFindOrderFail()
+    public function testScanOrderWhenOrderNotFound()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $task->state = RobotOrderJobTask::STATE_SORTED;
@@ -328,7 +326,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 出库单状态错误
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderWrongStatusFail()
+    public function testScanOrderWhenInvalidOrderState()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $task->state = RobotOrderJobTask::STATE_SORTED;
@@ -345,7 +343,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 出库单PAC_SS渠道未添加费用
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderWrongChannelFail()
+    public function testScanOrderWhenChannelCannotCharge()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $task->state = RobotOrderJobTask::STATE_SORTED;
@@ -366,7 +364,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 所有出库单都不符合出库条件
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderNotFoundFail()
+    public function testScanOrderWhenNoValidOrderFound()
     {
         // 一个商品条码关联两个出库单
         $task = factory(RobotOrderJobTask::class)->create();
@@ -398,7 +396,7 @@ class RobotOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 订单不属于当前登录仓库
      * @group Robots
      */
-    public function testRobotSearchOutboundOrderNotBelongCurrentWarehouseFailed()
+    public function testScanOrderWhenOrderWarehouseMismatch()
     {
         $task = factory(RobotOrderJobTask::class)->create();
         $job = RobotOrderJob::find($task->job_id);

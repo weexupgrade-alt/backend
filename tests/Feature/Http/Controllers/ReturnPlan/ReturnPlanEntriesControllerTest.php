@@ -1,6 +1,6 @@
 <?php
 
-namespace Feature\Http\Requests\ReturnPlan;
+namespace Tests\Feature\Http\Controllers\ReturnPlan;
 
 use App\Commodity;
 use App\Models\Acl\WarehouseCommodity;
@@ -10,7 +10,7 @@ use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
 use App\User;
 use Database\Seeders\TestingSeeder;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 class ReturnPlanEntriesControllerTest extends FeatureTestCase
 {
@@ -20,7 +20,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->userId = $userInfo->id;
@@ -32,7 +31,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      * 校验required
      * @group request
      */
-    public function testRequired()
+    public function testBatchStoreWhenFileRequired()
     {
         $data = [
             'file' => null,
@@ -46,7 +45,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 校验file类型
      */
-    public function testFileType()
+    public function testBatchStoreWhenFileTypeInvalid()
     {
         $data = [
             'file' => 'string',
@@ -61,7 +60,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      * 测试 BatchConfirm 请求
      * @group rere
      */
-    public function testBatchConfirm()
+    public function testBatchConfirmWhenIdsValid()
     {
         $data = [
             'ids' => [1, 2, 3],
@@ -75,7 +74,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 BatchConfirm 请求 - required
      */
-    public function testBatchConfirmRequired()
+    public function testBatchConfirmWhenIdsRequired()
     {
         $data = [
             'ids' => null,
@@ -89,7 +88,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 BatchConfirm 请求 - array
      */
-    public function testBatchConfirmArray()
+    public function testBatchConfirmWhenIdsNotArray()
     {
         $data = [
             'ids' => 'string',
@@ -103,7 +102,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 BatchConfirm 请求 - ids.* required
      */
-    public function testBatchConfirmIdsRequired()
+    public function testBatchConfirmWhenIdsItemRequired()
     {
         $data = [
             'ids' => [1, 2, null],
@@ -117,7 +116,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 BatchConfirm 请求 - ids.* integer
      */
-    public function testBatchConfirmIdsInteger()
+    public function testBatchConfirmWhenIdsItemNotInteger()
     {
         $data = [
             'ids' => [1, 2, 'string'],
@@ -131,7 +130,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 BatchConfirm 请求 - ids.* min:1
     */
-    public function testBatchConfirmIdsInteger2()
+    public function testBatchConfirmWhenIdsItemLessThanMin()
     {
         $data = [
             'ids' => [1, 2, 0],
@@ -145,7 +144,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - state string
      */
-    public function testIndexStateString()
+    public function testIndexWhenStateNotString()
     {
         $data = [
             'state' => 1,
@@ -165,7 +164,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - state in
      */
-    public function testIndexStateIn()
+    public function testIndexWhenStateNotInEnum()
     {
         $data = [
             'state' => 'string',
@@ -185,7 +184,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - entryId
      */
-    public function testIndexEntryIdInteger()
+    public function testIndexWhenEntryIdValid()
     {
         // 成功
         $data = [
@@ -198,7 +197,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - warehouseId integer
      */
-    public function testIndexWarehouseIdInteger()
+    public function testIndexWhenWarehouseIdNotInteger()
     {
         $data = [
             'warehouseId' => 'string'
@@ -218,7 +217,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - queryDateRange string
      */
-    public function testIndexQueryDateRangeString()
+    public function testIndexWhenQueryDateRangeNotString()
     {
         $data = [
             'queryDateRange' => 1
@@ -232,7 +231,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - queryDateRange function
      */
-    public function testIndexQueryDateRangeFunction()
+    public function testIndexWhenQueryDateRangeInvalid()
     {
         $data = [
             'queryDateRange' => 'string'
@@ -252,7 +251,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Index 请求  - exportExcel boolean
      */
-    public function testIndexExportExcelBoolean()
+    public function testIndexWhenExportExcelNotBoolean()
     {
         $data = [
             'exportExcel' => 'string'
@@ -272,7 +271,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Show 请求  - id integer
      */
-    public function testShowIdInteger()
+    public function testShowWhenIdNotInteger()
     {
         $response = $this->getJson(route('return-plan.return-plan-entries.show', ['return_plan_entry' => 'string']));
         $response->assertStatus(400);
@@ -283,7 +282,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Show 请求  - id min:1
      */
-    public function testShowIdMin1()
+    public function testShowWhenIdLessThanMin()
     {
         // 传 0，应该返回 400 错误
         $response = $this->getJson(route('return-plan.return-plan-entries.show', ['return_plan_entry' => 0]));
@@ -294,7 +293,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 edit 请求  - id integer
      */
-    public function testEditIdInteger()
+    public function testEditWhenIdNotInteger()
     {
         $response = $this->getJson(route('return-plan.return-plan-entries.edit', ['return_plan_entry' => 'string']));
         $response->assertStatus(400);
@@ -305,7 +304,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 edit 请求  - id min:1
      */
-    public function testEditIdMin1()
+    public function testEditWhenIdLessThanMin()
     {
         // 传 0，应该返回 400 错误
         $response = $this->getJson(route('return-plan.return-plan-entries.edit', ['return_plan_entry' => 0]));
@@ -316,7 +315,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 store 请求 - 不传参数
      */
-    public function testStore()
+    public function testCreateWhenDataValidation()
     {
 
         $response = $this->postJson(route('return-plan.return-plan-entries.store'));
@@ -354,7 +353,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Print 请求  - id integer
      */
-    public function testPrintIdInteger()
+    public function testCreateWhenPrintIdNotInteger()
     {
         $response = $this->getJson(route('return-plan.return-plan-entries.print', ['id' => 'string']));
         $response->assertStatus(400);
@@ -365,7 +364,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * 测试 Confirm 请求  - id integer
      */
-    public function testConfirmInteger()
+    public function testConfirmWhenIdNotInteger()
     {
         $response = $this->patchJson(route('return-plan.return-plan-entries.confirm', ['id' => 'string']));
         $response->assertStatus(400);

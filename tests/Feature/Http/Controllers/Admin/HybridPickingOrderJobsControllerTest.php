@@ -12,7 +12,7 @@ use App\OutboundOrder;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\FeatureTestCase;
+use Tests\FeatureTestCase;
 
 class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 {
@@ -21,7 +21,6 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
     }
 
@@ -29,7 +28,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 获取混合拣货任务列表 - 成功
      * @group Hybrid
      */
-    public function testOutboundOrderJobsListSuccess()
+    public function testIndexWhenValidQueryParameters()
     {
         $job = factory(HybridPickingOrderJob::class)->create();
         $job->tote_sn = $job->tote->tote_sn;
@@ -93,7 +92,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 获取混合拣货子任务列表 - 成功
      * @group Hybrid
      */
-    public function testOutboundOrderJobTasksListSuccess()
+    public function testTaskWhenValidQueryParameters()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc', 'withTrashed', 'batchId'];
@@ -131,7 +130,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 成功
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderSuccess()
+    public function testScanOrderWhenItemUpcProvided()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $job = HybridPickingOrderJob::find($task->job_id);
@@ -175,7 +174,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 订单已被扫描失败
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderScanedFailed()
+    public function testScanOrderWhenOrderAlreadyScanned()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $job = HybridPickingOrderJob::find($task->job_id);
@@ -197,7 +196,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 成功返回多个料箱的编码
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderReturnMultiLabelSnSuccess()
+    public function testScanOrderWhenMultipleLabelSn()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         factory(HybridPickingOrderJobPicking::class)->create([
@@ -232,7 +231,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 成功
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderWithLabelSnSuccess()
+    public function testScanOrderWhenLabelSnProvided()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $bin = factory(RobotToteBin::class)->create([
@@ -282,7 +281,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过料箱格编码获取对应出库单 - 料箱编码不允许搜索
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderWithLabelSnFail()
+    public function testScanOrderWhenLabelSnNotAllowed()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $bin = factory(RobotToteBin::class)->create([
@@ -301,7 +300,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应任务
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderNotFindTaskFail()
+    public function testScanOrderWhenTaskNotFound()
     {
         $this->adminSignIn()->get(
             route("admin.hybrid-picking.scan-order", ['query' => 'nonexist']),
@@ -312,7 +311,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 未找到对应订单
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderNotFindOrderFail()
+    public function testScanOrderWhenOrderNotFound()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $task->state = HybridPickingOrderJobTask::STATE_SORTED;
@@ -330,7 +329,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 出库单状态错误
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderWrongStatusFail()
+    public function testScanOrderWhenOrderStatusWrong()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $task->state = HybridPickingOrderJobTask::STATE_SORTED;
@@ -352,7 +351,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码和料箱格编码获取对应出库单 - 出库单PAC_SS渠道未添加费用
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderWrongChannelFail()
+    public function testScanOrderWhenChannelWithoutCharge()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $task->state = HybridPickingOrderJobTask::STATE_SORTED;
@@ -373,7 +372,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过商品条码获取对应出库单 - 所有出库单都不符合出库条件
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderNotFoundFail()
+    public function testScanOrderWhenNoValidOrderFound()
     {
         // 一个商品条码关联两个出库单
         $task = factory(HybridPickingOrderJobTask::class)->create();
@@ -411,7 +410,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 通过出库单订单号获取对应出库单 - 成功
      * @group HybridPicking
      */
-    public function testHybridPickingSearchOutboundOrderByOrderIdSuccess()
+    public function testScanOrderWhenOrderIdProvided()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
         $job = HybridPickingOrderJob::find($task->job_id);
@@ -503,7 +502,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 二次分拣任务情况统计 - 成功
      * @group HybridPicking
      */
-    public function testResortStatusSuccess()
+    public function testResortStatusWhenHasData()
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
@@ -554,7 +553,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 二次分拣任务情况统计 - 无数据
      * @group HybridPicking
      */
-    public function testResortStatusNoData()
+    public function testResortStatusWhenNoData()
     {
         $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.resort-status")
@@ -570,7 +569,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 生成二次分拣批次 - 成功
      * @group HybridPicking
      */
-    public function testResortGetSuccess()
+    public function testResortGetWhenValidBarcode()
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
@@ -685,7 +684,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 生成二次分拣批次 - 缺少条码参数
      * @group HybridPicking
      */
-    public function testResortGetMissingBarcode()
+    public function testResortGetWhenBarcodeNotProvided()
     {
         $response = $this->adminSignIn()->post(
             route("admin.hybrid-picking.resort-get"),
@@ -700,7 +699,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 生成二次分拣批次 - 未找到可分拣任务
      * @group HybridPicking
      */
-    public function testResortGetNoTasksFound()
+    public function testResortGetWhenNoTasksAvailable()
     {
         $response = $this->adminSignIn()->post(
             route("admin.hybrid-picking.resort-get"),
@@ -715,7 +714,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 生成二次分拣批次 - 任务已有分拣批次ID
      * @group HybridPicking
      */
-    public function testResortGetTasksAlreadyHaveBatchId()
+    public function testResortGetWhenTasksHaveBatchId()
     {
         // 创建已有分拣批次ID的任务
         $job = factory(HybridPickingOrderJob::class)->create([
@@ -744,7 +743,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 查询二次分拣批次任务 - 成功
      * @group HybridPicking
      */
-    public function testResortQuerySuccess()
+    public function testResortQueryWhenValidBatchId()
     {
         // 创建测试数据
         $resortBatchId = 123456789;
@@ -807,7 +806,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 查询二次分拣批次任务 - 缺少批次ID参数
      * @group HybridPicking
      */
-    public function testResortQueryMissingBatchId()
+    public function testResortQueryWhenBatchIdNotProvided()
     {
         $response = $this->adminSignIn()->post(
             route("admin.hybrid-picking.resort-query"),
@@ -822,7 +821,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 查询二次分拣批次任务 - 未找到对应批次任务
      * @group HybridPicking
      */
-    public function testResortQueryNoTasksFound()
+    public function testResortQueryWhenBatchIdNotFound()
     {
         $response = $this->adminSignIn()->post(
             route("admin.hybrid-picking.resort-query"),
@@ -837,7 +836,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      * 查询二次分拣批次任务 - 任务状态不正确
      * @group HybridPicking
      */
-    public function testResortQueryWrongTaskState()
+    public function testResortQueryWhenTaskStateWrong()
     {
         // 创建状态不正确的任务
         $resortBatchId = 123456789;
