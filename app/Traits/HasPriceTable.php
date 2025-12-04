@@ -127,6 +127,11 @@ trait HasPriceTable
                 'error' => $e->getMessage(),
                 'code' => $e->getCode()
             ];
+        } catch (\Exception $e) {
+            return [
+                'error' => "Can't not calculate price",
+                'code' => 0
+            ];
         }
 
         $priceTable = [
