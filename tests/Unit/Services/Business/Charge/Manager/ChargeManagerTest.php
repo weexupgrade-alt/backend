@@ -1,14 +1,14 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\ShippingOrder;
 use Mockery;
-use Tests\old\Unit\Services\UserPanelServiceTest;
+use Tests\Unit\Services\UserPanelServiceTest;
 
 // @codingStandardsIgnoreStart
-class ChrageManagerTest extends UserPanelServiceTest
+class ChargeManagerTest extends UserPanelServiceTest
 {
     /**
      * 通过 key 获取费用名目的中文名称-成功

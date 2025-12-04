@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services;
+namespace Tests\Unit\Services;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -15,29 +15,25 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
-use Tests\old\TestCase;
-use Tests\old\Traits\MockData;
+use Tests\UnitTestCase;
+use Tests\Traits\MockData;
 
 // @codingStandardsIgnoreStart
-class UserPanelServiceTest extends TestCase
+class UserPanelServiceTest extends UnitTestCase
 {
     use WithFaker;
-    use RefreshDatabase;
     use MockData;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
     }
 
     public function mockUserServiceWithResponse($response = null)

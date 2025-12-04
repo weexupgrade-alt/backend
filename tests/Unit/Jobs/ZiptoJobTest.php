@@ -1,9 +1,9 @@
 <?php
 
-namespace Tests\old\Unit\Jobs;
+namespace Tests\Unit\Jobs;
 
 use App\Exceptions\LogicException;
-use Tests\old\Unit\UnitTestCase;
+use Tests\UnitTestCase;
 
 // @codingStandardsIgnoreStart
 

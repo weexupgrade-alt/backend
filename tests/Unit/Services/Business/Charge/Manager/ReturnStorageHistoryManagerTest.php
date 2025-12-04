@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Commodity;
 use App\PutawayWarehouseCommodityBatch;
@@ -14,18 +14,16 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Config;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class ReturnStorageHistoryManagerTest extends FeatureTestCase
+class ReturnStorageHistoryManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
 
@@ -51,7 +49,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * 测试获取仓储费
      * 80000 用户独立设置
      */
-    public function testGetStorageChargeSpecialUserSuccess()
+    public function testGetStorageChargeWithSpecialUser()
     {
         // T_Oversize
         $commodity = factory(Commodity::class)->create([
@@ -112,7 +110,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * 测试获取仓储费
      * 80000 用户独立设置加元
      */
-    public function testGetStorageChargeSpecialUserCadSuccess()
+    public function testGetStorageChargeWhenSpecialUserCad()
     {
         $warehouse = factory(Warehouse::class)->create([
             'currency' => 'CAD',
@@ -236,7 +234,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费 - 通用加元设置
      */
-    public function testGetStorageChargeCadSuccess()
+    public function testGetStorageChargeWhenCad()
     {
         $warehouse = factory(Warehouse::class)->create([
             'currency' => 'CAD',
@@ -299,7 +297,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费异常
      */
-    public function testGetStorageChargeExceptionInTwelveHoursSuccess()
+    public function testGetStorageChargeWhenExceptionInTwelveHours()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -348,7 +346,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费 - 上架数量为0
      */
-    public function testGetStorageChargeZeroSuccess()
+    public function testGetStorageChargeWhenZero()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id
@@ -395,7 +393,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取旺季附加费
      */
-    public function testExtraCharge()
+    public function testBoxItemExtraChargeSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'height' => 100,
@@ -459,7 +457,7 @@ class ReturnStorageHistoryManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试从用户面板获取仓储费
      */
-    public function testGetStorageChargeFromUserPanel()
+    public function testGetStorageChargeWhenFromUserPanel()
     {
         $commodity = factory(Commodity::class)->create();
         $warehouseStorage = factory(WarehouseStorage::class)->create([

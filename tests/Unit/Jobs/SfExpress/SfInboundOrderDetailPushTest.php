@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\SfExpress;
+namespace Tests\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\InboundOrder;
@@ -12,15 +12,14 @@ use App\Models\SfExpress\SfInboundOrder;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\logic\InboundLogic;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\FeatureTestCase;
+use Tests\UnitTestCase;
 
 /**
  * SfInboundOrderDetailPush Job 单元测试
  * 测试入库明细回传接口数据推送
  */
-class SfInboundOrderDetailPushTest extends FeatureTestCase
+class SfInboundOrderDetailPushTest extends UnitTestCase
 {
     use WithFaker;
 
@@ -32,7 +31,6 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         config(['sf_express.test.user_id' => $this->userId]);
 
         // 创建顺丰货主
@@ -120,7 +118,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 构建 XML 并发起请求：校验 pushType、uri、签名、XML 内容与日志附加字段
      */
-    public function testDetailPushBuildsAndSendsCorrectPayload(): void
+    public function testHandleWhenBuildingAndSendingRequest(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(15, 1, 15);
 
@@ -198,7 +196,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：返回正确的数据结构
      */
-    public function testFormatOrderDetailsReturnsCorrectStructure(): void
+    public function testFormatOrderDetailsWhenReturningCorrectStructure(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(5, 1, 5);
 
@@ -239,7 +237,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：处理多条明细
      */
-    public function testFormatOrderDetailsWithMultipleItems(): void
+    public function testFormatOrderDetailsWhenProcessingMultipleItems(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(16, 1, 16);
 
@@ -294,7 +292,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：正确处理剩余数量分配
      */
-    public function testFormatOrderDetailsDistributesRemaining(): void
+    public function testFormatOrderDetailsWhenDistributingRemainingQuantity(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(15, 0, 15);
 
@@ -331,7 +329,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：剩余数量为0时跳过分配
      */
-    public function testFormatOrderDetailsSkipsZeroRemainingQuantities(): void
+    public function testFormatOrderDetailsWhenSkippingZeroRemainingQuantities(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(16, 1, 16);
 
@@ -360,7 +358,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：找不到对应SKU时跳过
      */
-    public function testFormatOrderDetailsSkipsUnmappedSku(): void
+    public function testFormatOrderDetailsWhenSkippingUnmappedSku(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(5, 1, 5);
 
@@ -402,7 +400,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 formatOrderDetails 方法：剩余数量累加逻辑
      */
-    public function testFormatOrderDetailsAccumulatesRemainingQuantities(): void
+    public function testFormatOrderDetailsWhenAccumulatingRemainingQuantities(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(16, 1, 16);
 
@@ -443,7 +441,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress22
      * test - 验证 formatOrderDetails 方法：剩余数量只分配给第一条匹配的明细
      */
-    public function testFormatOrderDetailsDistributesRemainingToFirstMatchOnly(): void
+    public function testFormatOrderDetailsWhenDistributingRemainingToFirstMatchOnly(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder(9, 1, 9);
 
@@ -493,7 +491,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::getPutAwayData 方法返回正确的上架数据
      */
-    public function testInboundLogicGetPutAwayData(): void
+    public function testHandleWithGetPutAwayDataWhenReturningCorrectData(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity, $stockTake] = $this->makeInboundOrderWithSfOrder(15, 3, 15);
 
@@ -528,7 +526,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::getPutAwayData 方法支持指定 stockTakeId 参数
      */
-    public function testInboundLogicGetPutAwayDataWithStockTakeId(): void
+    public function testHandleWithGetPutAwayDataWhenUsingStockTakeId(): void
     {
         [$inboundOrder, $sfInboundOrder, $sfCommodity] = $this->makeInboundOrderWithSfOrder();
 
@@ -586,7 +584,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法在剩余数量足够时的分配策略
      */
-    public function testInboundLogicBoxStrategyWithSufficientRemain(): void
+    public function testHandleWithBoxStrategyWhenRemainIsSufficient(): void
     {
         $skuRemainMap = [123 => 20]; // 商品ID 123 剩余 20 个
         $commodityId = 123;
@@ -604,7 +602,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法在剩余数量不够时的分配策略
      */
-    public function testInboundLogicBoxStrategyWithInsufficientRemain(): void
+    public function testHandleWithBoxStrategyWhenRemainIsInsufficient(): void
     {
         $skuRemainMap = [123 => 8]; // 商品ID 123 剩余 8 个
         $commodityId = 123;
@@ -622,7 +620,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法在剩余数量为0时的分配策略
      */
-    public function testInboundLogicBoxStrategyWithZeroRemain(): void
+    public function testHandleWithBoxStrategyWhenRemainIsZero(): void
     {
         $skuRemainMap = [123 => 0]; // 商品ID 123 剩余 0 个
         $commodityId = 123;
@@ -640,7 +638,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法在没有剩余数量映射时的处理
      */
-    public function testInboundLogicBoxStrategyWithNoRemainMap(): void
+    public function testHandleWithBoxStrategyWhenRemainMapIsEmpty(): void
     {
         $skuRemainMap = []; // 空的剩余数量映射
         $commodityId = 123;
@@ -656,7 +654,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法在商品ID为null时的处理
      */
-    public function testInboundLogicBoxStrategyWithNullCommodityId(): void
+    public function testHandleWithBoxStrategyWhenCommodityIdIsNull(): void
     {
         $skuRemainMap = [123 => 20];
         $commodityId = null;
@@ -674,7 +672,7 @@ class SfInboundOrderDetailPushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 InboundLogic::boxStrategy 方法处理不同类型数量的转换
      */
-    public function testInboundLogicBoxStrategyWithStringQuantity(): void
+    public function testHandleWithBoxStrategyWhenQuantityIsString(): void
     {
         $skuRemainMap = [123 => 20];
         $commodityId = 123;
@@ -711,4 +709,3 @@ class FakeSfInboundOrderDetailPush extends SfInboundOrderDetailPush
     }
 }
 // @codingStandardsIgnoreEnd
-

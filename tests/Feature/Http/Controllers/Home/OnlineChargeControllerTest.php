@@ -1,6 +1,6 @@
 <?php
 
-namespace Payment;
+namespace Tests\Feature\Http\Controllers\Home;
 
 use App\ChargeOrder;
 use App\Http\Controllers\Home\OnlineChargeController;
@@ -11,16 +11,13 @@ use Database\Seeders\AdminUserSeeder;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 // @codingStandardsIgnoreStart
-class PaymentTest extends \Tests\old\TestCase
+class OnlineChargeControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
-
-    // 回滚测试数据
-    use RefreshDatabase;
-
     // 方便生成fake数据
     use WithFaker;
 
@@ -30,8 +27,6 @@ class PaymentTest extends \Tests\old\TestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(AdminUserSeeder::class);
-        $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs();

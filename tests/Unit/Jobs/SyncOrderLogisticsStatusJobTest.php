@@ -1,28 +1,24 @@
 <?php
 
-namespace Tests\old\Unit\Jobs;
+namespace Tests\Unit\Jobs;
 
 use App\Jobs\SyncOrderLogisticsStatusJob;
 use App\OutboundOrder;
 use App\User;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class SyncOrderLogisticsStatusJobTest extends FeatureTestCase
+class SyncOrderLogisticsStatusJobTest extends UnitTestCase
 {
     use \phpmock\phpunit\PHPMock;
     use WithFaker;
-    use DatabaseTransactions;
 
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
 
         $this->user = User::find(80000);
