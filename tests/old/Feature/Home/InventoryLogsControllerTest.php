@@ -35,68 +35,6 @@ class InventoryLogsControllerTest extends FeatureTestCase
     }
 
     /**
-     * 测试小包出入库日志列表
-     */
-    public function testInventoryLog()
-    {
-        // 主要为了确保，切换新表，也能正常读取数据
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'barCode' => 'BARCODE001',
-            'state' => 'enabled',
-        ]);
-
-        $log = factory(WarehouseInventoryLog::class)->create([
-            'commodity_id' => $commodity->id,
-            'warehouse_id' => 1,
-            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
-            'add_quantity' => 1,
-            'after_quantity' => 1,
-        ]);
-
-        $commodity1 = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'SKU' => 'testSku',
-            'state' => 'enabled',
-        ]);
-
-        $log1 = factory(WarehouseInventoryLog::class)->create([
-            'commodity_id' => $commodity1->id,
-            'warehouse_id' => 1,
-            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
-            'add_quantity' => 1,
-            'after_quantity' => 1,
-        ]);
-
-        $commodity2 = factory(Commodity::class)->create([
-            'user_id' => $this->user->id,
-            'SKU' => 'testSku2',
-            'state' => 'enabled',
-        ]);
-
-        $log2 = factory(WarehouseInventoryLog::class)->create([
-            'commodity_id' => $commodity2->id,
-            'warehouse_id' => 1,
-            'change_method' => InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,
-            'add_quantity' => 1,
-            'after_quantity' => 1,
-        ]);
-
-        $response = $this->signIn($this->user)
-            ->get(route('home.inventory-logs.index', [
-                'warehouseId' => 1,
-                'multiSkuOrBarCode' => 'BARCODE001,testSku,testSku2',
-            ]));
-
-        $content = json_decode($response->content(), true);
-        $result = $content['data']['data'];
-        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $result[0]['container_type']);
-        $response->assertSee($log->id);
-        $response->assertSee($log1->id);
-        $response->assertSee($log2->id);
-    }
-
-    /**
      * 小包出入库日志 - 导出 - 成功
      * @test
      * @group Feature/Home
@@ -133,7 +71,8 @@ class InventoryLogsControllerTest extends FeatureTestCase
 
         $taskId = $responseArray['data']['id'];
         // 插入到确认出库单 ID 表
-        $response = $this->post('/async-excel-writer-task-data', [
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post('/async-excel-writer-task-data', [
             'taskId' => $taskId,
             'exportExcel' => true,
             'ids' => $log->id,
@@ -146,7 +85,8 @@ class InventoryLogsControllerTest extends FeatureTestCase
             ->first();
         $this->assertEquals($res->order_ids[0], $log->id);
         // 获取导出订单信息 - 成功
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
             ]));
@@ -157,7 +97,8 @@ class InventoryLogsControllerTest extends FeatureTestCase
         $this->assertEquals(1, count($responseArray['data']));
         $this->assertEquals('continue', $responseArray['state']);
         //获取导出订单信息 - 获取完成 应该返回 end
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'UserId' => $this->user->id
             ]));

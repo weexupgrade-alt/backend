@@ -16,7 +16,7 @@ class StoreRequest extends Request
                 'nullable',
                 'letters',
                 'min:5',
-                'max:35',
+                'max:20',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u', // 仅允许字母、数字、下划线和短横线
                 Rule::unique('commodities')->whereNull('deleted_at'), // 保证唯一性
             ],
@@ -27,7 +27,7 @@ class StoreRequest extends Request
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNull('deleted_at'),
             ],
-            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
+            'declareEnglishName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/', 'regex:/^[a-zA-Z0-9\s\-_.(),&\/\\\\]+$/u'],
             'declareChineseName' => ['required', 'string', 'max:255', 'not_regex:/[\n\r\t]/'],
             'declareValue' => ['required', 'numeric', 'between:0.01,999999.99'],
             'weight' => ['required', 'numeric', 'between:0.01,999999.99'],
@@ -54,6 +54,7 @@ class StoreRequest extends Request
             'declareEnglishName.required' => Helper::trans('commodities.store.english-name-required'),
             'declareEnglishName.max' => Helper::trans('commodities.store.english-name-max-length'),
             'declareEnglishName.not_regex' => Helper::trans('commodities.store.english-name-invalid-chars'),
+            'declareEnglishName.regex'     => Helper::trans('commodities.update.declare-english-name-regex'),
 
             'declareChineseName.required' => Helper::trans('commodities.store.chinese-name-required'),
             'declareChineseName.max' => Helper::trans('commodities.store.chinese-name-max-length'),

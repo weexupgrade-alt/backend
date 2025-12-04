@@ -125,5 +125,6 @@ class Kernel extends HttpKernel
         'sf.xml.response' => \App\Http\Middleware\SfExpress\SfXmlResponseMiddleware::class,
         'common.api.validate.source' => \App\Http\Middleware\CommonApiValidateSource::class,
         'userpanel.api' => \App\Http\Middleware\UserPanelMiddleware::class,
+        'async.api' => \App\Http\Middleware\AsyncMiddleware::class,
     ];
 }

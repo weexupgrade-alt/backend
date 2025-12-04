@@ -1,16 +1,16 @@
 <?php
 
-namespace Tests\Feature\Admin;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\AdminRole;
 use App\AdminUser;
 use App\AdminUserPermission;
+use App\User;
 use App\Warehouse;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Lauthz\Models\Rule;
-use Tests\old\FeatureTestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class AdminUsersControllerTest extends FeatureTestCase
 {
@@ -23,7 +23,6 @@ class AdminUsersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
 
         $this->formData = [
             'username' => 'testadmin8',
@@ -112,7 +111,7 @@ class AdminUsersControllerTest extends FeatureTestCase
      * @test
      * @group feature/admin
      */
-    public function testAdminUserStoreSuccess()
+    public function testStoreSuccess()
     {
         $response = $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
         $response->assertStatus(200);
@@ -132,7 +131,7 @@ class AdminUsersControllerTest extends FeatureTestCase
      * @test
      * @group feature/admin
      */
-    public function testAdminUserEditSuccess()
+    public function testEditSuccess()
     {
         $this->adminSignIn()->patchJson(
             route(
@@ -168,7 +167,7 @@ class AdminUsersControllerTest extends FeatureTestCase
      * @test
      * @group feature/admin
      */
-    public function testAdminUserUpdateSuccess()
+    public function testUpdateSuccess()
     {
         $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
         $oldRoleId = $this->formData['role_id'];
@@ -207,7 +206,7 @@ class AdminUsersControllerTest extends FeatureTestCase
      * @test
      * @group feature/admin
      */
-    public function testAdminUserSyncPermissionsSuccess()
+    public function testSyncPermissionsSuccess()
     {
         $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
         $adminUserId = AdminUser::query()->orderByDesc('id')->value('id');
@@ -504,11 +503,163 @@ class AdminUsersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 管理员- 自定义权限 - 菜单同步更新 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testSyncPermissionsWithRelatedMenusSyncSuccess()
+    {
+        $adminUser = AdminUser::query()->find(1);
+        $adminUserId = $adminUser->id;
+
+        $updateFormdata = [
+            'permissions' => [
+                '1' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ],
+                    [
+                        'group' => 'users',
+                        'permission' => 'users',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'users',
+                                'permission' => 'users-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ],
+                                    [
+                                        'group' => 'users',
+                                        'permission' => 'admin.users.show',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ],
+                '2' => [
+                    [
+                        'group' => 'tools',
+                        'permission' => 'tools',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'tools',
+                                'permission' => 'daily-orders-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.daily-orders.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ],
+                            [
+                                'group' => 'tools',
+                                'permission' => 'packing-materials-index',
+                                'admin_attributes' => null,
+                                'attributes' => null,
+                                'ismenu' => true,
+                                'children' => [
+                                    [
+                                        'group' => 'tools',
+                                        'permission' => 'admin.packing-materials.index',
+                                        'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                        'attributes' => null,
+                                        'ismenu' => false,
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+        ];
+
+        $response = $this->adminSignIn()->patchJson(
+            route(
+                'admin.admin-users.sync-permissions',
+                $adminUserId
+            ),
+            $updateFormdata
+        );
+        $response->assertStatus(200);
+
+        $adminUser->refresh();
+        $expectedMenus = [
+            "customer-management" => [
+                "customer-info-list"
+            ],
+            "logistics-management" => [
+                "daily-review"
+            ]
+        ];
+
+        // 测试仓库1的菜单
+        $this->assertEquals($expectedMenus, $adminUser->getWarehouseMenuKeysByWarehouseId(1));
+
+        // 测试仓库2的菜单
+        $expectedMenus = [
+            "logistics-management" => [
+                "daily-review"
+            ],
+            "system-setting" => [
+                "packing-materials-setting"
+            ]
+        ];
+
+        $this->assertEquals($expectedMenus, $adminUser->getWarehouseMenuKeysByWarehouseId(2));
+    }
+
+    /**
      * 管理员 - 自定义权限 - 管理员不存在
      * @test
      * @group feature/admin
      */
-    public function testAdminUserSyncPermissionsAdminNotFound()
+    public function testSyncPermissionsWhenAdminNotFound()
     {
         $response = $this->adminSignIn()->patchJson(
             route(
@@ -532,7 +683,7 @@ class AdminUsersControllerTest extends FeatureTestCase
      * @test
      * @group feature/admin
      */
-    public function testAdminUserDeleteSuccess()
+    public function testDestroySuccess()
     {
         $this->adminSignIn()->postJson(route('admin.admin-users.store'), $this->formData);
 
@@ -570,5 +721,84 @@ class AdminUsersControllerTest extends FeatureTestCase
             'v1'    => 1,
         ])
         ->count());
+    }
+
+    /**
+     * 管理员 - 客户管理 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testUserManagerSuccess()
+    {
+        $response = $this->adminSignIn()->json('GET', route('admin.admin-users.user-manager'), []);
+        $response->assertStatus(200);
+    }
+
+    /**
+     * 管理员 - 分配客户归属 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testAssignUserSuccess()
+    {
+        $bodyList = array(
+            0 =>
+                array(),
+            1 =>
+                array(
+                    'batchAssign' => 'true',
+                    'checkedIds' => '80000,80001',
+                ),
+            2 =>
+                array(
+                    'batchAssign' => 'true',
+                    'checkedIds' => '80000',
+                ),
+        );
+
+        factory(User::class)->create([
+            'id' => 80001,
+        ]);
+
+        foreach ($bodyList as $body) {
+            $response = $this->adminSignIn()->json('PUT', route('admin.admin-users.assign-user', 1), $body);
+            $response->assertStatus(200);
+
+            if (isset($body['checkedIds']) && $body['checkedIds'] == '80000,80001') {
+                $this->assertDatabaseHas('users', [
+                    'id' => 80000,
+                    'admin_user_id' => 1,
+                ]);
+                $this->assertDatabaseHas('users', [
+                    'id' => 80001,
+                    'admin_user_id' => 1,
+                ]);
+            }
+            if (isset($body['checkedIds']) && $body['checkedIds'] == '80000') {
+                $this->assertDatabaseHas('users', [
+                    'id' => 80000,
+                    'admin_user_id' => 1,
+                ]);
+                $this->assertDatabaseHas('users', [
+                    'id' => 80001,
+                    'admin_user_id' => null,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * 管理员 - 列表 - 成功
+     * @test
+     * @group feature/admin
+     */
+    public function testIndexSuccess()
+    {
+        $response = $this->adminSignIn()->json('GET', route('admin.admin-users.index'), [
+            'g' => '1680443641810',
+            'perPage' => '50',
+            'page' => '1',
+        ]);
+        $response->assertStatus(200);
     }
 }

@@ -79,8 +79,6 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             return false;
         }
         return $this->asyncTaskService->asyncExcelReaderTask($params);
@@ -103,8 +101,6 @@ class BackendTaskController extends BaseController
             'identifying.string'   => 'The identifying field must be a string.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
         }
         return $this->asyncTaskService->asyncWriterCheckData($params);
@@ -132,8 +128,6 @@ class BackendTaskController extends BaseController
             'identifying.string'   => 'The identifying field must be a string.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导出任务异常请求');
             throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
         }
         return $this->asyncTaskService->asyncExcelWriterTaskData($request->input('taskId'), $request);
@@ -156,19 +150,13 @@ class BackendTaskController extends BaseController
             'identifying.string'   => 'The identifying field must be a string.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导出任务异常请求');
             throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
         }
         try {
             return $this->asyncTaskService->asyncExcelWriterTaskGetData($params['taskId'], $request);
         } catch (LogicException $e) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导出任务异常请求：' . $e->getMessage());
             throw new LogicException($e->getMessage());
         } catch (\Throwable $e) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导出任务异常请求获取导出数据失败：' . $e->getMessage());
             Feishu::sendNotifyText(
                 "【异步导出错误-求获取导出数据失败】：{$e->getMessage()}，BackendTaskController-asyncExcelWriterTaskGetData-trace：" . str_limit($e->getTraceAsString(), 1000),
                 Feishu::LEVEL_ERROR,

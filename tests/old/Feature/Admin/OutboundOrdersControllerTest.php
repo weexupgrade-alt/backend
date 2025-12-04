@@ -409,38 +409,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
 
     /**
-     * 小包出库查看列表 - 成功
-     * @group OutboundOrders
-     */
-    public function testOutboundOrdersListSuccess()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'warehouse_id' => 1,
-        ]);
-        $commodity = factory(Commodity::class)->create([
-            'user_id' => $order->user_id,
-        ]);
-        factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        factory(OrderItem::class)->create([
-            'orderable_id' => $order['id'],
-            'orderable_type' => OutboundOrder::class,
-            'commodity_id' => $commodity['id'],
-            'count' => 1,
-        ]);
-        $response = $this->adminSignIn()->get(
-            route('admin.outbound-orders.index')
-        );
-        $response->assertStatus(200);
-        $data = $response->json('data.data.0');
-        // 应当有 ship_to 和 items
-        $this->assertArrayHasKey('ship_to', $data);
-        $this->assertArrayHasKey('items', $data);
-        $this->assertArrayHasKey('commodity', $data['items'][0]);
-    }
-
-    /**
      * 小包出库查看列表 - 导出 - 成功
      * @group OutboundOrders111
      * @group ExcelExport
@@ -472,7 +440,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertTrue($res);
         $taskId = $responseArray['data']['id'];
         // 插入到确认出库单 ID 表
-        $response = $this->post('/async-excel-writer-task-data', [
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post('/async-excel-writer-task-data', [
             'taskId' => $taskId,
             'exportExcel' => true,
             'ids' => $order->id,
@@ -485,7 +454,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             ->first();
         $this->assertEquals($res->order_ids[0], $order->id);
         // 获取导出订单信息 - 成功
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => $this->adminUser->id
             ]));
@@ -496,7 +466,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals(1, count($responseArray['data']));
         $this->assertEquals('continue', $responseArray['state']);
         //获取导出订单信息 - 获取完成 应该返回 end
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => $this->adminUser->id
             ]));

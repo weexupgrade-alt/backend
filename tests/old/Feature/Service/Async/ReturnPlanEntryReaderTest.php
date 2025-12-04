@@ -4,6 +4,7 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Helper;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
@@ -170,7 +171,9 @@ class ReturnPlanEntryReaderTest extends FeatureTestCase
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:return-plan:{$task->id}:" . 555;
         Redis::set($redisKey, $order->id);
         // 执行命令
-        Artisan::call('sys:backend-task-import-del');
+        // 执行命令
+        $command = new BackendTaskImportDel();
+        $command->handle(); // 直接执行 handle 方法
 
         // 断言主单已被软删
         $this->assertSoftDeleted('return_plan_entries', ['id' => $order->id]);

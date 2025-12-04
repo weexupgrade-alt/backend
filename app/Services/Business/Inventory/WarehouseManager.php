@@ -498,6 +498,8 @@ class WarehouseManager
 
     public function transportOutbound($commodityId, $warehouseId, $needCount, $changeMethod, $sourceId, $entryBoxIds, $remark = null)
     {
+        SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
+
         $saved = true;
         $isTransport = true;
 

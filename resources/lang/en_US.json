@@ -995,7 +995,7 @@
   "sms.request.reach-daily-limit": "The number of times you sent text messages that day has been used up!",
   "activity-log.param.error": "parameter :param is not supported yet",
   "admin.sync-permissions.user-not-exists": "The administrator does not exist",
-  "batch-outbound-orders.refresh-item-count":  "Order [Multi/Single] update task has been submitted, please try again later",
+  "batch-outbound-orders.refresh-item-count": "Order [Multi/Single] update task has been submitted, please try again later",
   "batch-outbound-orders.print-labels-by-kafka.no-ids-found": "No IDs found",
   "batch-outbound-orders.print-labels-by-kafka.no-orders-found": "No orders found",
   "batch-outbound-orders.print-labels-by-kafka.no-image-url-found": "No image URL found",
@@ -1956,6 +1956,7 @@
   "commodities.update.declare-english-name-required": "English declared name is required",
   "commodities.update.declare-english-name-max": "English declared name cannot exceed 255 characters",
   "commodities.update.declare-english-name-not-regex": "English declared name cannot contain special characters",
+  "commodities.update.declare-english-name-regex": "English declared names are only allowed to contain letters, numbers, and certain symbols",
   "commodities.update.declare-chinese-name-required": "Chinese declared name is required",
   "commodities.update.declare-chinese-name-max": "Chinese declared name cannot exceed 255 characters",
   "commodities.update.declare-chinese-name-not-regex": "Chinese declared name cannot contain special characters",
@@ -2327,6 +2328,8 @@
   "batch-outbound-orders.cancel-robot-sort.not-sorting-state": ":attribute is not in sorting state, cannot cancel",
   "batch-outbound-orders.cancel-robot-sort.not-hold-or-processing": ":robotJobId-:id is not in hold, processing or accepted state, cannot cancel",
   "batch-outbound-orders.cancel-robot-sort.received-pick-callback": ":robotJobId-:id has received PICK callback, cannot cancel",
+  "batch-outbound-orders.cancel-robot-sort.not-can-cancel-jobs": "There are no jobs in this batch that can be canceled",
+  "batch-outbound-orders.cancel-hybrid-picking.not-can-cancel-jobs": "There are no jobs in this batch that can be canceled",
   "batch-outbound-orders.cancel.not-exist": ":attribute does not exist",
   "batch-outbound-orders.cancel.not-sorting-state": ":attribute is not in 'sorting' state and cannot be canceled",
   "batch-outbound-orders.cancel.has-robot-jobs": "This batch has created robot picking jobs and not all jobs have been canceled, cannot be revoked",
@@ -2627,6 +2630,7 @@
   "v3.outbound-orders.show.order-not-found": "Order not found: :orderId",
   "v3.outbound-orders.store.commodity-not-exist": "Commodity ID does not exist",
   "v3.outbound-orders.cancel.order-not-exist": "Order not found: :orderId",
+  "v3.outbound-orders.cancel.order-already-deleted": "The order has been deleted: :orderId",
   "v3.outbound-orders.cancel.order-sent-to-third-party": "This order has been sent to a third-party platform and cannot be operated.",
   "v3.outbound-orders.cancel.order-cannot-delete": "This order cannot be deleted in its current state, please contact ZMT.",
   "v3.outbound-orders.update-tracking.order-not-found": "Order not found, please confirm the tracking number",
@@ -3069,5 +3073,5 @@
   "warehouse.no_count_stocktake_count": "Commodity :barCode, corresponding to the remaining number of items that can be listed being less than the number that needs to be listed, cannot continue to be listed",
   "warehouse.no_stocktake_data_found": "Inventory receipt: :entryId, corresponding inventory data does not exist",
   "sf.platform-order-cannot-delete-here": "The order has been sent to a third-party partner platform and cannot be modified.",
-  "the.end.line":"结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

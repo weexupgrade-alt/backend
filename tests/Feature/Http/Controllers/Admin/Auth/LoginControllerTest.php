@@ -4,26 +4,17 @@ namespace Tests\Feature\Http\Controllers\Admin\Auth;
 
 use App\AdminRoleMenu;
 use App\AdminUser;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\old\FeatureTestCase;
+use App\AdminUserMenu;
+use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Admin/Auth/LoginController.php
- */
 class LoginControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
     }
 
-    public function testAdminLogin()
+    public function testLoginSuccess()
     {
         $name = 'testAdmin';
         $pass = $this->faker->word();
@@ -48,7 +39,7 @@ class LoginControllerTest extends FeatureTestCase
         )->assertOk()->json();
     }
 
-    public function testLoginAsUser()
+    public function testLoginAsUserSuccess()
     {
         $bodyList = array(
             0 =>
@@ -73,7 +64,7 @@ class LoginControllerTest extends FeatureTestCase
         }
     }
 
-    public function testMe()
+    public function testMeSuccess()
     {
         $menuData = config('admin_menus');
         $menuKeys = [];
@@ -98,6 +89,13 @@ class LoginControllerTest extends FeatureTestCase
             'menu_keys' => $menuKeys,
         ]);
 
+        AdminUserMenu::query()->firstOrCreate([
+            'admin_user_id' => 1,
+            'warehouse_id' => 1,
+        ], [
+            'menu_keys' => $menuKeys,
+        ]);
+
         $response = $this->adminSignIn()->json('GET', 'admin/me');
         $response->assertStatus(200);
         $response->assertSee('menuData');
@@ -117,7 +115,7 @@ class LoginControllerTest extends FeatureTestCase
         $this->assertNotContains('storage-management', json_decode($response->getContent(), true)['menuData']);
     }
 
-    public function testLoginAsOtherAdmin()
+    public function testLoginAsOtherAdminSuccess()
     {
         $adminUser = AdminUser::query()->find(2);
         $response = $this->adminSignIn()->json('GET', route('admin.admin-users.login', 2));

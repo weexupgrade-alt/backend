@@ -128,6 +128,7 @@ class UserStatementsController extends BaseController
         }
 
         if ($exportExcel) {
+            Helper::deprecatedLog("UserStatementsController@index-export");
             $startTime = date('Y-m-d H:i:s', time());
             //创建任务
             $user = Auth::guard('admin')->user();

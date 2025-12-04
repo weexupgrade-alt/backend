@@ -146,6 +146,7 @@ trait AdminWarehouseEntriesController
             $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
 
             if (!empty($multiSkuOrBarCodes)) {
+                $removeTime = true;
                 $commodityIds = Commodity::query()
                     ->where(function ($query) use ($multiSkuOrBarCodes) {
                         $query->whereIn('SKU', $multiSkuOrBarCodes)

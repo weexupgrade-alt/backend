@@ -387,7 +387,8 @@ class UsersControllerTest extends FeatureTestCase
             User::ERP_HTYWMS,
             User::ERP_JIJIA,
             User::ERP_DATACACIQUES,
-            User::ERP_STCTERP
+            User::ERP_STCTERP,
+            User::ERP_MIAOSHOW
         ];
         // 获取当前用户支持的 ERP 列表
         $response = $this->adminSignIn()->json('get', 'admin/erpList');

@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
@@ -149,6 +150,8 @@ use App\Console\Commands\Sys\Scan\VerifyOssFileUrl;
 use App\Console\Commands\Sys\SequenceSyncCheckCommand;
 use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderPushCheck;
 use App\Console\Commands\Sys\SfExpress\Check\CustomerLabelOrderStatusCheck;
+use App\Console\Commands\Sys\SfExpress\Check\InboundOrderPushCheck;
+use App\Console\Commands\Sys\SfExpress\Check\InboundOrderStatusCheck;
 use App\Console\Commands\Sys\SfExpress\Inbound\InboundClosingTimeoutCheck;
 use App\Console\Commands\Sys\Sync\SyncUserState;
 use App\Console\Commands\Sys\SystemReconcile;
@@ -159,6 +162,7 @@ use App\Console\Commands\Sys\TimingTask;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageCommodity;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageOccupyRelease;
 use App\Console\Commands\Sys\Warehouse3\CheckWarehouseStorageRack;
+use App\Jobs\SfExpress\SfInboundOrderStatusChange;
 use App\Services\Business\Charge\Schedule\ScheduleServer;
 use Carbon\Carbon;
 use Illuminate\Console\Scheduling\Schedule;
@@ -177,8 +181,10 @@ use App\Console\Commands\Ones\Release\Acl\AssignMenusToRoles;
 use App\Console\Commands\Ones\Release\Acl\ConvertCsvToJsonCommand;
 use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermissions;
+use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
+use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -378,6 +384,8 @@ class Kernel extends ConsoleKernel
         ConvertCsvToJsonCommand::class,
         // 从管理员角色权限同步管理员角色菜单
         SyncAdminRoleMenusFromAdminRolePermissions::class,
+        // 从管理员自定义权限同步管理员自定义菜单
+        SyncAdminUserMenusFromAdminUserPermissions::class,
 
         HandleInboundBoxTrackingAt::class,
 
@@ -439,6 +447,7 @@ class Kernel extends ConsoleKernel
         SequenceSyncCheckCommand::class,
         AutoOutboundForUsers::class,
         AutoOutboundEveryday::class,
+        AutoOutboundWaitingForSortAndSortingOrders::class,
         AutoCreateRobotPickBatch::class, // 自动创建机器人拣选批次x
         // temu检查
         OrderStatusCheck::class, // 检查订单状态
@@ -449,6 +458,10 @@ class Kernel extends ConsoleKernel
         // 顺丰检查统计相关
         CustomerLabelOrderPushCheck::class,
         CustomerLabelOrderStatusCheck::class,
+        InboundOrderPushCheck::class,
+        InboundOrderStatusCheck::class,
+        SfRePushErrorRequest::class,
+
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
         UpdateWarehouseStorageData::class,
@@ -625,6 +638,8 @@ class Kernel extends ConsoleKernel
         // 顺丰检查统计相关命令
         $schedule->command(CustomerLabelOrderPushCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(CustomerLabelOrderStatusCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(InboundOrderPushCheck::class)->everyFourHours()->runInBackground();
+        $schedule->command(InboundOrderStatusCheck::class)->everyFourHours()->runInBackground();
 
         $schedule->command(SequenceSyncCheckCommand::class)->hourly();
         // tiktok 拉取订单 每个小时执行一次 如果任务还在执行则不执行 24小时内互斥

@@ -155,7 +155,7 @@ class CommoditiesControllerTest extends UnitTestCase
         $user = User::query()->find(80000);
         $params = [
             "SKU" => $this->faker->regexify('/^\w{5}\d{2}(\_-){2}$/'),
-            'declareEnglishName' => $this->faker->realText(20),
+            'declareEnglishName' => 'test-test',
             'declareChineseName' => $this->faker->realText(20),
             'declareValue' => $this->faker->numerify('##'),
             'weight' => 9999999.99,

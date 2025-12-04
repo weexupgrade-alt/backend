@@ -47,8 +47,8 @@ class AdminCommoditiesControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)
             ->create(
                 [
-                    'SKU' => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
-                    'barCode' => $this->faker->regexify('/^[a-zA-Z\pN_-_-]{5,35}'),
+                    'SKU' => $this->faker->randomNumber(5, true),
+                    'barCode' => $this->faker->randomNumber(5, true),
                 ]
             );
         $data = [
