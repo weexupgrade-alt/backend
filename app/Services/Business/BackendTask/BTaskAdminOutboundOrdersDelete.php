@@ -5,6 +5,11 @@ namespace App\Services\Business\BackendTask;
 use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
 use App\OutboundOrder;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -61,7 +66,25 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
         } elseif (!$order->adminCanDelete()) {
             throw new LogicException(Helper::trans('b-task-admin-outbound-orders-delete.do-job.order-state-not-allowed-delete'));
         } else {
-            $order->delete();
+            if ($order->isTemuOrder()) {
+                if (!$order->isSmallOrder()) {
+                    CustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
+                } else {
+                    OrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-admin-delete-status')->afterCommit();
+                }
+            } elseif ($order->isTiktokOrder()) {
+                if (!$order->isSmallOrder()) {
+                    CustomerLabelOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
+                } else {
+                    OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-request-cancel')->afterCommit();
+                }
+            } elseif ($order->isSfOrder()) {
+                if (!$order->isSmallOrder()) {
+                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                }
+            } else {
+                $order->delete();
+            }
         }
 
         return 1;
