@@ -16,6 +16,7 @@ class StoreRequest extends Request
                 'required',
                 'array',
                 'bail',
+                'max:300',
             ],
             'sortWith' => [
                 'nullable',
