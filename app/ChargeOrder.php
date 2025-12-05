@@ -58,6 +58,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \App\AdminUser|null $reviewer
  * @property-read \App\ChargeInvoice|null $invoice
  * @property-read \App\BankAccount|null $bank
+ * @property-read string $show_state
  */
 class ChargeOrder extends Model implements Auditable
 {

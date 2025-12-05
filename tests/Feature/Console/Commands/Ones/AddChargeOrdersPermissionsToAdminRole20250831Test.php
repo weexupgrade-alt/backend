@@ -35,8 +35,8 @@ class AddChargeOrdersPermissionsToAdminRole20250831Test extends FeatureTestCase
             ->where('ismenu', false)
             ->get();
 
-        // 原有1个权限 + 新增6个充值管理权限 = 7个权限
-        $this->assertCount(7, $rolePermissions);
+        // 8个权限
+        $this->assertCount(8, $rolePermissions);
 
         // 验证一级权限组
         $this->assertDatabaseHas('admin_role_permissions', [
