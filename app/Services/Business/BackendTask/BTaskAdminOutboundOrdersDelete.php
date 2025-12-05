@@ -58,7 +58,8 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
     {
         $orderId = $targetId;
 
-        $order = OutboundOrder::query()->find($orderId);
+        /** @var OutboundOrder|null $order */
+        $order = OutboundOrder::find($orderId);
 
         if (!$order) {
             //算任务结束。
