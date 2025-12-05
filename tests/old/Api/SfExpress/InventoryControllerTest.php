@@ -50,7 +50,7 @@ class InventoryControllerTest extends FeatureTestCase
             'pageSize'    => 10,
             'param'       => [
                 'companyCode'   => $this->companyCode,
-                'warehouseCode' => 'ZIPTO_IL1',
+                'warehouseCode' => 'ORDY01DC',
                 'invRecDate'    => null,
                 'searchType'    => 1,
                 'itemCode'      => null,
@@ -192,7 +192,7 @@ class InventoryControllerTest extends FeatureTestCase
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(10, $item['totalQty']);
         $this->assertEquals('ZMT', $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
     }
 
     /**
@@ -227,7 +227,7 @@ class InventoryControllerTest extends FeatureTestCase
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(10, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
     }
 
     /**
@@ -262,14 +262,14 @@ class InventoryControllerTest extends FeatureTestCase
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(10, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
 
         $item = $pageList[1];
         $this->assertEquals(11, $item['availableQty']);
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(11, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
     }
 
     /**
@@ -359,14 +359,14 @@ class InventoryControllerTest extends FeatureTestCase
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(6, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
 
         $item = $pageList[1];
         $this->assertEquals(5, $item['availableQty']);
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(5, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
     }
 
     /**
@@ -456,13 +456,13 @@ class InventoryControllerTest extends FeatureTestCase
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(6, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
 
         $item = $pageList[1];
         $this->assertEquals(5, $item['availableQty']);
         $this->assertEquals(0, $item['holdQty']);
         $this->assertEquals(5, $item['totalQty']);
         $this->assertEquals($this->companyCode, $item['companyCode']);
-        $this->assertEquals('ZIPTO_IL1', $item['warehouseCode']);
+        $this->assertEquals('ORDY01DC', $item['warehouseCode']);
     }
 }
