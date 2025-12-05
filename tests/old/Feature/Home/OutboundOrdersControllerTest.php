@@ -4,6 +4,7 @@ namespace Tests\Feature\Home;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Helper;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseShippingChannel;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -34,6 +35,8 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 {
     use SignIn;
     use WithFaker;
+
+    private $user;
 
     public function setUp(): void
     {
@@ -370,13 +373,37 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersDuplicateSuccess()
     {
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => $this->user->default_warehouse,
+        ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
         $this->signIn($order->user)->patchJson(
             route('home.outbound-orders.duplicate', ['id' => $order->id])
         )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库复制订单 - 失败 - 仓库不匹配
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersDuplicateFailWithDiffrentWarehouse()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        // dd($order->warehouse_id, $order->user->default_warehouse);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertExactJson([
+            'message' => '原订单仓库与当前默认仓库不一致，不支持重发',
+            'code' => 422,
+        ]);
     }
 
     /**
