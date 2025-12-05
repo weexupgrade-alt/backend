@@ -889,5 +889,30 @@ class UserPanelServiceTest extends UnitTestCase
         $entry = factory(InboundOrder::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
+
+        /**
+     * 测试转换空数组到hash
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testConvertArrayToHash(): void
+    {
+        $data = ['data' => []];
+        $ret = UserPanelService::convertDataConfigArrayToHash($data);
+        $this->assertStringContainsString('{"data":[]}', json_encode($ret));
+
+        $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
+        $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
+        $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
+
+        $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
+        $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
+        $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
+
+        $data3 = ['data' => [['config' => ['params' => [],'charge_rule' => [],'charge_price' => []]]]];
+        $ret3 = UserPanelService::convertDataConfigArrayToHash($data3);
+        $this->assertStringContainsString('{"data":[{"config":{"params":{},"charge_rule":{},"charge_price":{}}}]}', json_encode($ret3));
+    }
 }
 // @codingStandardsIgnoreEnd
