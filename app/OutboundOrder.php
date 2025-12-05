@@ -2937,56 +2937,53 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 如果传递的 label_image_url 存在， 那么则直接使用
         if ($label_image_url) {
-            // 如果包含 label-of-pdfs 信息，则跳过不处理
-            if (!str_contains($label_image_url, 'label-of-pdfs/')) {
-                // 请求文件内容
-                $base64Data = Helper::curl($label_image_url, false, false, true);
-                if ($base64Data === false) {
-                    // @codingStandardsIgnoreLine
-                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
-                        Feishu::TAG_TIMEOUT
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
-                }
-                $base64Data = base64_encode($base64Data);
-                Helper::writeLog('v2-label-pdf-submit', $label_image_url);
-                Helper::writeLog('v2-label-pdf-submit', $base64Data);
-                // 查看文件类型，
-                $extension = Helper::getBase64Extension($base64Data);
-                if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
-                    throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
-                }
+            // 请求文件内容
+            $base64Data = Helper::curl($label_image_url, false, false, true);
+            if ($base64Data === false) {
+                // @codingStandardsIgnoreLine
+                Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Feishu::TAG_TIMEOUT
+                ]);
+                throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
+            }
+            $base64Data = base64_encode($base64Data);
+            Helper::writeLog('v2-label-pdf-submit', $label_image_url);
+            Helper::writeLog('v2-label-pdf-submit', $base64Data);
+            // 查看文件类型，
+            $extension = Helper::getBase64Extension($base64Data);
+            if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
+                throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
+            }
 
-                try {
-                    if (in_array($extension, ['png', 'jpg'])) {
-                        // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
-                        // 如果传递的是图片，那么直接存储
-                        $pdfPath = $base64Data;
-                        $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . $labelMd5Suffix . '.png';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    } else {
-                        // 如果是pdf 那么则直接存储
-                        $pdfPath = $base64Data;
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . $labelMd5Suffix . '.pdf';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    }
-                } catch (LogicException $e) {
-                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans("exceptions.common.message", [
-                        'message' => $e->getMessage()
-                    ]));
-                } catch (\Exception $e) {
-                    // @codingStandardsIgnoreLine
-                    Log::info("label 处理失败:", [$e->getMessage()]);
-                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.label.process-error'));
+            try {
+                if (in_array($extension, ['png', 'jpg'])) {
+                    // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
+                    // 如果传递的是图片，那么直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . $labelMd5Suffix . '.png';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
+                    Helper::writeLog('debug', $processedLabelImageUrl);
+                } else {
+                    // 如果是pdf 那么则直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . $labelMd5Suffix . '.pdf';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
+                    Helper::writeLog('debug', $processedLabelImageUrl);
                 }
+            } catch (LogicException $e) {
+                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_EXCEPTION
+                ]);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $e->getMessage()
+                ]));
+            } catch (\Exception $e) {
+                // @codingStandardsIgnoreLine
+                Log::info("label 处理失败:", [$e->getMessage()]);
+                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_EXCEPTION
+                ]);
+                throw new LogicException(Helper::trans('outbound-order.label.process-error'));
             }
         }
 
