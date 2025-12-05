@@ -11,14 +11,12 @@ use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
-use Tests\old\TestCase;
-use Tests\old\Traits\SignIn;
+use Tests\UnitTestCase;
+use Tests\Traits\SignIn;
 
 // @codingStandardsIgnoreStart
-class GeneralParameterValidationTest extends TestCase
+class GeneralParameterValidationParamsTest extends UnitTestCase
 {
-    // 重置数据
-    use RefreshDatabase;
 
     // 方便登陆
     use SignIn;
@@ -45,7 +43,6 @@ class GeneralParameterValidationTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
