@@ -77,12 +77,13 @@ class ChargeOrdersController extends Controller
                 $perPage,
                 $exportExcel
             );
-
-            // 清理 appends ，避免追加属性的计算问题
-            $records->each(function ($order) {
-                $order->user?->setAppends([]);
-                $order->creator?->setAppends([]);
-            });
+            if (!$exportExcel) {
+                // 清理 appends ，避免追加属性的计算问题
+                $records->each(function ($order) {
+                    $order->user?->setAppends([]);
+                    $order->creator?->setAppends([]);
+                });
+            }
             return $this->response($records);
         } catch (\Exception $e) {
             return $this->response([], $e->getMessage(), 500);
@@ -223,11 +224,10 @@ class ChargeOrdersController extends Controller
     {
         $this->validate($request, [
             'review_comment' => 'required|string|max:1000',
-            'review_image' => 'nullable|string|max:1000',
         ]);
 
         try {
-            $failReason = $request->only(['review_comment','review_image']);
+            $failReason = $request->only(['review_comment']);
 
             $result = $this->invoiceManager->failInvoice($id, Auth::id(), $failReason);
 

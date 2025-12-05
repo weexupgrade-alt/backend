@@ -89,6 +89,25 @@ class AddChargeOrdersPermissionsToAdminRole20250831 extends Command
                     ],
                     [
                         'group' => 'charge-orders',
+                        'permission' => 'charge-orders-index-export-excel',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'effect' => 'allow',
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'charge-orders',
+                                'permission' => 'admin.charge-orders.index.export-excel',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ]
+                        ],
+                    ],
+                    [
+                        'group' => 'charge-orders',
                         'permission' => 'charge-orders-show',
                         'admin_attributes' => null,
                         'attributes' => null,

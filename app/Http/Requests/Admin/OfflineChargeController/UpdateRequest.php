@@ -33,7 +33,9 @@ class UpdateRequest extends FormRequest
                 'numeric',
                 'min:80000',
                 function ($attribute, $value, $fail) {
-                    $user = User::query()->find($value);
+                    $user = User::query()->withoutGlobalScope(
+                        \App\Scopes\DataAccessScope::class
+                    )->find($value);
                     if (!$user) {
                         return $fail(Helper::trans('common.user.not-found'));
                     }

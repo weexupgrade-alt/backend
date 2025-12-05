@@ -432,7 +432,7 @@ class ChargeOrder extends Model implements Auditable
 
     public function humanState()
     {
-        switch ($this->pay_state) {
+        switch ($this->show_state) {
             case static::STATUS_DRAFT:
                 return Helper::trans('charge-orders.human-state.draft');
             case static::STATUS_UNPAID:
@@ -445,6 +445,8 @@ class ChargeOrder extends Model implements Auditable
                 return Helper::trans('charge-orders.human-state.pending');
             case static::STATUS_REJECTED:
                 return Helper::trans('charge-orders.human-state.rejected');
+            case static::SHOW_STATE_DELETED:
+                return Helper::trans('charge-orders.human-state.deleted');
         }
 
         return '-';

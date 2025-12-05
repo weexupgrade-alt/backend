@@ -167,7 +167,6 @@ class InvoiceManagerTest extends UnitTestCase
         $reviewerId = 1;
         $failReason = [
             'review_comment' => 'Invalid company information',
-            'review_image' => 'reviews/fail-review.jpg'
         ];
 
         $result = $this->invoiceManager->failInvoice($this->chargeOrder->id, $reviewerId, $failReason);
@@ -178,7 +177,6 @@ class InvoiceManagerTest extends UnitTestCase
         $this->assertEquals('rejected', $invoice->invoice_status);
         $this->assertEquals($reviewerId, $invoice->reviewer_id);
         $this->assertEquals('Invalid company information', $invoice->review_comment);
-        $this->assertStringContainsString('reviews/fail-review.jpg', $invoice->review_image);
         $this->assertNotNull($invoice->review_time);
     }
 

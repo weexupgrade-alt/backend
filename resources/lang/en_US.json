@@ -3153,6 +3153,7 @@
   "charge-orders.human-state.paid_failed": "Payment Failed",
   "charge-orders.human-state.pending": "Pending Review",
   "charge-orders.human-state.rejected": "Review Rejected",
+  "charge-orders.human-state.deleted": "Deleted",
   "charge-orders.human-charge-type.online": "Online Recharge",
   "charge-orders.human-charge-type.offline": "Offline Recharge",
   "charge-invoice.human-state.pending": "Invoicing in Progress",

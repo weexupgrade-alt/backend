@@ -192,6 +192,25 @@ class AddOfflineChargePermissionsToAdminRole20251103 extends Command
                                 'children' => []
                             ]
                         ],
+                    ],
+                    [
+                        'group' => 'charge-orders',
+                        'permission' => 'offline-charge-destroy',
+                        'admin_attributes' => null,
+                        'attributes' => null,
+                        'effect' => 'allow',
+                        'ismenu' => true,
+                        'children' => [
+                            [
+                                'group' => 'charge-orders',
+                                'permission' => 'admin.offline-charge.destroy',
+                                'admin_attributes' => 'r.admin_rule.password_verify == 1',
+                                'attributes' => null,
+                                'effect' => 'allow',
+                                'ismenu' => false,
+                                'children' => []
+                            ]
+                        ],
                     ]
                 ]
             ]

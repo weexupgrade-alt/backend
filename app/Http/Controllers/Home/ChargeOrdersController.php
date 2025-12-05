@@ -73,11 +73,13 @@ class ChargeOrdersController extends Controller
                 $exportExcel
             );
 
-            // 清理 appends ，避免追加属性
-            $records->each(function ($order) {
-                $order->user?->setAppends([]);
-                $order->creator?->setAppends([]);
-            });
+            if (!$exportExcel) {
+                // 清理 appends ，避免追加属性的计算问题
+                $records->each(function ($order) {
+                    $order->user?->setAppends([]);
+                    $order->creator?->setAppends([]);
+                });
+            }
 
             return $this->response($records);
         } catch (\Exception $e) {

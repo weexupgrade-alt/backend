@@ -3069,6 +3069,7 @@
   "charge-orders.human-state.paid_failed": "充值失败",
   "charge-orders.human-state.pending": "待审核",
   "charge-orders.human-state.rejected": "审核不通过",
+  "charge-orders.human-state.deleted": "已删除",
   "charge-orders.human-charge-type.online": "线上充值",
   "charge-orders.human-charge-type.offline": "线下充值",
   "charge-invoice.human-state.pending": "开票中",

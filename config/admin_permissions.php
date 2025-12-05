@@ -2030,6 +2030,19 @@ return [
                 'values' => [
                     'admin.charge-orders.index'
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-charge-records',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'charge-orders-index-export-excel',
+                'name' => '充值记录列表导出',
+                'name_en' => 'Charge Orders List Export',
+                'values' => [
+                    'admin.charge-orders.index.export-excel'
+                ],
             ],
             [
                 'key' => 'charge-orders-show',
@@ -2078,6 +2091,11 @@ return [
                 'values' => [
                     'admin.offline-charge.store'
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'offline-charge',
+                    ],
+                ],
             ],
             [
                 'key' => 'offline-charge-update',
@@ -2117,6 +2135,14 @@ return [
                 'name_en' => 'Offline Charge Resubmit',
                 'values' => [
                     'admin.offline-charge.resubmit'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-destroy',
+                'name' => '线下充值删除',
+                'name_en' => 'Offline Charge Destroy',
+                'values' => [
+                    'admin.offline-charge.destroy'
                 ],
             ],
         ]

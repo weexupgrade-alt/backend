@@ -97,7 +97,6 @@ class InvoiceManager
                 'reviewer_id' => $reviewerId,
                 'review_time' => Carbon::now(),
                 'review_comment' => $failReason['review_comment'],
-                'review_image' => $failReason['review_image'],
             ]);
 
             DB::commit();
