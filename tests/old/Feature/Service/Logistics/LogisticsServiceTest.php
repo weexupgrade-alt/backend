@@ -190,7 +190,7 @@ class LogisticsServiceTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
-            'shipping_channel_key' => $this->faker->randomElement($this->channelKeys), // 随机一个渠道
+            'shipping_channel_key' => 'E-PAQ-STANDARD',
             'warehouse_id' => 1,
         ]);
         $shipTo = factory(OrderAddress::class)->create([
