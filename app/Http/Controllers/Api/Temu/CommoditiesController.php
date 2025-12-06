@@ -321,6 +321,9 @@ class CommoditiesController extends TemuController
                     ->where('user_id', $userId)
                     ->first();
                 $returnData = [];
+                if (!$order) {
+                    return $returnData;
+                }
                 /** @var OrderItem $item */
                 foreach ($order->items as $item) {
                     /** @var Commodity $commodity */

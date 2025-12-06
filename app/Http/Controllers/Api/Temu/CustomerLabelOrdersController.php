@@ -127,7 +127,7 @@ class CustomerLabelOrdersController extends TemuController
                 }
             }
             // 飞书通知
-            TemuNotify::responseError(self::BULK_ORDER_CREATE_ERROR['msg'] . ':' . $message, $e);
+            TemuNotify::responseError($temuError['msg'] . ':' . $message, $e);
             return [
                 'success' => false,
                 'errorCode' => $temuError['code'],

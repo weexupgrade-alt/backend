@@ -291,4 +291,26 @@ class CommoditiesControllerTest extends FeatureTestCase
         $this->assertEquals(10, $json['result']['skuInfoList'][0]['shippedQuantity']);
         $this->assertEquals($commodity->SKU, $json['result']['skuInfoList'][0]['cwSkuCode']);
     }
+
+    public function testOutboundSkuInfoWhenOrderEmpty()
+    {
+        $trackingNo = 'Z123456789';
+
+        $queryData = [
+            "trackingNumber" => $trackingNo,
+            "cwAccessToken" => $this->temuMap->cw_access_token,
+            'cwProviderCode' => $this->faker->word(),
+            "cwCustomCode" =>  $this->temuMap->cw_custom_code,
+            'interface_type' => $this->faker->word(),
+            'source_app_key' => $this->faker->word(),
+            'target_app_key' => $this->faker->word(),
+            'scene_id' => $this->faker->word(),
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+
+        $res = $this->postJson(route('temu.commodities.outbound-sku-info'), $queryData);
+        $res->assertOk();
+        $json = $res->json();
+        $this->assertCount(0, $json['result']['skuInfoList']);
+    }
 }
