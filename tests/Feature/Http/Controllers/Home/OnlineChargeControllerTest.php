@@ -8,13 +8,33 @@ use App\User;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
+// @codingStandardsIgnoreStart
 class OnlineChargeControllerTest extends FeatureTestCase
 {
     use \phpmock\phpunit\PHPMock;
 
     // 方便生成fake数据
     use WithFaker;
+
+    // 方便登录
+    use SignIn;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs();
+            $mock->shouldReceive('charge')->withAnyArgs();
+        });
+
+        // 跳过银行卡回调签名验证， 这个验证在本地无法实现
+//        $this->mock(JoinPayBankService::class, function ($mock) {
+//            $mock->shouldReceive('joinpayCallBackSignVerify')->withAnyArgs()->andReturn(true);
+//        });
+    }
 
     /**
      * 微信支付前半段
