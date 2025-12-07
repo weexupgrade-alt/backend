@@ -42,6 +42,7 @@ use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -758,6 +759,13 @@ class OutboundOrdersController extends BaseController
 
         if (!$originOrder->canDuplicate()) {
             throw new LogicException(Helper::trans('outbound-orders.duplicate.unsupported-order-type', ['type' => $originOrder->order_type]));
+        }
+
+        // 检查原订单所在仓库与当前登录仓库是否一致
+        try {
+            WarehouseAcl::validateOrderWarehouseOwnership($originOrder->warehouse_id);
+        } catch (LogicException $th) {
+            throw new LogicException(Helper::trans('outbound-orders.duplicate.warehouse-mismatch'), 422);
         }
 
         if ($originOrder->isSmallOrder()) {
