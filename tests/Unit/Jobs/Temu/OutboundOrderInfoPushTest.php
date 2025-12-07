@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\Temu;
+namespace Tests\Unit\Jobs\Temu;
 
 use App\Commodity;
 use App\Jobs\Temu\OutboundOrderInfoPush;
@@ -11,26 +11,21 @@ use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\old\FeatureTestCase;
+use Tests\TestCase;
 
-class OutboundOrderInfoPushTest extends FeatureTestCase
+class OutboundOrderInfoPushTest extends TestCase
 {
     use WithFaker;
-    use RefreshDatabase;
 
-    private $user;
+    public $user;
     private $commodity;
     private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel();
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();
@@ -77,9 +72,16 @@ class OutboundOrderInfoPushTest extends FeatureTestCase
     {
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
         $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel]);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => $shippingChannel
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->split_order_list = json_decode(
+            '{"211-20300294497833529": [{"qty": 1, "orderSn": "211-20300294497833529", "cwSkuCode": "MFF0B16B1"}]}',
+            true
+        );
         $batchOrderList->save();
         $instance = new FakeOutboundOrderInfoPush(
             $outboundOrder,
@@ -88,6 +90,10 @@ class OutboundOrderInfoPushTest extends FeatureTestCase
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
             $this->assertEquals(config('temu.common_uri.outbound-order-info-push'), $pushType);
+            // 校验skuInfoList内容
+            $this->assertArrayHasKey('cwSkuCode', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('quantity', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('orderSn', $request['skuInfoList'][0]);
             // 校验推送包含信息
             $this->assertArrayHasKey('statusChangeTime', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);
