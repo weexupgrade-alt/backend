@@ -653,7 +653,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     ]
                 ],
 
-            "labelImageFileBase64" => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg',
+            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'))),
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
             'reference1' => '987654321',
