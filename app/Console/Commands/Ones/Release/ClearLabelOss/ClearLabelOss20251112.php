@@ -24,10 +24,10 @@ class ClearLabelOss20251112 extends Command
 
     private $type;
 
-    private $deletePrefix = 'ready-to-delete-2021/';
+    private $deletePrefix = 'ready-to-delete-2022/';
 
-    private $startAt = '2021-06-20 00:00:00';
-    private $endAt = '2021-07-01 00:00:00';
+    private $startAt = '2022-04-01 00:00:00';
+    private $endAt = '2022-04-15 00:00:00';
 
     public function initOssClient()
     {
@@ -101,10 +101,12 @@ class ClearLabelOss20251112 extends Command
             /** @var OutboundOrder $order */
             foreach ($items as $order) {
                 // 如果不是一件代发，三方上传，三方直连，去箱子里面找label
-                if (in_array($order->order_type, [
-                    OutboundOrder::TYPE_VC,
-                    OutboundOrder::TYPE_TRANSFER
-                ])) {
+                if (
+                    in_array($order->order_type, [
+                        OutboundOrder::TYPE_VC,
+                        OutboundOrder::TYPE_TRANSFER
+                    ])
+                ) {
                     // 从箱子中找label
                     $boxes = $order->boxes;
                     if (!isset($boxes)) {  /** @phpstan-ignore-line */
@@ -183,7 +185,6 @@ class ClearLabelOss20251112 extends Command
             $bar->advance(count($items));
             /** @var BackendTask $task */
             foreach ($items as $task) {
-
                 $params = $task->params;
                 if (!isset($params)) {
                     continue;

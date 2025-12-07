@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -521,6 +522,7 @@ class Kernel extends ConsoleKernel
         InboundClosingTimeoutCheck::class,
 
         ClearLabelOss20251112::class, // 清理过期label
+        TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
@@ -667,6 +669,8 @@ class Kernel extends ConsoleKernel
         // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
+        // 每天早上 7点半 清理3年前过期label
+        $schedule->command(TimeClearLabelOss::class)->dailyAt('07:30');
     }
 
     /**
