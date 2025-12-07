@@ -171,10 +171,8 @@ class ReturnPlanEntryReaderTest extends FeatureTestCase
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:return-plan:{$task->id}:" . 555;
         Redis::set($redisKey, $order->id);
         // 执行命令
-        // 执行命令
-        $command = new BackendTaskImportDel();
-        $command->handle(); // 直接执行 handle 方法
-
+        $this->artisan('sys:backend-task-import-del')->run();
+        $order->refresh();
         // 断言主单已被软删
         $this->assertSoftDeleted('return_plan_entries', ['id' => $order->id]);
         $this->assertSoftDeleted('return_plan_entry_boxes', ['id' => $box->id]);
