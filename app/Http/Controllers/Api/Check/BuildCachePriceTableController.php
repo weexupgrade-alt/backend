@@ -17,14 +17,6 @@ class BuildCachePriceTableController extends CheckController
      */
     public function buildOutboundOrderCachePriceTable(Request $request)
     {
-        $startTime = microtime(true);
-        // 先记录请求日志
-        $logFile = 'build_outbound_order_cache_price_table_webhook';
-        Helper::writeLog($logFile, [
-            'action' => 'start',
-            'time' => date('Y-m-d H:i:s'),
-            'request' => $request->all()
-        ], 'info', 0);
         $outboundOrderId = $request->input('outbound_order_id', 0);
         if (!$outboundOrderId) {
             return response()->json(['message' => 'outbound_order_id required'], 400);
@@ -47,15 +39,7 @@ class BuildCachePriceTableController extends CheckController
                 'is_cache' => false,
             ];
         }
-        $endTime = microtime(true);
 
-        // 记录结束日志
-        Helper::writeLog($logFile, [
-            'action' => 'end',
-            'time' => date('Y-m-d H:i:s'),
-            'response' => $response,
-            'execution_time' => $endTime - $startTime
-        ], 'info', 0);
         return response()->json($response);
     }
 }

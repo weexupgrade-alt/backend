@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\ChannelsConfig;
 use App\Commodity;
@@ -13,17 +13,15 @@ use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class ReturnOrderManagerTest extends FeatureTestCase
+class ReturnOrderManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
     /**
@@ -247,7 +245,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试费用为零
      */
-    public function testTotalPriceIsZero()
+    public function testIsZeroPermittedWhenTotalPriceIsZero()
     {
         $this->mock(Feishu::class, function ($mock) {
             $mock->shouldReceive('sendNotifyText')->withAnyArgs();
@@ -284,7 +282,7 @@ class ReturnOrderManagerTest extends FeatureTestCase
      *
      * @return void
      */
-    public function testChargeOrderAtConfirm()
+    public function testChargeItemsAtOnceWhenConfirm()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => 80000,

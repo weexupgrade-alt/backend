@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Controllers\Http\Controllers\Admin;
+namespace Tests\Unit\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\Commodity;
@@ -15,14 +15,12 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\old\TestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 // @codingStandardsIgnoreStart
-class WarehouseCommoditiesControllerTest extends TestCase
+class WarehouseCommoditiesControllerTest extends FeatureTestCase
 {
-    // 重置数据
-    use DatabaseTransactions;
 
     // 方便登陆
     use SignIn;
@@ -30,7 +28,6 @@ class WarehouseCommoditiesControllerTest extends TestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mock("user_panel", function ($mock) {
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });

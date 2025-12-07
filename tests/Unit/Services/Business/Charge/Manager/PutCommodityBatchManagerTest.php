@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
@@ -14,18 +14,16 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Config;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class PutCommodityBatchManagerTest extends FeatureTestCase
+class PutCommodityBatchManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
         // 创建加元仓库
         $this->cad_warehouse = Warehouse::create([
@@ -136,7 +134,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      * @group test-get-storage-charge-exception-in-twelve-hours
      * 测试获取仓储费异常
      */
-    public function testGetStorageChargeExceptionInTwelveHours()
+    public function testGetStorageChargeWhenExceptionInTwelveHours()
     {
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
         $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -154,7 +152,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      * @group test-get-storage-charge-exception-in-already-released
      * 测试获取仓储费异常
      */
-    public function testGetStorageChargeExceptionInAlreadyReleased()
+    public function testGetStorageChargeWhenExceptionInAlreadyReleased()
     {
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
         $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -246,7 +244,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费时取仓库配置
      */
-    public function testGetWarehouseStorageCharge()
+    public function testGetStorageChargeSuccess()
     {
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
         $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -303,7 +301,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试获取仓储费时生效时间
      */
-    public function testGetStorageChargeInDifferentTime()
+    public function testGetStorageChargeWithDifferentTime()
     {
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
         $warehousesStorageCommodity = Mockery::mock(WarehouseStorageBoxCommodity::class)->makePartial();
@@ -368,7 +366,7 @@ class PutCommodityBatchManagerTest extends FeatureTestCase
      * @group test-get-storage-charge-exception-in-twelve-hours
      * 测试从用户面板获取仓储费
      */
-    public function testGetStorageChargeFromUserPanel()
+    public function testGetStorageChargeWhenFromUserPanel()
     {
         // @codingStandardsIgnoreStart
         $this->mockUserPanel([],['getChargePackages' => ['return' => [

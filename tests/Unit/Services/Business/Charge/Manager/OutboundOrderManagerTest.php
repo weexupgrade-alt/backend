@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Helper;
 use App\OrderAddress;
@@ -11,15 +11,14 @@ use App\User;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class OutboundOrderManagerTest extends FeatureTestCase
+class OutboundOrderManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
     // @codingStandardsIgnoreStart

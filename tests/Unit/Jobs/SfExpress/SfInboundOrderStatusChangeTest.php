@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\SfExpress;
+namespace Tests\Unit\Jobs\SfExpress;
 
 use App\Commodity;
 use App\InboundOrder;
@@ -12,16 +12,15 @@ use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Models\SfExpress\SfUser;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\FeatureTestCase;
+use Tests\UnitTestCase;
 
 /**
  * SfInboundOrderStatusChange Job 单元测试
  * 测试入库单状态变更回传接口数据推送
  */
-class SfInboundOrderStatusChangePushTest extends FeatureTestCase
+class SfInboundOrderStatusChangeTest extends UnitTestCase
 {
     use WithFaker;
 
@@ -33,7 +32,6 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         config(['sf_express.test.user_id' => $this->userId]);
 
         // 创建顺丰货主
@@ -132,7 +130,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证到仓状态推送数据
      */
-    public function testArrivedStatusPushBuildsCorrectPayload(): void
+    public function testGetArrivalInfoWhenArrivedStatus(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -183,7 +181,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证卸货状态推送数据
      */
-    public function testUnloadStatusPushBuildsCorrectPayload(): void
+    public function testGetUnloadInfoWhenUnloadStatus(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -235,7 +233,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证上架状态推送数据
      */
-    public function testShelvedStatusPushBuildsCorrectPayload(): void
+    public function testGetShelvedInfoWhenShelvedStatus(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -280,7 +278,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证收货状态推送数据
      */
-    public function testReceivedStatusPushBuildsCorrectPayload(): void
+    public function testGetReceivedInfoWhenReceivedStatus(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -322,7 +320,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 boxStrategy 方法：剩余数量足够时完全分配
      */
-    public function testBoxStrategyWithSufficientRemain(): void
+    public function testBoxStrategyWhenRemainSufficient(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -354,7 +352,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 boxStrategy 方法：剩余数量不足时全部分配
      */
-    public function testBoxStrategyWithInsufficientRemain(): void
+    public function testBoxStrategyWhenRemainInsufficient(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -386,7 +384,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 boxStrategy 方法：已经分完时返回 0
      */
-    public function testBoxStrategyWithZeroRemain(): void
+    public function testBoxStrategyWhenRemainZero(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -418,7 +416,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 boxStrategy 方法：commodityId 为空时返回 0
      */
-    public function testBoxStrategyWithNullCommodityId(): void
+    public function testBoxStrategyWhenCommodityIdNull(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -482,7 +480,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证 boxStrategy 方法：部分已上架时只分配剩余需求
      */
-    public function testBoxStrategyWithPartialPutAway(): void
+    public function testBoxStrategyWhenPartialPutAway(): void
     {
         [$inboundOrder, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -546,7 +544,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证上架状态时会触发详情推送Job（当上架数量达标时）
      */
-    public function testShelvedStatusDispatchesDetailPushWhenQuantityMet(): void
+    public function testHandleWhenShelvedStatusAndQuantityMet(): void
     {
         Queue::fake();
 
@@ -596,7 +594,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证上架状态时不会触发详情推送Job（当上架数量未达标时）
      */
-    public function testShelvedStatusDoesNotDispatchDetailPushWhenQuantityNotMet(): void
+    public function testHandleWhenShelvedStatusAndQuantityNotMet(): void
     {
         Queue::fake();
 
@@ -626,7 +624,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证收货状态时剩余数量分配的边界情况（剩余数量为0时跳过）
      */
-    public function testReceivedStatusSkipsZeroRemainingQuantities(): void
+    public function testGetReceivedInfoWhenZeroRemaining(): void
     {
         [, $sfInboundOrder, , $stockTake] = $this->makeInboundOrderWithSfOrder();
 
@@ -675,7 +673,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证收货状态时找不到对应SKU的情况
      */
-    public function testReceivedStatusSkipsUnmappedSku(): void
+    public function testGetReceivedInfoWhenUnmappedSku(): void
     {
         [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -713,7 +711,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证上架状态时剩余数量分配的边界情况（剩余数量为0时跳过）
      */
-    public function testShelvedStatusSkipsZeroRemainingQuantities(): void
+    public function testGetShelvedInfoWhenZeroRemaining(): void
     {
         [$inboundOrder, $sfInboundOrder, , $stockTake] = $this->makeInboundOrderWithSfOrder();
 
@@ -755,7 +753,7 @@ class SfInboundOrderStatusChangePushTest extends FeatureTestCase
      * @group SfExpress
      * test - 验证上架状态时找不到对应SKU的情况
      */
-    public function testShelvedStatusSkipsUnmappedSku(): void
+    public function testGetShelvedInfoWhenUnmappedSku(): void
     {
         [, $sfInboundOrder] = $this->makeInboundOrderWithSfOrder();
 
@@ -813,4 +811,3 @@ class FakeSfInboundOrderStatusChange extends SfInboundOrderStatusChange
     }
 }
 // @codingStandardsIgnoreEnd
-

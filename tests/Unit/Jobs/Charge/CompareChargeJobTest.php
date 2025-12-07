@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\Charge;
+namespace Tests\Unit\Jobs\Charge;
 
 use App\Commodity;
 use App\Exceptions\LogicException;
@@ -25,23 +25,20 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
-use Tests\old\TestCase;
-use Tests\old\Traits\MockData;
+use Tests\UnitTestCase;
+use Tests\Traits\MockData;
 
 // @codingStandardsIgnoreStart
-class CompareChargeJobTest extends TestCase
+class CompareChargeJobTest extends UnitTestCase
 {
-    use DatabaseTransactions;
     use MockData;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         // mock user_panel service 数据
         $this->mock("user_panel", function ($mock) {
 

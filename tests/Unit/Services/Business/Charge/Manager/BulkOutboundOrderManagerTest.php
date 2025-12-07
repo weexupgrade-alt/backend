@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Commodity;
 use App\Helper;
@@ -17,13 +17,12 @@ use App\Services\Business\Charge\Manager\BulkOutboundOrderManager;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\User;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
 // @codingStandardsIgnoreStart
-class BulkOutboundOrderManagerTest extends FeatureTestCase
+class BulkOutboundOrderManagerTest extends UnitTestCase
 {
     use WithFaker;
 
@@ -31,7 +30,6 @@ class BulkOutboundOrderManagerTest extends FeatureTestCase
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
 

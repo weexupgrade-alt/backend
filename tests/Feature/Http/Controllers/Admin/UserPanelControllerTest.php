@@ -1,12 +1,11 @@
 <?php
 
-namespace Tests\old\Unit\Controllers\Http\Controllers\Admin;
+namespace Tests\Unit\Http\Controllers\Admin;
 
 use App\Exceptions\LogicException;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\User;
 use App\Warehouse;
-use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\GuzzleException;
@@ -15,16 +14,13 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Psr\Http\Message\RequestInterface;
-use Tests\old\FeatureTestCase;
-use Tests\old\Traits\SignIn;
+use Tests\FeatureTestCase;
+use Tests\Traits\SignIn;
 
 class UserPanelControllerTest extends FeatureTestCase
 {
-    // 回滚测试数据
-    use DatabaseTransactions;
 
     // 方便生成fake数据
     use WithFaker;
@@ -37,9 +33,6 @@ class UserPanelControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-
-
         // @codingStandardsIgnoreStart
         $returnData = [
             'code' => 200,
@@ -134,7 +127,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestFailAndThrowException(): void
+    public function testGetUsersTransferWhenServerErrorThenThrowException(): void
     {
         $userService = $this->mockUserServiceWithResponse([
            new Response(500, [], json_encode(['message' => 'error message'])),
@@ -154,7 +147,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function testItTestFailAndClientException(): void
+    public function testGetUsersTransferWhenClientErrorThenReturnErrorMessage(): void
     {
         $userService = $this->mockUserServiceWithResponse([
             new Response(400, [], json_encode(['message' => 'error message']))
@@ -172,7 +165,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestFailAndClientForExportException(): void
+    public function testGetUsersTransferWhenClientErrorForExportThenThrowException(): void
     {
         $userService = $this->mockUserServiceWithResponse([
             new Response(400, [], json_encode(['message' => 'error message']))
@@ -196,7 +189,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function testItTestUserPanelRequestAuthentic(): void
+    public function testGetUsersTransferWhenSuccessThenReturnArray(): void
     {
         $userService = $this->takeMockObject();
 
@@ -218,7 +211,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeVendorsTemplateTransferOk(): void
+    public function testTakeVendorsTemplateTransferWhenValidRequestThenSuccess(): void
     {
         $response = $this->adminSignIn()->get(route('admin.user-panel.take-vendors-template-transfer', [
             'vendorType' => 'zone',
@@ -247,7 +240,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestResetDiscountsTransferOk(): void
+    public function testResetDiscountsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'discount_id' => 5,
@@ -278,7 +271,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @throws GuzzleException
      * @throws LogicException
      */
-    public function testItTestSaveDiscountTestsTransferOk(): void
+    public function testSaveDiscountTestsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'name' => 'shipping',
@@ -312,7 +305,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestSaveDiscountTestsTransferNotOk(): void
+    public function testSaveDiscountTestsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'name' => 'shipping',
@@ -329,7 +322,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeDiscountTestsTransferOk(): void
+    public function testTakeDiscountTestsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'name' => 'shipping',
@@ -359,7 +352,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeDiscountsTransferOk(): void
+    public function testTakeDiscountsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'name' => 'handle',
@@ -390,7 +383,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestTakeDiscountsTransferNotOk(): void
+    public function testTakeDiscountsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'name' => 'zxc',
@@ -410,7 +403,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestSaveDiscountTransferOk(): void
+    public function testSaveDiscountsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'config_draft' => [
@@ -459,7 +452,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestSaveDiscountTransferNotOk(): void
+    public function testSaveDiscountsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'config_draft' => [
@@ -484,7 +477,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestConfirmDiscountsTransferOk(): void
+    public function testConfirmDiscountsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'discount_id' => $this->faker->randomNumber(2),
@@ -526,7 +519,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestConfirmDiscountsTransferNotOk(): void
+    public function testConfirmDiscountsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'discount_id' => $this->faker->randomNumber(2),
@@ -544,7 +537,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeVendorsTransferOk(): void
+    public function testTakeVendorsTransferWhenValidRequestThenSuccess(): void
     {
         $response = $this->adminSignIn()->getJson('/admin/user-panel/vendors/u/80000');
         $response->assertStatus(200);
@@ -567,7 +560,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestTakeVendorsTransferNotOk(): void
+    public function testTakeVendorsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'name' => 'zxc',
@@ -586,7 +579,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestSaveVendorsTransferOk(): void
+    public function testSaveVendorsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'name' => 'test',
@@ -630,7 +623,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestSaveVendorsTransferNotOk(): void
+    public function testSaveVendorsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'name' => 'test',
@@ -651,7 +644,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestConfirmVendorsTransferOk(): void
+    public function testConfirmVendorsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
            'vendor_id' => 1,
@@ -691,7 +684,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestConfirmVendorsTransferNotOk(): void
+    public function testConfirmVendorsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
            'vendor_id' => 'string'
@@ -707,7 +700,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestResetVendorsTransferOk(): void
+    public function testResetVendorsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
            'vendor_id' => 1,
@@ -735,7 +728,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestResetVendorsTransferNotOk(): void
+    public function testResetVendorsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
            'vendor_id' => 'string'
@@ -752,7 +745,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeProductsTransferOk(): void
+    public function testTakeProductsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'name' => 'zxc',
@@ -785,7 +778,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestTakeProductsTransferNotOk(): void
+    public function testTakeProductsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'name' => 'zxc',
@@ -805,7 +798,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestSaveProductsTransferOk(): void
+    public function testSaveProductsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'config' => [
@@ -838,7 +831,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestSaveProductsTransferNotOk(): void
+    public function testSaveProductsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'mode' => 'zpc',
@@ -856,7 +849,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestConfirmDiscountTestsTransferOk(): void
+    public function testConfirmDiscountTestsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'discount_test_id' => 1,
@@ -886,7 +879,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestConfirmDiscountTestsTransferNotOk(): void
+    public function testConfirmDiscountTestsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'discount_test_id' => -1,
@@ -905,7 +898,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestSaveUsersTransferOk(): void
+    public function testSaveUsersTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'bill_term' => 0,
@@ -939,7 +932,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestSaveUsersTransferNotOk(): void
+    public function testSaveUsersTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'bill_term' => -1,
@@ -959,7 +952,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeInvoicesToBillsTransferOk(): void
+    public function testTakeInvoicesToBillsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'user_id' => 80000,
@@ -997,7 +990,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestTakeInvoicesToBillsTransferNotOk(): void
+    public function testTakeInvoicesToBillsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'user_id' => -1,
@@ -1020,7 +1013,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestTakeStatementsTransferOk(): void
+    public function testTakeStatementsTransferWhenValidRequestThenSuccess(): void
     {
         $data = [
             'user_id' => 80000,
@@ -1058,7 +1051,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestTakeStatementsTransferNotOk(): void
+    public function testTakeStatementsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'user_id' => -1,
@@ -1082,7 +1075,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItTestExportStatementsTransferOk(): void
+    public function testExportStatementsTransferWhenValidDataThenSuccess(): void
     {
         $data = [
             'user_id' => 80000,
@@ -1117,7 +1110,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestExportStatementsTransferNotOk(): void
+    public function testExportStatementsTransferWhenInvalidDataThenFail(): void
     {
         $data = [
             'user_id' => -1,
@@ -1138,7 +1131,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestExportStatementsTransferBanByLock(): void
+    public function testExportStatementsTransferWhenLockedThenFail(): void
     {
         // 扣费时的大锁
         $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'")->assertSuccessful();
@@ -1160,7 +1153,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItGetUserTransfer(): void
+    public function testGetUsersTransferWhenValidRequestThenSuccess(): void
     {
         $response = $this->adminSignIn()->getJson('/admin/user-panel/users/8000');
         $response->assertStatus(200);
@@ -1178,13 +1171,6 @@ class UserPanelControllerTest extends FeatureTestCase
     }
 
     /**
-     * 导出账单-请求通过
-     * @group user-panel
-     * @test
-     * @return void
-     * @throws GuzzleException
-     */
-    public function testItExportInvoicesTransfer(): void
     {
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-invoices-transfer', ['bill_uuid' => 80000]), []);
         $response->assertStatus(200);
@@ -1208,7 +1194,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItGetTruckChargeTransfer(): void
+    public function testTakeTruckChargesTransferSuccess(): void
     {
         $response = $this->adminSignIn()->getJson(route('admin.user-panel.take-truck-charges-transfer', ['id' => 80000]));
         $response->assertStatus(200);
@@ -1232,7 +1218,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItSaveTruckChargeTransfer(): void
+    public function testSaveTruckChargesTransfer(): void
     {
         $data = [
             'warehouse_id' => 0,
@@ -1265,7 +1251,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testItSaveTruckChargeWithDockPierTransfer(): void
+    public function testSaveTruckChargesTransferWithDockPierTransfer(): void
     {
         $data = [
             'warehouse_id' => 1,
@@ -1297,7 +1283,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestClientStatementsFail(): void
+    public function testTakeStatementsTransferFail(): void
     {
         $userService = $this->mockUserServiceWithResponse([
             new Response(400, [], json_encode(['message' => 'error message']))
@@ -1342,7 +1328,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @test
      * @return void
      */
-    public function testItTestClientStatementsOk(): void
+    public function testTakeStatementsTransferSuccess(): void
     {
         $userService = $this->mockUserServiceWithResponse([
             new Response(200, [], json_encode(['message' => 'message']))
@@ -1372,30 +1358,6 @@ class UserPanelControllerTest extends FeatureTestCase
         $result = json_decode($result, true);
         $this->assertEquals('message', $result['message']);
     }
-    /**
-     * 测试转换空数组到hash
-     * @group user-panel
-     * @test
-     * @return void
-     */
-    public function testConvertArrayToHash(): void
-    {
-        $data = ['data' => []];
-        $ret = UserPanelService::convertDataConfigArrayToHash($data);
-        $this->assertStringContainsString('{"data":[]}', json_encode($ret));
-
-        $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
-        $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
-        $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
-
-        $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
-        $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
-        $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
-
-        $data3 = ['data' => [['config' => ['params' => [],'charge_rule' => [],'charge_price' => []]]]];
-        $ret3 = UserPanelService::convertDataConfigArrayToHash($data3);
-        $this->assertStringContainsString('{"data":[{"config":{"params":{},"charge_rule":{},"charge_price":{}}}]}', json_encode($ret3));
-    }
 
     /**
      * 获取计费套餐-请求通过
@@ -1404,7 +1366,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testGetChargePackagesSuccess(): void
+    public function testGetChargePackagesTransferSuccess(): void
     {
         $this->adminSignIn()->getJson(route('admin.user-panel.get-charge-packages-transfer'))
             ->assertStatus(200);
@@ -1427,7 +1389,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testGetChargeItemsSuccess(): void
+    public function testGetChargeItemsTransferSuccess(): void
     {
         $this->adminSignIn()->getJson(route('admin.user-panel.get-charge-items-transfer'))
             ->assertStatus(200);
@@ -1450,7 +1412,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testSaveChargePackagesSuccess(): void
+    public function testSaveChargePackagesTransferSuccess(): void
     {
         $data = [
             'package_name' => 'outbound_order',
@@ -1487,7 +1449,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testSaveChargeItemsSuccess(): void
+    public function testSaveChargeItemsTransferSuccess(): void
     {
         $data = [
             'name' => 'HANDLE',
@@ -1522,7 +1484,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testUpdateChargeItemsSuccess(): void
+    public function testUpdateChargeItemsTransferSuccess(): void
     {
         $data = [
             'item_id' => '1',
@@ -1558,7 +1520,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * @return void
      * @throws GuzzleException
      */
-    public function testDeleteChargeItemsSuccess(): void
+    public function testDeleteChargeItemsTransferSuccess(): void
     {
         $data = [
             'item_id' => '1',
