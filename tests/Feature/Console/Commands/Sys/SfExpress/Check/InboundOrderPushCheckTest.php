@@ -44,7 +44,7 @@ class InboundOrderPushCheckTest extends FeatureTestCase
         $base = [
             'transaction_id'         => SfTools::makeUniqueTransactionId(),
             'company_code'           => 'ZMT',
-            'warehouse_code'         => 'ZIPTO_IL1',
+            'warehouse_code'         => 'ORDY01DC',
             'sf_user_id'             => 1,
             'vendor_code'            => 'ZMT',
             'user_id'                => 80000,

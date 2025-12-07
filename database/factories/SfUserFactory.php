@@ -12,7 +12,7 @@ $factory->define(
         return [
             'user_id'        => 80000,
             'company_code'   => 'ZMT',
-            'warehouse_code' => ["ZIPTO_CA1", "ZIPTO_IL1"]
+            'warehouse_code' => ["ZIPTO_CA1", "ORDY01DC"]
         ];
     }
 );

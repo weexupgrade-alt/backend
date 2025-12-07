@@ -91,7 +91,7 @@ class SfInboundOrderConfirmStatusTest extends FeatureTestCase
             'state'                  => SfInboundOrder::STATE_RESERVED,
             'transaction_id'         => SfTools::makeUniqueTransactionId(),
             'company_code'           => $this->companyCode,
-            'warehouse_code'         => 'ZIPTO_IL1',
+            'warehouse_code'         => 'ORDY01DC',
             'erp_order'              => 'ERP' . $this->faker->unique()->randomNumber(6, true),
             'receipt_id'             => 'RCP' . $this->faker->unique()->randomNumber(6, true),
             'erp_order_type'         => '2103',

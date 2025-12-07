@@ -108,8 +108,8 @@ class SfInventoryChangePushTest extends FeatureTestCase
             $inv = $body['Inventorys']['Inventory'] ?? [];
             $this->assertNotEmpty($inv);
             $this->assertSame($this->sfCommodity->company_code, $inv['CompanyCode'] ?? null);
-            // 仓库反向映射：IL1 -> ZIPTO_IL1
-            $this->assertSame('ZIPTO_IL1', $inv['WarehouseCode'] ?? null);
+            // 仓库反向映射：IL1 -> ORDY01DC
+            $this->assertSame('ORDY01DC', $inv['WarehouseCode'] ?? null);
             $this->assertSame($this->sfCommodity->sku_no, $inv['SkuNo'] ?? null);
             $this->assertEquals($log->before_quantity, (int)($inv['BeforeOnHandQty'] ?? 0));
             $this->assertEquals($log->after_quantity, (int)($inv['AfterOnHandQty'] ?? 0));
