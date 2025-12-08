@@ -12,6 +12,8 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderDeliveryBoxItem;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -250,6 +252,153 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             // 一键重发后，order_item 的 lock_status 字段应该被重置，也就是null
             $this->assertEquals(OrderItem::latest('id')->first()->lock_status, null);
         }
+    }
+
+    /**
+     * 小包出库复制订单 - 成功
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersDuplicateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => $this->user->default_warehouse,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 小包出库复制订单 - 失败 - 仓库不匹配
+     * @group OutboundOrders
+     */
+    public function testOutboundOrdersDuplicateFailWithDiffrentWarehouse()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+        // dd($order->warehouse_id, $order->user->default_warehouse);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertExactJson([
+            'message' => '原订单仓库与当前默认仓库不一致，不支持重发',
+            'code' => 422,
+        ]);
+    }
+
+    /**
+     * 非转运批量中转订单一键重发 - 成功
+     * @group OutboundOrders
+     */
+    public function testTransferOrdersDuplicateSuccess()
+    {
+        $this->withoutExceptionHandling();
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+             'order_id' => $order->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        $order->items()->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 平台自提直连订单一键重发 - 成功
+     * @group OutboundOrders
+     */
+    public function testBillToThirdOrdersDuplicateSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => false,
+            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $order->items()->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(200);
+    }
+
+    /**
+     * 转运批量中转订单一键重发 - 失败（不支持）
+     * @group OutboundOrders
+     */
+    public function testTransportTransferOrdersDulicateFailed()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'is_transport' => true,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+            'shipping_channel_key' => 'UPS_GRD',
+        ]);
+
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $order->id,
+        ]);
+        $bulkCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        $order->items()->create([
+            'commodity_id' => $bulkCommodity->id,
+            'count' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+        $this->signIn($order->user)->patchJson(
+            route('home.outbound-orders.duplicate', ['id' => $order->id])
+        )->assertStatus(422)->assertSee('\u8be5\u8ba2\u5355\u7c7b\u578b\u4e0d\u652f\u6301\u4e00\u952e\u91cd\u53d1transfer');
     }
 
     /**

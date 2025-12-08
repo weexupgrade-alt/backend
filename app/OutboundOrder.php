@@ -6,6 +6,7 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -1208,8 +1209,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(Helper::trans('outbound-order.channel.disabled', ['channelKey' => $this->shipping_channel_key]));
         }
 
-        // 无偏远地区价格表且命中偏远地区邮编
-        if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
+        // 命中不发货地区邮编
+        if ($shippingChannel->isBlockArea($this->getCustomPostalCode())) {
             throw new LogicException(Helper::trans('outbound-order.shipping.postal-code-not-supported', ['postalCode' => $this->getCustomPostalCode()]));
         }
 
@@ -2890,7 +2891,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
+                throw new LogicException(
+                    Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]),
+                    TemuController::TEMU_COMMODITY_EMPTY_EXCEPTION_CODE
+                );
             }
 
             $orderItem = new OrderItem(

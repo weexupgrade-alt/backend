@@ -5,7 +5,7 @@ namespace Tests\Feature\Console\Commands\Ones\Release\Shipping;
 use App\ChannelsConfig;
 use App\Commodity;
 use App\Models\ChannelsPriceTable;
-use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\OrderAddress;

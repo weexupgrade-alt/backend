@@ -2980,5 +2980,6 @@
   "warehouse.no_count_stocktake_count": "产品：:barCode，对应清点剩余可上架数量小于需要上架的数量， 无法继续上架",
   "warehouse.no_stocktake_data_found": "入库单：:entryId，对应清点数据不存在",
   "sf.platform-order-cannot-delete-here": "该订单已发送至第三方合作平台，无法操作。",
+  "outbound-orders.duplicate.warehouse-mismatch": "原订单仓库与当前默认仓库不一致，不支持重发",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
