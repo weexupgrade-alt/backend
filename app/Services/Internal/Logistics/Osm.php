@@ -169,4 +169,21 @@ class Osm extends LogisticsService
             $this->order->user_id
         ]);
     }
+
+    protected function getPackageItems()
+    {
+        $items = [];
+        foreach ($this->order->shipItems() as $item) {
+            $items[] = [
+                "sku" => $item->commodity->SKU,
+                "itemDescription" => $item->commodity->declareEnglishName,
+                "unitPrice" => $item->commodity->declareValue,
+                "count" => intval($item->count),
+                "unitWeight" => $this->getWeightConverter($item->commodity->weight, 'g')
+                    ->getWeightInUnit($this->getPackageWeightUnits())
+            ];
+        }
+        return $items;
+    }
+
 }
