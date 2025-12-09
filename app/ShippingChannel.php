@@ -1534,6 +1534,13 @@ class ShippingChannel
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
+        if (!$key) {
+            if ($noException) {
+                return null;
+            } else {
+                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+            }
+        }
         // 获取渠道的配置信息 从数据库获取
         // 从中心缓存渠道表数据，会直接从缓存中读取到数据
         $channelConfig = ChannelsConfig::query()->where('key', $key)->first();

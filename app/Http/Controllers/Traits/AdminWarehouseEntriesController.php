@@ -89,7 +89,8 @@ trait AdminWarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
-                'items:count,real_count,mounted_count'
+                'items:count,real_count,mounted_count',
+                'sfInboundOrder',
             ])
             ->excludeImporting();// 排除导入中的数据
 

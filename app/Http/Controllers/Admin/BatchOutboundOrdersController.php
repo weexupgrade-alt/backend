@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\BackendTask;
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\RobotCommonTrait;
@@ -215,7 +216,7 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @desc 出库单|批量打印标签|一件代发&大宗类|分拣中、已分拣 - backendTask任务
-     * @param  PrintLabelsRequest  $request
+     * @param PrintLabelsRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
@@ -380,8 +381,37 @@ class BatchOutboundOrdersController extends BaseController
         );
 
         $orders = $pagination->getCollection();
+        //组装批量读取CommodityWarehouse 数据
+        $orderWarehouseAndCommodityIds = [];
         foreach ($orders as $order) {
-            $order->getSortDetail();
+            $order->items->map(function ($item) use (&$orderWarehouseAndCommodityIds, $order) {
+                $commodityIdsKey = $item->commodity_id . '-' . $order->warehouse_id;
+                if (!isset($orderWarehouseAndCommodityIds[$commodityIdsKey])) {
+                    $orderWarehouseAndCommodityIds[$commodityIdsKey] = [
+                        'warehouse_id' => $order->warehouse_id,
+                        'commodity_id' => $item->commodity_id
+                    ];
+                }
+            });
+        }
+        //批量读取CommodityWarehouse 数据
+        $commodityWarehouseStocks = CommodityWarehouse::multipleByWarehouseAndCommodityIdGetData($orderWarehouseAndCommodityIds);
+        foreach ($orders as $order) {
+            $order->backlogs->each(function ($backlog) {
+                // 隐藏 backlog 里的 appends的 transfer_container_id
+                $backlog->makeHidden([
+                    'transfer_container_id',
+                ]);
+
+                // 隐藏 backlog->container 的 appends的 total_mounted_count,can_count
+                if ($backlog->container) {
+                    $backlog->container->makeHidden([
+                        'total_mounted_count',
+                        'can_count'
+                    ]);
+                }
+            });
+            $order->getSortDetail($commodityWarehouseStocks, false);
         }
 
         return $this->response($pagination);
@@ -633,7 +663,7 @@ class BatchOutboundOrdersController extends BaseController
     /**
      * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣 - 无backendTask任务
      * @param                        $id
-     * @param  PrintPickListRequest  $request
+     * @param PrintPickListRequest $request
      * @return JsonResponse
      * @throws LogicException
      */
@@ -689,11 +719,11 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @desc 通过Kafka连接文件服务进行批量打印Labels
-     * @deprecated
      * @param           $ids
-     * @param  Request  $request
+     * @param Request $request
      * @return JsonResponse
      * @throws LogicException|Exception
+     * @deprecated
      */
     private function batchPrintLabelsByKafka($ids, Request $request)
     {
