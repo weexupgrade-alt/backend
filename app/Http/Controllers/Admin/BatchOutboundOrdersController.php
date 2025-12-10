@@ -384,7 +384,7 @@ class BatchOutboundOrdersController extends BaseController
         //组装批量读取CommodityWarehouse 数据
         $orderWarehouseAndCommodityIds = [];
         foreach ($orders as $order) {
-            $order->items->map(function ($item) use (&$orderWarehouseAndCommodityIds, $order) {
+            $order->items->each(function ($item) use (&$orderWarehouseAndCommodityIds, $order) {
                 $commodityIdsKey = $item->commodity_id . '-' . $order->warehouse_id;
                 if (!isset($orderWarehouseAndCommodityIds[$commodityIdsKey])) {
                     $orderWarehouseAndCommodityIds[$commodityIdsKey] = [
@@ -398,11 +398,6 @@ class BatchOutboundOrdersController extends BaseController
         $commodityWarehouseStocks = CommodityWarehouse::multipleByWarehouseAndCommodityIdGetData($orderWarehouseAndCommodityIds);
         foreach ($orders as $order) {
             $order->backlogs->each(function ($backlog) {
-                // 隐藏 backlog 里的 appends的 transfer_container_id
-                $backlog->makeHidden([
-                    'transfer_container_id',
-                ]);
-
                 // 隐藏 backlog->container 的 appends的 total_mounted_count,can_count
                 if ($backlog->container) {
                     $backlog->container->makeHidden([
