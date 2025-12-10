@@ -534,6 +534,15 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertEquals($order->packing_slip_url, Helper::ossUrl('packing_slip_url.pdf'));
         $this->assertStringContainsString($order->orderId, $order->label_md5);
         $this->assertStringContainsString($order->label_md5, $order->label_image_url);
+
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $order->getRawOriginal('label_image_url'),
+            'label_md5' => $order->label_md5,
+        ]);
     }
 
 

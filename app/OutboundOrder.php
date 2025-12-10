@@ -2999,6 +2999,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
         }
 
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $processedLabelImageUrl,
+            'label_md5'       => $this->label_md5,
+        ]);
 
         $this->label_image_url = $processedLabelImageUrl;
         $this->save();

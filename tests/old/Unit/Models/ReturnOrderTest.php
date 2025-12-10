@@ -204,6 +204,15 @@ class ReturnOrderTest extends TestCase
 
         $returnOrder->refresh();
         $this->assertEquals($returnOrder->label_md5, 'getlabel-73cdf8ebaab04aacb2441f31dbcf9a61-' . $returnOrder->orderId);
+
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $returnOrder->id,
+            'orderable_type' => ReturnOrder::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $returnOrder->getRawOriginal('label_image_url'),
+            'label_md5' => $returnOrder->label_md5,
+        ]);
     }
 
     /**

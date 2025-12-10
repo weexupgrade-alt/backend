@@ -41,6 +41,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User|null $user
  * @property mixed $actual_weight
  * @method array chargeItems()
+ * @property \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
+ * @method \Illuminate\Database\Eloquent\Relations\MorphMany labelChangeLogs()
  * @package App
  * @property Collection|null $boxes
  * @property string|null $bill_third_party_account
@@ -1370,6 +1372,13 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
         Log::info("获取Label 结果: {$result_json}");
 
         if ($result) {
+            // 保存 label_change_logs
+            $this->labelChangeLogs()->create([
+                'change_type'     => 'getlabel',
+                'label_image_url' => $result['labelUrl'],
+                'label_md5'       => $this->label_md5,
+            ]);
+
             $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null, $result['isResidential'] ?? 0);
         }
 

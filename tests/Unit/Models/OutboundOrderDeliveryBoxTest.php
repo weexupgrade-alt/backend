@@ -146,6 +146,15 @@ class OutboundOrderDeliveryBoxTest extends TestCase
 
         $box->refresh();
         $this->assertEquals($box->label_md5, 'getlabel-73cdf8ebaab04aacb2441f31dbcf9a61-' . $box->order->orderId . '-' . $box->id);
+
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $box->id,
+            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $box->getRawOriginal('label_image_url'),
+            'label_md5' => $box->label_md5,
+        ]);
     }
 
     /**

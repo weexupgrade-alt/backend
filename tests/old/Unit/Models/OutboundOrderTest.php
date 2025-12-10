@@ -142,6 +142,15 @@ class OutboundOrderTest extends FeatureTestCase
 
         $outboundOrder->refresh();
         $this->assertEquals($outboundOrder->label_md5, 'getlabel-73cdf8ebaab04aacb2441f31dbcf9a61-' . $outboundOrder->orderId);
+
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $outboundOrder->getRawOriginal('label_image_url'),
+            'label_md5' => $outboundOrder->label_md5,
+        ]);
     }
 
     /**

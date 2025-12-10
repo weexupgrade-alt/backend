@@ -351,6 +351,13 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             );
         }
 
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $result['labelUrl'],
+            'label_md5'       => $this->label_md5,
+        ]);
+
         $this->tracking_no = $result['trackingNumber'];
         $this->label_image_url = $result['labelUrl'];
         $this->meta = array_merge($this->meta ?? [], ['ups_label' => true]);
