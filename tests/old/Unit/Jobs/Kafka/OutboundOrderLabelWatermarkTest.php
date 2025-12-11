@@ -47,7 +47,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试正常
      */
-    public function testHandle()
+    public function testHandleSuccess()
     {
 
         $this->mock("user_panel", function ($mock) {
@@ -103,6 +103,15 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         // 订单状态变成待分拣：
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
 
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'change_type' => 'watermark',
+            'label_image_url' => $order->getRawOriginal('label_image_url'),
+            'label_md5' => $order->label_md5,
+        ]);
+
         // 测试订单由草稿进行确认时打水印
         $data = [
             'ids' => $order->id,
@@ -122,6 +131,15 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals(0, $code);
         $this->assertStringContains($data['result']['files'][0]['oss'], $order->fresh()->getAttribute('label_image_url'));
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
+
+        // 检查 label_change_logs 是否保存
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $order->id,
+            'orderable_type' => OutboundOrder::class,
+            'change_type' => 'watermark',
+            'label_image_url' => $order->getRawOriginal('label_image_url'),
+            'label_md5' => $order->label_md5,
+        ]);
     }
 
     /**
