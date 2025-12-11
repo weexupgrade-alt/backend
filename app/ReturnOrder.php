@@ -76,6 +76,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $state_logs_count
  * @property-read \App\User $user
  * @property-read \App\Warehouse $warehouse
+ * @method mixed getLabel()
  */
 class ReturnOrder extends ShippingOrder implements Auditable
 {

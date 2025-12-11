@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Models;
+namespace Tests\Unit\Models;
 
 use App\Models\LabelChangeLog;
 use App\OrderAddress;
@@ -12,14 +12,14 @@ use App\Warehouse;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery\MockInterface;
 use Mockery;
-use Tests\old\TestCase;
+use Tests\TestCase;
 
 class ReturnOrderTest extends TestCase
 {
     use WithFaker;
 
     protected $returnOrder;
-    protected $user;
+    public $user;
     protected $warehouse;
 
     protected function setUp(): void
@@ -109,7 +109,7 @@ class ReturnOrderTest extends TestCase
      * @group Unit/Models
      * @return void
      */
-    public function testLabelChangeLogsRelationSuccess()
+    public function testLabelChangeLogsSuccess()
     {
         $returnOrder = $this->returnOrder;
         $returnOrder->id = 2343243243245645645;

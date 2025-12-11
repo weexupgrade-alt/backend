@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Helper;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -21,4 +22,18 @@ class LabelChangeLog extends Model implements Auditable
         'label_md5',
         'label_image_url',
     ];
+
+    /**
+     * @desc 保存 label_image_url 时，将 oss 路径转换为相对路径
+     * @param $value
+     * @return void
+     */
+    public function setLabelImageUrlAttribute($value): void
+    {
+        if (str_contains($value, 'images-to-pdf')) {
+            $this->attributes['label_image_url'] = $value;
+        } else {
+            $this->attributes['label_image_url'] = Helper::ossPath($value);
+        }
+    }
 }
