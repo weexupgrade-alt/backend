@@ -306,18 +306,42 @@ class ReturnOrderTest extends TestCase
 
         // 匹配
         $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $returnOrder->label_md5,
+            'label_image_url' => $url1,
+        ]);
         $returnOrder->label_image_url = $url1;
         $returnOrder->save();
         $this->assertStringContainsString($url1, $returnOrder->label_image_url);
 
         // 不匹配，第一阶段允许更新
         $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $returnOrder->label_md5,
+            'label_image_url' => $url2,
+        ]);
         $returnOrder->label_image_url = $url2;
         $returnOrder->save();
         $this->assertStringContainsString($url2, $returnOrder->label_image_url);
 
         // 其他类型
         $url5 = config('filesystems.disks.oss.domains') . "/test-other-type-2.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+            'change_type' => 'other-type',
+            'label_md5' => $returnOrder->label_md5,
+            'label_image_url' => $url5,
+        ]);
         $returnOrder->label_image_url = $url5;
         $returnOrder->save();
         $this->assertStringContainsString($url5, $returnOrder->label_image_url);

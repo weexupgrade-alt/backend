@@ -262,18 +262,42 @@ class OutboundOrderDeliveryBoxTest extends TestCase
 
         // 匹配
         $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_id' => $outboundOrderBox->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $outboundOrderBox->label_md5,
+            'label_image_url' => $url1,
+        ]);
         $outboundOrderBox->label_image_url = $url1;
         $outboundOrderBox->save();
         $this->assertStringContainsString($url1, $outboundOrderBox->label_image_url);
 
         // 不匹配，第一阶段允许更新
         $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_id' => $outboundOrderBox->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $outboundOrderBox->label_md5,
+            'label_image_url' => $url2,
+        ]);
         $outboundOrderBox->label_image_url = $url2;
         $outboundOrderBox->save();
         $this->assertStringContainsString($url2, $outboundOrderBox->label_image_url);
 
         // 其他类型
         $url5 = config('filesystems.disks.oss.domains') . "/test-other-type-2.png";
+        // 保存 label_change_logs
+        factory(LabelChangeLog::class)->create([
+            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_id' => $outboundOrderBox->id,
+            'change_type' => 'other-type',
+            'label_md5' => $outboundOrderBox->label_md5,
+            'label_image_url' => $url5,
+        ]);
         $outboundOrderBox->label_image_url = $url5;
         $outboundOrderBox->save();
         $this->assertStringContainsString($url5, $outboundOrderBox->label_image_url);

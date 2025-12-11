@@ -4132,6 +4132,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function validateLabelConsistency(string $labelImageUrl)
     {
+        // 查询最新的 label_change_logs
+        $latestLabelChangeLog = $this->labelChangeLogs()->latest()->first();
+        $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
+
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
             preg_match('/getlabel-[^.]+/', $labelImageUrl, $matches);
@@ -4158,6 +4162,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
                 'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } elseif (strpos($labelImageUrl, 'watermark') !== false) {
@@ -4178,6 +4183,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
                 'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'watermark');
         } else {

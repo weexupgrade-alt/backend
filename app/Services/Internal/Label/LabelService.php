@@ -83,6 +83,7 @@ class LabelService
                 'labelMd5SuffixFromUrl' => $waitCheckStrings['labelMd5SuffixFromUrl'],
                 'labelMd5SuffixFromDb' => $waitCheckStrings['labelMd5SuffixFromDb'],
                 'labelMd5SuffixFromNow' => $waitCheckStrings['labelMd5SuffixFromNow'],
+                'labelMd5SuffixFromLastLog' => $waitCheckStrings['labelMd5SuffixFromLastLog'],
             ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
             $msg .= PHP_EOL . "```" . PHP_EOL;
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
@@ -90,8 +91,6 @@ class LabelService
 
             // 发布第二阶段，阻断业务不允许更新
             // TODO
-        } else {
-            Feishu::sendNotifyText("订单:{$orderId} 更新 label_image_url 成功", Feishu::LEVEL_ERROR);
         }
     }
 }

@@ -76,7 +76,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $state_logs_count
  * @property-read \App\User $user
  * @property-read \App\Warehouse $warehouse
- * @method mixed getLabel()
  */
 class ReturnOrder extends ShippingOrder implements Auditable
 {
@@ -521,6 +520,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
 
+            // 查询最新的 label_change_logs
+            $latestLabelChangeLog = $this->labelChangeLogs()->latest()->first();
+            $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
+
             // 构造 label_md5
             $labelInfo = $this->getLabelInfoForMd5();
             $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
@@ -529,6 +532,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
                 'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } else {
@@ -536,6 +540,14 @@ class ReturnOrder extends ShippingOrder implements Auditable
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg);
         }
+    }
+
+    /**
+     * 获取Label
+     */
+    public function getLabel()
+    {
+        parent::getLabel();
     }
 
     protected function getBackendTaskMark()
