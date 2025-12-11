@@ -51,19 +51,23 @@ class ChannelsZoneToDb extends Command
         $isSave = 1 == $save;
         $path = config_path() . '/shipping/zone_tables/';
         $files = [
-            'dhl_ec_zone1.csv' => [ // 一个区域表文件可能匹配多个渠道
+            'uniuni_zone1.csv' => [
                 [
-                    'key' => 'DHL_EC_EXP',
+                    'key' => 'UNIUNI',
                     'warehouse_id' => 1,
                 ],
+            ],
+            'uniuni_zone2.csv' => [
                 [
-                    'key' => 'DHL_EC_EXP_PLUS',
-                    'warehouse_id' => 1,
+                    'key' => 'UNIUNI',
+                    'warehouse_id' => 2,
                 ],
+            ],
+            'uniuni_zone11.csv' => [
                 [
-                    'key' => 'DHL_EC_MAX',
-                    'warehouse_id' => 1,
-                ]
+                    'key' => 'UNIUNI',
+                    'warehouse_id' => 11,
+                ],
             ],
         ];
         foreach ($files as $f => $v) {
