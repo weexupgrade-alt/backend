@@ -3002,6 +3002,7 @@
   "financial-transactions.statement.refund-neq-amount": "提交失败，流水返款金额总和与返款总额不匹配",
   "financial-transactions.charged-at-after-today": "提交失败，失效日期必须晚于今天",
   "financial-transactions.only-creator-can-revert" : "只允许创建者撤回自己的操作记录为草稿",
+  "financial-transactions.inbound-order.wrong-state": "头程号 :entryId 的状态不是运输中，已预约，清点中和已上架",
   "backend-task.financial-transaction-special-refund-excel-reader.name": "批量特殊返款导入",
   "backend-task.financial-transaction-statement-refund-excel-reader.name": "批量流水返款导入",
   "backend-task.financial-transaction-surcharge-excel-reader.name": "批量额外扣费导入",

@@ -49,7 +49,7 @@ class StoreVirtualRechargeRequest extends FormRequest
             'charged_at' => [
                 'required',
                 'date',
-                'after:today'
+                'after:tomorrow'
             ],
             'confirm' => [
                 'nullable',

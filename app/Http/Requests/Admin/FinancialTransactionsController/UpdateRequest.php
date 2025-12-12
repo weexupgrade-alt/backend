@@ -8,6 +8,8 @@ use App\Warehouse;
 use App\User;
 use App\Models\FinancialTransaction;
 use App\Helper;
+use App\InboundOrder;
+use Illuminate\Support\Str;
 
 class UpdateRequest extends FormRequest
 {
@@ -36,6 +38,41 @@ class UpdateRequest extends FormRequest
                 Rule::when(
                     $this->input('type') === FinancialTransaction::TYPE_REFUND,
                     ['required', 'string',Rule::in(FinancialTransaction::getRefundTypes())]
+                )
+            ],
+            'refund_dimension' => [
+                Rule::when(
+                    $this->input('type') === FinancialTransaction::TYPE_REFUND,
+                    ['required', 'string',Rule::in(FinancialTransaction::getRefundDimensions())]
+                )
+            ],
+            'refund_warehouse_id' => [
+                Rule::when(
+                    $this->input('refund_dimension') === FinancialTransaction::REFUND_DIMENSION_WAREHOUSE,
+                    ['required', 'numeric', function ($attribute, $value, $fail) {
+                        $warehouse = Warehouse::query()->find($value);
+                        if (!$warehouse) {
+                            return $fail(Helper::trans('common.warehouse.not-found'));
+                        }
+                    }]
+                )
+            ],
+            'refund_inbound_orders' => [
+                Rule::when(
+                    $this->input('refund_dimension') === FinancialTransaction::REFUND_DIMENSION_INBOUND_ORDERS,
+                    ['required', 'string', function ($attribute, $value, $fail) {
+                        $inboundOrders = explode(",", $value);
+                        foreach ($inboundOrders as $inboundOrderId) {
+                            $inboundOrder = InboundOrder::query()->where("entryId", $inboundOrderId)->first();
+                            if (!$inboundOrder) {
+                                return $fail(Helper::trans('common.inbound-order.not-found', ['entryId' => $inboundOrderId]));
+                            }
+
+                            if (!in_array($inboundOrder->state, [InboundOrder::STATE_SHIPPING, InboundOrder::STATE_RESERVED, InboundOrder::SHOW_STATE_STOCKING, InboundOrder::STATE_ON_SHELVES])) {
+                                return $fail(Helper::trans('financial-transactions.inbound-order.wrong-state', ['entryId' => $inboundOrderId]));
+                            }
+                        }
+                    }]
                 )
             ],
             'currency' => [
@@ -111,8 +148,8 @@ class UpdateRequest extends FormRequest
             'charged_at' => [
                 Rule::when(
                     $this->input('type') === FinancialTransaction::TYPE_VIRTUAL_RECHARGE,
-                    ['required', 'date']
-                )
+                    ['required', 'date', 'after:tomorrow']
+                ),
             ],
             'attributes' => [
                 'nullable',
@@ -122,6 +159,22 @@ class UpdateRequest extends FormRequest
                 'nullable',
                 'array'
             ]
+        ];
+    }
+
+    protected function prepareForValidation()
+    {
+        // 使用 merge() 方法覆盖原始输入值
+        $this->merge([
+            // 替换全角逗号为半角逗号
+            'refund_inbound_orders' => Str::replace('，', ',', trim($this->input('refund_inbound_orders'))),
+        ]);
+    }
+
+    public function messages(): array
+    {
+        return [
+            'charged_at.after' => __('financial-transactions.charged-at-after-today'),
         ];
     }
 }

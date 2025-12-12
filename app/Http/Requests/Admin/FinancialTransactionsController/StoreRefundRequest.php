@@ -9,6 +9,7 @@ use App\Models\FinancialTransaction;
 use App\User;
 use App\Helper;
 use App\InboundOrder;
+use Illuminate\Support\Str;
 
 class StoreRefundRequest extends FormRequest
 {
@@ -59,6 +60,10 @@ class StoreRefundRequest extends FormRequest
                             $inboundOrder = InboundOrder::query()->where("entryId", $inboundOrderId)->first();
                             if (!$inboundOrder) {
                                 return $fail(Helper::trans('common.inbound-order.not-found', ['entryId' => $inboundOrderId]));
+                            }
+
+                            if (!in_array($inboundOrder->state, [InboundOrder::STATE_SHIPPING, InboundOrder::STATE_RESERVED, InboundOrder::SHOW_STATE_STOCKING, InboundOrder::STATE_ON_SHELVES])) {
+                                return $fail(Helper::trans('financial-transactions.inbound-order.wrong-state', ['entryId' => $inboundOrderId]));
                             }
                         }
                     }]
@@ -129,5 +134,14 @@ class StoreRefundRequest extends FormRequest
                 'boolean'
             ]
         ];
+    }
+
+    protected function prepareForValidation()
+    {
+        // 使用 merge() 方法覆盖原始输入值
+        $this->merge([
+            // 替换全角逗号为半角逗号
+            'refund_inbound_orders' => Str::replace('，', ',', trim($this->input('refund_inbound_orders'))),
+        ]);
     }
 }

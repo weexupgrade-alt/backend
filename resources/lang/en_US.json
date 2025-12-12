@@ -3105,6 +3105,7 @@
   "financial-transactions.statement.refund-neq-amount": "Submission failed, total transaction refund amount does not match the overall refund amount",
   "financial-transactions.charged-at-after-today": "Submission failed, expiration date must be later than today", 
   "financial-transactions.only-creator-can-revert": "Only the creator can revert their own operation records to draft status",
+  "financial-transactions.inbound-order.wrong-state": "The status of the inbound orderID :entryId is not 'In Transit', 'Scheduled', 'Being Counted', or 'Shelved'.",
   "backend-task.financial-transactions-excel-writer.name": "Financial Operations Export",
   "backend-task.financial-transaction-special-refund-excel-reader.name": "Batch Special Refund Import",
   "backend-task.financial-transaction-statement-refund-excel-reader.name": "Batch Transaction Refund Import",
