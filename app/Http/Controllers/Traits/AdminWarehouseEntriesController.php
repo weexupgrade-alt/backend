@@ -286,14 +286,11 @@ trait AdminWarehouseEntriesController
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
+        //批量获取上架情况
+        InboundOrder::getFirstPutOnTimeBatch($resources);
         foreach ($resources as $info) {
-            $wrehouseEntry = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-
-            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
+            if (!$info->put_on_at) {
+                $info['put_on_at'] = '';
             }
         }
 
