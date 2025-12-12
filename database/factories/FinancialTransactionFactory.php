@@ -69,7 +69,7 @@ $factory->define(FinancialTransaction::class, function (Faker $faker) {
         'statements' => $statements,
         'attachments' => null,
         'images' => null,
-        'charged_at' => $faker->dateTimeBetween('+1 days', '+30 days')->format('Y-m-d H:i:s'),
+        'charged_at' => $faker->dateTimeBetween('+2 days', '+30 days')->format('Y-m-d H:i:s'),
         'review_state' => $faker->optional()->randomElement([
             FinancialTransaction::REVIEW_STATE_APPROVE,
             FinancialTransaction::REVIEW_STATE_REJECT
@@ -186,6 +186,6 @@ $factory->state(FinancialTransaction::class, 'virtual_recharge', function (Faker
         'refund_type' => null,
         'charge_items' => null,
         'statements' => null,
-        'charged_at' => $faker->dateTimeBetween('-1 week', 'now')->format('Y-m-d H:i:s')
+        'charged_at' => $faker->dateTimeBetween('+1 days', '+30 days')->format('Y-m-d H:i:s')
     ];
 });

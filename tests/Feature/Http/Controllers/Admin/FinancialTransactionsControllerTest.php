@@ -292,7 +292,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                 'currency' => 'USD',
                 'amount' => 100.00,
                 'remark' => 'Virtual recharge test',
-                'charged_at' => now()->toDateTimeString(),
+                'charged_at' => now()->addDays(1)->toDateTimeString(),
             ]
         ];
 
@@ -320,7 +320,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                 'currency' => 'USD',
                 'amount' => 100.00,
                 'remark' => 'Virtual recharge test',
-                'charged_at' => now()->toDateTimeString(),
+                'charged_at' => now()->addDays(1)->toDateTimeString(),
                 'confirm' => true
             ]
         ];
