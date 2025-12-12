@@ -41,6 +41,8 @@ class TakeEffectLaterCheckCommand extends Command
     // 提前提醒的天数（可配置）
     private $daysBeforeReminder = 10;
 
+    private $notificationSent = false;
+
     /**
      * Create a new command instance.
      *
@@ -78,6 +80,12 @@ class TakeEffectLaterCheckCommand extends Command
             }
         }
 
+        if ($this->notificationSent) {
+            $this->info('已发送飞书通知');
+        } else {
+            $this->info('无需要发送的通知');
+        }
+
         return 0;
     }
 
@@ -97,7 +105,7 @@ class TakeEffectLaterCheckCommand extends Command
             "⏳ 剩余天数：{$daysUntilEffective} 天\n" .
             "🚨 状态：未确认 (Unconfirmed)\n" .
             "📝 说明：该计划需要进行最终确认，请及时处理。";
-        $this->info($info);
+        $this->notificationSent = true;
         // 发送飞书通知
         Feishu::sendNotifyText(nl2br($info), 'critical');
     }
