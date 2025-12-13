@@ -16,7 +16,7 @@ use OSS\OssClient;
 // @codingStandardsIgnoreStart
 class TimeClearLabelOss extends Command
 {
-    protected $signature = 'one:release:clear-label-oss:clear-label-oss-20251112 {--date=}';
+    protected $signature = 'manuals:clear:clear-label:time-clear-label-oss {--date=}';
 
     protected $description = '每天早上8点自动清理3年前订单的label相关数据，如果date写入的有数据，则以这个数据为起点开始清理';
 
@@ -112,7 +112,8 @@ class TimeClearLabelOss extends Command
         $this->recordLog("脚本开始时间：{$startDay}， 脚本结束时间：{$endDay}", 'info');
 
         // 设置推送飞书
-        $msg = "总计查询订单数量：{$orderCount}" . PHP_EOL;
+        $msg = "每日自动清理订单和异步任务label数据" . PHP_EOL;
+        $msg .= "总计查询订单数量：{$orderCount}" . PHP_EOL;
         $msg .= "总计查询异步任务数量：{$backendTaskCount}" . PHP_EOL;
         $msg .= "总计处理订单label数量：{$orderLabelCount}" . PHP_EOL;
         $msg .= "总计处理异步任务label数量：{$backendTaskLabelCount}" . PHP_EOL . PHP_EOL;
@@ -170,15 +171,14 @@ class TimeClearLabelOss extends Command
                             continue;
                         }
 
-                        $orderLabelCount += count($labelImageUrls);
-                        $doesNotExistCount = $this->handleLabelOss(
+                        $existCount = $this->handleLabelOss(
                             $order->id,
                             $order->orderId,
                             $box->id,
                             $labelImageUrls,
                             'box'
                         );
-                        $orderLabelCount -= $doesNotExistCount;
+                        $orderLabelCount += $existCount;
                         unset($labelImageUrls);
                     }
                     unset($boxes);
@@ -199,9 +199,8 @@ class TimeClearLabelOss extends Command
                     continue;
                 }
 
-                $orderLabelCount += count($labelImageUrls);
-                $doesNotExistCount = $this->handleLabelOss($order->id, $order->orderId, null, $labelImageUrls, 'order');
-                $orderLabelCount -= $doesNotExistCount;
+                $existCount = $this->handleLabelOss($order->id, $order->orderId, null, $labelImageUrls, 'order');
+                $orderLabelCount += $existCount;
 
                 unset($labelImageUrls);
             }
@@ -247,9 +246,8 @@ class TimeClearLabelOss extends Command
                     continue;
                 }
                 $ossUrl = 'pdf-merge/' . $params['result']['pdf']['name'];
-                $backendTaskLabelCount++;
-                $doesNotExistCount = $this->handleLabelOss($task->id, null, null, [$ossUrl], 'backend_task');
-                $backendTaskLabelCount -= $doesNotExistCount;
+                $existCount = $this->handleLabelOss($task->id, null, null, [$ossUrl], 'backend_task');
+                $backendTaskLabelCount += $existCount;
             }
             // 短暂延迟，减少cpu占用
             usleep(100000); // 暂停0.1秒
@@ -305,11 +303,11 @@ class TimeClearLabelOss extends Command
     private function handleLabelOss($id, $orderId, $boxId, $labelUrls, $dataType)
     {
         // 有些label 不存在，在oss内差不多，这些label数量应该排除在外
-        $doesNotExistCount = 0;
+        $existCount = 0;
         // 在此处处理label
         if (count($labelUrls) == 0) {
             $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，没有label", 'error');
-            return $doesNotExistCount;
+            return $existCount;
         }
         $insertData = [];
         foreach ($labelUrls as $labelUrl) {
@@ -324,7 +322,6 @@ class TimeClearLabelOss extends Command
                     $result = $this->ossClient->doesObjectExist($this->ossBucket, $labelUrl . '.pdf');
                     if (!$result) {
                         $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，不存在", 'error');
-                        $doesNotExistCount++;
                         continue;
                     }
                     $labelUrl .= '.pdf';
@@ -353,6 +350,7 @@ class TimeClearLabelOss extends Command
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
+                $existCount++;
             } catch (\Exception $e) {
                 $this->recordLog("类型：{$dataType}，订单：{$id}，订单编号：{$orderId}，箱号：{$boxId}，label：{$labelUrl}，复制oss或者删除oss异常：" . $e->getMessage(), 'error');
                 continue;
@@ -360,7 +358,7 @@ class TimeClearLabelOss extends Command
         }
 
         MigrationLabelImageUrlLogs::insert($insertData);
-        return $doesNotExistCount;
+        return $existCount;
     }
 
     private function recordLog($message, $level, $isShowLine = true): void
