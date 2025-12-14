@@ -2367,17 +2367,15 @@ class ShippingChannel
         if (!$this->hasBlockArea()) {
             return [];
         }
+        $blocKey = $this->getAttribute('block_area_table');
         // 如果用户面板从文件获取数据的话，直接返回
         if (ChannelsBlockArea::$isUserPanelGetDataForFile) {
-            return config('shipping.block_area') ?? [];
+            return config('shipping.block_area')[$blocKey] ?? [];
         }
-        return ChannelsBlockArea::query()
-            ->get()
-            ->keyBy('key')
-            ->map(function ($item) {
-                return $item->block_area;
-            })
-            ->toArray();
+        $data = ChannelsBlockArea::query()
+            ->where('key', $blocKey)
+            ->first();
+        return $data->block_area ?? [];
     }
 
     /**
