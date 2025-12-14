@@ -1137,7 +1137,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function isSfOrder(): bool
     {
-        return $this->sfInboundOrder()->exists();
+        return $this->sfInboundOrder !== null;
     }
 
     /**
