@@ -187,6 +187,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermiss
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
+use App\Console\Commands\Sys\TakeEffectLaterCheckCommand;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -525,6 +526,8 @@ class Kernel extends ConsoleKernel
         // SF入库单关单检查脚本
         InboundClosingTimeoutCheck::class,
 
+        // 延迟生效时间检查脚本
+        TakeEffectLaterCheckCommand::class,
         ClearLabelOss20251112::class, // 清理过期label
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
@@ -614,6 +617,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck3::class)->dailyAt('08:30');
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
+
+        $schedule->command(TakeEffectLaterCheckCommand::class)->dailyAt('08:00');
 
         $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 

@@ -85,8 +85,8 @@ class OutboundOrderManagerTest extends UnitTestCase
      */
     public function testGetHandleCharge()
     {
-        // 2026年1月1日之前沿用历史处理费
-        Carbon::setTestNow('2025-12-31');
+        // 2026年2月1日之前沿用历史处理费
+        Carbon::setTestNow('2026-01-31');
 
         $filePath = 'tests/old/files/ChargeManager/OutboundOrderNotBusy_old.csv';
         $data = Helper::readCsv($filePath);
@@ -105,7 +105,7 @@ class OutboundOrderManagerTest extends UnitTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
 
-        Carbon::setTestNow('2026-01-01');
+        Carbon::setTestNow('2026-02-01');
 
         foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
