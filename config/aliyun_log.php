@@ -153,6 +153,7 @@ return [
         'hybrid-order-job-check', // 混合拣货作业队列检查
         'hybrid-picking-order-job-service', // 混合拣货作业服务日志
         'hybrid-picking-tote-service', // 混合拣货料箱服务日志
+        'hybrid_picking_order_job_queue', // 混合拣货作业异步任务异常日志
         'dispatch_check_order_logs',
         'outbound_price_table_cache',
         'monitor-shipping-property', // 监控渠道属性变动日志
