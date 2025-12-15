@@ -52,7 +52,7 @@ class InboundOrderBox extends Model implements Auditable
     public const STATE_CHECKED = 'checked'; // 已上架
     public const STATE_DISABLED = 'disabled';
 
-    protected $fillable = ['boxId'];
+    protected $fillable = ['boxId', 'id', 'entry_id'];
 
     public function __construct(array $attributes = [])
     {

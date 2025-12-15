@@ -36,6 +36,9 @@ use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Carbon\Carbon;
 use Exception;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -458,24 +461,60 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 这里需要手动生成雪花id
+            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+            $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
             // 记录item 总数
             $itemCount = 0;
             $boxId = 0;
             foreach ($data['boxes'] as $value) {
+                // 拿取箱子数量
+                $boxTableData = [];
+                $boxItemTableData = [];
+                // 批量生产箱子id
                 for ($i = 0; $i < $value['count']; $i++) {
                     $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
+                    $boxTableId = $snowflake->id();
+                    $boxTableData[] = new $warehouseEntryBoxModelName([
+                        'id' => $boxTableId,
+                        'boxId' => $boxId,
+                        'entry_id' => $warehouseEntry->id,
+                    ]);
+
                     foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
                         $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
+                        $boxItemTableId = $snowflake->id();
+                        $boxItemTableData[] = new $warehouseEntryBoxItemModelName([
+                            'box_id' => $boxTableId,
+                            'id' => $boxItemTableId,
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count'],
+                        ]);
                     }
-                    $warehouseEntry->boxes()->save($box);
+                }
+                // 批量插入数据
+                $warehouseEntryBoxModelName::insert(
+                    collect($boxTableData)->map(function ($model) {
+                        return array_merge($model->getAttributes(), [
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                        ]);
+                    })->all()
+                );
+                $warehouseEntryBoxItemModelName::insert(
+                    collect($boxItemTableData)->map(function ($model) {
+                        return array_merge($model->getAttributes(), [
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                        ]);
+                    })->all()
+                );
+                // 循环触发事件写入审计
+                foreach ($boxTableData as $model) {
+                    event('eloquent.created: ' . get_class($model), $model);
+                }
+                foreach ($boxItemTableData as $model) {
+                    event('eloquent.created: ' . get_class($model), $model);
                 }
             }
             // 保存 item 总数
@@ -504,25 +543,60 @@ trait WarehouseEntriesController
             $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
             $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+            // 这里需要手动生成雪花id
+            $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+            $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
             // 记录 item 总数
             $itemCount = 0;
             $boxId = 0;
             foreach ($data['boxes'] as $value) {
+                // 拿取箱子数量
+                $boxTableData = [];
+                $boxItemTableData = [];
+                // 批量生产箱子id
                 for ($i = 0; $i < $value['count']; $i++) {
                     $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
+                    $boxTableId = $snowflake->id();
+                    $boxTableData[] = new $warehouseEntryBoxModelName([
+                        'id' => $boxTableId,
+                        'boxId' => $boxId,
+                        'entry_id' => $warehouseEntry->id,
+                    ]);
 
                     foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
                         $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
+                        $boxItemTableId = $snowflake->id();
+                        $boxItemTableData[] = new $warehouseEntryBoxItemModelName([
+                            'box_id' => $boxTableId,
+                            'id' => $boxItemTableId,
+                            'commodity_id' => $item['id'],
+                            'count' => $item['count'],
+                        ]);
                     }
-                    $warehouseEntry->boxes()->save($box);
+                }
+                // 批量插入数据
+                $warehouseEntryBoxModelName::insert(
+                    collect($boxTableData)->map(function ($model) {
+                        return array_merge($model->getAttributes(), [
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                        ]);
+                    })->all()
+                );
+                $warehouseEntryBoxItemModelName::insert(
+                    collect($boxItemTableData)->map(function ($model) {
+                        return array_merge($model->getAttributes(), [
+                            'created_at' => Carbon::now(),
+                            'updated_at' => Carbon::now(),
+                        ]);
+                    })->all()
+                );
+                // 循环触发事件写入审计
+                foreach ($boxTableData as $model) {
+                    event('eloquent.created: ' . get_class($model), $model);
+                }
+                foreach ($boxItemTableData as $model) {
+                    event('eloquent.created: ' . get_class($model), $model);
                 }
             }
             $warehouseEntry->item_count = $itemCount;

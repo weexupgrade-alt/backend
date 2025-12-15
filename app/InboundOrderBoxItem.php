@@ -45,7 +45,7 @@ class InboundOrderBoxItem extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
+    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count', 'box_id', 'id'];
     protected $appends = [];
 
     //protected $table = 'v2_warehouse_entry_box_items';
