@@ -81,7 +81,7 @@ class BankAccountSeeder extends Seeder
                     'bank_name' => 'Payoneer Inc.',
                 ], JSON_UNESCAPED_UNICODE),
                 'supported_currencies' => ['USD', 'CAD'],
-                'is_active' => true,
+                'is_active' => false,
             ],
             [
                 'channel_name' => BankAccount::CHANNEL_OCBC,

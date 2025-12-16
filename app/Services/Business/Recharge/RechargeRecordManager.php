@@ -22,7 +22,7 @@ class RechargeRecordManager
 {
     public function getUnifiedRechargeRecords($userId = null, array $filters = [], int $perPage = 15, $export = false)
     {
-        $query = ChargeOrder::withTrashed()->with(['invoice', 'bank', 'user' => function ($query) {
+        $query = ChargeOrder::query()->with(['invoice', 'bank', 'user' => function ($query) {
             $query->select('id', 'username');
         }, 'creator'  => function ($query) {
             $query->select('id', 'username');
@@ -45,7 +45,7 @@ class RechargeRecordManager
     public function getRechargeRecordDetail(int $chargeOrderId, $userId)
     {
 
-        $query = ChargeOrder::withTrashed()->where('id', $chargeOrderId)
+        $query = ChargeOrder::query()->where('id', $chargeOrderId)
             ->with(['invoice', 'bank', 'user' => function ($query) {
                 $query->select('id', 'username');
             }, 'creator'  => function ($query) {
