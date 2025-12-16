@@ -5,9 +5,11 @@ namespace App;
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Services\Internal\Notify\Feishu;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Lang;
@@ -1076,6 +1078,68 @@ LUA;
 
         $lang =  Lang::choice($key, $number, $replace, $locale);
         return $lang;
+    }
+
+    /**
+     * 生成未来时间点
+     * @param string $date 未来时间 Y-m-d
+     * @param string $name 名称
+     * @param array $notificationTimes 通知时间点
+     * @return Carbon 未来时间点 carbon 实例
+     */
+    public static function generateFutureTiming(string $date, string $name, array $notificationTimes = ['month', 'week', 'day'])
+    {
+        $futureDate = Carbon::parse($date);
+        $now = Carbon::now();
+        $notifyMessage = "{$name}，距离生效时间：{$futureDate->toDateString()}，还有";
+        $notifyLevel = Feishu::LEVEL_WARN;
+
+        // 每个通知时间点只提醒一次
+        // 使用 md5 作为 cache key, 避免 key 出现中文字符
+        $cacheKey = md5("future_timing:{$name}:{$date}");
+
+        // 如果 cache 中已经存在该 key, 则直接返回
+        if (Cache::has($cacheKey)) {
+            return $futureDate;
+        }
+
+        foreach ($notificationTimes as $notificationTime) {
+            switch ($notificationTime) {
+                case 'month':
+                    // 离未来时间刚好一个月
+                    if ($futureDate->diffInMonths($now) === 1) {
+                        Feishu::sendNotifyText("{$notifyMessage}一个月", $notifyLevel);
+
+                        // 标记已通知
+                        Cache::put($cacheKey, 1, 86400);
+                    }
+                    break;
+                case 'week':
+                    // 离未来时间刚好一周
+                    if ($futureDate->diffInWeeks($now) === 1) {
+                        Feishu::sendNotifyText("{$notifyMessage}一周", $notifyLevel);
+
+                        // 标记已通知
+                        Cache::put($cacheKey, 1, 86400);
+                    }
+                    break;
+                case 'day':
+                    // 离未来时间刚好一天
+                    if ($futureDate->diffInDays($now) === 1) {
+                        Feishu::sendNotifyText("{$notifyMessage}一天", $notifyLevel);
+
+                        // 标记已通知
+                        Cache::put($cacheKey, 1, 86400);
+                    }
+                    break;
+
+                default:
+                    # code...
+                    break;
+            }
+        }
+
+        return $futureDate;
     }
 
     /**
