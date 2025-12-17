@@ -133,12 +133,12 @@ class MonitorShippingPropertyCommand extends Command
         $result = self::checkZoneTableData($rawConfig, $this->isRepair);
         $this->recordChange('check_zone_table_data', $result, $level);
 
-        $result = self::checkBlockAreaData($rawConfig);
+        $result = self::checkBlockAreaData($rawConfig, $this->isRepair);
         $this->recordChange('check_remote_area_data', $result, $level);
     }
 
     // 检测系统内所有的不发货地区邮编表本地文件是否和数据库数据不一致
-    public static function checkBlockAreaData($rawConfig): array
+    public static function checkBlockAreaData($rawConfig, $isRepair = false): array
     {
         $result = [];
         $blockAreaSqlData = ChannelsBlockArea::query()->get()->keyBy('key');
@@ -179,8 +179,12 @@ class MonitorShippingPropertyCommand extends Command
                 continue;
             }
 
-            $blockAreaSqlDataArr = $blockAreaSql->block_area ?? $blockAreaSql->remote_area ?? [];
+            $blockAreaSqlDataArr = $blockAreaSql->block_area ?? [];
             if (Arr::sortRecursive($blockAreaFileData) !== Arr::sortRecursive($blockAreaSqlDataArr)) {
+                if ($isRepair) {
+                    $blockAreaSql->block_area = $blockAreaFileData;
+                    $blockAreaSql->save();
+                }
                 // 记录相关日志
                 $result[] = [
                     'status' => 'error',
