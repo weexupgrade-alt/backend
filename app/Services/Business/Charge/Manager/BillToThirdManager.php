@@ -171,7 +171,8 @@ class BillToThirdManager extends BulkOutboundOrderManager
         $handleCharge = max($handleCharge, $charge);
 
         // 2026年2月1日之前沿用旧的计费逻辑
-        if (Carbon::now()->lt(Carbon::parse('2026-02-01'))) {
+        // @codingStandardsIgnoreLine
+        if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取'))) {
             $handleCharge = $charge;
         }
 

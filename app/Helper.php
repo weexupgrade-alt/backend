@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
@@ -1089,53 +1090,49 @@ LUA;
      */
     public static function generateFutureTiming(string $date, string $name, array $notificationTimes = ['month', 'week', 'day'])
     {
-        $futureDate = Carbon::parse($date);
+        // 时间单位映射
+        // @codingStandardsIgnoreStart
+        $timeUnitMap = [
+            'month' => '一个月',
+            'week' => '一周',
+            'day' => '一天'
+        ];
+        // @codingStandardsIgnoreEnd
+
+        $futureDate = Carbon::parse($date)->startOfDay();
         $now = Carbon::now();
-        $notifyMessage = "{$name}，距离生效时间：{$futureDate->toDateString()}，还有";
-        $notifyLevel = Feishu::LEVEL_WARN;
+        $startOfDay = $now->copy()->startOfDay();
 
-        // 每个通知时间点只提醒一次
-        // 使用 md5 作为 cache key, 避免 key 出现中文字符
-        $cacheKey = md5("future_timing:{$name}:{$date}");
-
-        // 如果 cache 中已经存在该 key, 则直接返回
-        if (Cache::has($cacheKey)) {
+        // 已经过去的时间，直接返回
+        if ($futureDate->lte($now)) {
             return $futureDate;
         }
 
-        foreach ($notificationTimes as $notificationTime) {
-            switch ($notificationTime) {
-                case 'month':
-                    // 离未来时间刚好一个月
-                    if ($futureDate->diffInMonths($now) === 1) {
-                        Feishu::sendNotifyText("{$notifyMessage}一个月", $notifyLevel);
+        // 检查是否在工作时间内
+        $isWorkTime = $now->hour >= 10 && $now->hour <= 20;
 
-                        // 标记已通知
-                        Cache::put($cacheKey, 1, 86400);
-                    }
-                    break;
-                case 'week':
-                    // 离未来时间刚好一周
-                    if ($futureDate->diffInWeeks($now) === 1) {
-                        Feishu::sendNotifyText("{$notifyMessage}一周", $notifyLevel);
+        // 生成通知消息和缓存键
+        $notifyMessage = "{$name}，距离生效时间：{$futureDate->toDateString()}，还有";
+        $notifyLevel = Feishu::LEVEL_CRITICAL;
+        $cacheKey = 'REDIS_PREFIX-future_timing:' . md5("{$name}:{$date}");
 
-                        // 标记已通知
-                        Cache::put($cacheKey, 1, 86400);
-                    }
-                    break;
-                case 'day':
-                    // 离未来时间刚好一天
-                    if ($futureDate->diffInDays($now) === 1) {
-                        Feishu::sendNotifyText("{$notifyMessage}一天", $notifyLevel);
+        // 检查当天是否已通知或不在工作时间内
+        if (Cache::has($cacheKey) || !$isWorkTime) {
+            return $futureDate;
+        }
 
-                        // 标记已通知
-                        Cache::put($cacheKey, 1, 86400);
-                    }
-                    break;
+        // 遍历通知时间点并处理
+        foreach ($notificationTimes as $timeUnit) {
+            if (!isset($timeUnitMap[$timeUnit])) {
+                continue; // 跳过不支持的时间单位
+            }
 
-                default:
-                    # code...
-                    break;
+            // 使用对应的diff方法检查时间差异
+            $diffMethod = "diffIn" . ucfirst($timeUnit) . "s";
+            if ($futureDate->{$diffMethod}($startOfDay) === 1) {
+                Feishu::sendNotifyText("{$notifyMessage}{$timeUnitMap[$timeUnit]}", $notifyLevel);
+                Cache::put($cacheKey, 1, 86400);
+                break; // 只发送一次通知并缓存
             }
         }
 
