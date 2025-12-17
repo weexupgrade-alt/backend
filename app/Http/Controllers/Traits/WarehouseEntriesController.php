@@ -451,6 +451,19 @@ trait WarehouseEntriesController
     {
         $data = $request->validated();
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        $numberOfBoundaries = 0;
+        foreach ($data['boxes'] as $value) {
+            $boxCount = $value['count'];
+            // 拿取箱子内不同产品数量
+            $diffCommodityCount = collect($value['items'])->pluck('id')->unique()->count();
+            $numberOfBoundaries += $boxCount * $diffCommodityCount + $boxCount;
+        }
+
+        if ($numberOfBoundaries > 2000) {
+            throw new LogicException(Helper::trans('warehouse-entries.store.too-many-boxes'));
+        }
+
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
@@ -530,6 +543,19 @@ trait WarehouseEntriesController
         $warehouseEntry = $request->input('inboundOrder');
 
         $data = $request->validated();
+
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        $numberOfBoundaries = 0;
+        foreach ($data['boxes'] as $value) {
+            $boxCount = $value['count'];
+            // 拿取箱子内不同产品数量
+            $diffCommodityCount = collect($value['items'])->pluck('id')->unique()->count();
+            $numberOfBoundaries += $boxCount * $diffCommodityCount + $boxCount;
+        }
+
+        if ($numberOfBoundaries > 2000) {
+            throw new LogicException(Helper::trans('warehouse-entries.store.too-many-boxes'));
+        }
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
