@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Lang;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use OSS\Credentials\StaticCredentialsProvider;
 use OSS\OssClient;
@@ -1114,7 +1113,7 @@ LUA;
         // 生成通知消息和缓存键
         $notifyMessage = "{$name}，距离生效时间：{$futureDate->toDateString()}，还有";
         $notifyLevel = Feishu::LEVEL_CRITICAL;
-        $cacheKey = 'REDIS_PREFIX-future_timing:' . md5("{$name}:{$date}");
+        $cacheKey = self::REDIS_KEY_PREFIX . '-future_timing:' . md5("{$name}:{$date}");
 
         // 检查当天是否已通知或不在工作时间内
         if (Cache::has($cacheKey) || !$isWorkTime) {
