@@ -1026,6 +1026,15 @@ class ChargeManager
      */
     protected function getChargeManagerBusyTimeConfig()
     {
+        // 检查开始时间，符合条件时进行通知
+        $busyTime = $this->getChargeManagerConfigs('busyTime');
+        /** @psalm-suppress InvalidArgument */
+        $startBusyTime = $busyTime[0] ?? null;
+        if ($startBusyTime) {
+            // @codingStandardsIgnoreLine
+            Helper::generateFutureTiming($startBusyTime, '旺季仓储费');
+        }
+
         return $this->getChargeManagerConfigs('busyTime');
     }
 
