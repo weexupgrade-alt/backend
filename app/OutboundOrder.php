@@ -4091,17 +4091,29 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     /**
      * @param $query
      * @param $SKU
+     * @param null $fromDate
+     * @param null $toDate
+     * @param null $userId
      */
-    public function scopeBySKU($query, $SKU, $fromDate = null, $toDate = null)
+    public function scopeBySKU($query, $SKU, $fromDate = null, $toDate = null, $userId = null)
     {
         $querySkus = explode(',', $SKU);
         if (count($querySkus) > 1) { //多个 sku 查询
             $commodities = Commodity::query()->select(['id', 'user_id'])
-                ->whereIn('SKU', $querySkus)
-                ->orWhereIn('barCode', $querySkus)->get();
+                ->where(function ($q) use ($querySkus) {
+                    $q->whereIn('SKU', $querySkus)
+                        ->orWhereIn('barCode', $querySkus);
+                })->when($userId, function ($q, $userId) {
+                    $q->where('user_id', $userId);
+                })->get();
         } else { // 单个sku 查询
             $commodities = Commodity::query()->select(['id', 'user_id'])
-                ->bySKU($querySkus[0])->get();
+                ->when($userId, function ($q, $userId) {
+                    $q->where('user_id', $userId);
+                })->where(function ($q) use ($querySkus) {
+                    $q->where('SKU', 'like', '%' . $querySkus[0] . '%')
+                        ->orWhere('barCode', 'like', '%' . $querySkus[0] . '%');
+                })->get();
         }
         if ($commodities->isNotEmpty()) {
             $commodityIds = $commodities->pluck('id');
