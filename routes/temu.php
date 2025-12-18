@@ -7,12 +7,14 @@ Route::group(['namespace' => 'Api\Temu', 'middleware' => ['temu']], function () 
     Route::post('warehouse-token-verify', ['as' => 'warehouse-token-verify', 'uses' => 'AuthorizationController@tokenVerify']);
 
     // 商品域
-    // 2.1 商品查询 bg.certified.warehouse.sku.infos.list（新）
-    Route::post('sku-info-list', ['as' => 'temu.sku-info-list', 'uses' => 'CommoditiesController@skuInfoList']);
-    // 2.2 商品查询 bg.certified.warehouse.sku.infos.get（旧）
+    // 2.1 商品查询 bg.certified.warehouse.sku.infos.get（旧）
     Route::post('commodity-list', ['as' => 'temu.commodities.commodity-list', 'uses' => 'CommoditiesController@commodityList']);
+    // 2.3 商品查询 bg.certified.warehouse.sku.infos.list.get（新）
+    Route::post('sku-info-list', ['as' => 'temu.sku-info-list', 'uses' => 'CommoditiesController@skuInfoList']);
     // 2.4 商品查询 bg.certified.warehouse.sku.infos.details.get
     Route::post('commodity-detail', ['as' => 'temu.commodities.commodity-detail', 'uses' => 'CommoditiesController@commodityDetail']);
+    // 2.5 运单号关联商品信息查询 bg.certified.warehouse.outbound.sku.info.get
+    Route::post('outbound-sku-info', ['as' => 'temu.commodities.outbound-sku-info', 'uses' => 'CommoditiesController@outboundSkuInfo']);
 
     // 库存域
     // 3.1 库存查询接口 bg.certified.warehouse.inventory.batch.get

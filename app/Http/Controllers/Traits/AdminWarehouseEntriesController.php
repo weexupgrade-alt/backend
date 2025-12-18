@@ -89,7 +89,8 @@ trait AdminWarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
-                'items:count,real_count,mounted_count'
+                'items:count,real_count,mounted_count',
+                'sfInboundOrder',
             ])
             ->excludeImporting();// 排除导入中的数据
 
@@ -285,14 +286,11 @@ trait AdminWarehouseEntriesController
         }
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
+        //批量获取上架情况
+        InboundOrder::getFirstPutOnTimeBatch($resources);
         foreach ($resources as $info) {
-            $wrehouseEntry = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-
-            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
+            if (!$info->put_on_at) {
+                $info['put_on_at'] = '';
             }
         }
 

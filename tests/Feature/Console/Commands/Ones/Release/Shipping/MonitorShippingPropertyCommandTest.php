@@ -4,12 +4,14 @@ namespace Tests\Feature\Console\Commands\Ones\Release\Shipping;
 
 use App\ChannelsConfig;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsPriceTable;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\ShippingChannel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
 use Tests\FeatureTestCase;
 use Illuminate\Support\Facades\File;
 
@@ -171,6 +173,71 @@ class MonitorShippingPropertyCommandTest extends FeatureTestCase
             }
         }
         File::deleteDirectory($tempDir);
+    }
+
+    public function testHandleWhenCheckBlockAreaDataWhenTableMissingInConfig()
+    {
+        $originBlockArea = config('shipping.block_area');
+        Config::set('shipping.block_area', []);
+
+        try {
+            $result = MonitorShippingPropertyCommand::checkBlockAreaData([
+                ['key' => 'BLOCK_AREA_A', 'block_area_table' => 'table_missing'],
+                ['key' => 'BLOCK_AREA_B', 'block_area_table' => 'table_missing'],
+            ]);
+
+            $this->assertCount(1, $result);
+            $this->assertEquals('error', $result[0]['status']);
+            $this->assertEquals('BLOCK_AREA_A,BLOCK_AREA_B 渠道；不发货地区表 table_missing 未在配置文件中找到', $result[0]['msg']);
+        } finally {
+            Config::set('shipping.block_area', $originBlockArea);
+        }
+    }
+
+    public function testHandleWhenCheckBlockAreaDataWhenTableMissingInDatabase()
+    {
+        $originBlockArea = config('shipping.block_area');
+        $tableName = 'block_area_table_missing_db';
+        Config::set('shipping.block_area', [
+            $tableName => ['10001'],
+        ]);
+
+        try {
+            $result = MonitorShippingPropertyCommand::checkBlockAreaData([
+                ['key' => 'BLOCK_AREA_DB', 'block_area_table' => $tableName],
+            ]);
+
+            $this->assertCount(1, $result);
+            $this->assertEquals('error', $result[0]['status']);
+            $this->assertEquals('BLOCK_AREA_DB 渠道；不发货地区表 ' . $tableName . ' 未写入数据库，请检查', $result[0]['msg']);
+        } finally {
+            Config::set('shipping.block_area', $originBlockArea);
+        }
+    }
+
+    public function testHandleWhenCheckBlockAreaDataWhenDataMismatch()
+    {
+        $originBlockArea = config('shipping.block_area');
+        $tableName = 'block_area_table_mismatch';
+        Config::set('shipping.block_area', [
+            $tableName => ['10001'],
+        ]);
+        ChannelsBlockArea::query()->create([
+            'key' => $tableName,
+            'block_area' => ['99999'],
+        ]);
+
+        try {
+            $result = MonitorShippingPropertyCommand::checkBlockAreaData([
+                ['key' => 'BLOCK_AREA_DIFF', 'block_area_table' => $tableName],
+            ]);
+
+            $this->assertCount(1, $result);
+            $this->assertEquals('error', $result[0]['status']);
+            $this->assertEquals('BLOCK_AREA_DIFF 渠道；不发货地区表 ' . $tableName . '，文件和数据库内数据不一致，请进行检查', $result[0]['msg']);
+        } finally {
+            Config::set('shipping.block_area', $originBlockArea);
+        }
     }
 
     public function testHandleWhenSyncRemoteExtraWhenNewFileArrives()

@@ -44,7 +44,7 @@ class GeometryService
         // 重量$params['weight'] 单位 kg 转换为 g
         $params['weight'] = $params['weight'] * 1000;
         /** @var Commodity $commodityInfo */
-        $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight']);
+        $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight'], Commodity::SOURCE_DEVICE);
         return true;
     }
 
