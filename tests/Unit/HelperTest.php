@@ -56,5 +56,10 @@ class HelperTest extends TestCase
         Carbon::setTestNow('2080-01-03 20:00:00');
         $futureTiming = Helper::generateFutureTiming('2080-01-03', '旺季储位附加费收取');
         $this->assertEquals($futureTiming, '2080-01-03 00:00:00');
+
+        // 模拟 carbon diffInMonths 月份差计算错误的情况
+        Carbon::setTestNow('2025-12-08 12:00:00');
+        $futureTiming = Helper::generateFutureTiming('2026-02-01', '旺季储位附加费收取');
+        $this->assertEquals($futureTiming, '2026-02-01 00:00:00');
     }
 }

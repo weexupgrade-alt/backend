@@ -1126,9 +1126,22 @@ LUA;
                 continue; // 跳过不支持的时间单位
             }
 
-            // 使用对应的diff方法检查时间差异
-            $diffMethod = "diffIn" . ucfirst($timeUnit) . "s";
-            if ($futureDate->{$diffMethod}($startOfDay) === 1) {
+            $diff = 0;
+            // 使用自定义方法检查月份差异
+            // @wangdeer ，因为 Carbon 2.* 版本的 diffInMonths
+            // 方法计算两个日期之间的月份差时，采用的是“周年式”（anniversary-style）计算逻辑。它首先计算基本的月份差（年差 × 12 + 月差），然后根据日期的“日”部分进行调整：如果结束日期的“日”小于开始日期的“日”，则会减 1，因为最后一个月份被视为不完整。
+            // 在你的例子中（假设是 2025-12-18 到 2026-02-01，或类似跨年场景），基本月份差为 2（12 月到次年 1 月 + 1 月到 2 月）。但是，由于结束日期的日（2 月 1 日）小于开始日期的日（12 月 18 日），方法会判断最后一个月份不完整，
+            // 因此减 1，最终返回 1 而不是 2。
+            // Carbon 3.* 版本的 diffInMonths 方法新增了参数避免这个问题，目前主服务的版本不支持该功能，所以用自定义方法计算月份差 （其他 diff 方法不存在该问题）
+            if ('month' == $timeUnit) {
+                $diff = ($futureDate->year - $now->year) * 12 + $futureDate->month - $now->month;
+            } else {
+                // 使用对应的diff方法检查时间差异
+                $diffMethod = "diffIn" . ucfirst($timeUnit) . "s";
+                $diff = $futureDate->{$diffMethod}($startOfDay);
+            }
+
+            if ($diff === 1) {
                 Feishu::sendNotifyText("{$notifyMessage}{$timeUnitMap[$timeUnit]}", $notifyLevel);
                 Cache::put($cacheKey, 1, 86400);
                 break; // 只发送一次通知并缓存
