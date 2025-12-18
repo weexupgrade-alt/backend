@@ -185,5 +185,4 @@ class Osm extends LogisticsService
         }
         return $items;
     }
-
 }
