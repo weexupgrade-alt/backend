@@ -19,6 +19,7 @@ use App\User;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Cache;
@@ -705,6 +706,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $response->assertStatus(200);
         $content = $response->json();
         $this->assertTrue([2, 3] === $content['data']['batch']['layer']);
+        $arr1 = Arr::sort($content['data']['batch']['layer']);
+        $arr2 = Arr::sort([2, 3]);
+        if ($arr1 !== $arr2) {
+            $this->fail(
+                '数据有误，两者数据比对不一致：' . json_encode($arr1) . ',' . json_encode($arr2)
+            );
+        }
 
         // 整理下数据，走个初始化脚本试下
         $pickBatch = OutboundOrderPickingBatch::query()->latest('id')->first();
