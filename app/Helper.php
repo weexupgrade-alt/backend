@@ -1084,26 +1084,22 @@ LUA;
      * 生成未来时间点
      * @param string $date 未来时间 Y-m-d
      * @param string $name 名称
-     * @param array $notificationTimes 通知时间点
+     * @param array $notificationTimes 通知时间点, 单位天
+     * @param string $timeZone 时区 默认 Asia/Shanghai
      * @return Carbon 未来时间点 carbon 实例
      */
-    public static function generateFutureTiming(string $date, string $name, array $notificationTimes = ['month', 'week', 'day'])
+    public static function generateFutureTiming(string $date, string $name, array $notificationTimes = ['30', '7', '1'], string $timeZone = 'Asia/Shanghai')
     {
-        // 时间单位映射
-        // @codingStandardsIgnoreStart
-        $timeUnitMap = [
-            'month' => '一个月',
-            'week' => '一周',
-            'day' => '一天'
-        ];
-        // @codingStandardsIgnoreEnd
-
+        // 返回时间跟随系统时区
         $futureDate = Carbon::parse($date)->startOfDay();
-        $now = Carbon::now();
+
+        // 比较时间转换为相同时区
+        $now = Carbon::now()->setTimezone($timeZone);
         $startOfDay = $now->copy()->startOfDay();
+        $futureDateForComparison = $futureDate->copy()->setTimezone($timeZone);
 
         // 已经过去的时间，直接返回
-        if ($futureDate->lte($now)) {
+        if ($futureDateForComparison->lte($now)) {
             return $futureDate;
         }
 
@@ -1111,7 +1107,7 @@ LUA;
         $isWorkTime = $now->hour >= 10 && $now->hour <= 20;
 
         // 生成通知消息和缓存键
-        $notifyMessage = "{$name}，距离生效时间：{$futureDate->toDateString()}，还有";
+        $notifyMessage = "{$name} 生效时间：北京时间 {$futureDate->format('Y-m-d H:i:s')}，距离生效还有";
         $notifyLevel = Feishu::LEVEL_CRITICAL;
         $cacheKey = self::REDIS_KEY_PREFIX . '-future_timing:' . md5("{$name}:{$date}");
 
@@ -1120,32 +1116,12 @@ LUA;
             return $futureDate;
         }
 
-        // 遍历通知时间点并处理
-        foreach ($notificationTimes as $timeUnit) {
-            if (!isset($timeUnitMap[$timeUnit])) {
-                continue; // 跳过不支持的时间单位
-            }
-
-            $diff = 0;
-            // 使用自定义方法检查月份差异
-            // @wangdeer ，因为 Carbon 2.* 版本的 diffInMonths
-            // 方法计算两个日期之间的月份差时，采用的是“周年式”（anniversary-style）计算逻辑。它首先计算基本的月份差（年差 × 12 + 月差），然后根据日期的“日”部分进行调整：如果结束日期的“日”小于开始日期的“日”，则会减 1，因为最后一个月份被视为不完整。
-            // 在你的例子中（假设是 2025-12-18 到 2026-02-01，或类似跨年场景），基本月份差为 2（12 月到次年 1 月 + 1 月到 2 月）。但是，由于结束日期的日（2 月 1 日）小于开始日期的日（12 月 18 日），方法会判断最后一个月份不完整，
-            // 因此减 1，最终返回 1 而不是 2。
-            // Carbon 3.* 版本的 diffInMonths 方法新增了参数避免这个问题，目前主服务的版本不支持该功能，所以用自定义方法计算月份差 （其他 diff 方法不存在该问题）
-            if ('month' == $timeUnit) {
-                $diff = ($futureDate->year - $now->year) * 12 + $futureDate->month - $now->month;
-            } else {
-                // 使用对应的diff方法检查时间差异
-                $diffMethod = "diffIn" . ucfirst($timeUnit) . "s";
-                $diff = $futureDate->{$diffMethod}($startOfDay);
-            }
-
-            if ($diff === 1) {
-                Feishu::sendNotifyText("{$notifyMessage}{$timeUnitMap[$timeUnit]}", $notifyLevel);
-                Cache::put($cacheKey, 1, 86400);
-                break; // 只发送一次通知并缓存
-            }
+        $diff = $futureDateForComparison->diffInDays($startOfDay);
+        if (in_array($diff, $notificationTimes)) {
+            // @codingStandardsIgnoreLine
+            $notifyMessage .= " {$diff} 天，请确认生效逻辑及时间是否正确！";
+            Feishu::sendNotifyText("{$notifyMessage}", $notifyLevel);
+            Cache::put($cacheKey, 1, 86400);
         }
 
         return $futureDate;
