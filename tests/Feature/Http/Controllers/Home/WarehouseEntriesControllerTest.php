@@ -318,7 +318,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $response = $this->signIn($user)->post($url, $request);
         $response->assertStatus(422);
         $response->assertJson([
-            'message' => '箱子以及箱子物品数量过多，请使用批量创建功能来进行创建。',
+            'message' => '箱子以及箱子物品数量过多，请使用批量创建功能来进行创建或修改。',
         ]);
 
         // 创建一个正常的
