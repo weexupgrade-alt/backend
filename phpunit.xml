@@ -88,6 +88,5 @@
         <server name="OSS_BUCKET" value="zipto-stage"/>
         <server name="OSS_DOMAINS" value="https://zipto-stage.oss-cn-hongkong.aliyuncs.com"/>
         <server name="SEQUIN_GLOBAL_CACHE_DRIVER" value="redis"/>
-        <server name="SEQUIN_GLOBAL_CACHE_ENABLED" value="false"/>
     </php>
 </phpunit>
