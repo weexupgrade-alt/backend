@@ -126,6 +126,9 @@ trait WarehouseEntriesController
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id)
+            ->with([
+                'sfInboundOrder'
+            ])
             ->excludeImporting();// 排除导入中的数据
 
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
@@ -335,14 +338,11 @@ trait WarehouseEntriesController
                 $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
             })->count();
 
+        //批量获取上架情况
+        InboundOrder::getFirstPutOnTimeBatch($resources);
         foreach ($resources as $info) {
-            $wrehouseEntry = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-
-            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
+            if (!$info->put_on_at) {
+                $info['put_on_at'] = '';
             }
         }
 

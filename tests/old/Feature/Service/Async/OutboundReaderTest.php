@@ -72,8 +72,8 @@ class OutboundReaderTest extends FeatureTestCase
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound:{$task->id}:" . $order->id;
         Redis::set($redisKey, $order->id);
         // 执行命令
-        $command = new BackendTaskImportDel();
-        $command->handle(); // 直接执行 handle 方法
+        $this->artisan('sys:backend-task-import-del')->run();
+        $order->refresh();
         // 断言已被软删
         $this->assertSoftDeleted('outbound_orders', ['id' => $order->id]);
         $this->assertSoftDeleted('order_items', ['orderable_id' => $order->id]);

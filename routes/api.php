@@ -295,5 +295,5 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
     Route::post(
         'measure-upload-post',
         ['as' => 'api.v3.measure.upload.post', 'uses' => 'GeometryExternallyController@uploadPost']
-    )->name('api.v3.measure.upload.post')->withoutMiddleware([ApiTokenMiddleware::class]);
+    )->withoutMiddleware([ApiTokenMiddleware::class]);
 });

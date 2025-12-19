@@ -204,7 +204,7 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'packingMaterial', 'warehouse', 'user']);
 
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
 

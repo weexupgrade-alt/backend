@@ -11,11 +11,19 @@ use Illuminate\Support\Facades\Redis;
 // @codingStandardsIgnoreStart
 class OutboundOrderPriceTableCacheService
 {
+
+    protected $cacheKey = null;
+
     public function getCachedPriceTable($id): array|null
     {
         try {
             // 获得订单缓存的 key
-            $cacheKey = $this->buildCacheKey($id);
+            if (!$this->cacheKey) {
+                $cacheKey = $this->buildCacheKey($id);
+                $this->cacheKey = $cacheKey;
+            } else {
+                $cacheKey = $this->cacheKey;
+            }
 
             if (!$cacheKey) {
                 return null;
@@ -120,7 +128,7 @@ class OutboundOrderPriceTableCacheService
             $keyTemplate = config('cache.outbound_order_cache.keys.base_version');
             $key = str_replace('{id}', $id, $keyTemplate);
             $version = Redis::get($key);
-            if (!$version){
+            if (!$version) {
                 $version = date("Y") . "_base_$id";
             }
             Helper::writeLog('outbound_price_table_cache', "base_version_key: {$key}");
@@ -169,7 +177,7 @@ class OutboundOrderPriceTableCacheService
                             $versionKey = str_replace(['{table}', '{id}'], [$table, $relatedId], $versionKeyTemplate);
                             Helper::writeLog('outbound_price_table_cache', "{$table}_version_key: {$versionKey}");
                             $version = Redis::get($versionKey);
-                            if (!$version){
+                            if (!$version) {
                                 $version = date("Y") . "_{$table}_$relatedId";
                             }
                             $versions[] = $version;
@@ -181,7 +189,7 @@ class OutboundOrderPriceTableCacheService
                                 $versionKey = str_replace(['{table}', '{id}'], [$table, $channelConfig->id], $versionKeyTemplate);
                                 $version = Redis::get($versionKey);
                                 // dd($versionKey, $version);
-                                if (!$version){
+                                if (!$version) {
                                     $version = date("Y") . "_{$table}_" . $channelConfig->id;
                                 }
                                 $versions[] = $version;

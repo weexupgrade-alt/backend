@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
+use App\Exceptions\LogicException;
 use App\Http\Requests\Temu\CustomerLabelOrdersController\OrderCreateWithLabelRequest;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
 use App\Services\Business\Notify\TemuNotify;
@@ -108,16 +109,29 @@ class CustomerLabelOrdersController extends TemuController
             ];
         } catch (Throwable $e) {
             DB::rollBack();
+            // 获取异常传递的错误码，有些特殊的异常，需要进行额外的处理
+            $errCode = $e->getCode();
+
+            $temuError = [
+                'code' => self::BULK_ORDER_CREATE_ERROR['code'],
+                'msg' => self::BULK_ORDER_CREATE_ERROR['msg'],
+            ];
             $message = $e->getMessage();
             if ($e instanceof ValidationException) {
                 $message = join(',', $e->validator->errors()->all());
             }
+            if ($e instanceof LogicException) {
+                if ($errCode == self::TEMU_COMMODITY_EMPTY_EXCEPTION_CODE) {
+                    $temuError['code'] = self::BULK_ORDER_CREATE_ERROR_FOR_COMMODITY_EMPTY['code'];
+                    $temuError['msg'] = self::BULK_ORDER_CREATE_ERROR_FOR_COMMODITY_EMPTY['msg'];
+                }
+            }
             // 飞书通知
-            TemuNotify::responseError(self::BULK_ORDER_CREATE_ERROR['msg'] . ':' . $message, $e);
+            TemuNotify::responseError($temuError['msg'] . ':' . $message, $e);
             return [
                 'success' => false,
-                'errorCode' => self::BULK_ORDER_CREATE_ERROR['code'],
-                'errorMsg' => self::BULK_ORDER_CREATE_ERROR['msg'],
+                'errorCode' => $temuError['code'],
+                'errorMsg' => $temuError['msg'],
                 'result' => [
                     'batchOrderNo' => $preData['batchOrderNo'],
                     'orderStatus' => 99

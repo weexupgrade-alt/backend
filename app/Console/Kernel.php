@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -70,6 +71,7 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201;
 use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
@@ -185,6 +187,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermiss
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
+use App\Console\Commands\Sys\TakeEffectLaterCheckCommand;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -353,6 +356,9 @@ class Kernel extends ConsoleKernel
         AddOrderBoxStorePermissionsToAdminRole20251231::class,
         AddOrderBoxStoreGetPermissionsToAdminRole20251231::class,
 
+        // 「获取出库订单Tracking」权限拆分为：「打印运单」和「自动获取跟踪号」
+        AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201::class,
+
         // 检查权限分配情况
         PermissionsAssignmentCheck::class,
         RemoveAdminRolePermissionWhichExcess::class,
@@ -520,7 +526,10 @@ class Kernel extends ConsoleKernel
         // SF入库单关单检查脚本
         InboundClosingTimeoutCheck::class,
 
+        // 延迟生效时间检查脚本
+        TakeEffectLaterCheckCommand::class,
         ClearLabelOss20251112::class, // 清理过期label
+        TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
@@ -609,6 +618,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
+        $schedule->command(TakeEffectLaterCheckCommand::class)->dailyAt('08:00');
+
         $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 
         // 储位3.0 的几个检查项
@@ -667,6 +678,8 @@ class Kernel extends ConsoleKernel
         // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
+        // 每天早上 7点半 清理3年前过期label
+        $schedule->command(TimeClearLabelOss::class)->dailyAt('07:30');
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
@@ -656,6 +657,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->sfCustomerLabelOrder()->exists();
     }
+
     public function getIsSfOrderAttribute()
     {
         return $this->isSfOrder();
@@ -1183,8 +1185,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(Helper::trans('outbound-order.channel.disabled', ['channelKey' => $this->shipping_channel_key]));
         }
 
-        // 无偏远地区价格表且命中偏远地区邮编
-        if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
+        // 命中不发货地区邮编
+        if ($shippingChannel->isBlockArea($this->getCustomPostalCode())) {
             throw new LogicException(Helper::trans('outbound-order.shipping.postal-code-not-supported', ['postalCode' => $this->getCustomPostalCode()]));
         }
 
@@ -1918,27 +1920,32 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     /**
      * 用于获得分拣时 sku 的库存信息：
+     * @param  $commodityWarehouses  CommodityWarehouse 以 warehouse_id-commodity_id 组装集合
+     * @param  $haveTransferStatus  bool 是否包含 transfer_status (默认为 true)
      */
-    public function getSortDetail()
+    public function getSortDetail($commodityWarehouses = [], $haveTransferStatus = true)
     {
         $skuStatus = []; //sku 的库存状态统计
-        $this->items = $this->items->map(function ($item) use (&$skuStatus) {
-            $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
+        $this->items = $this->items->map(function ($item) use (&$skuStatus, $commodityWarehouses, $haveTransferStatus) {
+            $commodityWarehouse = $commodityWarehouses[$this->warehouse_id . '-' . $item->commodity_id] ?? null;
+            $item['area'] = $commodityWarehouse ? $commodityWarehouse->storage_area : $item->commodity->getOutboundArea($this->warehouse_id);
             if ($this->stock_sufficiency === false) {
                 // 计算一下，如果 sorting_count + 当前需要数量 > 库存数量，那么就是缺货； 不然就显示为有货;
                 // https://github.com/zipto/backend-app/issues/2426#issuecomment-2025239131
-                $totalCount = $item->commodity->totalCountByWarehouse($this->warehouse_id);
-                $sortingCount = $item->commodity->sortingCountByWarehouse($this->warehouse_id);
+                $totalCount = $commodityWarehouse ? $commodityWarehouse->total_mounted_count : $item->commodity->totalCountByWarehouse($this->warehouse_id);
+                $sortingCount = $commodityWarehouse ? $commodityWarehouse->sorting_count : $item->commodity->sortingCountByWarehouse($this->warehouse_id);
                 $item['status'] = $totalCount < $sortingCount + $item->count ? OrderItem::SKU_INSUFFINCIENCY : OrderItem::SKU_SUFFINCIENCY;
             } else {
                 $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
             }
             $skuStatus[$item['status']] = $item['status'];
-            $transferTask = WarehouseStorageTask::where([
-                'source_id' => $this->id,
-                'commodity_id' => $item->commodity->id,
-            ])->latest()->first();
-            $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
+            if ($haveTransferStatus) {
+                $transferTask = WarehouseStorageTask::where([
+                    'source_id' => $this->id,
+                    'commodity_id' => $item->commodity->id,
+                ])->latest()->first();
+                $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
+            }
             return $item;
         });
 
@@ -2830,7 +2837,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
+                throw new LogicException(
+                    Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]),
+                    TemuController::TEMU_COMMODITY_EMPTY_EXCEPTION_CODE
+                );
             }
 
             $orderItem = new OrderItem(
@@ -3153,10 +3163,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $packing_material_id = null;
                                 }
                                 $box = new OutboundOrderDeliveryBox([
-                                     'order_id' => $this->id,
-                                     'packing_material_id' => $packing_material_id,
-                                     'type' => 'box',
-                                     'weight' => $packageWeight,
+                                    'order_id' => $this->id,
+                                    'packing_material_id' => $packing_material_id,
+                                    'type' => 'box',
+                                    'weight' => $packageWeight,
                                 ]);
                                 $box->save();
                                 foreach ($meta as $val) {

@@ -147,7 +147,7 @@ class InboundOrderPushCheck extends Command
                 // 输出到控制台
                 print_r($content);
                 echo PHP_EOL;
-                //Feishu::sendNotifyText($content, $level);
+                Feishu::sendNotifyText($content, $level);
             }
         }
     }
