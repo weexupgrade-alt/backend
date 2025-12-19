@@ -2981,6 +2981,6 @@
   "warehouse.no_stocktake_data_found": "入库单：:entryId，对应清点数据不存在",
   "sf.platform-order-cannot-delete-here": "该订单已发送至第三方合作平台，无法操作。",
   "outbound-orders.duplicate.warehouse-mismatch": "原订单仓库与当前默认仓库不一致，不支持重发",
-  "warehouse-entries.store.too-many-boxes": "箱子以及箱子物品数量过多，请使用批量创建功能来进行创建。",
+  "warehouse-entries.store.too-many-boxes": "箱子以及箱子物品数量过多，请使用批量创建功能来进行创建或修改。",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

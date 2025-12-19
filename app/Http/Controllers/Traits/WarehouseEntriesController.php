@@ -482,7 +482,9 @@ trait WarehouseEntriesController
             $boxId = 0;
             foreach ($data['boxes'] as $value) {
                 // 拿取箱子数量
+                /** @var InboundOrderBox[] $boxTableData */
                 $boxTableData = [];
+                /** @var InboundOrderBoxItem[] $boxItemTableData */
                 $boxItemTableData = [];
                 // 批量生产箱子id
                 for ($i = 0; $i < $value['count']; $i++) {
@@ -505,29 +507,47 @@ trait WarehouseEntriesController
                         ]);
                     }
                 }
-                // 批量插入数据
-                $warehouseEntryBoxModelName::insert(
-                    collect($boxTableData)->map(function ($model) {
-                        return array_merge($model->getAttributes(), [
-                            'created_at' => Carbon::now(),
-                            'updated_at' => Carbon::now(),
-                        ]);
-                    })->all()
-                );
-                $warehouseEntryBoxItemModelName::insert(
-                    collect($boxItemTableData)->map(function ($model) {
-                        return array_merge($model->getAttributes(), [
-                            'created_at' => Carbon::now(),
-                            'updated_at' => Carbon::now(),
-                        ]);
-                    })->all()
-                );
+
+                // 批量插入箱子数据
+                // 循环触发laravel事件
+                foreach ($boxTableData as $model) {
+                    $model->batchInsertBeforeEvent();
+                }
+                // 分批插入，每批100条数据
+                collect($boxTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxModelName) {
+                    $warehouseEntryBoxModelName::insert(
+                        $chunk->map(function ($model) {
+                            return array_merge($model->getAttributes(), [
+                                'created_at' => Carbon::now(),
+                                'updated_at' => Carbon::now(),
+                            ]);
+                        })->all()
+                    );
+                });
                 // 循环触发事件写入审计
                 foreach ($boxTableData as $model) {
-                    event('eloquent.created: ' . get_class($model), $model);
+                    $model->batchInsertAfterEvent();
                 }
+
+                // 批量插入箱子物品数据
+                // 循环触发laravel事件
                 foreach ($boxItemTableData as $model) {
-                    event('eloquent.created: ' . get_class($model), $model);
+                    $model->batchInsertBeforeEvent();
+                }
+                // 分批插入，每批100条数据
+                collect($boxItemTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxItemModelName) {
+                    $warehouseEntryBoxItemModelName::insert(
+                        $chunk->map(function ($model) {
+                            return array_merge($model->getAttributes(), [
+                                'created_at' => Carbon::now(),
+                                'updated_at' => Carbon::now(),
+                            ]);
+                        })->all()
+                    );
+                });
+                // 循环触发事件写入审计
+                foreach ($boxItemTableData as $model) {
+                    $model->batchInsertAfterEvent();
                 }
             }
             // 保存 item 总数
@@ -577,7 +597,9 @@ trait WarehouseEntriesController
             $boxId = 0;
             foreach ($data['boxes'] as $value) {
                 // 拿取箱子数量
+                /** @var InboundOrderBox[] $boxTableData */
                 $boxTableData = [];
+                /** @var InboundOrderBoxItem[] $boxItemTableData */
                 $boxItemTableData = [];
                 // 批量生产箱子id
                 for ($i = 0; $i < $value['count']; $i++) {
@@ -600,29 +622,45 @@ trait WarehouseEntriesController
                         ]);
                     }
                 }
-                // 批量插入数据
-                $warehouseEntryBoxModelName::insert(
-                    collect($boxTableData)->map(function ($model) {
-                        return array_merge($model->getAttributes(), [
-                            'created_at' => Carbon::now(),
-                            'updated_at' => Carbon::now(),
-                        ]);
-                    })->all()
-                );
-                $warehouseEntryBoxItemModelName::insert(
-                    collect($boxItemTableData)->map(function ($model) {
-                        return array_merge($model->getAttributes(), [
-                            'created_at' => Carbon::now(),
-                            'updated_at' => Carbon::now(),
-                        ]);
-                    })->all()
-                );
+
+                // 批量插入箱子数据
+                // 循环触发laravel事件
+                foreach ($boxTableData as $model) {
+                    $model->batchInsertBeforeEvent();
+                }
+                collect($boxTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxModelName) {
+                    $warehouseEntryBoxModelName::insert(
+                        $chunk->map(function ($model) {
+                            return array_merge($model->getAttributes(), [
+                                'created_at' => Carbon::now(),
+                                'updated_at' => Carbon::now(),
+                            ]);
+                        })->all()
+                    );
+                });
                 // 循环触发事件写入审计
                 foreach ($boxTableData as $model) {
-                    event('eloquent.created: ' . get_class($model), $model);
+                    $model->batchInsertAfterEvent();
                 }
+
+                // 批量插入箱子物品数据
+                // 循环触发laravel事件
                 foreach ($boxItemTableData as $model) {
-                    event('eloquent.created: ' . get_class($model), $model);
+                    $model->batchInsertBeforeEvent();
+                }
+                collect($boxItemTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxItemModelName) {
+                    $warehouseEntryBoxItemModelName::insert(
+                        $chunk->map(function ($model) {
+                            return array_merge($model->getAttributes(), [
+                                'created_at' => Carbon::now(),
+                                'updated_at' => Carbon::now(),
+                            ]);
+                        })->all()
+                    );
+                });
+                // 循环触发事件写入审计
+                foreach ($boxItemTableData as $model) {
+                    $model->batchInsertAfterEvent();
                 }
             }
             $warehouseEntry->item_count = $itemCount;
@@ -660,6 +698,19 @@ trait WarehouseEntriesController
             $data['remark'] = $remark;
         }
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        $numberOfBoundaries = 0;
+        foreach ($data['boxes'] as $value) {
+            $boxCount = $value['count'];
+            // 拿取箱子内不同产品数量
+            $diffCommodityCount = collect($value['items'])->pluck('id')->unique()->count();
+            $numberOfBoundaries += $boxCount * $diffCommodityCount + $boxCount;
+        }
+
+        if ($numberOfBoundaries > 2000) {
+            throw new LogicException(Helper::trans('warehouse-entries.store.too-many-boxes'));
+        }
+
         DB::transaction(function () use ($warehouseEntry, $data) {
             // 拿取头程现在的状态， 来决定新创建箱子的状态
             $boxState = $warehouseEntry->state == InboundOrder::STATE_DRAFT ?
@@ -679,29 +730,79 @@ trait WarehouseEntriesController
                 $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
                 $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
 
+                // 这里需要手动生成雪花id
+                $snowflake = new Snowflake(config('snowflake.datacenter_id'), config('snowflake.worker_id'));
+                $snowflake->setSequenceResolver(new LaravelSequenceResolver(Cache::store('redis')));
                 // 记录商品总数
                 $itemCount = 0;
                 $boxId = 0;
                 foreach ($data['boxes'] as $value) {
+                    // 拿取箱子数量
+                    /** @var InboundOrderBox[] $boxTableData */
+                    $boxTableData = [];
+                    /** @var InboundOrderBoxItem[] $boxItemTableData */
+                    $boxItemTableData = [];
+                    // 批量生产箱子id
                     for ($i = 0; $i < $value['count']; $i++) {
                         $boxId += 1;
-                        $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                        $box->entry_id = $warehouseEntry->id;
-                        $box->save();
-                        // 根据头程单的状态，来确认重新创建的箱的状态
-                        $box->state = $boxState;
-                        $box->save();
+                        $boxTableId = $snowflake->id();
+                        $boxTableData[] = new $warehouseEntryBoxModelName([
+                            'id' => $boxTableId,
+                            'boxId' => $boxId,
+                            'entry_id' => $warehouseEntry->id,
+                            'state' => $boxState,
+                        ]);
 
                         foreach ($value['items'] as $item) {
-                            $boxItem = new $warehouseEntryBoxItemModelName([
-                                'commodity_id' => $item['id'],
-                                'count' => $item['count']
-                            ]);
                             $itemCount += $item['count'];
-                            $box->items()->save($boxItem);
+                            $boxItemTableId = $snowflake->id();
+                            $boxItemTableData[] = new $warehouseEntryBoxItemModelName([
+                                'box_id' => $boxTableId,
+                                'id' => $boxItemTableId,
+                                'commodity_id' => $item['id'],
+                                'count' => $item['count'],
+                            ]);
                         }
+                    }
 
-                        $warehouseEntry->boxes()->save($box);
+                    // 批量插入箱子数据
+                    // 循环触发laravel事件
+                    foreach ($boxTableData as $model) {
+                        $model->batchInsertBeforeEvent();
+                    }
+                    collect($boxTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxModelName) {
+                        $warehouseEntryBoxModelName::insert(
+                            $chunk->map(function ($model) {
+                                return array_merge($model->getAttributes(), [
+                                    'created_at' => Carbon::now(),
+                                    'updated_at' => Carbon::now(),
+                                ]);
+                            })->all()
+                        );
+                    });
+                    // 循环触发事件写入审计
+                    foreach ($boxTableData as $model) {
+                        $model->batchInsertAfterEvent();
+                    }
+
+                    // 批量插入箱子物品数据
+                    // 循环触发laravel事件
+                    foreach ($boxItemTableData as $model) {
+                        $model->batchInsertBeforeEvent();
+                    }
+                    collect($boxItemTableData)->chunk(100)->each(function ($chunk) use ($warehouseEntryBoxItemModelName) {
+                        $warehouseEntryBoxItemModelName::insert(
+                            $chunk->map(function ($model) {
+                                return array_merge($model->getAttributes(), [
+                                    'created_at' => Carbon::now(),
+                                    'updated_at' => Carbon::now(),
+                                ]);
+                            })->all()
+                        );
+                    });
+                    // 循环触发事件写入审计
+                    foreach ($boxItemTableData as $model) {
+                        $model->batchInsertAfterEvent();
                     }
                 }
                 $warehouseEntry->item_count = $itemCount;
