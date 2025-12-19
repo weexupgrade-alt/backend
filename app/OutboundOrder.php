@@ -4117,13 +4117,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         if ($commodities->isNotEmpty()) {
             $commodityIds = $commodities->pluck('id');
-            $query->whereIn('user_id', $commodities->pluck('user_id'))
+            $query->whereIn('user_id', $commodities->pluck('user_id')->unique())
                 ->whereIn('outbound_orders.id', function ($subQuery) use ($commodityIds, $toDate, $fromDate) {
                     $subQuery->select('orderable_id')
                         ->from('order_items')
                         ->where('order_items.orderable_type', OutboundOrder::class)
                         ->whereIn('order_items.commodity_id', $commodityIds)
-                        ->when($fromDate && $toDate, function ($innerQuery) use ($toDate, $fromDate) { /** @phpstan-ignore-line */
+                        /** @phpstan-ignore-next-line */
+                        ->when($fromDate && $toDate, function ($innerQuery) use ($toDate, $fromDate) {
                             return $innerQuery->whereBetween('order_items.created_at', [$fromDate, $toDate]);
                         })
                         ->whereNull('order_items.deleted_at')
