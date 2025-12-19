@@ -1552,7 +1552,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 保存渠道配置-模式为 shipping 且 type=channel_config 时，过滤掉不可编辑字段
      * @group user-panel
      */
-    public function testSaveVendorsTransferShippingChannelConfigFiltersPayload(): void
+    public function testSaveVendorsTransferWhenShippingChannelConfigFiltersPayload(): void
     {
         $input = [
             'name' => 'some_channel',
@@ -1621,7 +1621,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 保存渠道配置-模式为 shipping 且 type=zone_table 时，仅提交 zone_table 与 zone_table_file
      * @group user-panel
      */
-    public function testSaveVendorsTransferShippingZoneTablePayloadFiltersOnlyAllowed(): void
+    public function testSaveVendorsTransferWhenShippingZoneTablePayloadFiltersOnlyAllowed(): void
     {
         $input = [
             'warehouse_id' => 0,
@@ -1665,7 +1665,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 保存渠道配置-模式为 shipping 且 type=zone_table 时，缺少必填字段返回 422
      * @group user-panel
      */
-    public function testSaveVendorsTransferShippingZoneTableMissingFieldsNotOk(): void
+    public function testSaveVendorsTransferWhenShippingZoneTableMissingFieldsNotOk(): void
     {
         $input = [
             'warehouse_id' => 0,
@@ -1684,7 +1684,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 保存渠道配置-模式为 shipping 且 type=price_table 时，仅提交 price_table 与 price_table_file
      * @group user-panel
      */
-    public function testSaveVendorsTransferShippingPriceTablePayloadFiltersOnlyAllowed(): void
+    public function testSaveVendorsTransferWhenShippingPriceTablePayloadFiltersOnlyAllowed(): void
     {
         $input = [
             'warehouse_id' => 0,
@@ -1728,7 +1728,7 @@ class UserPanelControllerTest extends FeatureTestCase
      * 保存渠道配置-模式为 shipping 且 type=price_table 时，缺少必填字段返回 422
      * @group user-panel
      */
-    public function testSaveVendorsTransferShippingPriceTableMissingFieldsNotOk(): void
+    public function testSaveVendorsTransferWhenShippingPriceTableMissingFieldsNotOk(): void
     {
         $input = [
             'warehouse_id' => 0,
