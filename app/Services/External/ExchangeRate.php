@@ -11,9 +11,12 @@ use GuzzleHttp\Client;
 
 class ExchangeRate
 {
+    //方便单元测试
+    private static Client|null $client = null;
+
     public static function getRate($currency)
     {
-        $rate = static::getChinaBankRate($currency);
+        $rate = static::getBankOfChina1619Rate($currency);
 
         if (!$rate) {
             $rate = static::getKYLCData($currency);
@@ -28,10 +31,14 @@ class ExchangeRate
         try {
             // 获取对应货币的名称，比如：美元，加拿大元。
             $currencyName = Warehouse::getCurrencyName()[$currency];
-            $client = new Client();
-            $response = $client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
+            /** @psalm-suppress TypeDoesNotContainType */
+            if (!self::$client) {
+                $client = new Client();
+                self::$client = $client;
+            }
+            $response = self::$client->get('https://www.kylc.com/bank/rmbfx/b-boc.html');
 
-            $body = (string) $response->getBody();
+            $body = (string)$response->getBody();
 
             $document = new Document($body);
             $trs = $document->find('#bank_rate_table > tbody > tr');
@@ -47,6 +54,7 @@ class ExchangeRate
             }
             return null;
         } catch (Exception $e) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog('payment', '获取KYLCData汇率出错：' . $e->getMessage());
             return null;
         }
@@ -64,8 +72,9 @@ class ExchangeRate
                 'pjname' => $currency
             ]]);
 
-            $body = (string) $response->getBody();
+            $body = (string)$response->getBody();
             // 英文版的报错信息也是中文
+            // @codingStandardsIgnoreLine
             if (str_contains($body, "搜索出错")) {
                 \App\Helper::writeLog('payment', 'getChinaBankRate，currency ' . $currency . ', error');
                 return null;
@@ -91,5 +100,73 @@ class ExchangeRate
         }
 
         return floatval($rate) / 100;
+    }
+
+    /**
+     * https://www.bankofchina.com/sourcedb/whpj/enindex_1619.html 抓取汇率
+     * @param $currency
+     * @return float|int|null
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public static function getBankOfChina1619Rate($currency)
+    {
+        try {
+            $currencyUp = strtoupper($currency);
+            $url = "https://www.bankofchina.com/sourcedb/whpj/enindex_1619.html";
+            \App\Helper::writeLog('payment', 'getBankOfChinaRate， currency ' . $currency . ', ' . $url . ' start ');
+            /** @psalm-suppress TypeDoesNotContainType */
+            if (!self::$client) {
+                $client = new Client();
+                self::$client = $client;
+            }
+            $response = self::$client->get($url);
+            $body = (string)$response->getBody();
+            $document = new Document($body);
+            $tables = $document->find('table[bgcolor="#EAEAEA"]');
+            if (count($tables) <= 0) {
+                \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：no bgcolor="#EAEAEA" table');
+                return null;
+            }
+            $usdRow = null;
+            foreach ($tables[0]->find('tr') as $tr) {
+                $td = $tr->first('td');
+                if ($td && trim($td->text()) == $currencyUp) {
+                    $usdRow = $tr;
+                    break;
+                }
+            }
+            if (!$usdRow) {
+                \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：no currency Row');
+                return null;
+            }
+            $cells = $usdRow->find('td');
+            if (count($cells) < 7) {
+                \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：no enough cells');
+                return null;
+            }
+            $data = [
+                "currency" => trim($cells[0]->text()),
+                "buying_rate" => trim($cells[1]->text()),
+                "cash_buying" => trim($cells[2]->text()),
+                "selling_rate" => trim($cells[3]->text()),
+                "cash_selling" => trim($cells[4]->text()),
+                "middle_rate" => trim($cells[5]->text()),
+                "pub_time" => trim($cells[6]->text()),
+            ];
+            if ($data['currency'] != $currencyUp) {
+                \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：currency != ' . $currencyUp);
+                return null;
+            }
+            $rate = $data['cash_selling'];
+            \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', rate ：' . $rate . ', data ：' . json_encode($data));
+            if (floatval($rate) <= 0) {
+                \App\Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：rate <= 0');
+                return null;
+            }
+            return floatval($rate) / 100;
+        } catch (Exception $e) {
+            Helper::writeLog('payment', 'getBankOfChinaRate，currency ' . $currency . ', error：' . $e->getMessage());
+            return null;
+        }
     }
 }

@@ -8,6 +8,7 @@ use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -133,29 +134,45 @@ class LockableOrder extends AppModel
             }
             $commodityNeeds[$item->commodity_id] += $item->count;
         }
+
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
-        foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = Commodity::find($_cId);
-            if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
-                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
-                $canLockSufficiency = false;
-                break;
+
+        // 必须在事务中进行检查和锁定，并使用悲观锁防止并发超卖
+        DB::transaction(function () use ($commodityNeeds, $orderItems, &$canLockSufficiency, &$lockedResult) {
+            // 1. 对涉及的 CommodityWarehouse 库存记录加锁、按 ID 排序
+            $commodityIds = array_keys($commodityNeeds);
+            sort($commodityIds);
+
+            if (!empty($commodityIds)) {
+                CommodityWarehouse::query()
+                    ->whereIn('commodity_id', $commodityIds)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->lockForUpdate()
+                    ->get();
             }
 
-            $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
-            Helper::WriteLog('inventory', "orderId:{$this->orderId}  availableCount:" . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
-            if ($availableCount < $_needCount) {
-                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足, 锁库失败");
-                $canLockSufficiency = false;
-                break;
+            foreach ($commodityNeeds as $_cId => $_needCount) {
+                $commodity = Commodity::find($_cId);
+                if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
+                    Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
+                    $canLockSufficiency = false;
+                    break;
+                }
+
+                $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
+                Helper::WriteLog('inventory', "orderId:{$this->orderId}  availableCount:" . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
+                if ($availableCount < $_needCount) {
+                    Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足, 锁库失败");
+                    $canLockSufficiency = false;
+                    break;
+                }
+                $lockedResult[$_cId] = [
+                    'leftAvailableCount' => $availableCount - $_needCount,
+                ];
+                Helper::writeLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 库存充足，锁库后剩余可用库存 {$lockedResult[$_cId]['leftAvailableCount']}");
             }
-            $lockedResult[$_cId] = [
-                'leftAvailableCount' => $availableCount - $_needCount,
-            ];
-            Helper::writeLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 库存充足，锁库后剩余可用库存 {$lockedResult[$_cId]['leftAvailableCount']}");
-        }
-        \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
+
             if ($canLockSufficiency) {
                 foreach ($orderItems as $item) {
                     $item->commodity->addSortingCount(
@@ -230,37 +247,39 @@ class LockableOrder extends AppModel
                 // 库存详情
                 list($availableCount, $total, $lockCount) = $item->commodity->getAvailableCount($this->warehouse_id);
 
-                // 查询商品被哪些业务锁定
-                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
-                    ->where('commodity_id', $item->commodity_id)
-                    ->where('warehouse_id', $this->warehouse_id)
-                    ->where('source_id', '<>', $this->id)
-                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
-                    ->get();
+                if ($item->count > $availableCount) {
+                    // 查询商品被哪些业务锁定
+                    $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                        ->where('commodity_id', $item->commodity_id)
+                        ->where('warehouse_id', $this->warehouse_id)
+                        ->where('source_id', '<>', $this->id)
+                        ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                        ->get();
 
-                $lockedBackLogsStr = '';
-                if ($lockedBackLogs->count() > 0) {
-                    // 拼接锁定的业务类型、业务单号、锁定数量
                     $lockedBackLogsStr = '';
-                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
-                    foreach ($lockedBackLogs as $lockedBackLog) {
-                        $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
-                            'source' => $lockedBackLog->source,
-                            'source_id' => $lockedBackLog->source_id,
-                            'count' => $lockedBackLog->count
-                        ]);
+                    if ($lockedBackLogs->count() > 0) {
+                        // 拼接锁定的业务类型、业务单号、锁定数量
+                        $lockedBackLogsStr = '';
+                        /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
+                        foreach ($lockedBackLogs as $lockedBackLog) {
+                            $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
+                                'source' => $lockedBackLog->source,
+                                'source_id' => $lockedBackLog->source_id,
+                                'count' => $lockedBackLog->count
+                            ]);
+                        }
                     }
-                }
 
-                throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
-                    'availableCount' => $availableCount,
-                    'total' => $total,
-                    'lockCount' => $lockCount,
-                    'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
-                    'barcode' => $item->commodity->barCode,
-                    'count' => $item->count,
-                    'lockedInfo' => $lockedBackLogsStr
-                ]));
+                    throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                        'availableCount' => $availableCount,
+                        'total' => $total,
+                        'lockCount' => $lockCount,
+                        'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
+                        'barcode' => $item->commodity->barCode,
+                        'count' => $item->count,
+                        'lockedInfo' => $lockedBackLogsStr
+                    ]));
+                }
             }
         }
     }

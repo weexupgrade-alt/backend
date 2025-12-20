@@ -16,7 +16,7 @@ class StoreRequest extends Request
                 'nullable',
                 'letters',
                 'min:5',
-                'max:35',
+                'max:20',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u', // 仅允许字母、数字、下划线和短横线
                 Rule::unique('commodities')->whereNull('deleted_at'), // 保证唯一性
             ],

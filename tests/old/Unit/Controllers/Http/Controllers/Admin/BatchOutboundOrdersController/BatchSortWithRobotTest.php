@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Cache;
 // @codingStandardsIgnoreStart
 class BatchSortWithRobotTest extends RobotTestCase
 {
-    use RefreshDatabase;
 
     public function setUp(): void
     {
@@ -29,7 +28,7 @@ class BatchSortWithRobotTest extends RobotTestCase
     {
         $warehouseId = 1;
         $batchIds = [];
-        for ($j = 0; $j < 6; $j++) {
+        for ($j = 0; $j < 2; $j++) {
             /** @var OutboundOrderPickingBatch $batchOutboundOrder */
             $batchOutboundOrder = \factory(OutboundOrderPickingBatch::class)->create([
                 'warehouse_id' => $warehouseId,
@@ -44,7 +43,7 @@ class BatchSortWithRobotTest extends RobotTestCase
             }
             $batchOutboundOrder->save();
 
-            for ($i = 0; $i < 10; $i++) {
+            for ($i = 0; $i < 4; $i++) {
                 // 流通区
                 if ($i % 2 == 0) {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK);

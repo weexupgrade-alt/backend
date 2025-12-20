@@ -1,12 +1,13 @@
 <?php
 
+use App\BulkOutboundOrder;
 use App\OutboundOrder;
 use App\User;
 use App\Warehouse;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(OutboundOrder::class, function (Faker $faker) {
+$factory->define(BulkOutboundOrder::class, function (Faker $faker) {
     return [
         'orderId' => $faker->word(),
         'shipping_channel_key' => 'FedEx_GRD',

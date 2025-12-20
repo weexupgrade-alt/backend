@@ -961,13 +961,19 @@ return [
             ],
             [
                 'key' => 'outbound-orders-edit-tracking',
-                'name' => '获取出库订单Tracking',
+                'name' => '自动获取跟踪号',
                 'name_en' => 'Get Outbound Tracking',
                 'values' => [
-                    'admin.outbound-orders.edit-tracking',
                     'admin.outbound-orders.get-label',
-                    'admin.outbound-orders.get-labels',
                     'admin.outbound-order-delivery-boxes.get-label',
+                ],
+            ],
+            [
+                'key' => 'outbound-orders-print-outbound-label',
+                'name' => '打印运单',
+                'name_en' => 'Print Outbound Label',
+                'values' => [
+                    'admin.outbound-orders.get-labels',
                 ],
             ],
             [
@@ -1974,6 +1980,11 @@ return [
                 'name_en' => 'Get Charge Packages',
                 'values' => [
                     'admin.user-panel.get-charge-packages-transfer'
+                ],
+                'related_menus' => [
+                    'system-setting' => [
+                        'charge-packages',
+                    ],
                 ],
             ],
             [

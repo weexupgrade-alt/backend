@@ -107,7 +107,7 @@ class InboundControllerTest extends FeatureTestCase
         return [
             'TransactionId'        => $this->faker->uuid,
             'CompanyCode'          => $this->companyCode,
-            'WarehouseCode'        => 'ZIPTO_IL1',
+            'WarehouseCode'        => 'ORDY01DC',
             'MonthlyAccount'       => '',
             'ErpOrder'             => $this->faker->uuid,
             'ErpOrderType'         => '2103',
@@ -371,7 +371,7 @@ class InboundControllerTest extends FeatureTestCase
 
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => $sfInbound->company_code,
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);
@@ -398,7 +398,7 @@ class InboundControllerTest extends FeatureTestCase
 
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE_ERROR', [
             'CompanyCode'   => $sfInbound->company_code,
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);
@@ -447,7 +447,7 @@ class InboundControllerTest extends FeatureTestCase
 
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => 'error', // 不存在的货主
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);
@@ -474,7 +474,7 @@ class InboundControllerTest extends FeatureTestCase
         $sfInbound->runEvent('cancel');
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => $sfInbound->company_code,
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);
@@ -499,7 +499,7 @@ class InboundControllerTest extends FeatureTestCase
     {
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => 'ZMT',
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => 'test',
             'ErpOrder'      => 'test',
         ]);
@@ -528,7 +528,7 @@ class InboundControllerTest extends FeatureTestCase
         $sfInbound->inboundOrder->delete();
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => $sfInbound->company_code,
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);
@@ -557,7 +557,7 @@ class InboundControllerTest extends FeatureTestCase
         $sfInbound->inboundOrder->save();
         $xml = $this->buildDataCancel('DOWNLOAD_CANCEL_RECEIPT_SERVICE', [
             'CompanyCode'   => $sfInbound->company_code,
-            'WarehouseCode' => 'ZIPTO_IL1',
+            'WarehouseCode' => 'ORDY01DC',
             'OrderCode'     => $sfInbound->receipt_id,
             'ErpOrder'      => $sfInbound->erp_order,
         ]);

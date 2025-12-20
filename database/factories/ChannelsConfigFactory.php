@@ -39,7 +39,7 @@ $factory->define(ChannelsConfig::class, function (Faker $faker) {
         'remote_extra_table' => $faker->word,
         'remote_extra_price' => [],
 
-        'use_remote_zone' => $faker->boolean,
+        'has_block_area' => $faker->boolean,
         'use_warehouse_zone' => $faker->boolean,
         'outbound_channel' => $faker->boolean,
         'return_channel' => $faker->boolean,
@@ -66,7 +66,7 @@ $factory->define(ChannelsConfig::class, function (Faker $faker) {
         'use_price_unit' => false,
 
         'remote_extra_price_type' => null,
-        'remote_zone_table' => 'default',
+        'block_area_table' => 'default',
         'remote_filter_method' => 'single',
         'volume_equation' => 'L*W*H',
         'volume_limit' => null,

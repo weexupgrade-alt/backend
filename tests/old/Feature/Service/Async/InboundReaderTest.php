@@ -4,6 +4,7 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderBox;
@@ -244,9 +245,8 @@ class InboundReaderTest extends FeatureTestCase
         Redis::set($redisKey, $inboundOrder->id);
 
         \DB::commit(); // 确保命令能看到数据
-        Artisan::call('sys:backend-task-import-del');
-
-        sleep(1);
+        $this->artisan('sys:backend-task-import-del')->run();
+        $inboundOrder->refresh();
 
         $this->assertSoftDeleted('inbound_orders', ['id' => $inboundOrder->id]);
         $this->assertSoftDeleted('inbound_order_boxes', ['entry_id' => $inboundOrder->id]);

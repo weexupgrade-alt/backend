@@ -701,7 +701,7 @@ class ReturnPlanEntriesController extends BaseController
         }
 
         $logIDs = json_encode($imageUrls);
-        Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | start');
+        Helper::writeLog('kafka_outbound_label_to_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | start');
 
         // 生成任务指纹
         $taskHash = hash('sha256', BTaskAdminImagesToPdf::TYPE . $ordreId);
@@ -711,7 +711,7 @@ class ReturnPlanEntriesController extends BaseController
 
         //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
         if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
-            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | force retried by host , task id : ' . $task->id);
+            Helper::writeLog('kafka_outbound_label_to_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | force retried by host , task id : ' . $task->id);
             $task->delete();
             $task = null;
         }
@@ -740,9 +740,9 @@ class ReturnPlanEntriesController extends BaseController
                 'fileUrls' => $imageUrls,
             ]);
 
-            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | dispatched');
+            Helper::writeLog('kafka_outbound_label_to_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | dispatched');
         } catch (\Exception $e) {
-            Helper::writeLog('kafka_image_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | error: ' . $e->getMessage());
+            Helper::writeLog('kafka_outbound_label_to_pdf', 'returnPlanEntry printLabel ' . $logIDs . ' | error: ' . $e->getMessage());
             $error = $e->getMessage();
         }
 

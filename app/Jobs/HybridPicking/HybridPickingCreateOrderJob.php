@@ -71,7 +71,7 @@ class HybridPickingCreateOrderJob implements ShouldQueue
      */
     public function failed(Exception $exception)
     {
-        Helper::WriteLog('outbound_order_job_queue', "create hybrid order job error：" . $exception->getMessage());
+        Helper::WriteLog('hybrid_picking_order_job_queue', "create hybrid order job error：" . $exception->getMessage());
         // 失败后解锁
         Cache::forget('batch_create_hybrid_job_' . $this->recipients['outbound_order_picking_batch_id']);
         throw $exception;

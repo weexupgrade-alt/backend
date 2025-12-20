@@ -24,7 +24,7 @@ class UpdateRequest extends Request
                 'nullable',
                 'letters',
                 'min:5',
-                'max:35',
+                'max:20',
                 'regex:/^[a-zA-Z\pN_-_-]+$/u',
                 Rule::unique('commodities')->whereNotIn('id', [$this->route('commodity')])
                     ->whereNull('deleted_at'),
