@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\CommodityDiscardRecord;
-use App\Exceptions\LogicException;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\Http\Requests\Admin\CommoditiesController\DiscardRecordsRequest;
-use App\Helper;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 
 class CommoditiesController extends BaseController
 {
@@ -22,11 +20,7 @@ class CommoditiesController extends BaseController
         $userId = $request->input('user_id', null);
         $container = $request->input('container', null);
         $tracking = $request->input('tracking', null);
-        $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $removeTime = false;
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
 
         $query = CommodityDiscardRecord::query()
             ->with('storageContainer')
@@ -34,7 +28,6 @@ class CommoditiesController extends BaseController
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-            $removeTime = true; // SKU/条码查询不限制时间
             $query->whereIn('barCode', $multiSkuOrBarCode);
         }
 
@@ -55,21 +48,14 @@ class CommoditiesController extends BaseController
         }
 
         if ($tracking) {
-            $removeTime = true; // 跟踪号查询不限制时间
             $query->where('tracking', $tracking);
         }
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-                $fromDate = Carbon::parse($startDate)->startOfDay();
-                $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['tracking'], ['multiSkuOrBarCode']);
 
-                if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                    throw new LogicException(Helper::trans('commodity-discard.index.time-range-exceeded'));
-                }
-            }
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         /** @psalm-suppress UndefinedInterfaceMethod */

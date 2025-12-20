@@ -40,6 +40,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWr
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\WarehouseAcl;
@@ -157,7 +158,6 @@ class OutboundOrdersController extends BaseController
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
         $queryChannel = $request->input('queryChannel');
-        $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
@@ -174,8 +174,6 @@ class OutboundOrdersController extends BaseController
 
         $isOutOfStock = $request->input('isOutOfStock', null);
 
-        // 精准查询移除时间限制
-        $removeTime = false;
         $this->user = \auth()->user();
         $ordersQuery = OutboundOrder::query()
             ->where('user_id', \auth()->id())
@@ -197,7 +195,6 @@ class OutboundOrdersController extends BaseController
 
         if ($ids && $exportExcel) {
             $ordersQuery->whereIn('id', explode(',', $ids));
-            $removeTime = true;
         }
 
         if ($orderType) {
@@ -222,45 +219,38 @@ class OutboundOrdersController extends BaseController
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
-        // 默认时间查询范围
-        $from = Carbon::now()->subMonths(3)->startOfDay();
-        $to = Carbon::now()->endOfDay();
-        $startDate = $from->toDateString();
-        $endDate = $to->toDateString();
-
         // 订单号 或 跟踪号查询
         if ($queryMultiOrderId) {
             $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId, $this->user->id);
-            $removeTime = true;
         }
 
         if ($queryRefNo) {
             $ordersQuery->refNo($queryRefNo, $this->user->id);
-            $removeTime = true;
         }
 
         if ($queryContactName) {
             $ordersQuery->contactName($queryContactName, $this->user->id);
-            $removeTime = true;
         }
 
         if ($SKU) {
-            $removeTime = true;
             $ordersQuery->bySKU($SKU);
         }
 
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryMultiOrderId', 'queryRefNo', 'queryContactName'], ['SKU']);
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new LogicException(Helper::trans('outbound-orders.deal-common-queries.time-range-exceeded'));
-                }
-            }
-            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
+        if ($ids && $exportExcel) {
+            $shouldApply = false;
+            $exportFrom = null;
+            $exportTo = null;
         }
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$indexFrom, $indexTo]);
+        }
+
+        $startDate = $indexFrom ? $indexFrom->toDateString() : null;
+        $endDate = $indexTo ? $indexTo->toDateString() : null;
 
 
         if ($currentState == 'confirmed') {
@@ -283,7 +273,17 @@ class OutboundOrdersController extends BaseController
             'startDate' => $startDate,
             'endDate' => $endDate,
         ];
-        return [$ordersQuery, $returnParams, $removeTime];
+        return [
+            $ordersQuery,
+            $returnParams,
+            [
+                'indexFrom' => $indexFrom,
+                'indexTo' => $indexTo,
+                'exportFrom' => $exportFrom,
+                'exportTo' => $exportTo,
+                'applyIndex' => $shouldApply,
+            ],
+        ];
     }
 
     /**
@@ -294,22 +294,18 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-        $queryDateRange = $request->input('queryDateRange');
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
-        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        list($ordersQuery, $qParams, $timeRanges) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            // 导出范围与查询范围统一为3个月内
-            if (!$queryDateRange && !$removeTime) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
+            if (!empty($timeRanges['exportFrom']) && !empty($timeRanges['exportTo'])) {
+                $ordersQuery->whereBetween('outbound_orders.created_at', [$timeRanges['exportFrom'], $timeRanges['exportTo']]);
             }
             if ($request->input('getIds') === true) { // 获取 订单 IDS 用于大批量出库单导出
                 return $ordersQuery;

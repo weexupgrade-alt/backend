@@ -112,15 +112,17 @@ class CommoditiesControllerTest extends FeatureTestCase
 
     public function testDiscardRecordsSuccess()
     {
+        $today = Carbon::now()->subDays(1);
         $commodityDsicardRecord = factory(CommodityDiscardRecord::class)->create([
             'user_id' => '80000',
             'warehouse_id' => '1',
             'container' => 'rack-86;',
             'tracking' => '81224',
             'barCode' => 'test-barcode',
+            'created_at' => $today->copy()->startOfDay(),
         ]);
 
-        $today = Carbon::now()->subDays(1)->format('Y-m-d');
+        $today = $today->format('Y-m-d');
         $response = $this->adminSignIn()->json('GET', route('admin.commodities.discard-records'), [
             'user_id' => $commodityDsicardRecord->user_id,
             'warehouseId' => $commodityDsicardRecord->warehouse_id,

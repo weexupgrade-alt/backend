@@ -12,7 +12,7 @@ use App\Http\Requests\Admin\CommodityDiscardController\FinishRequest;
 use App\Http\Requests\Admin\CommodityDiscardController\IndexRequest;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
-use Carbon\Carbon;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
@@ -52,11 +52,7 @@ class CommodityDiscardController extends BaseController
     {
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $userId = $request->input('userId', null);
-        $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $removeTime = false;
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
         $query = CommodityDiscard::where('state', '>=', CommodityDiscard::STATE_CONFIRM)
             ->where('warehouse_id', $warehouseId)
             ->with('commodity')
@@ -76,7 +72,6 @@ class CommodityDiscardController extends BaseController
 
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = explode(',', $multiSkuOrBarCode);
-            $removeTime = true; // SKU/条码精确查询，不限制时间
             $query->whereHas(
                 'commodity',
                 function ($q) use ($multiSkuOrBarCode) {
@@ -94,18 +89,11 @@ class CommodityDiscardController extends BaseController
             $query->where('user_id', $userId);
         }
 
-        if ($queryDateRange && !$removeTime) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['multiSkuOrBarCode']);
 
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('commodity-discard.index.time-range-exceeded'));
-            }
-        }
-
-        if (!$removeTime) {
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));

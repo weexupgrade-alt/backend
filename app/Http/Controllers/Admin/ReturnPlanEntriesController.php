@@ -31,6 +31,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEn
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnPlanEntryWriter;
 use App\Services\Business\BackendTask\BTaskAdminImagesToPdf;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
@@ -66,13 +67,6 @@ class ReturnPlanEntriesController extends BaseController
         $sku = $request->input('SKU');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
-        // 精准查询移除时间限制
-        $removeTime = false;
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
         $ordersQuery = ReturnPlanEntry::query()
@@ -91,8 +85,6 @@ class ReturnPlanEntriesController extends BaseController
                 })
                     ->orWhereIn('entryId', $multiOrderIdOrTrackingNo);
             });
-            // 根据订单ID/跟踪号查询，属于精确查询，不用限制时间了
-            $removeTime = true;
         }
 
         if ($sku) {
@@ -101,22 +93,10 @@ class ReturnPlanEntriesController extends BaseController
                     $_query->where('SKU', $sku);
                 });
             });
-            $removeTime = true;
         }
 
         if ($queryUserId) {
             $ordersQuery->where('user_id', $queryUserId);
-        }
-
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
-
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('return-plan-entries.list.time-range-exceeded'));
-            }
         }
 
         if ($queryState) {
@@ -127,13 +107,18 @@ class ReturnPlanEntriesController extends BaseController
             }
         }
 
-        // 如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $ordersQuery->whereBetween('created_at', [$fromDate, $toDate]);
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['multiOrderIdOrTrackingNo'], ['SKU']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $ordersQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
+            }
             if ($ids) {
                 $ordersQuery->whereIn('id', explode(',', $ids));
             }

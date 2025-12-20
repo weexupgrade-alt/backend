@@ -16,11 +16,11 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
-use Carbon\Carbon;
 use Excel;
 use Exception;
 use Illuminate\Http\Request;
@@ -56,13 +56,6 @@ class ReturnOrdersController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $sku = $request->input('SKU');
 
-        // 精准查询移除时间限制
-        $removeTime = false;
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-
         $ordersQuery = $this->baseQuery->where('warehouse_id', $warehouseId);
 
         if ($queryOrderId) {
@@ -78,8 +71,6 @@ class ReturnOrdersController extends BaseController
                     $query->where('orderId', $qOrderId);
                 });
             }
-            // 根据订单查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         if ($sku) {
@@ -88,24 +79,13 @@ class ReturnOrdersController extends BaseController
                     $commodityQuery->where('SKU', $sku);
                 });
             });
-            // SKU 精准查询，不限制时间
-            $removeTime = true;
         }
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryOrderId'], ['SKU']);
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('return-orders.index.time-range-exceeded'));
-            }
-        }
-
-        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $ordersQuery->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         $countQuery = clone $ordersQuery;
@@ -159,6 +139,9 @@ class ReturnOrdersController extends BaseController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $ordersQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
+            }
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
             $data['exportName'] = ReturnOrderClientExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);

@@ -27,10 +27,10 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Rules\IntegerArray;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -60,19 +60,6 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
         $queryUserIds = $request->input('queryUserIds', null);
-        // 创建时间搜索
-        $queryDateRange = $request->input('queryDateRange');
-        $removeTime = false;
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
-            }
-        }
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
             if (($newSourceType = WarehouseStorageTask::getCombineAfterSourceType($sourceType)) && !empty($newSourceType)) {
@@ -98,7 +85,6 @@ class WarehouseStorageTaskController extends BaseController
             $query->with('commodity');
         }
         if ($barCode) {
-            $removeTime = true;
             $query->where(function ($query) use ($sourceType, $barCode) {
                 $query->whereHas('commodity', function ($query) use ($barCode) {
                     $query->where('barCode', 'like', "%$barCode%")->orWhere('SKU', 'like', "%$barCode%");
@@ -122,8 +108,11 @@ class WarehouseStorageTaskController extends BaseController
                 });
             });
         }
-        if (!$removeTime) {
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['barCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
         /**

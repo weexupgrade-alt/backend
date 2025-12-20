@@ -33,6 +33,7 @@ use App\Http\Requests\Admin\UserPanel\UpdateChargeItemsTransferRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\User\UserPanelExportWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
@@ -1104,8 +1105,7 @@ class UserPanelController extends BaseController
      * @apiParam {int} [warehouse_id] 仓库id
      * @apiParam {string} [statement_id] 流水id
      * @apiParam {string} [order_id] 订单id
-     * @apiParam {string} [created_from] 开始时间
-     * @apiParam {string} [created_to] 结束时间
+     * @apiParam {string} [queryDateRange] 时间范围（YYYY-MM-DD - YYYY-MM-DD）
      * @apiParam {string="in", "out"} [direction] 流水方向
      * @apiParam {int} [page] 页码
      * @apiParam {int} [per_page] 每页条数
@@ -1196,16 +1196,15 @@ class UserPanelController extends BaseController
     {
         $queryData = $request->validated();
 
-        // 如果没有传时间，默认查最近3个月的数据
-        if (!isset($queryData['created_from']) && !isset($queryData['created_to'])) {
-            $queryData['created_from'] = Carbon::now()->subMonths(3)->addSecond()->format("Y-m-d H:i:s");
-            $queryData['created_to'] = Carbon::now()->format("Y-m-d H:i:s");
-        }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['order_id', 'statement_id'], []);
+        unset($queryData['queryDateRange']);
 
-        // 当有order_id或statement_id时，忽略时间筛选 #4933
-        if ((isset($queryData['order_id']) && $queryData['order_id']) || (isset($queryData['statement_id']) && $queryData['statement_id'])) {
-            unset($queryData['created_from']);
-            unset($queryData['created_to']);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $queryData['created_from'] = $indexFrom->format('Y-m-d H:i:s');
+            $queryData['created_to'] = $indexTo->format('Y-m-d H:i:s');
+        } else {
+            unset($queryData['created_from'], $queryData['created_to']);
         }
         $retData = $this->userPanel->getStatementsForTransfer($queryData);
         return $this->response($retData['data'], $retData['message'], $retData['code']);
@@ -1222,8 +1221,7 @@ class UserPanelController extends BaseController
      * @apiBody {int} [warehouse_id] 仓库id
      * @apiBody {string} [statement_id] 流水id
      * @apiBody {string} [order_id] 订单id
-     * @apiBody {string} [created_from] 开始时间
-     * @apiBody {string} [created_to] 结束时间
+     * @apiBody {string} [queryDateRange] 时间范围（YYYY-MM-DD - YYYY-MM-DD）
      * @apiBody {string="in", "out"} [direction] 流水方向
      *
      * @apiSuccessExample {json} Success-Response:
@@ -1240,6 +1238,18 @@ class UserPanelController extends BaseController
             // 系统扣仓储费时，不允许导出流水
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $query = $request->validated();
+
+            [, , $exportFrom, $exportTo] = app(TimeRangeFilter::class)
+                ->resolve($request, ['order_id', 'statement_id'], []);
+            unset($query['queryDateRange']);
+
+            if ($exportFrom && $exportTo) {
+                $query['created_from'] = $exportFrom->format('Y-m-d H:i:s');
+                $query['created_to'] = $exportTo->format('Y-m-d H:i:s');
+            } else {
+                unset($query['created_from'], $query['created_to']);
+            }
+
             $startTime = date('Y-m-d H:i:s', time());
             $res = $this->userPanel->postExportStatementsForTransfer($query);
             $user = Auth::guard('admin')->user();

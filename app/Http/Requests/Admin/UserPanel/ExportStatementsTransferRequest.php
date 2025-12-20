@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,11 +26,12 @@ class ExportStatementsTransferRequest extends FormRequest
             'order_id' => [
                 'string',
             ],
-            'created_from' => [
-                'date_format:Y-m-d H:i:s',
-            ],
-            'created_to' => [
-                'date_format:Y-m-d H:i:s',
+            'queryDateRange' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
+                },
             ],
             'direction' => [
                 Rule::in(["in", "out"]),

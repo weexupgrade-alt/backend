@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Exceptions\LogicException;
-use App\Helper;
 use App\Http\Requests\Traits\MessageController\IndexRequest;
 use App\InventoryLog;
 use App\Message;
 use App\Commodity;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -28,15 +27,7 @@ trait MessagesController
         $filterPosition = $request->input('filter_position');
         $warehouseId = $request->input('warehouseId');
         $status = $request->input('status');
-        $queryDateRange = $request->input("queryDateRange");
         $orderId = $request->input('orderId');
-
-        // 精确查询移除时间限制
-        $removeTime = false;
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
 
         $query = Message::query();
 
@@ -56,11 +47,9 @@ trait MessagesController
             ->when($namespace, function ($query) use ($namespace) {
                 $query->where('namespace', $namespace);
             })
-            ->when($orderId, function ($query) use ($orderId, &$removeTime) {
+            ->when($orderId, function ($query) use ($orderId) {
                 $query->where('order_no', $orderId)
                     ->orWhere('tracking_no', $orderId);
-                // 根据订单号查询，属于精确查询，不用限制时间了
-                $removeTime = true;
             })
             ->when($multiSkuOrBarCode, function ($query) use ($multiSkuOrBarCode) {
                 $skuOrBarcodeArray = explode(',', $multiSkuOrBarCode);
@@ -70,20 +59,11 @@ trait MessagesController
                     ->orWhereIn('original_barcode', $skuOrBarcodeArray);
             });
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['orderId'], ['multiSkuOrBarCode']);
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('messages.index.time-range-exceeded'));
-            }
-        }
-
-        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
         if ($status) {
             $query->where('status', $status);

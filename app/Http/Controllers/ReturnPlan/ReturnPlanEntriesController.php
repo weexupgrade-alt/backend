@@ -24,10 +24,10 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\UserReturnPlanEntryWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
-use Carbon\Carbon;
 use DB;
 use Excel;
 use Exception;
@@ -101,12 +101,8 @@ class ReturnPlanEntriesController extends BaseController
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel');
         $sku = $request->input('SKU');
-        $removeTime = false;
-        $from = Carbon::now()->subMonths(3)->startOfDay();
-        $to = Carbon::now()->endOfDay();
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
             ->where('warehouse_id', $warehouseId)
@@ -117,7 +113,6 @@ class ReturnPlanEntriesController extends BaseController
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
                     return $query->where('trackingNumber', $entryId);
                 });
-            $removeTime = true;
         }
         if ($sku) {
             $resourcesQuery->whereHas('items', function ($query) use ($sku) {
@@ -125,18 +120,12 @@ class ReturnPlanEntriesController extends BaseController
                     $commodityQuery->where('SKU', $sku);
                 });
             });
-            $removeTime = true;
         }
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            if (!$removeTime && $from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                throw new LogicException(Helper::trans('return-plan-entries.export-time-range-exceeded'));
-            }
-        }
-        if (!$removeTime) {
-            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId'], ['SKU']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $resourcesQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
         $countQuery = clone $resourcesQuery;
 
@@ -152,6 +141,9 @@ class ReturnPlanEntriesController extends BaseController
 
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $resourcesQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
+            }
             //创建任务
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);

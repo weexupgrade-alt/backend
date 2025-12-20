@@ -453,8 +453,6 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         )->assertStatus(400)
             ->assertSee('只有确认状态的弃置订单才能执行批量操作');
     }
-<<<<<<<< HEAD:tests/old/Feature/Admin/CommodityDiscardControllerTest.php
-========
 
     /**
      * 小包弃置搜索订单
@@ -514,5 +512,4 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $response->assertSee($discard2->id);
         $response->assertSee('confirmed');
     }
->>>>>>>> master:tests/Feature/Http/Controllers/Admin/CommodityDiscardControllerTest.php
 }

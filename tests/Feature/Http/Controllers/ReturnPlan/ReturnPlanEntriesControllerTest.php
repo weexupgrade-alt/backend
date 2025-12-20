@@ -141,8 +141,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response->assertJsonPath('message', 'ids.2 的最小长度为 1 位');
     }
 
-<<<<<<<< HEAD:tests/old/Feature/Http/Requests/ReturnPlan/ReturnPlanEntriesControllerTest.php
-========
     /**
      * 测试 Index 请求  - state string
      */
@@ -251,6 +249,79 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 用户端默认只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3Months()
+    {
+        $entryToday = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+
+        $entryAgo = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->getJson(route('return-plan.return-plan-entries.index', [
+            'warehouseId' => 1,
+        ]));
+
+        $response->assertSee((string)$entryToday->id)
+            ->assertDontSee((string)$entryAgo->id);
+    }
+
+    /**
+     * 用户端 SKU 筛选不再只看三个月
+     */
+    public function testIndexWhenSkuFilterNotLimited3Months()
+    {
+        $sku = 'RETURN-PLAN-SKU-001';
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => $sku,
+        ]);
+
+        $entryToday = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+        ]);
+        $boxToday = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entryToday->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $boxToday->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+        ]);
+
+        $entryAgo = factory(ReturnPlanEntry::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+        $boxAgo = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entryAgo->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $boxAgo->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+            'mounted_count' => 1,
+        ]);
+
+        $response = $this->getJson(route('return-plan.return-plan-entries.index', [
+            'warehouseId' => 1,
+            'SKU' => $sku,
+        ]));
+
+        $response->assertSee((string)$entryToday->id)
+            ->assertSee((string)$entryAgo->id);
+    }
+
+    /**
      * 测试 Index 请求  - exportExcel boolean
      */
     public function testIndexWhenExportExcelNotBoolean()
@@ -269,7 +340,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $response = $this->getJson(route('return-plan.return-plan-entries.index', $data));
         $response->assertStatus(200);
     }
->>>>>>>> master:tests/Feature/Http/Controllers/ReturnPlan/ReturnPlanEntriesControllerTest.php
 
     /**
      * 测试 Show 请求  - id integer
