@@ -2,6 +2,7 @@
 
 namespace App\Console;
 
+use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -187,6 +188,7 @@ use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
+use App\Console\Commands\Sys\TakeEffectLaterCheckCommand;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
 
 class Kernel extends ConsoleKernel
@@ -529,7 +531,10 @@ class Kernel extends ConsoleKernel
         // SF入库单关单检查脚本
         InboundClosingTimeoutCheck::class,
 
+        // 延迟生效时间检查脚本
+        TakeEffectLaterCheckCommand::class,
         ClearLabelOss20251112::class, // 清理过期label
+        TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
     ];
 
@@ -618,6 +623,8 @@ class Kernel extends ConsoleKernel
         $schedule->command(InventoryCheck4::class)->dailyAt('08:40');
         $schedule->command(AutoOutboundForUsers::class)->dailyAt('09:30');
 
+        $schedule->command(TakeEffectLaterCheckCommand::class)->dailyAt('08:00');
+
         $schedule->command(CheckContainerBackLog::class)->everyThreeHours();
 
         // 储位3.0 的几个检查项
@@ -679,6 +686,8 @@ class Kernel extends ConsoleKernel
 
         // 验证出单订单标签一致性
         $schedule->command(ValidateOutboundOrdersLabelConsistency::class)->dailyAt('20:20'); // 原计划是 20:30 考虑到这个时间段还有其他定时任务开始，为错峰，提前 10 分钟
+        // 每天早上 7点半 清理3年前过期label
+        $schedule->command(TimeClearLabelOss::class)->dailyAt('07:30');
     }
 
     /**

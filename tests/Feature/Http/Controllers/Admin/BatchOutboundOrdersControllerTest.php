@@ -93,10 +93,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             ];
             $response = $this->adminSignIn()->json('GET', 'admin/batch-outbound-orders/print-labels', $body);
             $response->assertStatus(400)
-            ->assertJson([
-                'message' => '分拣批次不存在',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '分拣批次不存在',
+                    'code' => 400,
+                ]);
         }
     }
 
@@ -224,10 +224,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             // 拣货批次不存在
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id + 1 . '/finish', $body);
             $response->assertStatus(400)
-            ->assertJson([
-                'message' => '拣货批次不存在',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '拣货批次不存在',
+                    'code' => 400,
+                ]);
         }
     }
 
@@ -321,10 +321,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             // 拣货批次不存在
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
             $response->assertStatus(400)
-            ->assertJson([
-               'message' => '拣货批次不存在',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '拣货批次不存在',
+                    'code' => 400,
+                ]);
 
             // 批次不是分拣中状态
             $batchOutboundOrder->deleted_at = null;
@@ -332,10 +332,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $batchOutboundOrder->save();
             $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel', $body);
             $response->assertStatus(400)
-            ->assertJson([
-                'message' => '拣货批次不是「分拣中状态」不支持取消',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '拣货批次不是「分拣中状态」不支持取消',
+                    'code' => 400,
+                ]);
         }
     }
 
@@ -585,6 +585,13 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $content = $response->json();
         $this->assertCount(1, $content['data']['data']);
         $this->assertEquals(2, $content['data']['data'][0]['backlogs'][0]['container']['layer']);
+        //断言 $content['data']['data'][0]['backlogs'][0]里没有transfer_container_id
+        $this->assertArrayNotHasKey('transfer_container_id', $content['data']['data'][0]['backlogs'][0]);
+        //断言 $content['data']['data'][0]['backlogs'][0]['container']里没有total_mounted_count和can_count
+        $this->assertArrayNotHasKey('total_mounted_count', $content['data']['data'][0]['backlogs'][0]['container']);
+        $this->assertArrayNotHasKey('can_count', $content['data']['data'][0]['backlogs'][0]['container']);
+        //断言 $content['data']['data'][0]['items][0] 里没有transfer_status
+        $this->assertArrayNotHasKey('transfer_status', $content['data']['data'][0]['items'][0]);
 
         $response = $this->adminSignIn()->json('GET', '/admin/batch-outbound-orders/wait_sort', [
             'orderType' => $order->order_type,
@@ -697,7 +704,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $content = $response->json();
-        $this->assertTrue([2,3] === $content['data']['batch']['layer']);
+        $this->assertTrue([2, 3] === $content['data']['batch']['layer']);
 
         // 整理下数据，走个初始化脚本试下
         $pickBatch = OutboundOrderPickingBatch::query()->latest('id')->first();
@@ -710,7 +717,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         Artisan::call('ones:release:outbound-order-pickng-batch:init-picking-batch-layer --warehouseId=1 --save=1');
 
         $pickBatch->refresh();
-        $this->assertTrue([2,3] === $content['data']['batch']['layer']);
+        $this->assertTrue([2, 3] === $content['data']['batch']['layer']);
     }
 
     public function testStore()
@@ -746,19 +753,19 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             $body['sortWith'] = 'xfdsfd';
             $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
             $response->assertStatus(400)
-            ->assertJson([
-             'message' => '选定的 分拣方式 是无效的',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '选定的 分拣方式 是无效的',
+                    'code' => 400,
+                ]);
 
             // ids为空
             $body['ids'] = [];
             $response = $this->adminSignIn()->json('POST', 'admin/batch-outbound-orders', $body);
             $response->assertStatus(400)
-            ->assertJson([
-               'message' => '批次订单 字段必须填写',
-                'code' => 400,
-            ]);
+                ->assertJson([
+                    'message' => '批次订单 字段必须填写',
+                    'code' => 400,
+                ]);
         }
     }
 
@@ -1267,10 +1274,10 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $this->adminSignIn()->get(
             route("admin.batch-outbound-orders.print-labels", ['ids' => []])
         )->assertStatus(400)
-        ->assertExactJson([
-            'message' => 'ids 字段必须填写',
-            'code'    => 400
-        ]);
+            ->assertExactJson([
+                'message' => 'ids 字段必须填写',
+                'code' => 400
+            ]);
     }
 
     /**
@@ -1451,9 +1458,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create();
 
         $outboundOrder = factory(OutboundOrder::class)->create([
-            'user_id'         => 80000,
-            'warehouse_id'    => 1,
-            'batch_id'        => $batchOutboundOrder->id,
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'batch_id' => $batchOutboundOrder->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,
@@ -1468,9 +1475,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         // 创建大宗订单
         $bulkOrder = factory(OutboundOrder::class)->create([
-            'user_id'         => 80000,
-            'warehouse_id'    => 1,
-            'batch_id'        => $BulkBatchOutboundOrder->id,
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'batch_id' => $BulkBatchOutboundOrder->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $bulkOrder->id,
@@ -1504,7 +1511,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         $batchOutboundOrder = factory(OutboundOrderPickingBatch::class)->create();
         $outboundOrder = factory(OutboundOrder::class)->create([
-            'batch_id'        => $batchOutboundOrder->id,
+            'batch_id' => $batchOutboundOrder->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $outboundOrder->id,

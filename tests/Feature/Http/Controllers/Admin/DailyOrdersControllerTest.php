@@ -1,6 +1,6 @@
 <?php
 
-namespace Http\Controllers\Admin\DailyOrdersControllerTest;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
 use App\OrderAddress;
@@ -10,18 +10,41 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Facades\DB;
 use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
-use Tests\old\Unit\UnitTestCase;
+use Tests\FeatureTestCase;
 
-class IndexTest extends UnitTestCase
+/**
+ * original_file = /www/zipto/app/Http/Controllers/Admin/DailyOrdersController.php
+ */
+class DailyOrdersControllerTest extends FeatureTestCase
 {
-    /**
-     * @test
-     * @group api-params-validate-query
-     * @group api-params-validate-query-2
-     * @group admin-daily-order-controller-index
-     * @return void
-     */
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel([]);
+    }
+
     public function testIndex()
+    {
+        $bodyList = array(
+            0 =>
+                array(
+                    'g' => '1680726692410',
+                    'perPage' => '50',
+                    'page' => '1',
+                ),
+        );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/daily-orders
+             * method = GET
+             * body = [{"g":"1680726692410","perPage":"50","page":"1"}]
+             */
+            $response = $this->adminSignIn()->json('GET', 'admin/daily-orders', $body);
+            $response->assertStatus(200);
+        }
+    }
+
+    public function testIndexWithParams()
     {
         $this->adminSignIn();
         $baseUrl = 'admin.daily-orders.index';

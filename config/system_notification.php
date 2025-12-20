@@ -3,6 +3,58 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '8da7b0db-53d5-4495-9692-d7846e872ee5',
+        'title' => [
+            'cn' => '至美通圣诞·元旦放假通知',
+            'en' => 'Zipto Christmas & New Year Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+岁末将至，辞旧迎新。感谢您在这一年对至美通的支持与信任，我们期待在新的一年里继续与您并肩前行，共谱新篇。<br><br>
+
+美国海外仓圣诞节 (Christmas)、元旦节 (New Year\'s Day) 放假安排：<br>
+圣诞节：美国时间12月25日周四（北京时间12月26日周五）放假1天。<br>
+元旦节：美国时间2026年1月1日周四（北京时间1月2日周五）放假1天。<br>
+放假期间，至美通美国海外仓暂停收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+中国公司元旦节 (New Year\'s Day) 放假安排：<br>
+北京时间2026年1月1日（周四）至3日（周六）放假调休，共3天。<br>
+1月4日（周日）上班。<br>
+放假期间，至美通深圳、长沙、宁波、上海、郑州等地的仓库暂停收货。客服团队白天正常值班（北京时间9：00-17：00）、晚班暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月09日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+As the year draws to a close, we bid farewell to the old and welcome the new. Thank you for your support and trust in Zipto throughout the year. We look forward to continuing our journey with you in the new year and writing new chapters together.<br><br>
+
+Holiday Schedule for US Overseas Warehouses (Christmas & New Year\'s Day):<br>
+Christmas: Closed for 1 day on Thursday, December 25th (US Time) / Friday, December 26th (Beijing Time).<br>
+New Year\'s Day: Closed for 1 day on Thursday, January 1st, 2026 (US Time) / Friday, January 2nd, 2026 (Beijing Time).<br>
+During the holidays, Zipto\'s US overseas warehouses will suspend receiving and shipping operations. Pickup schedules for various channels are subject to the actual arrangements of the respective carriers.<br><br>
+
+Holiday Schedule for Chinese Company (New Year\'s Day):<br>
+Closed for 3 days from Thursday, January 1st to Saturday, January 3rd, 2026 (Beijing Time), with adjusted working days.<br>
+Work resumes on Sunday, January 4th.<br>
+During the holidays, Zipto\'s warehouses in Shenzhen, Changsha, Ningbo, Shanghai, Zhengzhou, and other locations will suspend receiving goods. The customer service team will maintain normal daytime shifts (Beijing Time 9:00-17:00), while the night shift will be suspended.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 09, 2025',
+        ],
+        'end_at' => '2026-01-06',
+    ],
+    [
         'uuid' => '6b9a8c50-1ae9-418d-b324-48f9d306c0c8',
         'title' => [
             'cn' => '美国感恩节放假通知',
@@ -137,7 +189,7 @@ September 18, 2025',
 请您根据放假时间提前做好发货安排。<br>
 若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
 衷心感谢您的理解与支持！<br><br>
- 
+
 顺颂商祺<br>
 至美通供应链<br>
 2025年09月17日',
@@ -154,7 +206,7 @@ If you have any questions, please contact your Zipto sales manager.  <br>
 Thank you for your understanding and support!  <br><br>
 
 Best regards,  <br>
-Zipto Supply Chain <br> 
+Zipto Supply Chain <br>
 September 17, 2025',
         ],
         'end_at' => '2025-10-10',
@@ -177,7 +229,7 @@ September 17, 2025',
 请您根据放假时间提前做好发货安排。<br>
 若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
 衷心感谢您的理解与支持！<br><br>
- 
+
 顺颂商祺<br>
 至美通供应链<br>
 2025年08月15日',
@@ -194,7 +246,7 @@ If you have any questions, please contact your Zipto sales manager.  <br>
 We sincerely appreciate your understanding and support!  <br><br>
 
 Best regards,  <br>
-Zipto Supply Chain <br> 
+Zipto Supply Chain <br>
 August 15, 2025',
         ],
         'end_at' => '2025-09-04',
@@ -235,22 +287,22 @@ Best regards!',
         ],
         'content' => [
             'cn' => '尊敬的至美通客户： <br><br>
- 
+
 收到美国邮政通知，美国邮政渠道接口将于北京时间2025年08月11日22:00至23:00进行维护。如遇特殊情况时间有调整将另行通知。<br><br>
- 
+
 接口维护期间，将无法获取ZIPTO_EXP至美通快速小包和ZIPTO_EXP_PLUS至美通快速大包渠道单号（即无法成功确认对应渠道订单）。使用ERP做单的客户请暂停对应渠道的订单提交，直至维护结束。 <br><br>
- 
+
 请各位客户提前做好相关工作安排。如给您带来不便，敬请谅解。 <br><br>
- 
+
 若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
- 
+
 衷心感谢您的理解与支持！ <br><br>
- 
+
 顺颂商祺 <br><br>
- 
+
 至美通供应链 <br>
 2025年08月04日',
-            'en' => 'Dear Zipto Customer,  
+            'en' => 'Dear Zipto Customer,
 
 We have received notification from USPS that their interface will undergo maintenance from 22:00 to 23:00 (Beijing Time) on August 11, 2025. If there are any adjustments due to special circumstances, we will provide further updates accordingly.  <br><br>
 

@@ -1,56 +1,26 @@
 <?php
 
-namespace Http\Controllers\Admin\ReminderSortingControllerTest;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\AdminRole;
 use App\AdminUser;
 use App\OutboundOrder;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Mockery\MockInterface;
-use Tests\old\TestCase;
-use Tests\old\Traits\SignIn;
+use Illuminate\Foundation\Testing\WithFaker;
+use Tests\Traits\SignIn;
+use Tests\FeatureTestCase;
 
-// @codingStandardsIgnoreStart
-class IndexTest extends TestCase
+class ReminderSortingControllerTest extends FeatureTestCase
 {
-    // 重置数据
-    use DatabaseTransactions;
-
-    // 方便登陆
+    // 方便生成fake数据
+    use WithFaker;
+    // 方便登录
     use SignIn;
 
-    protected $url;
-
-    protected function setUp(): void
+    public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_CHANGE_BARCODE',
-                    'chinese_name' => 'CHARGE_NAME_CHANGE_BARCODE',
-                    'name' => 'CHARGE_NAME_CHANGE_BARCODE',
-                ],
-            ]);
-        });
-        if (!defined('LARAVEL_START')) {
-            define('LARAVEL_START', microtime(true));
-        }
-        $this->mock('message_server', function (MockInterface $mock) {
-            $mock->shouldReceive('createMessage')->withAnyArgs()->andReturn([]);
-        });
+       
 
         $this->url = route('admin.reminder-sorting.index');
         // 设置当前时区
@@ -64,7 +34,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex1()
+    public function testIndexWhenOutboundOrder()
     {
         // 默认登陆超级管理员
         $this->adminSignIn();
@@ -111,7 +81,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex2()
+    public function testIndexWhenBulkOutboundOrder()
     {
         // 默认登陆超级管理员
         $this->adminSignIn();
@@ -158,7 +128,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex3()
+    public function testIndexWhenWrongWarehouse()
     {
         // 测试不同的仓库
         $adminUser = AdminUser::query()->first();
@@ -201,7 +171,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex4()
+    public function testIndexWhenWrongAdminRole()
     {
         // 测试不同的角色
         $adminUser = AdminUser::query()->first();
@@ -249,7 +219,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex5()
+    public function testIndexWhenWrongTime()
     {
         // 设置当前时区
         Carbon::setTestNow(Carbon::parse(date('Y-m-d') . ' 10:00:00', 'Etc/GMT+6'));
@@ -289,7 +259,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index-ok
      * @return void
      */
-    public function testIndex6()
+    public function testIndexWhenWrongTimeCreated()
     {
         $this->adminSignIn();
 
@@ -345,7 +315,7 @@ class IndexTest extends TestCase
      * @group test-reminder-sorting-controller-index7-ok
      * @group test-reminder-sorting-controller-index-ok
      */
-    public function testIndex7()
+    public function testIndexWhenWrongPermissions()
     {
         $adminUser = AdminUser::create([
             'username' => '测试管理员',
@@ -373,4 +343,3 @@ class IndexTest extends TestCase
         Carbon::setTestNow();
     }
 }
-// @codingStandardsIgnoreEnd

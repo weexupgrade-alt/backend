@@ -381,7 +381,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
         if ($url == null) {
             Helper::WriteLog(
-                'kafka_outbound_delivery_box_label_to_pdf',
+                'kafka_outbound_label_to_pdf',
                 "skiped boxId : " . $this->id . " label_image_url is null "
             );
             return false;
@@ -408,7 +408,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $message['labelMd5Suffix'] = $this->label_md5;
 
         Helper::WriteLog(
-            'kafka_outbound_delivery_box_label_to_pdf',
+            'kafka_outbound_label_to_pdf',
             "DeliveryBoxId : " . $this->id . " dispatched message to kafka :  " . json_encode($message)
         );
 

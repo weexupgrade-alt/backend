@@ -7,6 +7,7 @@ use App\Services\Global\SequinModelGlobalCaching\AggregationRelationCacheObserve
 use App\Services\Global\SequinModelGlobalCaching\CommodityWarehouseGlobalCacheTrait;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use OwenIt\Auditing\Contracts\Auditable;
 
 /**
@@ -138,6 +139,44 @@ class CommodityWarehouse extends AppModel implements Auditable
             ]);
         }
         return $return;
+    }
+
+    /**
+     * 批量获取数据
+     * @param array $warehouseAndCommodityIds
+     * @return Collection
+     */
+    public static function multipleByWarehouseAndCommodityIdGetData(array $warehouseAndCommodityIds): Collection
+    {
+        if (empty($warehouseAndCommodityIds)) {
+            return collect();
+        }
+        $result = collect();
+
+        // 每 1000 组 warehouse_id + commodity_id 分块查询
+        $chunks = array_chunk($warehouseAndCommodityIds, 1000);
+        $inRaws = $bindings = [];
+        foreach ($chunks as $chunk) {
+            foreach ($chunk as $warehouseAndCommodityId) {
+                if (!isset($warehouseAndCommodityId['warehouse_id']) || !isset($warehouseAndCommodityId['commodity_id'])) {
+                    continue;
+                }
+                $inRaws[] = '(?, ?)';
+                $bindings[] = $warehouseAndCommodityId['warehouse_id'];
+                $bindings[] = $warehouseAndCommodityId['commodity_id'];
+            }
+            if (empty($inRaws)) {
+                continue;
+            }
+            $inParams = implode(', ', $inRaws);
+            $rs = self::query()
+                ->whereRaw("(warehouse_id,commodity_id) in ({$inParams})", $bindings)
+                ->get();
+            $result = $result->merge($rs);
+        }
+        return $result->keyBy(function ($item) {
+            return "{$item->warehouse_id}-{$item->commodity_id}";
+        });
     }
 
     public static function boot(): void

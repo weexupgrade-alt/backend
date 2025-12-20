@@ -1,52 +1,174 @@
 <?php
 
-namespace Http\Controllers\Admin\ReturnOrdersController;
+namespace Tests\Unit\Http\Controllers\Admin;
 
+use App\AdminUser;
+use App\OrderAddress;
+use App\ReturnOrder;
+use App\Warehouse;
 use App\Commodity;
 use App\InboundOrderStocktake;
-use App\OrderAddress;
 use App\OrderItem;
-use App\ReturnOrder;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Tests\old\TestCase;
-use Tests\old\Traits\SignIn;
+use Tests\Traits\SignIn;
+use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
+use Tests\FeatureTestCase;
 
-class FilterStockingStateTest extends TestCase
+
+class ReturnOrdersControllerTest extends FeatureTestCase
 {
-    // 重置数据
-    use DatabaseTransactions;
-    // 方便登陆
     use SignIn;
 
-    // 主要 测试清点中状态的筛选情况
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ],
-                [
-                    'key' => 'CHARGE_NAME_HANDLE',
-                    'chinese_name' => 'CHARGE_NAME_HANDLE',
-                    'name' => 'CHARGE_NAME_HANDLE',
-                ],
+        $this->mockUserPanel([]);
+    }
+
+    /**
+     * 批量订单id查询
+     * @test
+     * @group zpc-0604
+     * @return void
+     */
+    public function testIndexWhenBatchOrderIdQuery()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+
+        $adminuser = AdminUser::query()->first();
+        $adminuser->default_warehouse = $warehouse->id;
+        $adminuser->save();
+
+        $orderLists = [
+            'order1' => factory(ReturnOrder::class)->create([
+                'warehouse_id' => $warehouse->id,
+            ]),
+            'order2' => factory(ReturnOrder::class)->create([
+                'warehouse_id' => $warehouse->id,
+            ]),
+        ];
+        foreach ($orderLists as $key => $value) {
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $value->id,
+                'orderable_type' => ReturnOrder::class
             ]);
-        });
-        if (!defined('LARAVEL_START')) {
-            define('LARAVEL_START', microtime(true));
         }
-        $this->artisan('migrate');
+
+        $this->adminSignIn();
+        // 查询单个
+        $response = $this->get('/admin/return-orders?' . http_build_query([
+                'queryOrderId' => $orderLists['order1']->orderId
+            ]));
+
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(1, $content['data']['total']);
+
+        // 查询两个
+        $response = $this->get('/admin/return-orders?' . http_build_query([
+                'queryOrderId' => $orderLists['order1']->orderId . ',' . $orderLists['order2']->orderId
+            ]));
+
+        $response->assertOk();
+        $content = json_decode($response->content(), true);
+        $this->assertEquals(2, $content['data']['total']);
+    }
+
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
+     * @return void
+     */
+    public function testIndex()
+    {
+        $this->adminSignIn();
+
+        $baseUrl = 'admin.return-orders.index';
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertOk();
+
+        $url = route($baseUrl, [
+            'queryUserId' => 'zxc'
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('客户ID 必须是个整数', $content['message']);
+
+        $url = route($baseUrl, [
+           'exportExcel' => 'zxc',
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
+
+        $url = route($baseUrl, [
+           'warehouseId' => 'zxc',
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('warehouse id 必须是个整数', $content['message']);
+
+        // 验证一下时间范围
+        foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $key => $message) {
+            $resposne = $this->get(route($baseUrl, [
+                'queryDateRange' => $key
+            ]));
+            $resposne->assertStatus(400);
+            $content = json_decode($resposne->content(), true);
+            $this->assertEquals($message, $content['message']);
+        }
+
+        $resposne = $this->get(route($baseUrl, [
+            'queryDateRange' => GeneralParameterValidationParamsTest::validateRangeDateSuccessCondition()
+        ]));
+        $resposne->assertOk();
+    }
+
+    public function testPutAway()
+    {
+        $this->adminSignIn();
+
+        $baseUrl = 'admin.return-orders.put-away';
+        $url = route($baseUrl);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+    }
+
+    /**
+     * @test
+     * @group api-params-validate-query
+     * @group api-params-validate-query-2
+     * @return void
+     */
+    public function testShow()
+    {
+        $this->adminSignIn();
+
+        $baseUrl = 'admin.return-orders.show';
+        $url = route($baseUrl, [
+            'return_order' => 'zxc'
+        ]);
+        $response = $this->get($url);
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertEquals('id 必须是个整数', $content['message']);// @codingStandardsIgnoreLine
+
+        $order = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+            'orderable_type' => ReturnOrder::class
+        ]);
+        $url = route($baseUrl, [
+            'return_order' => $order->id
+        ]);
+        $response = $this->get($url);
+        $response->assertOk();
     }
 
     /**
@@ -54,7 +176,7 @@ class FilterStockingStateTest extends TestCase
      * @group admin-filter-return-order-stocking-test
      * @return void
      */
-    public function testFilterReturnOrderStocking()
+    public function testIndexWhenFilterReturnOrderStocking()
     {
         $returnOrder1 = factory(ReturnOrder::class)->create([
             'warehouse_id' => 1,

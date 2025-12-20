@@ -1534,6 +1534,13 @@ class ShippingChannel
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
+        if (!$key) {
+            if ($noException) {
+                return null;
+            } else {
+                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+            }
+        }
         // 获取渠道的配置信息 从数据库获取
         // 从中心缓存渠道表数据，会直接从缓存中读取到数据
         $channelConfig = ChannelsConfig::query()->where('key', $key)->first();
@@ -2367,17 +2374,15 @@ class ShippingChannel
         if (!$this->hasBlockArea()) {
             return [];
         }
+        $blocKey = $this->getAttribute('block_area_table');
         // 如果用户面板从文件获取数据的话，直接返回
         if (ChannelsBlockArea::$isUserPanelGetDataForFile) {
-            return config('shipping.block_area') ?? [];
+            return config('shipping.block_area')[$blocKey] ?? [];
         }
-        return ChannelsBlockArea::query()
-            ->get()
-            ->keyBy('key')
-            ->map(function ($item) {
-                return $item->block_area;
-            })
-            ->toArray();
+        $data = ChannelsBlockArea::query()
+            ->where('key', $blocKey)
+            ->first();
+        return $data->block_area ?? [];
     }
 
     /**

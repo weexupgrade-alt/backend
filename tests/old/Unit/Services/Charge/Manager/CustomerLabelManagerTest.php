@@ -56,8 +56,8 @@ class CustomerLabelManagerTest extends FeatureTestCase
      */
     public function testGetHandleCharge()
     {
-        // 2026年1月1日之前沿用历史处理费
-        Carbon::setTestNow('2025-12-31');
+        // 2026年2月1日之前沿用历史处理费
+        Carbon::setTestNow('2026-01-31');
         $testList = [
             ['charge_base' => 0.8, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0],
             ['charge_base' => 1, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 450, 'material_weight' => 450, 'tray_count' => 0],
@@ -98,8 +98,8 @@ class CustomerLabelManagerTest extends FeatureTestCase
             $charge = $manager->getHandleCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
-        // 设置当前日期为2026年1月1日
-        Carbon::setTestNow('2026-01-01');
+        // 设置当前日期为2026年2月1日
+        Carbon::setTestNow('2026-02-01');
         $testList = [
             ['charge_base' => 1, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 1],
             ['charge_base' => 1.3, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 2],
