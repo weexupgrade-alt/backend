@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
+use App\Console\Commands\Manuals\Clear\ClearOutbound\TimeClearOutboundField;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -531,6 +532,8 @@ class Kernel extends ConsoleKernel
         ClearLabelOss20251112::class, // 清理过期label
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
+
+        TimeClearOutboundField::class, // 备份出库单需要清理字段的数据。
     ];
 
     /**
