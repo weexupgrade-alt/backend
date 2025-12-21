@@ -246,7 +246,7 @@ class OutboundOrdersController extends BaseController
 
         if ($SKU) {
             $removeTime = true;
-            $ordersQuery->bySKU($SKU);
+            $ordersQuery->bySKU($SKU, null, null, $this->user->id);
         }
 
 
