@@ -281,6 +281,29 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
     }
 
     /**
+     * 测试更新财务交易（包含新字段）
+     * @return void
+     */
+    public function testUpdateWhenConfirm()
+    {
+        $transaction = factory(FinancialTransaction::class)->state('virtual_recharge')->create();
+        $updateData = $transaction->toArray();
+        $updateData['remark'] = 'Updated remark';
+        $updateData['amount'] = 100.50;
+        $updateData['refund_dimension'] = 'warehouse';
+        $updateData['refund_warehouse_id'] = 2;
+        $updateData['refund_inbound_orders'] = 'IB003';
+        $updateData['confirm'] = true;
+
+        $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $transaction->id, $updateData);
+        $response->assertStatus(200);
+
+        $transaction->refresh();
+        $this->assertEquals('Updated remark', $transaction->remark);
+        $this->assertEquals(100.50, $transaction->amount);
+        $this->assertEquals(FinancialTransaction::STATE_PENDING_REVIEW, $transaction->state);
+    }
+    /**
      * 测试创建虚拟充值草稿
      * @return void
      */

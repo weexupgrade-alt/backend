@@ -119,6 +119,53 @@ class SurchargeReaderTest extends UnitTestCase
         $this->assertIsArray($result);
         $this->assertArrayHasKey('users', $result);
         $this->assertArrayHasKey('charge_items', $result);
+        $this->assertNotEmpty($result['charge_items']);
+        $this->assertArrayHasKey('hash', $result);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SurchargeReader
+     * 测试 checkData 方法 - 费用项目验证
+     */
+    public function testCheckDataWithCustomChargeItems()
+    {
+        $reader = new SurchargeReader();
+
+        $data = [
+            'users' => [],
+            'charge_items' => ['自定义计算方法-测试']
+        ];
+
+        $result = $reader->checkData($this->admin->id, $data);
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('users', $result);
+        $this->assertArrayHasKey('charge_items', $result);
+        $this->assertNotEmpty($result['charge_items']);
+        $this->assertArrayHasKey('hash', $result);
+    }
+
+    /**
+     * @test
+     * @group Unit/Services
+     * @group SurchargeReader
+     * 测试 checkData 方法 - 费用项目验证
+     */
+    public function testCheckDataWithWrongChargeItems()
+    {
+        $reader = new SurchargeReader();
+
+        $data = [
+            'users' => [],
+            'charge_items' => ['出库单-测试费']
+        ];
+
+        $result = $reader->checkData($this->admin->id, $data);
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('users', $result);
+        $this->assertEmpty($result['charge_items']);
         $this->assertArrayHasKey('hash', $result);
     }
 
