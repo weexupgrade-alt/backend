@@ -371,7 +371,8 @@ class OutboundOrderManager extends ChargeManager
             $handleCharge = max($handleCharge, $charge);
 
             // 2026年2月1日之前沿用历史处理费
-            if (Carbon::now()->lt(Carbon::parse('2026-02-01'))) {
+            // @codingStandardsIgnoreLine
+            if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 1,
                     Warehouse::CURRENCY_CAD => 1,

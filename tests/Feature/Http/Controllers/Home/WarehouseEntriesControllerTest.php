@@ -280,6 +280,177 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 进行一个数据量超大的测试
+     * @return void
+     */
+    public function testStoreFailWhenBoxItemTooMany()
+    {
+        $user = User::query()->find(80000);
+        $url = route('home.warehouse-entries.store');
+        // 整理一下数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 整理请求数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    // 1500个箱子，每个箱子里面有1个商品， 那么就是 1500 个产品数据插入，以及 1500个箱子数据插入，3000个数据插入，超过了限制
+                    [
+                        'count' => 1500,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ],
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '箱子以及箱子物品数量过多，请使用批量创建功能来进行创建或修改。',
+        ]);
+
+        // 创建一个正常的
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    // 1500个箱子，每个箱子里面有1个商品， 那么就是 1500 个产品数据插入，以及 1500个箱子数据插入，3000个数据插入，超过了限制
+                    [
+                        'count' => 1000,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ],
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertOk();
+    }
+
+    /**
+     * @test
+     * 先测试一个普通的创建入库单主要看下 item_count 写入是否正常
+     * @group test-warehouse-entry-store-item-count-ok
+     * @group zpc-test-231227
+     */
+    public function testStoreWhenItemCountOk(): void
+    {
+        $user = User::query()->find(80000);
+        $url = route('home.warehouse-entries.store');
+        // 整理一下数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 整理请求数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    [
+                        'box_id' => 1,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 2,
+                            ]
+                        ]
+                    ],
+                    [
+                        'box_id' => 2,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity2->id,
+                                'count' => 3,
+                            ]
+                        ]
+                    ]
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertOk();
+        // 看下头程单 item_count 数量是否正确
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $this->assertEquals(5, $entry->item_count);
+
+        // 好，创建没问题， item_count 成功写入，那么试一下修改，修改头程单的时候，item_count 是否会自动更新
+        $url = '/home/warehouse-entries/' . $entry->id;
+        // 整理修改数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    [
+                        'box_id' => 1,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 12,
+                            ]
+                        ]
+                    ],
+                    [
+                        'box_id' => 2,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity2->id,
+                                'count' => 13,
+                            ]
+                        ]
+                    ]
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->patch($url, $request);
+        $response->assertOk();
+        $entry->refresh();
+        // 验证下数据准确性
+        $this->assertEquals(25, $entry->item_count);
+    }
+
+    /**
      * @return void
      */
     public function testShow()
