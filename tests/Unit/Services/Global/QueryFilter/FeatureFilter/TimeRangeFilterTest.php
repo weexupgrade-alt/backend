@@ -9,7 +9,6 @@ use Illuminate\Http\Request;
 use Tests\TestCase;
 use Tests\UnitTestCase;
 
-
 class TimeRangeFilterTest extends UnitTestCase
 {
     private TimeRangeFilter $filter;
@@ -115,7 +114,7 @@ class TimeRangeFilterTest extends UnitTestCase
      * Resolve when no filters are provided.
      * @return void
      */
-    public function testResolveDefaultRangeSuccess(): void
+    public function testResolveWhenDefaultRange(): void
     {
         Carbon::setTestNow(Carbon::parse('2024-03-15 08:30:00'));
         $request = Request::create('/test', 'GET', []);

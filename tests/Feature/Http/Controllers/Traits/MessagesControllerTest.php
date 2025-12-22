@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\Message;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -59,6 +60,59 @@ class MessagesControllerTest extends FeatureTestCase
             ->assertSee((string)$messageAgo->id);
     }
 
+    /**
+     * 管理端默认只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3MonthsForAdmin()
+    {
+        $recipientId = $this->getAdminRecipientId();
+
+        $messageToday = $this->createMessage([
+            'recipient_id' => $recipientId,
+            'recipient_type' => 'admin',
+        ]);
+
+        $messageAgo = $this->createMessage([
+            'recipient_id' => $recipientId,
+            'recipient_type' => 'admin',
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.messages.index'));
+
+        $response->assertSee((string)$messageToday->id)
+            ->assertDontSee((string)$messageAgo->id);
+    }
+
+    /**
+     * 管理端 SKU/条码筛选不再只看三个月
+     */
+    public function testIndexWhenSkuFilterNotLimited3MonthsForAdmin()
+    {
+        $recipientId = $this->getAdminRecipientId();
+        $sku = 'ADMIN-MSG-SKU-001';
+
+        $messageToday = $this->createMessage([
+            'recipient_id' => $recipientId,
+            'recipient_type' => 'admin',
+            'SKU' => $sku,
+        ]);
+
+        $messageAgo = $this->createMessage([
+            'recipient_id' => $recipientId,
+            'recipient_type' => 'admin',
+            'SKU' => $sku,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.messages.index', [
+            'multiSkuOrBarCode' => $sku,
+        ]));
+
+        $response->assertSee((string)$messageToday->id)
+            ->assertSee((string)$messageAgo->id);
+    }
+
     private function createMessage(array $attributes = []): Message
     {
         $message = new Message();
@@ -83,5 +137,11 @@ class MessagesControllerTest extends FeatureTestCase
         $message->save();
 
         return $message;
+    }
+
+    private function getAdminRecipientId(): int
+    {
+        $adminUser = AdminUser::find(1);
+        return $adminUser ? $adminUser->id : 1;
     }
 }

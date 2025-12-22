@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
 
-
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/OutboundOrdersController.php
  */

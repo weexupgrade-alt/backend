@@ -12,7 +12,6 @@ use App\Helper;
  */
 class TimeRangeFilter
 {
-
     /**
      * 解析时间范围并返回 [indexFrom, indexTo, exportFrom, exportTo, shouldApply]。
      * - 有 queryDateRange：校验跨度 ≤ 3 个月，按用户时间。
@@ -115,5 +114,4 @@ class TimeRangeFilter
 
         return true;
     }
-
 }

@@ -21,7 +21,6 @@ use Tests\Traits\SignIn;
 
 class UserPanelControllerTest extends FeatureTestCase
 {
-
     // 方便生成fake数据
     use WithFaker;
 

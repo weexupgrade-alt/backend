@@ -66,7 +66,7 @@ class InventoryLogsController extends BaseController
                 return $query->from((new WarehouseStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
                     ->where(function ($query) use ($containerId) {
                         $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
-                });
+                    });
             });
         }
 

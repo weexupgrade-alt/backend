@@ -401,11 +401,6 @@ parameters:
 			path: app/Http/Controllers/Admin/ScatteredPutAwayController.php
 
 		-
-			message: "#^Relation 'order' is not found in App\\\\DeprecatedUserStatement model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/UserStatementsController.php
-
-		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
