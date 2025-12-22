@@ -111,7 +111,7 @@ class SurchargeReaderTest extends UnitTestCase
         
         $data = [
             'users' => [],
-            'charge_items' => ['测试费用项目']
+            'charge_items' => ['出库单-运费']
         ];
         
         $result = $reader->checkData($this->admin->id, $data);
