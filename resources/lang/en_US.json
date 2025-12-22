@@ -3074,5 +3074,6 @@
   "warehouse.no_stocktake_data_found": "Inventory receipt: :entryId, corresponding inventory data does not exist",
   "sf.platform-order-cannot-delete-here": "The order has been sent to a third-party partner platform and cannot be modified.",
   "outbound-orders.duplicate.warehouse-mismatch": "The original order warehouse is inconsistent with the current default warehouse and duplicate is not supported.",
+  "warehouse-entries.store.too-many-boxes": "There are too many boxes and items in the boxes. Please use the batch creation function to create or modify them.",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

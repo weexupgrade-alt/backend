@@ -233,7 +233,7 @@ class OutboundOrdersController extends BaseController
         }
 
         if ($SKU) {
-            $ordersQuery->bySKU($SKU);
+            $ordersQuery->bySKU($SKU, null, null, $this->user->id);
         }
 
         [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)

@@ -5,6 +5,7 @@ namespace App\Console\Commands\Ones\Release\Acl;
 use Illuminate\Console\Command;
 use App\Models\Acl\AdminPermission;
 use Illuminate\Console\ConfirmableTrait;
+use Illuminate\Support\Facades\DB;
 
 class ImportAdminPermissionsToDatabase extends Command
 {
@@ -15,11 +16,19 @@ class ImportAdminPermissionsToDatabase extends Command
 
     public function handle()
     {
-        $permissionConfig = require base_path('config/admin_permissions.php');
-        AdminPermission::truncate();
+        try {
+            DB::beginTransaction();
+            $permissionConfig = require base_path('config/admin_permissions.php');
+            AdminPermission::truncate();
 
-        $this->importPermissionTree($permissionConfig, null);
-        $this->info('Permissions imported successfully!');
+            $this->importPermissionTree($permissionConfig, null);
+            DB::commit();
+
+            $this->info('Permissions imported successfully!');
+        } catch (\Throwable $th) {
+            DB::rollBack();
+            $this->error('Failed to import permissions: ' . $th->getMessage());
+        }
     }
 
     private function importPermissionTree(array $permissions, AdminPermission|null $parent)

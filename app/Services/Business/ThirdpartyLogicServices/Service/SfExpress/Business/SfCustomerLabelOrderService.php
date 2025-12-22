@@ -475,10 +475,10 @@ class SfCustomerLabelOrderService extends SfService
         }
 
         // 检查物流渠道是否支持 顺丰这边同意会传 carrier & carrier_product 字段
-        if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
-            /** @psalm-suppress InvalidArgument */
-            throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
-        }
+        // if ($validatedData['carrier_product'] && !SfTools::checkBulkSupportLogisticsProduct(SfTools::mapWarehouseCode($validatedData['warehouse_code']), $validatedData['carrier_product'])) {
+        //     /** @psalm-suppress InvalidArgument */
+        //     throw new LogicException(SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['message'], SfExpressController::ERROR_CARRIER_NOT_SUPPORTED['code']);
+        // }
     }
 
     /**

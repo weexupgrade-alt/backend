@@ -36,6 +36,9 @@ use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
 use Exception;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -445,6 +448,9 @@ trait WarehouseEntriesController
     {
         $data = $request->validated();
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        InboundOrderBox::validateTooManyBoxes($data['boxes']);
+
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
@@ -452,29 +458,8 @@ trait WarehouseEntriesController
             $warehouseEntry = new $warehouseEntryModelName($data);
             $warehouseEntry->save();
 
-            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
-
-            // 记录item 总数
-            $itemCount = 0;
-            $boxId = 0;
-            foreach ($data['boxes'] as $value) {
-                for ($i = 0; $i < $value['count']; $i++) {
-                    $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
-                    }
-                    $warehouseEntry->boxes()->save($box);
-                }
-            }
+            // 批量创建箱子以及物品数据
+            $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes']);
             // 保存 item 总数
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
@@ -489,6 +474,9 @@ trait WarehouseEntriesController
 
         $data = $request->validated();
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        InboundOrderBox::validateTooManyBoxes($data['boxes']);
+
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
             $warehouseEntry->items()->each(function ($item) {
@@ -498,30 +486,8 @@ trait WarehouseEntriesController
                 $box->delete();
             });
 
-            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
+            $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes']);
 
-            // 记录 item 总数
-            $itemCount = 0;
-            $boxId = 0;
-            foreach ($data['boxes'] as $value) {
-                for ($i = 0; $i < $value['count']; $i++) {
-                    $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
-                    }
-                    $warehouseEntry->boxes()->save($box);
-                }
-            }
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
         });
@@ -557,6 +523,11 @@ trait WarehouseEntriesController
             $data['remark'] = $remark;
         }
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        if (array_key_exists('boxes', $data)) {
+            InboundOrderBox::validateTooManyBoxes($data['boxes']);
+        }
+
         DB::transaction(function () use ($warehouseEntry, $data) {
             // 拿取头程现在的状态， 来决定新创建箱子的状态
             $boxState = $warehouseEntry->state == InboundOrder::STATE_DRAFT ?
@@ -573,34 +544,8 @@ trait WarehouseEntriesController
                     $box->delete();
                 });
 
-                $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-                $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
+                $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes'], $boxState);
 
-                // 记录商品总数
-                $itemCount = 0;
-                $boxId = 0;
-                foreach ($data['boxes'] as $value) {
-                    for ($i = 0; $i < $value['count']; $i++) {
-                        $boxId += 1;
-                        $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                        $box->entry_id = $warehouseEntry->id;
-                        $box->save();
-                        // 根据头程单的状态，来确认重新创建的箱的状态
-                        $box->state = $boxState;
-                        $box->save();
-
-                        foreach ($value['items'] as $item) {
-                            $boxItem = new $warehouseEntryBoxItemModelName([
-                                'commodity_id' => $item['id'],
-                                'count' => $item['count']
-                            ]);
-                            $itemCount += $item['count'];
-                            $box->items()->save($boxItem);
-                        }
-
-                        $warehouseEntry->boxes()->save($box);
-                    }
-                }
                 $warehouseEntry->item_count = $itemCount;
                 $warehouseEntry->save();
             }

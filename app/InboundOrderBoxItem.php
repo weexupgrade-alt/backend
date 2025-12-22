@@ -45,10 +45,24 @@ class InboundOrderBoxItem extends Model implements Auditable
     use \OwenIt\Auditing\Auditable;
     use SoftDeletes;
 
-    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count'];
+    protected $fillable = ['commodity_id', 'is_imported_in_order', 'count', 'box_id', 'id'];
     protected $appends = [];
 
     //protected $table = 'v2_warehouse_entry_box_items';
+
+    // 数据批量插入之前，模型调用此函数来手动调用对应laravel 事件
+    public function batchInsertBeforeEvent(): void
+    {
+        event('eloquent.saving: ' . get_class($this), $this);
+        event('eloquent.creating: ' . get_class($this), $this);
+    }
+
+    // 数据批量插入之后，模型调用此函数来手动调用对应laravel 事件
+    public function batchInsertAfterEvent(): void
+    {
+        event('eloquent.created: ' . get_class($this), $this);
+        event('eloquent.saved: ' . get_class($this), $this);
+    }
 
     public static function boot()
     {
