@@ -147,6 +147,7 @@ class SpecialRefundReader extends ExcelReader
                 // 订单导出成功 解除软删状态
                 $this->order->deleted_at = null;
                 $this->order->save();
+                $this->order->runEvent('submit');
                 Redis::del($redisKey);
             }
             DB::commit();

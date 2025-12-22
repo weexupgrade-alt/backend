@@ -954,6 +954,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
             '客户ID',
             '币种',
             '扣费金额',
+            '一级分类',
             '扣费名目',
             '备注'
         ];
@@ -963,6 +964,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
                 80000,
                 'USD',
                 1,
+                '出库单',
                 '运费'
             ]
         ];

@@ -2,6 +2,15 @@
 
 //@codingStandardsIgnoreStart
 return [
+    'charge_packages_map' => [
+        '入库单' => 'inbound_order',
+        '退仓计划' => 'return_plan',
+        '退件订单' => 'return_order',
+        '出库单' => 'outbound_order',
+        '仓储' => 'storage',
+        '产品弃置' => 'discard_commodity',
+        '自定义计算方法' => 'custom',
+    ],
     'filters' => [
         // 列表筛选审核额度
         'review_amount' => [

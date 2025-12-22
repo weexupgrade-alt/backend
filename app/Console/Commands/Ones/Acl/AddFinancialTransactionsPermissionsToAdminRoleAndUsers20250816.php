@@ -211,7 +211,7 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816 extends Com
                             ],
                             [
                                 'group' => 'financial-transactions',
-                                'permission' => 'admin.financial-transactions.delete',
+                                'permission' => 'admin.financial-transactions.destroy',
                                 'admin_attributes' => 'r.admin_rule.password_verify == 1',
                                 'attributes' => null,
                                 'effect' => 'allow',
@@ -302,7 +302,7 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816 extends Com
                             ],
                             [
                                 'group' => 'financial-transactions',
-                                'permission' => 'admin.financial-transactions.delete',
+                                'permission' => 'admin.financial-transactions.destroy',
                                 'admin_attributes' => 'r.admin_rule.password_verify == 1',
                                 'attributes' => null,
                                 'effect' => 'allow',
@@ -384,7 +384,7 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816 extends Com
                             ],
                             [
                                 'group' => 'financial-transactions',
-                                'permission' => 'admin.financial-transactions.delete',
+                                'permission' => 'admin.financial-transactions.destroy',
                                 'admin_attributes' => 'r.admin_rule.password_verify == 1',
                                 'attributes' => null,
                                 'effect' => 'allow',

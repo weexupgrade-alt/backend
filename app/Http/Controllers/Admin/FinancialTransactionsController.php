@@ -91,7 +91,7 @@ class FinancialTransactionsController extends BaseController
             $removeTime = true;
         }
 
-        if ($queryReviewAmount) {
+        if ($queryReviewAmount != null) {
             $reviewAmountConfig = config('financial')['filters']['review_amount'] ?? [];
             if (isset($reviewAmountConfig[$queryReviewAmount])) {
                 $amountRange = $reviewAmountConfig[$queryReviewAmount];
@@ -598,6 +598,13 @@ class FinancialTransactionsController extends BaseController
                 $transaction->validateStatements();
             }
             $transaction->updateReviewer();
+
+            // 立即确认
+            if ($request->input('confirm')) {
+                if ($transaction->canSubmit()) {
+                    $transaction->runEvent('submit');
+                }
+            }
         });
         return $this->response();
     }

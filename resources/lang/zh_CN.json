@@ -2988,6 +2988,7 @@
   "financial-transactions.excel-header.surcharge-amount": "扣费金额",
   "financial-transactions.excel-header.surcharge-charge-item": "扣费名目",
   "financial-transactions.excel-header.surcharge-remark": "备注",
+  "financial-transactions.excel-header.surcharge-package": "一级分类",
   "financial-transactions.excel-header.refund-remark": "返款备注",
   "financial-transactions.import-type.unkown": "未知的批量返款类型",
   "financial-transactions.human-state.draft": "草稿",

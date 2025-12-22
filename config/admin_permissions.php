@@ -2367,7 +2367,7 @@ return [
                     'admin.financial-transactions.revert',
                     'admin.financial-transactions.edit',
                     'admin.financial-transactions.update',
-                    'admin.financial-transactions.delete',
+                    'admin.financial-transactions.destroy',
                 ],
                 'related_menus' => [
                     'financial-management' => [
@@ -2388,7 +2388,7 @@ return [
                     'admin.financial-transactions.revert',
                     'admin.financial-transactions.edit',
                     'admin.financial-transactions.update',
-                    'admin.financial-transactions.delete'
+                    'admin.financial-transactions.destroy'
                 ],
             ],
             [
@@ -2403,7 +2403,7 @@ return [
                     'admin.financial-transactions.revert',
                     'admin.financial-transactions.edit',
                     'admin.financial-transactions.update',
-                    'admin.financial-transactions.delete',
+                    'admin.financial-transactions.destroy',
                 ],
             ],
             [

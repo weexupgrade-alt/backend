@@ -107,7 +107,7 @@ class AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816Test extends
 
         $this->assertDatabaseHas('admin_role_permissions', [
             'role_id' => $role->id,
-            'permission' => 'admin.financial-transactions.delete',
+            'permission' => 'admin.financial-transactions.destroy',
             'warehouse_id' => $warehouse->id,
         ]);
 

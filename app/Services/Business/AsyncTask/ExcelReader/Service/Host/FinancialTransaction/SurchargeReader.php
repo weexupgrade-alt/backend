@@ -26,6 +26,7 @@ class SurchargeReader extends ExcelReader
             (string)__('financial-transactions.excel-header.user-id') => 'user_id',
             (string)__('financial-transactions.excel-header.currency') => 'currency',
             (string)__('financial-transactions.excel-header.surcharge-amount') => 'amount',
+            (string)__('financial-transactions.excel-header.surcharge-package') => 'package',
             (string)__('financial-transactions.excel-header.surcharge-charge-item') => 'charge_item',
             (string)__('financial-transactions.excel-header.surcharge-remark') => 'remark',
         ];
@@ -65,15 +66,25 @@ class SurchargeReader extends ExcelReader
         }
 
         if (!empty($data['charge_items'])) {
-            $chargeNames = app('user_panel')->getChargeNames();
+            $chargeNames = app('user_panel')->getSurchargeNames();
+            $chargePackagesMap = config('financial')['charge_packages_map'] ?? [];
             foreach ($data['charge_items'] as $charge_name) {
-                $charge_items[$charge_name] = Arr::first($chargeNames, function ($value) use ($charge_name) {
-                    if (app()->getLocale() == 'zh_CN') {
-                        return $charge_name == ($value['chinese_name'] ?? null);
+                list($package, $itemName) = explode("-", $charge_name);
+                $packageKey = $chargePackagesMap[$package] ?? null;
+                if (!$packageKey) {
+                    continue;
+                }
+                if (isset($chargeNames[$packageKey])) {
+                    if ($packageKey == 'custom') {
+                        $charge_items[$charge_name] = Arr::first($chargeNames[$packageKey]);
                     } else {
-                        return $charge_name == ($value['name'] ?? null);
+                        foreach ($chargeNames[$packageKey] as $chargeItem) {
+                            if ($itemName == $chargeItem['name']) {
+                                $charge_items[$charge_name] = $chargeItem;
+                            }
+                        }
                     }
-                });
+                }
             }
         }
 
@@ -143,6 +154,7 @@ class SurchargeReader extends ExcelReader
                 // 订单导出成功 解除软删状态
                 $this->order->deleted_at = null;
                 $this->order->save();
+                $this->order->runEvent('submit');
                 Redis::del($redisKey);
             }
             DB::commit();

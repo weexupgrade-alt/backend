@@ -1423,7 +1423,8 @@ class UserPanelService
     {
         return $this->request("getSurchargeNames", "GET", "/financial_transactions/charge_names", [
             'query' => [
-                'language' => app()->getLocale()
+                'language' => app()->getLocale(),
+                'currency' => Warehouse::CURRENCY_USD
             ]
         ], 'data', 'throw');
     }
