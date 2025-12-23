@@ -9,8 +9,8 @@ use App\Http\Requests\Admin\UsersController\ReviewDiscountsRequest;
 use App\Http\Requests\Admin\UsersController\ShowChangeStateRequest;
 use App\Http\Requests\Admin\UsersController\ShowDiscountsRequest;
 use App\Rules\IntegerArray;
-use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +38,7 @@ class UsersController extends BaseController
         $phone = $request->input('phone');
         $state = $request->input('state');
         $currency = $request->input('currency');
+        $queryDateRange = $request->input('queryDateRange');
         $queryName = $request->input('queryName');
         $usersQuery = User::query()
             ->orderBy('id', 'desc');
@@ -65,13 +66,12 @@ class UsersController extends BaseController
             $usersQuery = $usersQuery->where('state', $state);
         }
 
-        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
-            ->resolve($request, ['username', 'phone', 'userIds'], []);
-
-        if ($shouldApply && $indexFrom && $indexTo) {
-            $usersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
+        if ($queryDateRange) {
+            [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to = Carbon::parse($endDate)->endOfDay();
+            $usersQuery->whereBetween('created_at', [$from, $to]);
         }
-
         if ($queryName) {
             $usersQuery = $usersQuery->where('name', 'like', '%' . $queryName . '%');
         }
