@@ -660,6 +660,61 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         }
     }
 
+    /**
+     * 测试下，如果头程箱子数量超过1000个，并且物品也合起来超过1000个，查看下更新的时候，是否能正常的删除箱子
+     * @return void
+     */
+    public function testUpdateWhenBoxesAndItemsExceed1000Delete()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $warehouseEntryBox = factory(InboundOrderBox::class, 1200)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $body = array(
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'warehouseId' => $warehouseId,
+            'boxes' =>
+                array(
+                    0 =>
+                        array(
+                            'box_id' => $warehouseEntryBox[0]->id,
+                            'count' => 1,
+                            'items' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'id' => $commodity->id,
+                                            'count' => 60,
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
+        $response->assertStatus(200);
+
+        // 这个时候，应该1200个箱子都被删除完了，只剩下了 1个箱子
+        $entry->refresh();
+        $this->assertEquals(1, $entry->boxes->count());
+    }
+
     public function testUpdateBeforeShipping2()
     {
         $userId = 80000;
