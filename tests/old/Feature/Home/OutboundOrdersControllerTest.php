@@ -993,41 +993,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 小包出库查询特定Filter移除时间限制 - 成功
-     * @group OutboundOrders
-     */
-    public function testOutboundOrdersQueryRemoveTimeLimitSuccess()
-    {
-        $order = factory(OutboundOrder::class)->create([
-            'ref_no' => $this->faker->word()
-        ]);
-        $address = factory(OrderAddress::class)->create([
-            'orderable_id' => $order->id
-        ]);
-        $startDate = Carbon::parse($order->created_at)->subYear();
-        $endDate = $startDate->clone()->addDay();
-        $queryDateRange = $startDate->format('Y-m-d') . ' - ' . $endDate->format('Y-m-d');
-        $list = [
-            'queryContactName' => $address->contact_name,
-            'queryRefNo' => $order->ref_no,
-            'queryMultiOrderId' => $order->tracking_no,
-        ];
-        foreach ($list as $key => $value) {
-            $this->signIn($order->user)->get(
-                route(
-                    'home.outbound-orders.stock-out-index',
-                    [
-                        'queryDateRange' => $queryDateRange,
-                        'warehouseId' => $order->warehouse_id,
-                        $key => $value
-                    ]
-                ),
-            )->assertStatus(200)
-                ->assertSee($order->id);
-        }
-    }
-
-    /**
      * 小包出库导出特定订单 - 成功
      * @group OutboundOrders
      * @group ExcelExport

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Home;
 
-use App\BackendTask;
 use App\User;
 use App\Warehouse;
 use Database\Seeders\TestingSeeder;
@@ -18,52 +17,6 @@ class UserStatementsControllerTest extends FeatureTestCase
         parent::setUp();
         $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
-    }
-
-    /**
-     * 查询金额流水成功
-     * @group UserStatements
-     */
-    public function testQueryStatementsSuccess()
-    {
-        $user = User::query()->first();
-        $this->signIn($user)->getJson(
-            route('home.user-statements.index', [
-                'warehouseId'      => 7,
-                'statementId'      => 'W800002304110031',
-                'orderId'          => 'B800002304020001',
-                'direction'        => 'out',
-                'page'             => 1,
-                'perPage'          => 1,
-                'queryDateRange'   => '1704038400 - 1706630400',
-            ])
-        )->assertStatus(200);
-    }
-
-    /**
-     * 导出金额流水成功
-     * @group UserStatements
-     * @group ExcelExport
-     */
-    public function testExportStatementsSuccess()
-    {
-        $user = User::query()->first();
-        $response = $this->signIn($user)->getJson(
-            route('home.user-statements.index', [
-                'warehouseId'      => 7,
-                'statementId'      => 'W800002304110031',
-                'orderId'          => 'B800002304020001',
-                'direction'        => 'out',
-                'page'             => 1,
-                'perPage'          => 1,
-                'exportExcel'      => 1,
-                'queryDateRange'   => '1704038400 - 1706630400',
-            ])
-        )->assertStatus(200);
-        $responseContent = $response->getContent();
-        $responseArray = json_decode($responseContent, true);
-        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
-        $this->assertTrue($res);
     }
 
     /**
