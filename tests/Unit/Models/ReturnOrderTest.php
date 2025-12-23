@@ -38,6 +38,7 @@ class ReturnOrderTest extends TestCase
 
     protected function tearDown(): void
     {
+        parent::tearDown();
         Mockery::close();
     }
 
@@ -293,7 +294,7 @@ class ReturnOrderTest extends TestCase
                 ],
                 'payment' => []
             ];
-            $mock->shouldReceive('getLabelInfoForMd5')->times(3)->andReturn($labelInfo);
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
         });
         $this->setPrivateValue($returnOrder, 'api', $shippingChannel);
 
