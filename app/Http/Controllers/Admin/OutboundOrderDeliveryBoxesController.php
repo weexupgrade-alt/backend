@@ -122,7 +122,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             $orderBoxes = $order->boxes;
             if (isset($orderBoxes)) {
                 foreach ($orderBoxes as $box) {
-                    $box->items()->chunkById(function ($items) {
+                    $box->items()->chunkById(1000, function ($items) {
                         foreach ($items as $item) {
                             $item->delete();
                         }

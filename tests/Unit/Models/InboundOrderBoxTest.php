@@ -2,14 +2,22 @@
 
 namespace Models;
 
+use App\InboundOrder;
 use App\InboundOrderBox;
 use Tests\TestCase;
 
 class InboundOrderBoxTest extends TestCase
 {
-    public function testEachDelete()
+    public function testBatchInboundBoxAndItemsWhenEachDelete()
     {
-        factory(InboundOrderBox::class, 1100)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        factory(InboundOrderBox::class, 1100)->create([
+            'entry_id' => $entry->id
+        ]);
 
         $boxes = InboundOrderBox::query()->get();
         $this->assertCount(1100, $boxes);
@@ -23,9 +31,16 @@ class InboundOrderBoxTest extends TestCase
         $this->assertCount(100, $boxes);
     }
 
-    public function testChunkDelete()
+    public function testBatchInboundBoxAndItemsWhenChunkDelete()
     {
-        factory(InboundOrderBox::class, 1100)->create();
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+        factory(InboundOrderBox::class, 1100)->create([
+            'entry_id' => $entry->id
+        ]);
 
         $boxes = InboundOrderBox::query()->get();
         $this->assertCount(1100, $boxes);
