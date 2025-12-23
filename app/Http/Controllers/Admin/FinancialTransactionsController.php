@@ -56,8 +56,7 @@ class FinancialTransactionsController extends BaseController
         // 精准查询移除时间限制
         $removeTime = false;
 
-        $orders_query = FinancialTransaction::query()->with(['user:id,name', 'adminUser:id,username,default_warehouse', 'reviewAdminUser:id,username,default_warehouse'])->withTrashed()
-            ->orderBy('deleted_at', 'desc')
+        $orders_query = FinancialTransaction::query()->with(['user:id,name', 'adminUser:id,username,default_warehouse', 'reviewAdminUser:id,username,default_warehouse'])
             ->orderBy('id', 'desc');
 
         if ($queryTransactionId) {
@@ -86,7 +85,7 @@ class FinancialTransactionsController extends BaseController
         if ($queryCreator) {
             /** @phpstan-ignore-next-line */
             $orders_query->whereHas('adminUser', function ($q) use ($queryCreator) {
-                $q->where('username', 'like', "%{$queryCreator}%");
+                $q->where('username', 'ilike', "%{$queryCreator}%");
             });
             $removeTime = true;
         }

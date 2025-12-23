@@ -2818,4 +2818,9 @@
       <code>Builder::from()</code>
     </ImplicitToStringCast>
   </file>
+  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
+    <InvalidArgument occurrences="1">
+      <code>request('perPage', 20)</code>
+    </InvalidArgument>
+  </file>
 </files>

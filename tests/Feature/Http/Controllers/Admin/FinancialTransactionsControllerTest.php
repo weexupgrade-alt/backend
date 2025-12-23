@@ -82,7 +82,7 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
 
         // 验证返回的数据包含创建的交易（不包括已删除的）
         $responseData = $response->json('data.data');
-        $this->assertCount(4, $responseData);
+        $this->assertCount(3, $responseData);
 
         // 测试按用户ID查询
         $response = $this->adminSignIn()->json('GET', 'admin/financial-transactions', [

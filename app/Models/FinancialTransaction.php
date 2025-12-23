@@ -460,7 +460,7 @@ class FinancialTransaction extends Model implements Auditable
         $details = [];
         foreach ($this->charge_items as $item) {
             $details[] = array(
-                'name' => $item['key'],
+                'name' => isset($item['type']) && $item['type'] == 'custom' ? 'CUSTOM' : $item['key'],
                 'plan_amount' => $item['amount'],
                 'identifier_type' => 'SURCHARGE',
                 'identifier' => $this->id,
