@@ -176,7 +176,7 @@ class RechargeRecordManager
         // 创建者
         if (isset($filters['creator'])) {
             $query->whereHas('creator', function ($q) use ($filters) {
-                $q->where('username', 'like', "%{$filters['creator']}%");
+                $q->where('username', 'ilike', "%{$filters['creator']}%");
             });
             $removeTime = true;
         }

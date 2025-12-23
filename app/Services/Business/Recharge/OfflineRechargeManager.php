@@ -102,7 +102,7 @@ class OfflineRechargeManager
                 'reviewer_id' => $reviewerId,
                 'review_time' => Carbon::now(),
                 'review_comment' => $rejectReason['review_comment'],
-                'review_image' => $rejectReason['review_image']
+                'review_image' => $rejectReason['review_image'] ?? ''
             ]);
 
             DB::commit();
