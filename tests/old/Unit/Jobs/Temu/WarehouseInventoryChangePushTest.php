@@ -5,8 +5,11 @@ namespace Tests\old\Unit\Jobs\Temu;
 use App\Commodity;
 use App\InventoryLog;
 use App\Jobs\Temu\WarehouseInventoryChangePush;
+use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use App\ShippingOrder;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -102,6 +105,54 @@ class WarehouseInventoryChangePushTest extends FeatureTestCase
             $this->assertArrayHasKey('timestamp', $request);
             $this->assertArrayHasKey('data_type', $request);
             $this->assertArrayHasKey('sign', $request);
+        });
+        $instance->handle();
+    }
+
+    /**
+     * @group Temu
+     * 测试temu出库单仓库库存变动130推送 - 成功
+     */
+    public function testTemuOrderWarehouseInventoryChangePushSuccess()
+    {
+        $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
+        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'order_type' => ShippingOrder::TYPE_OUTBOUND_ORDER]);
+        $outboundOrder->save();
+        // 关联 OutboundOrder 和 TemuQueryBatchOrderList
+        $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->save();
+        $log = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id'  => $this->commodity->id,
+            'user_id'       => $this->user->id,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'order_type'    => ShippingOrder::TYPE_OUTBOUND_ORDER,
+            'order_id'      => $outboundOrder->id,
+        ]);
+        $instance = new FakeWarehouseInventoryChangePush($log);
+        $instance->setTestFunc(function ($request, $logAppend, $pushType) use ($batchOrderList) {
+            $this->assertEquals(config('temu.common_uri.warehouse-inventory-change-push'), $pushType);
+            // 校验推送包含信息
+            $this->assertArrayHasKey('cwCustomCode', $request);
+            $this->assertArrayHasKey('cwProviderCode', $request);
+            $this->assertArrayHasKey('cwProviderName', $request);
+            $this->assertArrayHasKey('cwSkuCode', $request);
+            $this->assertArrayHasKey('cwWarehouseCode', $request);
+            $this->assertArrayHasKey('startQty', $request);
+            $this->assertArrayHasKey('endQty', $request);
+            $this->assertArrayHasKey('changeQty', $request);
+            $this->assertArrayHasKey('optType', $request);
+            $this->assertArrayHasKey('platformOpt', $request);
+            $this->assertArrayHasKey('refNo', $request);
+            $this->assertArrayHasKey('remark', $request);
+            $this->assertArrayHasKey('changeTime', $request);
+            // 公共参数
+            $this->assertArrayHasKey('type', $request);
+            $this->assertArrayHasKey('client_id', $request);
+            $this->assertArrayHasKey('target_client_id', $request);
+            $this->assertArrayHasKey('timestamp', $request);
+            $this->assertArrayHasKey('data_type', $request);
+            $this->assertArrayHasKey('sign', $request);
+            $this->assertEquals($batchOrderList->batch_order_no, $request['refNo']);
         });
         $instance->handle();
     }
