@@ -64,7 +64,7 @@ class SfInventoryChangePush implements ShouldQueue
 
         $changeMethod = $this->data->makeVisible('change_method')->change_method;
         // 不在范围内的操作类型不推送
-        if (!in_array($changeMethod, array_keys(SfInventoryLogic::OPT_TYPE))) {
+        if (!in_array($changeMethod, SfInventoryLogic::OPT_TYPE)) {
             return;
         }
 
