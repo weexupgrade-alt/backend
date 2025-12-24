@@ -55,7 +55,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
             ]);
         });
 
-        \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
+        \App\OutboundOrderBox::unsetEventDispatcher();
         \App\OutboundOrder::unsetEventDispatcher();
         \App\OrderAddress::unsetEventDispatcher();
 
@@ -63,7 +63,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
             'id' => 1,
             'warehouse_id' => 1,
         ]);
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderBox::class)->create([
             'id' => 1,
             'order_id' => $outboundOrder->id,
 

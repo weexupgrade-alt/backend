@@ -25,7 +25,7 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
@@ -1361,7 +1361,7 @@ class OutboundOrdersController extends BaseController
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
         /** @var mixed $boxes */
-        $boxes = OutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderBox::query()
             ->whereIn('id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1640,7 +1640,7 @@ class OutboundOrdersController extends BaseController
 
                 // 如果有boxId，说明是通过box级别的tracking_no找到的，需要更新box
                 if ($boxId) {
-                    $box = OutboundOrderDeliveryBox::query()
+                    $box = OutboundOrderBox::query()
                         ->where('id', $boxId)
                         ->first();
                     if ($box->order->state !== OutboundOrder::STATE_DRAFT) {
@@ -1790,7 +1790,7 @@ class OutboundOrdersController extends BaseController
             }
 
             // 如果订单级别找不到，再查找box级别的tracking_no（批量中转订单）
-            $box = OutboundOrderDeliveryBox::query()
+            $box = OutboundOrderBox::query()
                 ->where('tracking_no', $trackingNo)
                 ->whereHas('order', function ($query) {
                     $query->where('user_id', Auth::id())

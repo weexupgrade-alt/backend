@@ -28,16 +28,13 @@ use App\Http\Requests\Admin\BatchOutboundOrders\UpdateRobotSortRequest;
 use App\Http\Requests\Admin\BatchOutboundOrders\WaitSortRequest;
 use App\Jobs\HybridPicking\HybridPickingCreateOrderJob;
 use App\Jobs\Kafka\AdminBatchOutboundOrderPrintLabels;
-use App\Jobs\Kafka\AdminBulkBatchOutboundOrderPrintLabels;
 use App\Jobs\Robot\OrderJob\BatchOutboundOrderCreateRobotOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
@@ -711,92 +708,6 @@ class BatchOutboundOrdersController extends BaseController
         return $this->response(['data' => ['list' => $pickLists, 'batch_id_dns1' => DNS1DFacade::getBarcodePNG($id, "C128B", 1, 50)], 'meta' => ['id' => $id]]);
     }
 
-
-    /**
-     * @desc 通过Kafka连接文件服务进行批量打印Labels
-     * @param           $ids
-     * @param Request $request
-     * @return JsonResponse
-     * @throws LogicException|Exception
-     * @deprecated
-     */
-    private function batchPrintLabelsByKafka($ids, Request $request)
-    {
-        Helper::deprecatedLog('batchPrintLabelsByKafka');
-        $logIDs = json_encode($ids);
-
-        Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | start');
-
-        if (empty($ids)) {
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | exited with an error : no ids found');
-            throw new LogicException(Helper::trans('batch-outbound-orders.batch-print-labels-by-kafka.no-ids-found'));
-        }
-
-        $orders = OutboundOrderPickingBatch::whereIn('id', $ids)->get();
-
-        if ($orders->count() == 0) {
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | exited with an error : no orders found');
-            throw new LogicException(Helper::trans('batch-outbound-orders.batch-print-labels-by-kafka.no-orders-found'));
-        }
-
-        //把批次ID拼接字符串并进行SHA-256加密，用来做唯一性校验
-        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE . join('|', $ids));
-        Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | task hash ' . $taskHash);
-
-        //检查是否存在同批次的后台任务
-        $task = BackendTask::whereJsonContains('params', ['taskHash' => $taskHash])->first();
-        //由host选择强制重试 | 如果任务一直卡在300那就不会重新创建一个新的任务 | 直到任务超时结束才会触发重试
-        if ($task && $task->status == BackendTask::STATUS_ENDED && $request->input('retry') == $task->id) {
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
-            $task->delete();
-            $task = null;
-        }
-
-        if ($task) {
-            //任务已经存在，显示任务进度和结果
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | data : ' . $task);
-            return $this->response(['task' => $task, 'error' => '']);
-        }
-
-        foreach ($orders as $order) {
-            $imageUrls[] = $order['label_url'];
-        }
-        if (empty($imageUrls)) {
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | exited with an error : no image urls found');
-            throw new LogicException(Helper::trans('batch-outbound-orders.batch-print-labels-by-kafka.no-image-urls-found'));
-        }
-
-        Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | image urls: ' . json_encode($imageUrls));
-        //创建右上角任务
-        $user = \Auth::guard('admin')->user();
-
-        $error = '';
-        try {
-            BTaskAdminBulkBatchOutboundOrderPrintLabels::makeNew(
-                $ids,
-                $user,
-                [
-                    'taskHash' => $taskHash,
-                    'concurrency' => BTaskAdminBulkBatchOutboundOrderPrintLabels::$concurrency
-                ]
-            )->trySaveTaskStarted();
-            //生产消息提交给Kafka
-            $message = array();
-            $message['taskHash'] = $taskHash;
-            $message['taskType'] = BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE;
-            $message['apiType'] = 'pdf-merge';
-            $message['ids'] = $ids;
-            $message['fileUrls'] = $imageUrls;
-
-            AdminBulkBatchOutboundOrderPrintLabels::dispatch($message);
-            Helper::writeLog('kafka_bulk_batch_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
-        } catch (LogicException $e) {
-            $error = $e->getMessage();
-        }
-
-        return $this->response(['task' => null, 'error' => $error]);
-    }
 
     /**
      * 批量为拣货批次新建机器人作业

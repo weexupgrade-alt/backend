@@ -1,10 +1,10 @@
 <?php
 
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use Faker\Generator as Faker;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(OutboundOrderDeliveryItemNewBarcode::class, function (Faker $faker) {
+$factory->define(OutboundOrderItemNewBarcode::class, function (Faker $faker) {
     return [
         'item_id' => $faker->randomNumber(),
         'new_barcode' => $faker->word,

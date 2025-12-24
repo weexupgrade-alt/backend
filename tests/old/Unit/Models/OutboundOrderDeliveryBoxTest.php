@@ -3,7 +3,7 @@
 namespace Tests\old\Unit\Models;
 
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -29,7 +29,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
             'label_image_url' => config('filesystems.disks.oss.domains') . '/' . 'label-of-pdfs/2024/12/b0571628-cbad-4c04-b9ac-9a51be998210.pdf',
         ]);

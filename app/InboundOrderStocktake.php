@@ -222,7 +222,7 @@ class InboundOrderStocktake extends Model implements Auditable
 
     /**
      * 清点单明细
-     * HasMany<BulkOutboundOrderDeliveryItem>
+     * HasMany<InboundOrderStocktakeItem>
      */
     public function items(): HasMany
     {

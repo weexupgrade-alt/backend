@@ -21,7 +21,6 @@ class UserStatementsControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        
     }
 
     public function testIndex()

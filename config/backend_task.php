@@ -33,12 +33,8 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderE
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
-use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
 use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
@@ -102,13 +98,6 @@ return [
             },
         ],
 
-        BTaskAdminBulkOutboundOrdersDelete::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrdersDelete::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name');
-            },
-        ],
-
         BTaskBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
             'name' => function () {
@@ -157,28 +146,10 @@ return [
                 return Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name');
             },
         ],
-        BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name');
-            },
-        ],
         BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
             'name'  => function () {
                 return Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name');
-            },
-        ],
-        BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
-            'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name');
-            },
-        ],
-        BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name');
             },
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [

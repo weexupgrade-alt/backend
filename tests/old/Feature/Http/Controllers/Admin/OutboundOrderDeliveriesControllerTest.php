@@ -3,7 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\old\FeatureTestCase;
@@ -33,7 +33,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
             'state' => OutboundOrder::STATE_FINISHED,
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'tracking_no' => $trackIngNumber,
             'order_id' => $bulkOutboundOrder->id
         ]);
@@ -55,7 +55,7 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'state' => OutboundOrder::STATE_FINISHED
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'tracking_no' => $trackIngNumber,
             'order_id' => $bulkOutboundOrder->id
         ]);

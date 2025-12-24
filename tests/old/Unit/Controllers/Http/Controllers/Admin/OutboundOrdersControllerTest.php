@@ -6,8 +6,8 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\old\FeatureTestCase;
@@ -169,17 +169,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
         // 两个箱子
-        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
-        $box2 = factory(OutboundOrderDeliveryBox::class)->create([
+        $box2 = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box2->id,
         ]);
@@ -212,10 +212,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => 80000,
         ]);
         // 1个箱子
-        $box1 = factory(OutboundOrderDeliveryBox::class)->create([
+        $box1 = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutbound->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'commodity_id' => $bulkCommodity->id,
             'box_id' => $box1->id,
         ]);

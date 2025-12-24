@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\PackingMaterial;
 use App\Services\Internal\Logistics\FedExLarge;
 use App\User;
@@ -49,12 +49,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
            'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -72,12 +72,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -97,12 +97,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -134,7 +134,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'PAC_SS',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
@@ -155,7 +155,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
 
@@ -192,7 +192,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
 

@@ -945,7 +945,6 @@ return [
                 'name' => '出库订单批量打印',
                 'name_en' => 'Batch Print Outbound Labels',
                 'values' => [
-                    'admin.outbound-orders.print-labels',
                     'admin.outbound-orders.check-inventories'
                 ],
             ],

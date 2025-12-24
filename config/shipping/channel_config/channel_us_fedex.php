@@ -27,7 +27,7 @@ return [
             'requiredMeta' => ['service'],
             'switch' => [
                 [
-                    'class' => ['App\BulkOutboundOrder', 'App\OutboundOrder'],
+                    'class' => ['App\OutboundOrder'],
                     'users' => ['*'],
                     // 随机返回接口；random随机；percent百分比概率
                     'rule' => 'percent',

@@ -45,8 +45,8 @@ class OutboundOrderDeliveryBoxLabelImageToPdf extends KafkaJob implements Should
 
         $deliveryBoxId = $this->data->ids;
 
-        /** @var \App\OutboundOrderDeliveryBox $box  */
-        $box = \App\OutboundOrderDeliveryBox::find($deliveryBoxId);
+        /** @var \App\OutboundOrderBox $box  */
+        $box = \App\OutboundOrderBox::find($deliveryBoxId);
 
         if ($box == null) {
             $log .= 'box not found ,';

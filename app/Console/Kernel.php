@@ -117,7 +117,6 @@ use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Console\Commands\Sys\Charge\AutoOutboundEveryday;
 use App\Console\Commands\Sys\Charge\AutoOutboundForUsers;
-use App\Console\Commands\Sys\Charge\BulkPutCommodityBatchMakeSchedules;
 use App\Console\Commands\Sys\Charge\TransportStorageHistoryMakeSchedules;
 use App\Console\Commands\Sys\Charge\CheckChargeOnceModeInvoices;
 use App\Console\Commands\Sys\Charge\CheckOnlineChargeOrder;
@@ -233,7 +232,6 @@ class Kernel extends ConsoleKernel
 
         // 扣费相关
         CommodityStoragesMakeSchedules::class,
-        BulkPutCommodityBatchMakeSchedules::class,
         TransportStorageHistoryMakeSchedules::class,
         ReturnStorageHistoryMakeSchedules::class,
         LockForSchedulesMaking::class,
@@ -558,8 +556,6 @@ class Kernel extends ConsoleKernel
 
         // 小包储位费
         $schedule->command(CommodityStoragesMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime)->runInBackground()->onOneServer();
-        // 大宗按批次扣储位费
-        //$schedule->command(BulkPutCommodityBatchMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime2)->runInBackground()->onOneServer();
         // 大宗按日扣储位费
         $schedule->command(TransportStorageHistoryMakeSchedules::class, ["--symbol='{$symbol}'"])->dailyAt($scheduleRunTime3)->runInBackground()->onOneServer();
         // 大宗按15天扣储位费

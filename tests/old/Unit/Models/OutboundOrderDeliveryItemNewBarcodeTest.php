@@ -3,7 +3,7 @@
 namespace Tests\old\Unit\Models;
 
 use App\Helper;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -25,7 +25,7 @@ class OutboundOrderDeliveryItemNewBarcodeTest extends FeatureTestCase
 
     public function testOutboundOrderDeliveryItemNewBarcodeAbsolutePath()
     {
-        $batch = factory(OutboundOrderDeliveryItemNewBarcode::class)->create([
+        $batch = factory(OutboundOrderItemNewBarcode::class)->create([
             'new_barcode_image_url' => config('filesystems.disks.oss.domains') . '/' . 'uploads/2024/12/fbe29195-b357-4599-9ebf-f28367a20c71',
         ]);
         $this->assertDatabaseHas('outbound_order_item_new_barcodes', [
@@ -36,7 +36,7 @@ class OutboundOrderDeliveryItemNewBarcodeTest extends FeatureTestCase
 
     public function testOutboundOrderDeliveryItemNewBarcodeRelativePath()
     {
-        $batch = factory(OutboundOrderDeliveryItemNewBarcode::class)->create([
+        $batch = factory(OutboundOrderItemNewBarcode::class)->create([
             'new_barcode_image_url' => 'uploads/2024/12/fbe29195-b357-4599-9ebf-f28367a20c71',
         ]);
         $this->assertequals(

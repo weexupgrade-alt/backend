@@ -1,11 +1,12 @@
 <?php
 
-use App\OutboundOrderDeliveryTempItem;
+// phpcs:ignoreFile
+use App\OutboundOrderTempItem;
 use Faker\Generator as Faker;
 use Illuminate\Support\Carbon;
 
 /** @var \Illuminate\Database\Eloquent\Factory $factory */
-$factory->define(OutboundOrderDeliveryTempItem::class, function (Faker $faker) {
+$factory->define(OutboundOrderTempItem::class, function (Faker $faker) {
     return [
         'delivery_id' => $faker->randomNumber(),
         'count' => $faker->randomNumber(),

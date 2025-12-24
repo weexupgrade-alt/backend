@@ -370,11 +370,6 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
   <file src="app/Console/Commands/Sys/Charge/TransportStorageHistoryMakeSchedules.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
@@ -2001,11 +1996,6 @@
       <code>$this-&gt;shipping_channel_detail</code>
       <code>$this-&gt;trackUrl</code>
     </UndefinedThisPropertyAssignment>
-  </file>
-  <file src="app/OutboundOrderDeliveryItem.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
   </file>
   <file src="app/OutboundOrderPickingBatch.php">
     <UndefinedMagicPropertyFetch occurrences="7">

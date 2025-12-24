@@ -22,7 +22,7 @@ use OwenIt\Auditing\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  */
-class OutboundOrderDeliveryItemNewBarcode extends Model implements \OwenIt\Auditing\Contracts\Auditable
+class OutboundOrderItemNewBarcode extends Model implements \OwenIt\Auditing\Contracts\Auditable
 {
     use HasSnowflakePrimary;
     use Auditable;

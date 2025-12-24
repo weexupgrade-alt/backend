@@ -5,7 +5,7 @@ namespace Tests\Feature\Console\Commands\Sys\Check;
 use App\Commodity;
 use App\InboundOrderBox;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
@@ -77,7 +77,7 @@ class CheckWeightSizeNegativeTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
         ]);
         $box->weight = -10;

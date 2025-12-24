@@ -208,11 +208,6 @@ parameters:
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
-			path: app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
 			path: app/Console/Commands/Sys/Charge/CheckSchedulesMakingSituation.php
 
 		-
@@ -816,11 +811,6 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
-			count: 1
-			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
-
-		-
 			message: "#^Property App\\\\Jobs\\\\Temu\\\\CooperationChangePush\\:\\:\\$form is never read, only written\\.$#"
 			count: 1
 			path: app/Jobs/Temu/CooperationChangePush.php
@@ -908,7 +898,7 @@ parameters:
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/OutboundOrderDeliveryBox.php
+			path: app/OutboundOrderBox.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrderPickingBatch\\:\\:\\$commodity_count\\.$#"
@@ -954,16 +944,6 @@ parameters:
 			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryError.php
-
-		-
-			message: "#^Expression \"null\" on a separate line does not do anything\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BTaskAdminBulkOutboundOrdersDelete.php
-
-		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BTaskAdminBulkOutboundOrdersDelete.php
 
 		-
 			message: "#^Expression \"null\" on a separate line does not do anything\\.$#"

@@ -9,7 +9,7 @@ use App\Http\Requests\Home\OutboundOrderDeliveriesController\BatchUploadTracking
 use App\Http\Requests\Home\OutboundOrderDeliveriesController\UpdateSlipRequest;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
@@ -67,7 +67,7 @@ class OutboundOrderDeliveriesController extends BaseController
             $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
             // 检查跟踪号是否已被使用
-            $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking)
+            $boxes = OutboundOrderBox::where('outbound_order_boxes.tracking_no', $tracking)
                 ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
                 ->where('outbound_orders.state', 'finished')
                 ->select("outbound_order_boxes.*")
