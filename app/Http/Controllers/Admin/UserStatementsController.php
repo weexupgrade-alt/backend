@@ -131,8 +131,13 @@ class UserStatementsController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @deprecated
+     * 这是请求老的 主服务的 bill 应当已经废弃了
+     */
     public function bill(BillRequest $request)
     {
+        Helper::deprecatedLog("AdminuUserStatementsController::bill");
         $userId = $request->input('user_id');
 
         $query = UserBill::orderBy('id', 'desc');
