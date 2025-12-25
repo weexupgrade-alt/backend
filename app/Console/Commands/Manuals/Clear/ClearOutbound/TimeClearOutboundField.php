@@ -43,9 +43,41 @@ class TimeClearOutboundField extends Command
     /**
      * 每次处理的记录数量
      */
-    private const batch_size = 100;
+    private const batch_size = 50;
 
     public function handle()
+    {
+        $maxRetries = 3;
+        $retryCount = 0;
+
+        // 增加一个错误重试机制。
+        while ($retryCount <= $maxRetries) {
+            try {
+                return $this->doHandle();
+            } catch (\Error $e) {
+                if (str_contains($e->getMessage(), 'Allowed memory size')) {
+                    $retryCount++;
+                    $this->error("内存溢出错误，第 {$retryCount} 次重试 (最多 {$maxRetries} 次)");
+                    Helper::writeLog('clear-outbound-field', "内存溢出错误，第 {$retryCount} 次重试: " . $e->getMessage());
+
+                    if ($retryCount <= $maxRetries) {
+                        // 清理内存并等待
+                        gc_collect_cycles();
+                        sleep(5); // 等待5秒后重试
+                        continue;
+                    }
+                }
+                // 如果不是内存错误或重试次数已用完，抛出异常
+                throw $e;
+            }
+        }
+
+        $this->error("脚本因内存溢出错误重试次数已用完，执行失败");
+        Helper::writeLog('clear-outbound-field', '脚本因内存溢出错误重试次数已用完，执行失败');
+        return 1;
+    }
+
+    public function doHandle()
     {
         // 检查是否有 see 参数，如果有的话，查看当前运行状态。
         if ($this->argument('see')) {
@@ -82,10 +114,14 @@ class TimeClearOutboundField extends Command
                 $this->processRecord($record);
                 // 保存处理位置到Redis
                 $this->saveLastProcessedData($record);
-
+                // 释放内存
+                unset($record);
                 // 休眠0.10秒 减轻cpu压力
                 usleep(100000); // 休眠0.1秒，减轻CPU压力
             }
+            // 在批次处理完成后释放内存
+            unset($records);
+            gc_collect_cycles(); // 强制垃圾回收
         }
 
         $this->info('出库单字段清理任务执行完成。');
@@ -145,7 +181,7 @@ class TimeClearOutboundField extends Command
     private function fetchNextBatchRecords(int $lastId): \Illuminate\Database\Eloquent\Collection
     {
         // 查询软删除的订单
-        $query = OutboundOrder::withTrashed();
+        $query = OutboundOrder::withTrashed()->select(['id', 'created_at', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id']);
 
         if ($lastId > 0) {
             $query->where('id', '>', $lastId);
@@ -168,7 +204,12 @@ class TimeClearOutboundField extends Command
         try {
             $id = $record->id;
             // 使用悲观锁锁定记录，防止并发修改
-            $record = OutboundOrder::withTrashed()->where('id', $record->id)->lockForUpdate()->first();
+            $record = OutboundOrder::withTrashed()
+                ->select(['id', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id'])
+                ->where('id', $record->id)
+                ->lockForUpdate()
+                ->first();
+
             if (!$record) {
                 $msg = "记录 ID:{$id} 不存在";
                 $this->error($msg);
@@ -183,7 +224,7 @@ class TimeClearOutboundField extends Command
 
             // 备份数据
             foreach (self::clear_fields as $field) {
-                $meta[$field] = $record->{$field};
+                $meta[$field] = $record->getOriginal($field);
             }
 
             // 更新meta字段
