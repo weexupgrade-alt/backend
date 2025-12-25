@@ -2075,8 +2075,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $model->holdEntryBox(true);
 
                 // 更新 label_image_url 时，进行 label 一致性检查
-                // label_image_url 有值，label_md5 有值，label_image_url
-                if ($model->isDirty('label_image_url') && $model->label_md5) {
+                // label_image_url 有值，label_md5 有值，label_image_url 有变动
+                if ($model->isDirty('label_image_url') && $model->label_md5 && $model->label_image_url) {
                     $model->validateLabelConsistency($model->label_image_url);
                 }
             }
@@ -4144,7 +4144,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
-            preg_match('/getlabel-[^.]+/', $labelImageUrl, $matches);
+            preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
 
@@ -4173,7 +4173,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } elseif (strpos($labelImageUrl, 'watermark') !== false) {
             // 类型： watermark
-            preg_match('/watermark-[^.]+/', $labelImageUrl, $matches);
+            preg_match('/watermark-[^?.]+/', $labelImageUrl, $matches);
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
 

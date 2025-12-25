@@ -74,7 +74,7 @@ class LabelService
         $stringsForCheck = array_values($waitCheckStrings);
         if (count(array_unique($stringsForCheck)) !== 1) {
             // 发布第一阶段，允许更新，只进行飞书通知
-            $msg = "订单:{$orderId} 更新 label_image_url 异常，label_md5 信息不匹配";
+            $msg = "订单:{$orderId} 更新 label_image_url 异常，label_md5 信息不匹配" . PHP_EOL;
             $msg .= "```json" . PHP_EOL;
             $msg .= json_encode([
                 'type' => $type,

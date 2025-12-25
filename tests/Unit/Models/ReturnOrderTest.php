@@ -306,7 +306,7 @@ class ReturnOrderTest extends TestCase
         $returnOrder->save();
 
         // 匹配
-        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => ReturnOrder::class,
@@ -320,7 +320,7 @@ class ReturnOrderTest extends TestCase
         $this->assertStringContainsString($url1, $returnOrder->label_image_url);
 
         // 不匹配，第一阶段允许更新
-        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => ReturnOrder::class,

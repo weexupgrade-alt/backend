@@ -1806,7 +1806,7 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->save();
 
         // 匹配
-        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}?ha=hei";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => OutboundOrder::class,
@@ -1820,7 +1820,7 @@ class OutboundOrderTest extends FeatureTestCase
         $this->assertStringContainsString($url1, $outboundOrder->label_image_url);
 
         // 不匹配，第一阶段允许更新
-        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => OutboundOrder::class,
@@ -1856,8 +1856,8 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->save();
         $this->assertStringContainsString($url3, $outboundOrder->label_image_url);
 
-        // 不匹配，第二阶段不允许更新
-        $url4 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        // 不匹配，第1阶段允许更新
+        $url4 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => OutboundOrder::class,

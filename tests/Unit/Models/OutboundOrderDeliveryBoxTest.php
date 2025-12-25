@@ -261,7 +261,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $outboundOrderBox->save();
 
         // 匹配
-        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png";
+        $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => OutboundOrderDeliveryBox::class,
@@ -275,7 +275,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $this->assertStringContainsString($url1, $outboundOrderBox->label_image_url);
 
         // 不匹配，第一阶段允许更新
-        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1.png";
+        $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
             'orderable_type' => OutboundOrderDeliveryBox::class,

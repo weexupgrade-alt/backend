@@ -87,6 +87,7 @@ class ValidateOutboundOrdersLabelConsistency extends Command
 
         OutboundOrderDeliveryBox::query()
             ->whereNotNull('label_md5')
+            ->whereNotNull('label_image_url')
             ->whereBetween('created_at', $createdAtBetween)
             ->whereHas('order', function (Builder $query) use ($excludeStates) {
                 $query->whereNotIn('state', $excludeStates);
@@ -110,6 +111,7 @@ class ValidateOutboundOrdersLabelConsistency extends Command
                 ReturnOrder::STATE_FINISHED
             ])
             ->whereNotNull('label_md5')
+            ->whereNotNull('label_image_url')
             ->whereBetween('created_at', $createdAtBetween)
             ->chunkById(500, function ($returnOrders) {
                 foreach ($returnOrders as $returnOrder) {
