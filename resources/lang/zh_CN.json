@@ -220,6 +220,7 @@
   "exceptions.create-order-failed": "订单创建失败",
   "exceptions.package-not-found": "包材不存在，请重新选择包材",
   "exceptions.box-required": "没有设置箱子",
+  "exceptions.box-is-incomplete": "请正确设置第 :index 箱子的产品和数量",
   "exceptions.label-required": ":key Label未上传",
   "exceptions.item-required-for": ":key 货物信息不完整",
   "exceptions.tracking-required-for": ":key Tracking未填写",

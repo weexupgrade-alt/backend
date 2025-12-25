@@ -354,6 +354,7 @@
   "exceptions.create-order-failed": "Unable to create the order",
   "exceptions.package-not-found": "Invalid package option. Please adjust your selection.",
   "exceptions.box-required": "Please select at least one box for products",
+  "exceptions.box-is-incomplete": "Please set commodity and count for the box :index",
   "exceptions.label-required": "Label is required for :key",
   "exceptions.item-required-for": "Ship item is required for :key",
   "exceptions.tracking-required-for": "Tracking number is required for :key",
