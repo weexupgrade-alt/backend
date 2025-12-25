@@ -98,15 +98,15 @@ class LogisticsService extends Carrier
 
     /**
      * 获取 label 请求参数
-     * @param bool $saveLabelWeight 是否保存 label 重量 「默认 true」
+     * @param bool $saveOrder 是否保存订单 「默认 true」
      * @return array
      */
-    protected function getLabelRequest(bool $saveLabelWeight = true): array
+    protected function getLabelRequest(bool $saveOrder = true): array
     {
         $requestBody = [
             'shipFrom' => $this->getShipFrom(),
             'shipTo' => $this->getShipTo(),
-            'package' => $this->getPackage($saveLabelWeight),
+            'package' => $this->getPackage($saveOrder),
             'payment' => $this->getPayment(),
             'meta' => $this->getMeta()['default'],
             'labelMd5Suffix' => $this->getLabelMd5Suffix(),
@@ -121,7 +121,7 @@ class LogisticsService extends Carrier
      */
     public function getLabelInfoForMd5()
     {
-        // @wangdeer 校验 label 一致性时，不保存重量「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
         $labelInfo = $this->getLabelRequest(false);
         // 因为 meta 信息是不固定的，所以 MD5 加密时，过滤掉 meta 信息
         unset($labelInfo['meta']);
@@ -171,17 +171,17 @@ class LogisticsService extends Carrier
 
     /**
      * 获取包裹信息
-     * @param bool $saveLabelWeight 是否保存 label 重量 「默认 true」
+     * @param bool $saveOrder 是否保存订单 「默认 true」
      * @return array
      */
-    protected function getPackage(bool $saveLabelWeight = true)
+    protected function getPackage(bool $saveOrder = true)
     {
         return [
-            "packageId" => $this->getPackageId(),
+            "packageId" => $this->getPackageId($saveOrder),
             "packageDescription" => mb_substr($this->getPackageDescription(), 0, 50),
             "packageCount" => $this->getPackageCount(),
             "items" => $this->getPackageItems(),
-            "weight" => $this->getPackageWeight($saveLabelWeight),
+            "weight" => $this->getPackageWeight($saveOrder),
             "dimensions" => $this->getPackageDimensions(),
             "meta" => $this->getMeta()['package'],
         ];
@@ -236,10 +236,10 @@ class LogisticsService extends Carrier
 
     /**
      * 获取包裹重量
-     * @param bool $saveLabelWeight 是否保存 label 重量 「默认 true」
+     * @param bool $saveOrder 是否保存订单 「默认 true」
      * @return array
      */
-    protected function getPackageWeight(bool $saveLabelWeight = true)
+    protected function getPackageWeight(bool $saveOrder = true)
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
         //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
@@ -248,8 +248,8 @@ class LogisticsService extends Carrier
             $labelWeight = $this->order->weight; /** @phpstan-ignore-line */
         }
 
-        // @wangdeer 校验 label 一致性时，不保存重量「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
-        if ($saveLabelWeight) {
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
             $this->saveLabelWeight($labelWeight);
         }
         return [

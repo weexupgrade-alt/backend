@@ -113,7 +113,7 @@ class FedEx extends LogisticsService
         ];
     }
 
-    protected function getPackageWeight(bool $saveLabelWeight = true)
+    protected function getPackageWeight(bool $saveOrder = true)
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
         //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
@@ -122,8 +122,8 @@ class FedEx extends LogisticsService
             $labelWeight = $this->order->weight; /** @phpstan-ignore-line */
         }
         $weight = $this->getWeightConverter($labelWeight, 'g')->getWeightInUnit($this->getPackageWeightUnits());
-        // @wangdeer 校验 label 一致性时，不保存重量「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
-        if ($saveLabelWeight) {
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
             $this->saveLabelWeight($labelWeight);
         }
         return [
@@ -137,7 +137,7 @@ class FedEx extends LogisticsService
         return 'kg';
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         return $this->order->orderId;
     }

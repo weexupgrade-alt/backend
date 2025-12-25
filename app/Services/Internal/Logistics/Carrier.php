@@ -199,7 +199,7 @@ abstract class Carrier
         ];
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         return null;
     }
