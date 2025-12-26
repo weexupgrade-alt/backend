@@ -204,7 +204,7 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'packingMaterial', 'warehouse', 'user']);
 
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
 
@@ -552,18 +552,21 @@ class OutboundOrdersService
     {
         DB::transaction(function () use ($orderIds) {
             foreach ($orderIds as $orderId) {
-                $order = OutboundOrder::query()->where('orderId', $orderId)->first();
+                $order = OutboundOrder::query()->withTrashed()
+                    ->where('user_id', Auth::id())
+                    ->where('orderId', $orderId)
+                    ->first();
                 if (!$order) {
                     throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-not-exist', ['orderId' => $orderId]));
                 }
-
+                if ($order->deleted_at) {
+                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-already-deleted', ['orderId' => $orderId]));
+                }
                 if ($order->isPlatformOrder()) {
                     throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
-                $orderToDelete = $order->order_type ==
-                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : OutboundOrder::query()->where('orderId', $orderIds)->first();
-                if ($orderToDelete->canDelete()) {
-                    $orderToDelete->delete();
+                if ($order->canDelete()) {
+                    $order->delete();
                 } else {
                     throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-cannot-delete'));
                 }
@@ -594,25 +597,26 @@ class OutboundOrdersService
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.order-not-found'));
         }
+
         $year = date('Y');
         $month = date('m');
+        $orderNeedsSave = false;  // 标记是否需要保存 order
 
+        // 处理标签图片
         if (isset($params['labelImageFileBase64'])) {
-            $extension = Helper::getBase64Extension($params['labelImageFileBase64']);
+            $imageExtension = Helper::getBase64Extension($params['labelImageFileBase64']);  // 改名避免冲突
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
-            $fileKey = '';
-            $type = '';
-            if ($extension == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+
+            if ($imageExtension == 'pdf') {
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
                 $type = 'application/pdf';
-            }
-            if (in_array($extension, $filetype)) {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
-                $type = 'image/' . $extension;
-            }
-            if ($fileKey == '' || $type == '') {
+            } elseif (in_array($imageExtension, $filetype)) {
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
+                $type = 'image/' . $imageExtension;
+            } else {
                 throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
+
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type, true);
 
             if ($order->isTransfer()) {
@@ -623,51 +627,45 @@ class OutboundOrdersService
                 }
             } else {
                 $order->label_image_url = $labelImageUrl;
-                $order->save();
+                $orderNeedsSave = true;  // 标记需要保存
             }
         }
-        $packingSlipBase64 = $params['packingSlipFileBase64'] ?? null;//箱唛
-        $packingListBase64 = $params['packingListFileBase64'] ?? null;//装箱单
-        $invoiceBase64 = $params['invoiceFileBase64'] ?? null;//发票
-        $otherBase64 = $params['otherFileBase64'] ?? null;//其他
-        $packingSlipUrl = null;//箱唛 oss 地址 pdf
-        $packingListUrl = null;//装箱单 oss 地址 pdf
-        $invoiceUrl = null;//发票 oss 地址 pdf
-        $otherUrl = null;//其他 oss 地址 pdf
-        $year = date('Y');
-        $month = date('m');
+
+        // 处理文档上传
+        $packingSlipBase64 = $params['packingSlipFileBase64'] ?? null;
+        $packingListBase64 = $params['packingListFileBase64'] ?? null;
+        $invoiceBase64 = $params['invoiceFileBase64'] ?? null;
+        $otherBase64 = $params['otherFileBase64'] ?? null;
+
         $pdfType = 'application/pdf';
-        $extension = 'pdf';
+        $pdfExtension = 'pdf';  // 改名避免冲突
+
         if ($packingSlipBase64) {
-            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $packingSlipUrl = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->packing_slip_url = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($packingListBase64) {
-            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $packingListUrl = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->packing_list_url = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($invoiceBase64) {
-            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $invoiceUrl = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->invoice_url = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($otherBase64) {
-            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $otherUrl = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->other_url = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
-        if (isset($packingSlipUrl)) {//箱唛
-            $order->packing_slip_url = $packingSlipUrl;
-            $order->save();
-        }
-        if (isset($packingListUrl)) {//装箱单
-            $order->packing_list_url = $packingListUrl;
-            $order->save();
-        }
-        if (isset($invoiceUrl)) {//发票
-            $order->invoice_url = $invoiceUrl;
-            $order->save();
-        }
-        if (isset($otherUrl)) {//其他
-            $order->other_url = $otherUrl;
+
+        // 只在需要时保存一次
+        if ($orderNeedsSave) {
             $order->save();
         }
     }

@@ -368,6 +368,7 @@ class SfInboundOrder extends Model implements Auditable
             static::STATE_ACCEPTED,     // 已确认-接单成功
             static::STATE_RESERVED,     // 已预约
             static::STATE_ON_SHELVES,   // 已上架
+            static::STATE_CANCELLED,    // 已取消=至美通-删除
         ];
     }
 

@@ -61,6 +61,9 @@ class CancelRobotSortRequest extends Request
                                 ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT])
                                 ->get();
                         }
+                        if (0 == $robotOrderJobs->count()) {
+                            return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-can-cancel-jobs'));
+                        }
                     }
                     foreach ($robotOrderJobs as $orderJob) {
                         // 判断状态

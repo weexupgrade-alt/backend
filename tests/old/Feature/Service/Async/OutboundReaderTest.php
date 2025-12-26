@@ -4,6 +4,7 @@ namespace Tests\Feature\Service\Async;
 
 use App\BackendTask;
 use App\Commodity;
+use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseShippingChannel;
@@ -71,8 +72,8 @@ class OutboundReaderTest extends FeatureTestCase
         $redisKey = Helper::REDIS_KEY_PREFIX . "import:outbound:{$task->id}:" . $order->id;
         Redis::set($redisKey, $order->id);
         // 执行命令
-        Artisan::call('sys:backend-task-import-del');
-
+        $this->artisan('sys:backend-task-import-del')->run();
+        $order->refresh();
         // 断言已被软删
         $this->assertSoftDeleted('outbound_orders', ['id' => $order->id]);
         $this->assertSoftDeleted('order_items', ['orderable_id' => $order->id]);

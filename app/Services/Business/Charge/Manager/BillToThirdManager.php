@@ -170,8 +170,9 @@ class BillToThirdManager extends BulkOutboundOrderManager
         // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
         $handleCharge = max($handleCharge, $charge);
 
-        // 2026年1月1日之前沿用旧的计费逻辑
-        if (Carbon::now()->lt(Carbon::parse('2026-01-01'))) {
+        // 2026年2月1日之前沿用旧的计费逻辑
+        // @codingStandardsIgnoreLine
+        if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取'))) {
             $handleCharge = $charge;
         }
 

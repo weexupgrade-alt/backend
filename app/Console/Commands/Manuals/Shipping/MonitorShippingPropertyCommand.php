@@ -5,7 +5,7 @@ namespace App\Console\Commands\Manuals\Shipping;
 use App\ChannelsConfig;
 use App\Helper;
 use App\Models\ChannelsPriceTable;
-use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\Models\WarehouseShippingChannel;
@@ -18,7 +18,7 @@ use Illuminate\Support\Arr;
 // @codingStandardsIgnoreStart
 class MonitorShippingPropertyCommand extends Command
 {
-    protected $signature = 'manuals:shipping:monitor-shipping-property {--type=default}';
+    protected $signature = 'manuals:shipping:monitor-shipping-property {--type=default} {--isRepair=0}';
 
     /**
      * 此脚本 正常为1分钟运行一次，保证某些属性需要精确到分钟来进行数据修改，
@@ -27,10 +27,13 @@ class MonitorShippingPropertyCommand extends Command
      */
     protected $description = '监控渠道某些属性的变动，及时更新到数据库内，在某些情况下，某些渠道的属性是会变动的， 可能涉及到具体的时间来变更某条数据，所以此脚本监控这些属性的变动，及时修改数据库内数据';
 
+    public $isRepair = false;
+
     public function handle(): void
     {
         $type = $this->option('type');
         $this->line('type：' . $type);
+        $this->isRepair = (int)$this->option('isRepair') == 1;
 
         $is10Min = $this->shouldRun('10min');
         $isHourly = $this->shouldRun('hourly');
@@ -124,59 +127,77 @@ class MonitorShippingPropertyCommand extends Command
     {
         // 在这里进行一个检测，检测系统内的数据是否和配置文件一致，不一致则先进行报错，待处理
         $level = 'hourly';
-        $result = self::checkPriceTableData($rawConfig);
+        $result = self::checkPriceTableData($rawConfig, $this->isRepair);
         $this->recordChange('check_price_table_data', $result, $level);
 
-        $result = self::checkZoneTableData($rawConfig);
+        $result = self::checkZoneTableData($rawConfig, $this->isRepair);
         $this->recordChange('check_zone_table_data', $result, $level);
 
-        $result = self::checkRemoteAreaData($rawConfig);
+        $result = self::checkBlockAreaData($rawConfig, $this->isRepair);
         $this->recordChange('check_remote_area_data', $result, $level);
     }
 
-    // 检测一下系统内所有的偏远地区邮编表本地文件是否和数据库数据不一致
-    public static function checkRemoteAreaData($rawConfig): array
+    // 检测系统内所有的不发货地区邮编表本地文件是否和数据库数据不一致
+    public static function checkBlockAreaData($rawConfig, $isRepair = false): array
     {
         $result = [];
-        $remoteAreaSqlData = ChannelsRemoteAreaTable::query()->get()->keyBy('key');
+        $blockAreaSqlData = ChannelsBlockArea::query()->get()->keyBy('key');
 
-        // 检查偏远地区邮编表
-        $remoteAreaFile = config('remote_area_zone');
-        collect($rawConfig)->filter(function ($config) {
-            return isset($config->remote_zone_table);
-        })
-            ->pluck('remote_zone_table')
-            ->unique()
-            ->each(function ($config) use ($remoteAreaSqlData, $remoteAreaFile, &$result) {
-                // 开始挨着检测
-                $remoteZoneTable = $config->remote_zone_table;
-                $remoteAreaFileData = $remoteAreaFile[$remoteZoneTable];
+        // 检查不发货地区邮编表
+        $blockAreaFile = config('shipping.block_area') ?? [];
+        $blockAreaTables = collect($rawConfig)->reduce(function ($carry, $config) {
+            $table = $config['block_area_table'] ?? null;
+            if ($table) {
+                $channelKey = $config['key'] ?? '';
+                if (!isset($carry[$table])) {
+                    $carry[$table] = [];
+                }
+                $carry[$table][] = $channelKey;
+            }
+            return $carry;
+        }, []);
 
-                $remoteAreaSql = $remoteAreaSqlData->where('key', $remoteZoneTable)->first();
-                if (!isset($remoteAreaSql->remote_zone_table)) {
-                    $result[] = [
-                        'status' => 'error',
-                        'log' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
-                        'msg' => $config->key . ' 渠道设置的有偏远地区邮编表属性 ' . $remoteZoneTable . '，但是没有在数据库内找到对应数据，请检查',
-                    ];
-                    return;
+        foreach ($blockAreaTables as $blockAreaTable => $channelKeys) {
+            $channelLabel = implode(',', array_filter($channelKeys));
+            if (!array_key_exists($blockAreaTable, $blockAreaFile)) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未在配置文件中找到',
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未在配置文件中找到',
+                ];
+                continue;
+            }
+
+            $blockAreaFileData = $blockAreaFile[$blockAreaTable];
+            $blockAreaSql = $blockAreaSqlData->get($blockAreaTable);
+            if (!$blockAreaSql) {
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未写入数据库，请检查',
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . ' 未写入数据库，请检查',
+                ];
+                continue;
+            }
+
+            $blockAreaSqlDataArr = $blockAreaSql->block_area ?? [];
+            if (Arr::sortRecursive($blockAreaFileData) !== Arr::sortRecursive($blockAreaSqlDataArr)) {
+                if ($isRepair) {
+                    $blockAreaSql->block_area = $blockAreaFileData;
+                    $blockAreaSql->save();
                 }
-                // 开始进行数据检查
-                $remoteAreaSql = $remoteAreaSql->remote_zone_table;
-                if (Arr::sortRecursive($remoteAreaFileData) !== Arr::sortRecursive($remoteAreaSql)) {
-                    // 记录相关日志
-                    $result[] = [
-                        'status' => 'error',
-                        'log' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，文件数据为：' . json_encode($remoteAreaFileData) . '， 数据库数据为：' . json_encode($remoteAreaSql),
-                        'msg' => $config->key . ' 渠道；偏远地区邮编表属性 ' . $remoteZoneTable . '，文件和数据库内数据不一致，请进行检查',
-                    ];
-                }
-            });
+                // 记录相关日志
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . '，文件和数据库内数据不一致，文件数据为：' . json_encode($blockAreaFileData) . '， 数据库数据为：' . json_encode($blockAreaSqlDataArr),
+                    'msg' => $channelLabel . ' 渠道；不发货地区表 ' . $blockAreaTable . '，文件和数据库内数据不一致，请进行检查',
+                ];
+            }
+        }
         return $result;
     }
 
     // 检测一下系统内所有的分区表本地文件是否和数据库数据不一致
-    public static function checkZoneTableData($rawConfig): array
+    public static function checkZoneTableData($rawConfig, $isRepair = false): array
     {
         $result = [];
         $zoneTableSqlData = ChannelsZoneTable::query()->get();
@@ -246,6 +267,17 @@ class MonitorShippingPropertyCommand extends Command
                             'log' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($zoneFileData) . '， 数据库数据为：' . json_encode($zoneSqlDataFileContent),
                             'msg' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，请进行检查',
                         ];
+                        if ($isRepair) {
+                            $zoneSqlData->zone_table = $zoneFileData;
+                            $zoneSqlData->save();
+
+                            // 记录相关日志
+                            $result[] = [
+                                'status' => 'error',
+                                'log' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据，文件数据为：' . json_encode($zoneFileData) . '， 数据库数据为：' . json_encode($zoneSqlDataFileContent),
+                                'msg' => $key . ' 渠道；仓库：' . $field['warehouse_id'] . '；渠道分区表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据'
+                            ];
+                        }
                     }
                 }
             }
@@ -255,7 +287,7 @@ class MonitorShippingPropertyCommand extends Command
     }
 
     // 检测一下系统内所有的价格表本地文件是否和数据库数据不一致
-    public static function checkPriceTableData($rawConfig): array
+    public static function checkPriceTableData($rawConfig, $isRepair): array
     {
         $result = [];
         $priceTableSqlData = ChannelsPriceTable::query()->get()->keyBy('key');
@@ -293,6 +325,19 @@ class MonitorShippingPropertyCommand extends Command
                     'log' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
                     'msg' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，请进行检查'
                 ];
+
+                if ($isRepair) {
+                    // 执行修复
+                    $repairSqlData = ChannelsPriceTable::query()->where('key', $key)->first();
+                    $repairSqlData->price_table = $priceFileData;
+                    $repairSqlData->save();
+                    // 记录相关日志
+                    $result[] = [
+                        'status' => 'error',
+                        'log' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
+                        'msg' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据'
+                    ];
+                }
             }
         }
 

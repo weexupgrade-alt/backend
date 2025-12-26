@@ -21,7 +21,7 @@ use Throwable;
 class SfTools
 {
     public static array $warehouseCodeMap = [
-        'ZIPTO_IL1' => 'IL1',
+        'ORDY01DC'  => 'IL1',
         'ZIPTO_CA1' => 'CA1',
         'ZIPTO_NC1' => 'NC1',
         'ZIPTO_TX1' => 'TX1',

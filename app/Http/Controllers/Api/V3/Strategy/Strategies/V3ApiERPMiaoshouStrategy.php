@@ -18,15 +18,16 @@ class V3ApiERPMiaoshouStrategy implements ModifyStrategy
      * 5.创建产品
      * 6.创建出库单（一件代发、平台自提（上传））
      * 7.出库单详情
+     * 8.作废出库单
      */
-    protected array $disabledRoutesWithField = [
+    protected array $enabledRoutesWithField = [
         // 仓库列表
         'api.v3.warehouses.index',
         // 物流渠道列表
         'api.v3.shipping-channels',
         // 产品列表
         'api.v3.commodities.index',
-        // 创建餐盘
+        // 创建产品
         'api.v3.commodities.store',
         // 库存列表
         'api.v3.warehouse-storages.stocks',
@@ -34,6 +35,8 @@ class V3ApiERPMiaoshouStrategy implements ModifyStrategy
         'api.v3.outboundOrders.store',
         // 出库单详情
         'api.v3.outboundOrders.show',
+        // 作废出库单
+        'api.v3.outboundOrders.destroy',
     ];
 
     /**
@@ -54,7 +57,7 @@ class V3ApiERPMiaoshouStrategy implements ModifyStrategy
         $routeName = Route::currentRouteName();
         // 检查当前路由是否在可用接口列表中，不在则抛出异常
         if (
-            !in_array($routeName, $this->disabledRoutesWithField) &&
+            !in_array($routeName, $this->enabledRoutesWithField) &&
             App::environment() != 'develop'
         ) {
             throw new ApiV3Exception(Helper::trans('v3.not-open'), 403);

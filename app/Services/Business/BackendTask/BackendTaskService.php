@@ -537,7 +537,7 @@ abstract class BackendTaskService
         $queueSelectionConfig = config('backend_task.queueSelection');
         // 如果当前任务是「批量确认任务」失败需要删除锁, 如果状态还是在「确认中」状态则需要回滚到草稿
         if (in_array($this->model->type, $queueSelectionConfig['taskTypes'])) {
-            $order = OutboundOrder::find($targetId);
+            $order = OutboundOrder::withTrashed()->find($targetId);
             if ($order->state == OutboundOrder::STATE_CONFIRMING) {
                 $order->runEvent('cancel_confirm');
             }

@@ -4,7 +4,7 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\ChannelsPriceTable;
-use App\Models\ChannelsRemoteAreaTable;
+use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\Services\Business\Charge\ChargeItem;
@@ -328,8 +328,8 @@ class ShippingChannel
         $toPostalCode = $address->postal_code;
 
         //偏远地区附加费表格
-        $remoteExtraTable = $this->getRemoteExtraTable();
-        //偏远读附加费价格
+        $remoteExtraTableName = $this->getRemoteExtraZoneTableName();
+        //偏远附加费价格
         $remoteExtraPrice = $this->getRemoteExtraPriceValue();
         //偏远地区附加费类型，fixed 按固定，weight 按重量
         $remoteExtraPriceType = $this->getRemoteExtraPriceType();
@@ -338,7 +338,7 @@ class ShippingChannel
         $extraPrice = 0;
 
         //没有设置偏远地区附加费，直接返回
-        if (!$remoteExtraTable || !$remoteExtraPrice) {
+        if (!$remoteExtraTableName || !$remoteExtraPrice) {
             return $extraPrice;
         }
 
@@ -376,26 +376,24 @@ class ShippingChannel
         return $extraPrice;
     }
 
-    // 无后续计费逻辑的偏远地区邮编检查，返回是否为偏远地区；
-    public function isRemoteZone($customPostalCode)
+    // 不发货地区邮编检查，返回是否为不发货地区
+    public function isBlockArea($customPostalCode)
     {
-        if (!$this->isUseRemoteZone()) {
+        if (!$this->hasBlockArea()) {
             return false;
         }
 
-        $remoteKey = $this->getRemoteZoneTable();
-        $remoteArea = ChannelsRemoteAreaTable::getData($remoteKey);
+        $blockKey = $this->getBlockAreaTable();
+        $blockArea = ChannelsBlockArea::getData($blockKey);
 
-        if (
-            in_array(substr($customPostalCode, 0, 5), $remoteArea)
-            ||
-            in_array(substr($customPostalCode, 0, 3), $remoteArea)
-        ) {
-            return true;
+        if (!$blockArea || !is_array($blockArea)) {
+            return false;
         }
 
-        return false;
+        return in_array(substr($customPostalCode, 0, 5), $blockArea)
+            || in_array(substr($customPostalCode, 0, 3), $blockArea);
     }
+
 
     /**
      * get this order's shipping price
@@ -427,9 +425,9 @@ class ShippingChannel
         $customCountryCode = $address->country ?? 'US';
         $warehouseId = $order->getWarehouseId() ?: null;
 
-        // 偏远地区
-        $fireRemoteZone = $this->isRemoteZone($customPostalCode);
-        if ($fireRemoteZone) {
+        // 不发货地区
+        $hitBlockArea = $this->isBlockArea($customPostalCode);
+        if ($hitBlockArea) {
             throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.postal-code-not-in-service-area', ['postalCode' => $customPostalCode]));
         }
 
@@ -586,9 +584,9 @@ class ShippingChannel
         $customPostalCode = $address->postal_code;
         $customCountryCode = $address->country ?? 'US';
         $warehouseId = $order->getWarehouseId() ?: null;
-        // 偏远地区
-        $fireRemoteZone = $this->isRemoteZone($customPostalCode);
-        if ($fireRemoteZone) {
+        // 不发货地区
+        $hitBlockArea = $this->isBlockArea($customPostalCode);
+        if ($hitBlockArea) {
             throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.postal-code-not-in-service-area', ['postalCode' => $customPostalCode]));
         }
         // 区域
@@ -1536,6 +1534,13 @@ class ShippingChannel
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
+        if (!$key) {
+            if ($noException) {
+                return null;
+            } else {
+                throw new LogicException(Helper::trans("exceptions.invalid-shipping-channel", ['key' => $key]));
+            }
+        }
         // 获取渠道的配置信息 从数据库获取
         // 从中心缓存渠道表数据，会直接从缓存中读取到数据
         $channelConfig = ChannelsConfig::query()->where('key', $key)->first();
@@ -2020,15 +2025,6 @@ class ShippingChannel
     }
 
     /**
-     * 获取偏远地区附加费表
-     * remote_extra_table
-     */
-    public function getRemoteExtraTable()
-    {
-        return $this->getAttribute('remote_extra_table') ?? null;
-    }
-
-    /**
      * 获取三边第一边数据
      */
     public function getLongestSide()
@@ -2102,24 +2098,24 @@ class ShippingChannel
 
     /**
      * @return bool
-     * 是否使用偏远分区
-     * use_remote_zone
+     * 是否存在不发货地区配置
+     * has_block_area
      * 默认 否，子类可根据具体渠道需求重写
      */
-    public function isUseRemoteZone(): bool
+    public function hasBlockArea(): bool
     {
-        return $this->getAttribute('use_remote_zone') ?? false;
+        return $this->getAttribute('has_block_area') ?? false;
     }
 
     /**
      * @return string
-     * 获取偏远分区表
+     * 获取不发货地区表
      * 默认 default，子类可根据具体渠道需求重写
-     * remote_zone_table
+     * block_area_table
      */
-    public function getRemoteZoneTable(): string
+    public function getBlockAreaTable(): string
     {
-        return $this->attributes['remote_zone_table'];
+        return $this->attributes['block_area_table'];
     }
 
     /**
@@ -2350,7 +2346,7 @@ class ShippingChannel
 
             return file_get_contents($zoneTableFilePath);
         }
-        $zoneTableFilePath = ChannelsRemoteExtraTable::getData($key, $warehouseId, $zoneTableName);
+        $zoneTableFilePath = $this->getRemoteExtraZoneTable();
         if (!$zoneTableFilePath) {
             return [];
         }
@@ -2370,27 +2366,25 @@ class ShippingChannel
         return $strTitle . PHP_EOL . $str;
     }
     /**
-     * 将偏远地区表的数据以原始格式返回
+     * 将不发货地区表的数据以原始格式返回
      * @return string|array
      */
-    public function getDefaultRemoteZoneTableJson()
+    public function getBlockAreaTableJson()
     {
-        if (!$this->isUseRemoteZone()) {
+        if (!$this->hasBlockArea()) {
             return [];
         }
+        $blocKey = $this->getAttribute('block_area_table');
         // 如果用户面板从文件获取数据的话，直接返回
-        if (ChannelsRemoteAreaTable::$isUserPanelGetDataForFile) {
-            return config('shipping.remote_area_zone');
+        if (ChannelsBlockArea::$isUserPanelGetDataForFile) {
+            return config('shipping.block_area')[$blocKey] ?? [];
         }
-        // 从数据库拿取偏远地区表
-        return ChannelsRemoteAreaTable::query()
-            ->get()
-            ->keyBy('key')
-            ->map(function ($item) {
-                return $item->remote_area;
-            })
-            ->toArray();
+        $data = ChannelsBlockArea::query()
+            ->where('key', $blocKey)
+            ->first();
+        return $data->block_area ?? [];
     }
+
     /**
      * 将附加参数的数据以 Array 格式返回
      * @return array
@@ -2425,7 +2419,7 @@ class ShippingChannel
         $attributeData = [
             'name'               => $this->getAttribute('key'),
             'price'              => $this->getAttribute('price') ?? 0,
-            'use_remote_zone'    => $this->getAttribute('use_remote_zone') ?? false,
+            'has_block_area'     => $this->hasBlockArea(),
             'outbound_channel'   => $this->getAttribute('outbound_channel') ?? false,
             'return_channel'     => $this->getAttribute('return_channel') ?? false,
         ];
@@ -2448,7 +2442,7 @@ class ShippingChannel
             'zone_table'                   => $this->getZoneTableJson(),
             'price_table'                  => $this->getPriceTableJson(),
             'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
-            'default_remote_zone'          => $this->getDefaultRemoteZoneTableJson(),
+            'default_block_area'           => $this->getBlockAreaTableJson(),
         ];
 
         try {
