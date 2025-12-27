@@ -164,5 +164,6 @@ return [
         'sf-zipto-push-error',
         'sf-request-response',
         'sf-zipto-admin-delete-order-warn',
+        'clear-outbound-field'
     ],
 ];

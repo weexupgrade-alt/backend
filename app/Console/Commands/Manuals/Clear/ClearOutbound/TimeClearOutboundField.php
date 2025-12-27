@@ -43,7 +43,7 @@ class TimeClearOutboundField extends Command
     /**
      * 每次处理的记录数量
      */
-    private const batch_size = 50;
+    private const batch_size = 5;
 
     public function handle()
     {
@@ -54,7 +54,7 @@ class TimeClearOutboundField extends Command
         while ($retryCount <= $maxRetries) {
             try {
                 return $this->doHandle();
-            } catch (\Error $e) {
+            } catch (\Throwable $e) {
                 if (str_contains($e->getMessage(), 'Allowed memory size')) {
                     $retryCount++;
                     $this->error("内存溢出错误，第 {$retryCount} 次重试 (最多 {$maxRetries} 次)");
@@ -111,9 +111,9 @@ class TimeClearOutboundField extends Command
                 // 再次检查是否在扣费时间段内
                 $this->checkAndSleepDuringPeakHours();
                 // 处理单条记录
-                $this->processRecord($record);
+                $result = $this->processRecord($record);
                 // 保存处理位置到Redis
-                $this->saveLastProcessedData($record);
+                $this->saveLastProcessedData($record, $result);
                 // 释放内存
                 unset($record);
                 // 休眠0.10秒 减轻cpu压力
@@ -144,6 +144,7 @@ class TimeClearOutboundField extends Command
         $this->info('ID: ' . ($data['id'] ?? 'N/A'));
         $this->info('创建时间: ' . ($data['created_at'] ?? 'N/A'));
         $this->info('处理时间: ' . ($data['processed_at'] ?? 'N/A'));
+        $this->info('已备份记录数: ' . ($data['backup_count'] ?? 0));
     }
 
     /**
@@ -159,17 +160,29 @@ class TimeClearOutboundField extends Command
      * 保存最后处理的位置信息到Redis
      *
      * @param OutboundOrder $record 处理的记录
+     * @param bool $result
      * @return void
      */
-    private function saveLastProcessedData(OutboundOrder $record): void
+    private function saveLastProcessedData(OutboundOrder $record, $result): void
     {
         $data = [
             'id' => $record->id,
             'created_at' => $record->created_at->format('Y-m-d H:i:s'),
-            'processed_at' => now()->format('Y-m-d H:i:s')
+            'processed_at' => now()->format('Y-m-d H:i:s'),
+            // 如果成功备份，则增加备份计数，否则保持原样
+            'backup_count' => !$result ? $this->getBackupCount() : $this->getBackupCount() + 1  // 增加备份计数
         ];
 
         Redis::set(self::redis_key, json_encode($data));
+    }
+
+    /**
+     * 获取备份计数
+     */
+    private function getBackupCount(): int
+    {
+        $data = $this->getLastProcessedData();
+        return isset($data['backup_count']) ? (int)$data['backup_count'] : 0;
     }
 
     /**
@@ -197,16 +210,18 @@ class TimeClearOutboundField extends Command
      * 处理单条记录
      *
      * @param OutboundOrder $record 记录
-     * @return void
      */
-    private function processRecord(OutboundOrder $record): void
+    private function processRecord(OutboundOrder $record): bool
     {
         try {
             $id = $record->id;
+
+            // 先释放原始记录的内存
+            unset($record);
             // 使用悲观锁锁定记录，防止并发修改
             $record = OutboundOrder::withTrashed()
                 ->select(['id', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id'])
-                ->where('id', $record->id)
+                ->where('id', $id)
                 ->lockForUpdate()
                 ->first();
 
@@ -214,7 +229,7 @@ class TimeClearOutboundField extends Command
                 $msg = "记录 ID:{$id} 不存在";
                 $this->error($msg);
                 Helper::writeLog('clear-outbound-field', $msg);
-                return;
+                return false;
             }
 
             $meta = $record->meta ?? [];
@@ -222,22 +237,49 @@ class TimeClearOutboundField extends Command
                 $meta = [];
             }
 
-            // 备份数据
+            $isBackup = false;
+            // 备份数据 - 只备份有效值
             foreach (self::clear_fields as $field) {
-                $meta[$field] = $record->getOriginal($field);
+                $originalValue = $record->getOriginal($field);
+
+                // 对于特定字段，只在值不为 null 时进行备份
+                if (in_array($field, ['type_backup', 'shopify_order_id', 'cn22_form_url', 'shipment_id'])) {
+                    if ($originalValue !== null) {
+                        $meta[$field] = $originalValue;
+                        $isBackup = true;
+                    }
+                } elseif ($field === 'is_mws') {
+                    // 对于 is_mws 字段，只在值不为 false 时进行备份
+                    if ($originalValue !== false) {
+                        $meta[$field] = $originalValue;
+                        $isBackup = true;
+                    }
+                }
             }
 
             // 更新meta字段
-            $record->meta = $meta;
-            $record->save();
+            if ($isBackup) {
+                $record->meta = $meta;
+                $record->save();
 
-            $msg = "成功处理记录 ID:{$record->id}";
+                $msg = "成功处理记录 ID:{$record->id}，字段值为：type_backup：{$record->type_backup}，shopify_order_id：{$record->shopify_order_id}，cn22_from_url：{$record->cn22_form_url}，shipment_id：{$record->shipment_id}，is_mws：{$record->is_mws}";
+                $msg .= PHP_EOL . '当前以备份：' . ($this->getBackupCount() + 1) . ' 条数据';
+            } else {
+                $msg = "记录 ID:{$record->id} 无需处理";
+            }
+            // 立即释放记录对象
+            unset($freshRecord);
+
             $this->info($msg);
-            Helper::writeLog('clear-outbound-field', $msg);
+            if ($isBackup) {
+                Helper::writeLog('clear-outbound-field', $msg);
+            }
+            return $isBackup;
         } catch (\Exception $e) {
             $msg = "处理记录 ID:{$record->id} 时发生错误: " . $e->getMessage();
             $this->error($msg);
             Helper::writeLog('clear-outbound-field', $msg);
+            return false;
         }
     }
 
