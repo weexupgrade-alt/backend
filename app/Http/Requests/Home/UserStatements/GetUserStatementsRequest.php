@@ -21,13 +21,7 @@ class GetUserStatementsRequest extends FormRequest
             'direction' => [
                 Rule::in(["in", "out"]),
             ],
-            'queryDateRange' => [
-                'nullable',
-                'string',
-                function ($attribute, $value, $fail) {
-                    return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
-                },
-            ],
+            'queryDateRange' => 'regex:/(\d+) - (\d+)/',
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList())
             ],

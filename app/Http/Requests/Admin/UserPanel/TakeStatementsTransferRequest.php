@@ -26,13 +26,7 @@ class TakeStatementsTransferRequest extends FormRequest
             'order_id' => [
                 'string',
             ],
-            'queryDateRange' => [
-                'nullable',
-                'string',
-                function ($attribute, $value, $fail) {
-                    return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
-                },
-            ],
+            'queryDateRange' => 'regex:/(\d+) - (\d+)/',
             'direction' => [
                 Rule::in(["in", "out"]),
             ],

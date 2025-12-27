@@ -1019,7 +1019,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => 0,
             'statement_id' => 'zxc',
             'order_id' => 'zxc',
-            'queryDateRange' => '2019-01-01 - 2019-01-01',
+            'queryDateRange' => '1546318800 - 1546322400',
             'direction' => 'in',
             'page' => 1,
             'per_page' => 10,
@@ -1079,7 +1079,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => 0,
             'statement_id' => '123',
             'order_id' => '123',
-            'queryDateRange' => '2020-01-01 - 2020-01-01',
+            'queryDateRange' => '1577854800 - 1577858400',
             'direction' => 'in',
             'currency' => 'USD',
         ];

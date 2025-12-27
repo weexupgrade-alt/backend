@@ -33,6 +33,18 @@ class TimeRangeFilter
         // 如果用户有传递时间，不管用户有没有传递唯一字段或者sku， 都就按照用户的时间：
         if ($queryDateRange) {
             [$startDate, $endDate] = explode(' - ', $queryDateRange);
+            $startDate = trim($startDate);
+            $endDate = trim($endDate);
+
+            if ($this->isTimestamp($startDate) && $this->isTimestamp($endDate)) {
+                $from = $this->parseTimestamp($startDate);
+                $to = $this->parseTimestamp($endDate);
+
+                if ($from->floatDiffInMonths($to) > 3) {
+                    throw new LogicException(Helper::trans('exceptions.index.time-range-exceeded'));
+                }
+                return [$from, $to, $from, $to, true];
+            }
 
             $from = Carbon::parse($startDate)->startOfDay();
             $to = Carbon::parse($endDate)->endOfDay();
@@ -113,5 +125,25 @@ class TimeRangeFilter
         }
 
         return true;
+    }
+
+    /**
+     * 判断是否为时间戳（秒/毫秒）。
+     */
+    private function isTimestamp(string $value): bool
+    {
+        return preg_match('/^\d{10}(\d{3})?$/', $value) === 1;
+    }
+
+    /**
+     * 解析时间戳为 Carbon。
+     */
+    private function parseTimestamp(string $value): Carbon
+    {
+        $timestamp = (int)$value;
+        if (strlen($value) === 13) {
+            $timestamp = (int)floor($timestamp / 1000);
+        }
+        return Carbon::createFromTimestamp($timestamp);
     }
 }

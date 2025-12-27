@@ -17,7 +17,7 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'direction' => 'out',
                 'page' => 1,
                 'perPage' => 1,
-                'queryDateRange' => '2024-01-01 - 2024-01-31',
+                'queryDateRange' => '1704067200 - 1706659200',
             ])
         )->assertStatus(200);
     }
@@ -36,7 +36,7 @@ class UserStatementsControllerTest extends FeatureTestCase
                 'page' => 1,
                 'perPage' => 1,
                 'exportExcel' => 1,
-                'queryDateRange' => '2024-01-01 - 2024-01-31',
+                'queryDateRange' => '1704067200 - 1706659200',
             ])
         );
 
