@@ -2625,6 +2625,7 @@
   "inbound-order.update.not-draft-state": "Order is not in draft state, please check",
   "inbound-order.base64to-oss-url.unsupported-file-type": "Unsupported file type",
   "inbound-order.destroy.not-exist": "Inbound order does not exist",
+  "inbound-order-forbid-nc1-store-inbound": "Unable to create temporarily, please contact the sales manager",
   "v3.outbound-orders.deal-common-queries.time-range-exceed": "The query time range cannot exceed three months",
   "v3.outbound-orders.show.order-id-required": "Either order ID or ERP order ID must be provided",
   "v3.outbound-orders.show.order-not-found": "Order not found: :orderId",
