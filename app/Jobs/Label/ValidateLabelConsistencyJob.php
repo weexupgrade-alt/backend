@@ -46,7 +46,7 @@ class ValidateLabelConsistencyJob implements ShouldQueue
     {
         try {
             Helper::WriteLog('validate-outbound-orders-label-consistency', "validate label consistency order id: " . $this->order->id . " Type: " . get_class($this->order));
-            $this->order->validateLabelConsistency($this->order->label_image_url);
+            $this->order->validateLabelConsistency($this->order->getRawOriginal('label_image_url'));
         } catch (\Throwable $th) {
             Helper::WriteLog('validate-outbound-orders-label-consistency', "validate label consistency error： " . $th->getMessage());
             throw $th;

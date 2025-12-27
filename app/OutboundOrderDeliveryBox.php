@@ -343,6 +343,9 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                 $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->order->orderId . '-' . $this->id);
                 $this->label_md5 = $labelMd5Suffix;
                 $this->save();
+
+                // 更新 adapter 中的 label_md5 属性
+                $adapter->label_md5 = $this->label_md5;
             }
             $result = $api->getLabel();
         } catch (\Exception $exception) {
@@ -458,7 +461,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         } else {
             $msg = "订单:{$orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
-            Feishu::sendNotifyText($msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
         }
     }
 

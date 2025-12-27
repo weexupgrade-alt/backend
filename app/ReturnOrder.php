@@ -538,7 +538,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
         } else {
             $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
-            Feishu::sendNotifyText($msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
         }
     }
 
