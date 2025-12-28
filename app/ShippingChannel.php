@@ -390,8 +390,8 @@ class ShippingChannel
             return false;
         }
 
-        return in_array(substr($customPostalCode, 0, 5), $blockArea)
-            || in_array(substr($customPostalCode, 0, 3), $blockArea);
+        return in_array(substr($customPostalCode, 0, 5), $blockArea, true)
+            || in_array(substr($customPostalCode, 0, 3), $blockArea, true);
     }
 
 
