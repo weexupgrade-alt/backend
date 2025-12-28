@@ -52,6 +52,8 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddChargeOrdersPermissionsToAdminRole20250831;
+use App\Console\Commands\Ones\Acl\AddOfflineChargePermissionsToAdminRole20251103;
 use App\Console\Commands\Ones\Acl\AddHybridCompleteTaskPermissionsToAdminRole20250819;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
@@ -353,6 +355,8 @@ class Kernel extends ConsoleKernel
         // 给指定管理员设置设置储位允许类型权限
         AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
+        AddChargeOrdersPermissionsToAdminRole20250831::class,
+        AddOfflineChargePermissionsToAdminRole20251103::class,
 
         // 分箱优化，新增2个接口权限处理
         AddOrderBoxStorePermissionsToAdminRole20251231::class,

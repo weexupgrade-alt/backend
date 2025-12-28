@@ -172,6 +172,24 @@ Route::group(['prefix' => 'home', 'middleware' => ['auth.guard:web', 'auth', 'ho
         Route::delete('commodity-discard/{id}', 'CommodityDiscardController@cancel')->name('home.commodity-discard.cancel');
         Route::put('commodity-discard-batch-confirm', 'CommodityDiscardController@batchConfirm')->name('home.commodity-discard.batch-confirm');
         Route::delete('commodity-discard-batch-cancel', 'CommodityDiscardController@batchCancel')->name('home.commodity-discard.batch-cancel');
+
+        // 充值记录
+        Route::get('charge-orders', 'ChargeOrdersController@index')->name('home.charge-orders.index');
+        Route::get('charge-orders/{id}', 'ChargeOrdersController@show')->name('home.charge-orders.show');
+        // 申请开票
+        Route::post('charge-orders/{id}/apply-invoice', 'ChargeOrdersController@applyInvoice')->name('home.charge-orders.apply-invoice');
+        // 线下充值
+        Route::get('offline-charge/bank-accounts', 'OfflineChargeController@getBankAccounts')->name('home.offline-charge.bank-accounts');
+        Route::post('offline-charge', 'OfflineChargeController@store')->name('home.offline-charge.store');
+        Route::get('offline-charge/{id}/resubmit', 'OfflineChargeController@resubmit')->name('home.offline-charge.resubmit');
+        // 修改
+        Route::patch('offline-charge/{id}', 'OfflineChargeController@update')->name('home.offline-charge.update');
+        // 确认和撤回草稿
+        Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('home.offline-charge.confirm');
+        Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('home.offline-charge.revert');
+        // 删除
+        Route::delete('offline-charge/{id}', 'OfflineChargeController@destroy')->name('home.offline-charge.destroy');
+        // 发票管理
     });
 });
 
@@ -545,4 +563,26 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::patch('financial-transactions/{id}/revert', 'FinancialTransactionsController@revert')->name('admin.financial-transactions.revert');
     // 重新发起
     Route::patch('financial-transactions/{id}/duplicate', 'FinancialTransactionsController@duplicate')->name('admin.financial-transactions.duplicate');
+
+    // 充值记录
+    Route::get('charge-orders', 'ChargeOrdersController@index')->name('admin.charge-orders.index');
+    Route::get('charge-orders/{id}', 'ChargeOrdersController@show')->name('admin.charge-orders.show');
+    // 线下充值审核
+    Route::patch('charge-orders/{id}/approve', 'ChargeOrdersController@approve')->name('admin.charge-orders.approve');
+    Route::patch('charge-orders/{id}/reject', 'ChargeOrdersController@reject')->name('admin.charge-orders.reject');
+    // 开发票
+    Route::patch('charge-orders/{id}/invoice-approve', 'ChargeOrdersController@invoiceApprove')->name('admin.charge-orders.invoice-approve');
+    Route::patch('charge-orders/{id}/invoice-reject', 'ChargeOrdersController@invoiceReject')->name('admin.charge-orders.invoice-reject');
+
+    // 线下充值代申请
+    Route::get('offline-charge/bank-accounts', 'OfflineChargeController@getBankAccounts')->name('admin.offline-charge.bank-accounts');
+    Route::post('offline-charge', 'OfflineChargeController@store')->name('admin.offline-charge.store');
+    Route::get('offline-charge/{id}/resubmit', 'OfflineChargeController@resubmit')->name('admin.offline-charge.resubmit');
+    // 修改
+    Route::patch('offline-charge/{id}', 'OfflineChargeController@update')->name('admin.offline-charge.update');
+    // 确认和撤回草稿
+    Route::patch('offline-charge/{id}/confirm', 'OfflineChargeController@confirm')->name('admin.offline-charge.confirm');
+    Route::patch('offline-charge/{id}/revert', 'OfflineChargeController@revert')->name('admin.offline-charge.revert');
+    // 删除
+    Route::delete('offline-charge/{id}', 'OfflineChargeController@destroy')->name('admin.offline-charge.destroy');
 });

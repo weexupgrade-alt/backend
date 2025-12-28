@@ -47,6 +47,9 @@
     </UndefinedThisPropertyAssignment>
   </file>
   <file src="app/ChargeOrder.php">
+    <UndefinedClass occurrences="1">
+      <code>\Route</code>
+    </UndefinedClass>
     <InvalidScalarArgument occurrences="2">
       <code>$amount</code>
       <code>$this-&gt;getServiceFeeAmount($amount, $serviceFeeRate)</code>
@@ -2822,5 +2825,10 @@
     <InvalidArgument occurrences="1">
       <code>request('perPage', 20)</code>
     </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
+    <UndefinedClass occurrences="1">
+      <code>\Auth</code>
+    </UndefinedClass>
   </file>
 </files>

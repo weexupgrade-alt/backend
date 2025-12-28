@@ -2030,6 +2030,135 @@ return [
         ],
     ],
     [
+        'key' => 'charge-orders',
+        'name' => '充值管理',
+        'name_en' => 'Charge Management',
+        'children' => [
+            [
+                'key' => 'charge-orders-index',
+                'name' => '充值记录列表',
+                'name_en' => 'Charge Orders List',
+                'values' => [
+                    'admin.charge-orders.index'
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-charge-records',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'charge-orders-index-export-excel',
+                'name' => '充值记录列表导出',
+                'name_en' => 'Charge Orders List Export',
+                'values' => [
+                    'admin.charge-orders.index.export-excel'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-show',
+                'name' => '充值记录详情',
+                'name_en' => 'Charge Order Details',
+                'values' => [
+                    'admin.charge-orders.show'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-approve',
+                'name' => '线下充值审核通过',
+                'name_en' => 'Approve Offline Charge',
+                'values' => [
+                    'admin.charge-orders.approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-reject',
+                'name' => '线下充值审核拒绝',
+                'name_en' => 'Reject Offline Charge',
+                'values' => [
+                    'admin.charge-orders.reject'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-approve',
+                'name' => '开票申请审核通过',
+                'name_en' => 'Approve Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-reject',
+                'name' => '开票申请审核拒绝',
+                'name_en' => 'Reject Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-reject'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-create',
+                'name' => '线下充值申请',
+                'name_en' => 'Offline Charge Create',
+                'values' => [
+                    'admin.offline-charge.store'
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'offline-charge',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'offline-charge-update',
+                'name' => '线下充值修改',
+                'name_en' => 'Offline Charge Update',
+                'values' => [
+                    'admin.offline-charge.update'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-bank-accounts',
+                'name' => '线下充值账户信息',
+                'name_en' => 'Offline Charge Bank Accounts',
+                'values' => [
+                    'admin.offline-charge.bank-accounts'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-confirm',
+                'name' => '线下充值确认提交',
+                'name_en' => 'Offline Charge Confirm',
+                'values' => [
+                    'admin.offline-charge.confirm'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-revert',
+                'name' => '线下充值撤回草稿',
+                'name_en' => 'Offline Charge Revert',
+                'values' => [
+                    'admin.offline-charge.revert'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-resubmit',
+                'name' => '线下充值重新提交',
+                'name_en' => 'Offline Charge Resubmit',
+                'values' => [
+                    'admin.offline-charge.resubmit'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-destroy',
+                'name' => '线下充值删除',
+                'name_en' => 'Offline Charge Destroy',
+                'values' => [
+                    'admin.offline-charge.destroy'
+                ],
+            ],
+        ]
+    ],
+    [
         'key' => 'user-statements',
         'name' => '账单与金额流水',
         'name_en' => 'Billing & Transactions',
