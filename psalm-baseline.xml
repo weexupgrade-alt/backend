@@ -2808,4 +2808,19 @@
       <code>select</code>
     </TooManyArguments>
   </file>
+  <file src="app/Models/FinancialTransaction.php">
+    <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
+   <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
+    <InvalidArgument occurrences="1">
+      <code>request('perPage', 20)</code>
+    </InvalidArgument>
+  </file>
 </files>

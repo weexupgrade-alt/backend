@@ -37,6 +37,8 @@ class UserStatementsController extends BaseController
         // 默认时间查询范围：最近三个月
         $fromDate = Carbon::now()->subMonths(3)->startOfDay();
         $toDate = Carbon::now()->endOfDay();
+        $operation_type       = $request->input('operation_type');
+
 
         $query = [
             'user_id'   => Auth::user()->id,
@@ -54,6 +56,7 @@ class UserStatementsController extends BaseController
             $removeTime = true;
         }
 
+        $operation_type       && $query['operation_type']       = $operation_type;
         if ($queryDateRange) {
             [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
             $fromDate = Carbon::createFromTimestamp((int)$createdFrom);
