@@ -533,6 +533,37 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::put('permissions/{permission}', 'AdminPermissionsController@update')->name('admin.permissions.update');
     Route::delete('permissions/{permission}', 'AdminPermissionsController@destroy')->name('admin.permissions.destroy');
 
+
+
+    // 查看审核人员
+    Route::get('financial-transactions/reviewer', 'FinancialTransactionsController@reviewer')->name('admin.financial-transactions.reviewer');
+    // 查询费用名目
+    Route::get('financial-transactions/charge-items', 'FinancialTransactionsController@chargeItems')->name('admin.financial-transactions.charge-items');
+    // 财务交易
+    Route::resource('financial-transactions', 'FinancialTransactionsController', ['as' => 'admin'])->except(['create','store']);
+    // 创建虚拟充值
+    Route::post('financial-transactions/virtual-recharges', 'FinancialTransactionsController@storeVirtualRecharge')->name('admin.financial-transactions.virtual-recharges');
+    // 创建返款
+    Route::post('financial-transactions/refunds', 'FinancialTransactionsController@storeRefund')->name('admin.financial-transactions.refunds');
+    // 创建批量返款
+    Route::post('financial-transactions/refunds/batch', 'FinancialTransactionsController@batchStoreRefunds')->name('admin.financial-transactions.refunds.batch');
+    // 创建额外扣费
+    Route::post('financial-transactions/surcharges', 'FinancialTransactionsController@storeSurcharge')->name('admin.financial-transactions.surcharges');
+    // 创建批量额外扣费
+    Route::post('financial-transactions/surcharges/batch', 'FinancialTransactionsController@batchStoreSurcharges')->name('admin.financial-transactions.surcharges.batch');
+    // 确认扣费
+    Route::patch('financial-transactions/{id}/confirm', 'FinancialTransactionsController@confirm')->name('admin.financial-transactions.confirm');
+    // 提交审核
+    Route::patch('financial-transactions/{id}/submit', 'FinancialTransactionsController@submit')->name('admin.financial-transactions.submit');
+    // 审核通过
+    Route::patch('financial-transactions/{id}/approve', 'FinancialTransactionsController@approve')->name('admin.financial-transactions.approve');
+    // 驳回/审核不通过
+    Route::patch('financial-transactions/{id}/reject', 'FinancialTransactionsController@reject')->name('admin.financial-transactions.reject');
+    // 撤回草稿
+    Route::patch('financial-transactions/{id}/revert', 'FinancialTransactionsController@revert')->name('admin.financial-transactions.revert');
+    // 重新发起
+    Route::patch('financial-transactions/{id}/duplicate', 'FinancialTransactionsController@duplicate')->name('admin.financial-transactions.duplicate');
+
     // 充值记录
     Route::get('charge-orders', 'ChargeOrdersController@index')->name('admin.charge-orders.index');
     Route::get('charge-orders/{id}', 'ChargeOrdersController@show')->name('admin.charge-orders.show');

@@ -5,9 +5,12 @@ namespace Tests\old\Api\Temu;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\Services\Internal\Notify\Feishu;
+use App\ShippingOrder;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use Carbon\Carbon;
@@ -202,5 +205,57 @@ class InventoryControllerTest extends FeatureTestCase
             ->assertJsonFragment(['success' => true])
             ->assertSee($inventoryLog->id);
     }
-    // @codingStandardsIgnoreEnd
+
+    /**
+     * @group Temu
+     * 测试temu130库存流水查询成功
+     */
+    public function testGetTemuOrderInventoryChangeListSuccess()
+    {
+        $sku = (string)array_get($this->temuMap->skus, 0);
+        $warehouse = Warehouse::find(1);
+        $commodity = Commodity::where('SKU', $sku)->first();
+        $bulkBatchOrderList = factory(TemuQueryCustomerLabelBatchOrderList::class)->create(['user_id' => $this->userId]);
+        $bulkOrder = factory(OutboundOrder::class)->create(['user_id' => $this->userId, 'order_type' => ShippingOrder::TYPE_CUSTOMER_LABEL]);
+        // 关联 BulkOutboundOrder 和 TemuQueryCustomerLabelBatchOrderList
+        $bulkBatchOrderList->bulk_outbound_order_id = $bulkOrder->id;
+        $bulkBatchOrderList->save();
+        $inventoryLog = factory(WarehouseInventoryLog::class)->create([
+            'user_id'         => $this->userId,
+            'commodity_id'    => $commodity->id,
+            'warehouse_id'    => $warehouse->id,
+            'change_method'   => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'deduce_quantity' => 1,
+            'remark'          => '测试流水',
+            'order_type'      => ShippingOrder::TYPE_CUSTOMER_LABEL,
+            'order_id'        => $bulkOrder->id,
+        ]);
+
+        $queryData = [
+            "cwSkuCode"       => (string)$sku,
+            "cwAccessToken"   => $this->temuMap->cw_access_token,
+            'platform'        => 'Temu',
+            'cwProviderCode'  => $this->faker->word(),
+            'cwProviderName'  => $this->faker->word(),
+            "cwCustomCode"    => $this->temuMap->cw_custom_code,
+            "cwWarehouseCode" => $warehouse->code,
+            "startTime"       => Carbon::now()->subDay()->timestamp,
+            "endTime"         => Carbon::now()->timestamp,
+            "pageNo"          => 1,
+            "pageSize"        => 100,
+            'interface_type'  => $this->faker->word(),
+            'source_app_key'  => $this->faker->word(),
+            'target_app_key'  => $this->faker->word(),
+            'scene_id'        => $this->faker->word(),
+        ];
+        $queryData['sign'] = TemuTools::makeSign($queryData);
+        $this
+            ->postJson(route('temu.inventory.change-list'), $queryData)
+            ->assertStatus(200)
+            ->assertJsonFragment(['success' => true])
+            ->assertSee($inventoryLog->id)
+            ->assertSee($bulkBatchOrderList->batch_order_no);
+    }
 }
+// @codingStandardsIgnoreEnd
+

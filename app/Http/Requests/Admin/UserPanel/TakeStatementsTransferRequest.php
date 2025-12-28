@@ -43,6 +43,9 @@ class TakeStatementsTransferRequest extends FormRequest
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList())
             ],
+            'operation_type' => [
+                Rule::in(["system", "user"]),
+            ],
         ];
     }
 }

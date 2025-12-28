@@ -181,6 +181,7 @@ abstract class TestCase extends BaseTestCase
             'getChargeNames' => ['return' => $chargeNamesMockData],
             'getChargePackages' => ['return' => []],
             'beforeRequestParamsHandle' => ['return' => null],
+            'getSurchargeNames' => ['return' => ['outbound_order' => [['name' => '运费']],'custom' => [['name' => '自定义费用']]]]
         ];
         $merged = array_merge($defaultParam, $mockParam);
         foreach ($merged as $key => $value) {
