@@ -2449,7 +2449,7 @@ class ShippingChannel
             // 有些渠道此处会抛出异常
             $defaultData['residential_extra_price'] = $this->getResidentialExtraPrice();
         } catch (\Throwable $th) {
-            $defaultData['residential_extra_price'] = [];
+            $defaultData['residential_extra_price'] = 0;
         }
         $overPriceData = $this->getOverExtraPriceJson();
         $extraData = $this->getExtraParamsJson();
