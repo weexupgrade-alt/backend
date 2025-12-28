@@ -209,7 +209,7 @@ class AddChargeOrdersPermissionsToAdminRole20250831 extends Command
         $roleIds = DB::select(<<<EOF
             SELECT role_id, json_agg(DISTINCT warehouse_id) AS warehouse_ids
             FROM admin_role_permissions
-            where "permission" in ('admin.user-statements.store')
+            where "permission" in ('admin.financial-transactions.index') and deleted_at is null
             GROUP BY role_id;
         EOF);
         $roleIds = json_decode(json_encode($roleIds), true);

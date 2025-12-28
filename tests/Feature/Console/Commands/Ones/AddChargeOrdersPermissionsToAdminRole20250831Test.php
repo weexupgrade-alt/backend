@@ -17,7 +17,7 @@ class AddChargeOrdersPermissionsToAdminRole20250831Test extends FeatureTestCase
         $warehouse = factory(Warehouse::class)->create();
         factory(AdminRolePermission::class)->create([
             'role_id' => $role->id,
-            'permission' => 'admin.user-statements.store',
+            'permission' => 'admin.financial-transactions.index',
             'warehouse_id' => $warehouse->id,
             'ismenu' => false
         ]);
@@ -126,7 +126,7 @@ class AddChargeOrdersPermissionsToAdminRole20250831Test extends FeatureTestCase
         $warehouse = factory(Warehouse::class)->create();
         factory(AdminRolePermission::class)->create([
             'role_id' => $role->id,
-            'permission' => 'admin.user-statements.store',
+            'permission' => 'admin.financial-transactions.index',
             'warehouse_id' => $warehouse->id,
         ]);
 
@@ -147,7 +147,7 @@ class AddChargeOrdersPermissionsToAdminRole20250831Test extends FeatureTestCase
         // 确认原有权限仍然存在
         $this->assertDatabaseHas('admin_role_permissions', [
             'role_id' => $role->id,
-            'permission' => 'admin.user-statements.store',
+            'permission' => 'admin.financial-transactions.index',
             'warehouse_id' => $warehouse->id,
         ]);
 
@@ -205,13 +205,13 @@ class AddChargeOrdersPermissionsToAdminRole20250831Test extends FeatureTestCase
         // 在两个仓库中都有目标权限
         factory(AdminRolePermission::class)->create([
             'role_id' => $role->id,
-            'permission' => 'admin.user-statements.store',
+            'permission' => 'admin.financial-transactions.index',
             'warehouse_id' => $warehouse1->id,
         ]);
 
         factory(AdminRolePermission::class)->create([
             'role_id' => $role->id,
-            'permission' => 'admin.user-statements.store',
+            'permission' => 'admin.financial-transactions.index',
             'warehouse_id' => $warehouse2->id,
         ]);
 
