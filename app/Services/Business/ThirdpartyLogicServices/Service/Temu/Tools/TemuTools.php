@@ -116,15 +116,17 @@ class TemuTools
 
     /**
      * @desc 获取出库单订单号
-     * @param string $input
+     *
+     * @param  string  $input
+     *
      * @return string
      * whj-notice: 出入库日志备注将不再写入前缀，后面这里可以去掉
      */
-    public static function convertOrderNumber(string $input): string
-    {
-        // 使用正则表达式去除前缀
-        return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
-    }
+    // public static function convertOrderNumber(string $input): string
+    // {
+    //     // 使用正则表达式去除前缀
+    //     return preg_replace('/^(订单号：|出库单单号：)/', '', $input);
+    // }
 
 
     /**
