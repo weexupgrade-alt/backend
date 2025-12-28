@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Manuals\Clear\ClearOutbound;
 
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use Illuminate\Console\Command;
@@ -15,14 +16,14 @@ class TimeClearOutboundField extends Command
      *
      * @var string
      */
-    protected $signature = 'manuals:clear:clear-outbound:time-clear-outbound-field {see?}';
+    protected $signature = 'manuals:clear:clear-outbound:time-clear-outbound-field {fileIndex?} {see?}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = '自动清理出库单字段，跳过每日扣费的敏感时间，其余时间清理出库单表字段';
+    protected $description = '从指定文件读取ID列表，自动备份出库单字段';
 
     /**
      * 需要清理的字段列表
@@ -43,41 +44,9 @@ class TimeClearOutboundField extends Command
     /**
      * 每次处理的记录数量
      */
-    private const batch_size = 5;
+    private $batchSize = 100;
 
     public function handle()
-    {
-        $maxRetries = 3;
-        $retryCount = 0;
-
-        // 增加一个错误重试机制。
-        while ($retryCount <= $maxRetries) {
-            try {
-                return $this->doHandle();
-            } catch (\Throwable $e) {
-                if (str_contains($e->getMessage(), 'Allowed memory size')) {
-                    $retryCount++;
-                    $this->error("内存溢出错误，第 {$retryCount} 次重试 (最多 {$maxRetries} 次)");
-                    Helper::writeLog('clear-outbound-field', "内存溢出错误，第 {$retryCount} 次重试: " . $e->getMessage());
-
-                    if ($retryCount <= $maxRetries) {
-                        // 清理内存并等待
-                        gc_collect_cycles();
-                        sleep(5); // 等待5秒后重试
-                        continue;
-                    }
-                }
-                // 如果不是内存错误或重试次数已用完，抛出异常
-                throw $e;
-            }
-        }
-
-        $this->error("脚本因内存溢出错误重试次数已用完，执行失败");
-        Helper::writeLog('clear-outbound-field', '脚本因内存溢出错误重试次数已用完，执行失败');
-        return 1;
-    }
-
-    public function doHandle()
     {
         // 检查是否有 see 参数，如果有的话，查看当前运行状态。
         if ($this->argument('see')) {
@@ -85,47 +54,87 @@ class TimeClearOutboundField extends Command
             return 0;
         }
 
-        $this->info('开始执行出库单字段清理任务...');
-        Helper::writeLog('clear-outbound-field', '开始执行出库单字段清理任务');
-
-        while (true) {
-            // 检查是否在扣费时间段内（16:40-20:00）
-            $this->checkAndSleepDuringPeakHours();
-
-            // 获取上次处理的位置信息
-            $lastProcessedData = $this->getLastProcessedData();
-            $lastId = $lastProcessedData['id'] ?? 0;
-
-            // 获取待处理的记录
-            $records = $this->fetchNextBatchRecords($lastId);
-
-            // 如果没有更多记录，说明已经处理完所有数据
-            if ($records->isEmpty()) {
-                $this->info('所有记录已处理完毕，脚本结束。');
-                Helper::writeLog('clear-outbound-field', '所有记录已处理完毕，脚本结束');
-                break;
-            }
-
-            /** @var OutboundOrder $record */
-            foreach ($records as $record) {
-                // 再次检查是否在扣费时间段内
-                $this->checkAndSleepDuringPeakHours();
-                // 处理单条记录
-                $result = $this->processRecord($record);
-                // 保存处理位置到Redis
-                $this->saveLastProcessedData($record, $result);
-                // 释放内存
-                unset($record);
-                // 休眠0.10秒 减轻cpu压力
-                usleep(100000); // 休眠0.1秒，减轻CPU压力
-            }
-            // 在批次处理完成后释放内存
-            unset($records);
-            gc_collect_cycles(); // 强制垃圾回收
+        // 获取文件序号参数
+        $fileIndex = $this->argument('fileIndex');
+        if ($fileIndex === null) {
+            $this->error('请提供文件序号参数');
+            return 1;
         }
 
-        $this->info('出库单字段清理任务执行完成。');
-        Helper::writeLog('clear-outbound-field', '出库单字段清理任务执行完成');
+        if (!is_numeric($fileIndex) || $fileIndex < 0) {
+            $this->error('文件序号必须是非负整数');
+            return 1;
+        }
+
+        $filePath = storage_path("temp/backupOutboundField/split/zipto_public_outbound_orders_part_{$fileIndex}.csv");
+        if (!file_exists($filePath)) {
+            $this->error("文件不存在: {$filePath}");
+            return 1;
+        }
+
+        $this->info("开始处理文件: {$filePath}");
+        Helper::writeLog('clear-outbound-field', "开始处理文件: {$filePath}");
+
+        // 读取文件内容并排序
+        $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $this->info("文件包含 " . count($lines) . " 行数据");
+        Helper::writeLog('clear-outbound-field', "文件包含 " . count($lines) . " 行数据");
+
+        // 将字符串ID转换为整数并排序
+        $ids = array_map('intval', $lines);
+        sort($ids, SORT_NUMERIC);
+
+        $this->info("数据已排序，开始处理...");
+
+        // 获取上次处理的位置信息
+        $lastProcessedData = $this->getLastProcessedData();
+        $lastProcessedId = $lastProcessedData['id'] ?? 0;
+
+        $this->info("上次处理到ID: {$lastProcessedId}");
+        // 过滤掉已处理的ID
+        $idsToProcess = array_filter($ids, function($id) use ($lastProcessedId) {
+            return $id > $lastProcessedId;
+        });
+        $skippedCount = count($ids) - count($idsToProcess);
+        if ($skippedCount > 0) {
+            $this->info("跳过 {$skippedCount} 个已处理的ID");
+            Helper::writeLog('clear-outbound-field', "跳过 {$skippedCount} 个已处理的ID");
+        }
+
+        $this->info("需要处理 " . count($idsToProcess) . " 个ID");
+        Helper::writeLog('clear-outbound-field', "需要处理 " . count($idsToProcess) . " 个ID");
+
+        $chunks = array_chunk($idsToProcess, $this->batchSize);
+
+        foreach ($chunks as $chunk) {
+            $records = OutboundOrder::withTrashed()
+                ->select(['id', 'created_at', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id'])
+                ->whereIn('id', $chunk)
+                ->get()
+                ->keyBy('id'); // 按ID建立索引，便于快速查找
+
+            // 按原始顺序处理每个ID
+            foreach ($chunk as $id) {
+                if ($records->has($id)) {
+                    $record = $records->get($id);
+                    $result = $this->processRecord($record);
+                    $this->saveLastProcessedData($record, $result);
+                    unset($record); // 释放内存
+                } else {
+                    throw new LogicException("记录 ID:{$id} 不存在，请进行检查");
+                }
+
+                // 休眠0.05秒减轻CPU压力
+                usleep(50000); // 休眠0.05秒
+            }
+
+            // 处理完一个批次后释放内存
+            unset($records);
+            gc_collect_cycles();
+        }
+
+        $this->info("文件: {$filePath} 处理完成");
+        Helper::writeLog('clear-outbound-field', "文件: {$filePath} 处理完成");
         return 0;
     }
 
@@ -186,27 +195,6 @@ class TimeClearOutboundField extends Command
     }
 
     /**
-     * 获取下一批需要处理的记录
-     *
-     * @param int $lastId 上次处理的ID
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    private function fetchNextBatchRecords(int $lastId): \Illuminate\Database\Eloquent\Collection
-    {
-        // 查询软删除的订单
-        $query = OutboundOrder::withTrashed()->select(['id', 'created_at', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id']);
-
-        if ($lastId > 0) {
-            $query->where('id', '>', $lastId);
-        }
-
-        return $query->where('created_at', '<=', '2025-11-04 23:59:59')
-                     ->orderBy('id', 'asc')
-                     ->limit(self::batch_size)
-                     ->get();
-    }
-
-    /**
      * 处理单条记录
      *
      * @param OutboundOrder $record 记录
@@ -214,24 +202,6 @@ class TimeClearOutboundField extends Command
     private function processRecord(OutboundOrder $record): bool
     {
         try {
-            $id = $record->id;
-
-            // 先释放原始记录的内存
-            unset($record);
-            // 使用悲观锁锁定记录，防止并发修改
-            $record = OutboundOrder::withTrashed()
-                ->select(['id', 'meta', 'type_backup', 'shopify_order_id', 'cn22_form_url', 'is_mws', 'shipment_id'])
-                ->where('id', $id)
-                ->lockForUpdate()
-                ->first();
-
-            if (!$record) {
-                $msg = "记录 ID:{$id} 不存在";
-                $this->error($msg);
-                Helper::writeLog('clear-outbound-field', $msg);
-                return false;
-            }
-
             $meta = $record->meta ?? [];
             if (!is_array($meta)) {
                 $meta = [];
@@ -263,12 +233,10 @@ class TimeClearOutboundField extends Command
                 $record->save();
 
                 $msg = "成功处理记录 ID:{$record->id}，字段值为：type_backup：{$record->type_backup}，shopify_order_id：{$record->shopify_order_id}，cn22_from_url：{$record->cn22_form_url}，shipment_id：{$record->shipment_id}，is_mws：{$record->is_mws}";
-                $msg .= PHP_EOL . '当前以备份：' . ($this->getBackupCount() + 1) . ' 条数据';
+                $msg .= PHP_EOL . '当前已备份：' . ($this->getBackupCount() + 1) . ' 条数据';
             } else {
                 $msg = "记录 ID:{$record->id} 无需处理";
             }
-            // 立即释放记录对象
-            unset($freshRecord);
 
             $this->info($msg);
             if ($isBackup) {
@@ -280,39 +248,6 @@ class TimeClearOutboundField extends Command
             $this->error($msg);
             Helper::writeLog('clear-outbound-field', $msg);
             return false;
-        }
-    }
-
-    /**
-     * 检查是否在扣费高峰期并休眠
-     * @return void
-     */
-    private function checkAndSleepDuringPeakHours(): void
-    {
-        $currentHour = (int) date('H');
-        $currentMinute = (int) date('i');
-
-        // 检查是否在16:40-20:00之间
-        $isPeakTime = ($currentHour == 16 && $currentMinute >= 40) ||
-                      ($currentHour > 16 && $currentHour < 20) ||
-                      ($currentHour == 20 && $currentMinute == 0);
-
-        // 如果在扣费时间段内，则休眠直到20:00
-        if ($isPeakTime) {
-            $this->info('检测到当前处于扣费高峰期(16:40-20:00)，脚本将暂停执行...');
-            Helper::writeLog('clear-outbound-field', '检测到当前处于扣费高峰期(16:40-20:00)，脚本将暂停执行');
-
-            // 计算距离20:00的秒数
-            $now = time();
-            $eightPM = strtotime('today 20:00');
-            $sleepSeconds = $eightPM - $now;
-
-            if ($sleepSeconds > 0) {
-                $msg = "脚本将休眠 {$sleepSeconds} 秒，直到 20:00";
-                $this->info($msg);
-                Helper::writeLog('clear-outbound-field', $msg);
-                sleep($sleepSeconds);
-            }
         }
     }
 }
