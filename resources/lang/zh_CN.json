@@ -2533,6 +2533,7 @@
   "inbound-order.update.not-draft-state": "订单非草稿状态，请核对",
   "inbound-order.base64to-oss-url.unsupported-file-type": "不支持的文件类型",
   "inbound-order.destroy.not-exist": "入库单不存在",
+  "inbound-order-forbid-nc1-store-inbound": "暂时无法创建，请联系销售经理",
   "v3.outbound-orders.deal-common-queries.time-range-exceed": "查询时间范围不能超过三个月",
   "v3.outbound-orders.show.order-id-required": "订单ID或者ERP订单ID必须传一个",
   "v3.outbound-orders.show.order-not-found": "找不到订单:orderId",
