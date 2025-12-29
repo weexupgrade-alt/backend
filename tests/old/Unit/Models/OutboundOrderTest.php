@@ -1794,7 +1794,7 @@ class OutboundOrderTest extends FeatureTestCase
                 ],
                 'payment' => []
             ];
-            $mock->shouldReceive('getLabelInfoForMd5')->times(6)->andReturn($labelInfo);
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 

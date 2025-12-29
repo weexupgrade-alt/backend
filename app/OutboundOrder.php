@@ -4142,27 +4142,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $latestLabelChangeLog = $this->labelChangeLogs()->latest()->first();
         $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
+        // 区分订单类型
+        if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
             preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
-
-            // 区分订单类型
-            if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
-                $labelInfo = [
-                    'tracking_no' => $this->tracking_no,             // 追踪号
-                    'reference_1' => $this->reference_1,             // 参考号1
-                    'reference_2' => $this->reference_2,             // 参考号2
-                    'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
-                    'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
-                ];
-                $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
-            } else {
-                // 构造 label_md5
-                $labelInfo = $this->getLabelInfoForMd5();
-                $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
-            }
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
 
             $waitCheckStrings = [
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
@@ -4177,8 +4176,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
             $labelMd5SuffixFromDb = $this->label_md5;
 
-            // 构造 label_md5
-            $labelInfo = $this->getLabelInfoForMd5();
             // 追加水印参数
             // 过滤掉换行符号
             $desc = $this->itemsToDescription();
