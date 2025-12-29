@@ -82,6 +82,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->label_watermark_md5 = $this->faker->md5();
         $order->runEvent('confirming');
 
         // 测试渠道修改后重新打水印
@@ -109,10 +110,11 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'orderable_type' => OutboundOrder::class,
             'change_type' => 'watermark',
             'label_image_url' => $order->getRawOriginal('label_image_url'),
-            'label_md5' => $order->label_md5,
+            'label_md5' => $order->label_watermark_md5,
         ]);
 
         // 测试订单由草稿进行确认时打水印
+        $order->label_watermark_md5 = $this->faker->md5();
         $data = [
             'ids' => $order->id,
             'orderId' => $order->orderId,
@@ -138,7 +140,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'orderable_type' => OutboundOrder::class,
             'change_type' => 'watermark',
             'label_image_url' => $order->getRawOriginal('label_image_url'),
-            'label_md5' => $order->label_md5,
+            'label_md5' => $order->label_watermark_md5,
         ]);
     }
 

@@ -48,6 +48,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string|null $bill_third_party_account
  * @property string|null $bill_third_party_postal_code
  * @property string|null $label_md5
+ * @property string|null $label_watermark_md5
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {

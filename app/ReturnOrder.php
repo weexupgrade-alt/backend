@@ -521,7 +521,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $labelMd5SuffixFromDb = $this->label_md5;
 
             // 查询最新的 label_change_logs
-            $latestLabelChangeLog = $this->labelChangeLogs()->latest()->first();
+            $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
             $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
             // 构造 label_md5

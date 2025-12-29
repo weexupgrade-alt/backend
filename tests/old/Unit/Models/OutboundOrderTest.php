@@ -1839,7 +1839,7 @@ class OutboundOrderTest extends FeatureTestCase
         $desc = $outboundOrder->itemsToDescription();
         $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
         $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $outboundOrder->orderId);
-        $outboundOrder->label_md5 = $labelMd5Suffix;
+        $outboundOrder->label_watermark_md5 = $labelMd5Suffix;
         $outboundOrder->save();
 
         // 匹配
@@ -1849,9 +1849,10 @@ class OutboundOrderTest extends FeatureTestCase
             'orderable_type' => OutboundOrder::class,
             'orderable_id' => $outboundOrder->id,
             'change_type' => 'watermark',
-            'label_md5' => $outboundOrder->label_md5,
+            'label_md5' => $outboundOrder->label_watermark_md5,
             'label_image_url' => $url3,
         ]);
+
         $outboundOrder->label_image_url = $url3;
         $outboundOrder->save();
         $this->assertStringContainsString($url3, $outboundOrder->label_image_url);
@@ -1863,7 +1864,7 @@ class OutboundOrderTest extends FeatureTestCase
             'orderable_type' => OutboundOrder::class,
             'orderable_id' => $outboundOrder->id,
             'change_type' => 'watermark',
-            'label_md5' => $outboundOrder->label_md5,
+            'label_md5' => $outboundOrder->label_watermark_md5,
             'label_image_url' => $url4,
         ]);
         $outboundOrder->label_image_url = $url4;

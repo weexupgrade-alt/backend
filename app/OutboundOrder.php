@@ -112,6 +112,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|float|null $packing_charge
  * @property string|null $label_image_url
  * @property string|null $label_md5
+ * @property string|null $label_watermark_md5
  * @property string|null $label
  * @property array|null $price_table
  * @property string|null $cn22_form_url
@@ -974,7 +975,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 平台自提（上传）
         if (OutboundOrder::TYPE_CUSTOMER_LABEL == $this->order_type) {
-            // 构造 label_md5 信息并保存
+            // 构造 label_watermark_md5 信息并保存
             $labelInfo = [
                 'tracking_no' => $this->tracking_no,             // 追踪号
                 'reference_1' => $this->reference_1,             // 参考号1
@@ -984,7 +985,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ];
         } else {
             // 其他订单
-            // 构造 label_md5 信息并保存
+            // 构造 label_watermark_md5 信息并保存
             $labelInfo = $this->getLabelInfoForMd5();
         }
 
@@ -992,7 +993,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 过滤掉换行符号
         $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
         $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
-        $this->label_md5 = $labelMd5Suffix;
+        $this->label_watermark_md5 = $labelMd5Suffix;
         $this->save();
 
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
@@ -1005,7 +1006,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['orderId'] = $this->orderId;
         $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
-        $message['labelMd5Suffix'] = $this->label_md5;
+        $message['labelMd5Suffix'] = $this->label_watermark_md5;
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
@@ -4139,7 +4140,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     public function validateLabelConsistency(string $labelImageUrl)
     {
         // 查询最新的 label_change_logs
-        $latestLabelChangeLog = $this->labelChangeLogs()->latest()->first();
+        $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
         $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
         // 区分订单类型
@@ -4174,7 +4175,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 类型： watermark
             preg_match('/watermark-[^?.]+/', $labelImageUrl, $matches);
             $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
-            $labelMd5SuffixFromDb = $this->label_md5;
+            $labelMd5SuffixFromDb = $this->label_watermark_md5;
 
             // 追加水印参数
             // 过滤掉换行符号

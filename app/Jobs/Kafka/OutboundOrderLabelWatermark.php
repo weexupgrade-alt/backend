@@ -83,7 +83,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                             $outboundOrder->labelChangeLogs()->create([
                                 'change_type'     => 'watermark',
                                 'label_image_url' => $this->data->result->files[0]->oss,
-                                'label_md5'       => $outboundOrder->label_md5,
+                                'label_md5'       => $outboundOrder->label_watermark_md5,
                             ]);
 
                             /** @psalm-suppress UndefinedPropertyAssignment */
@@ -155,7 +155,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     $outboundOrder->labelChangeLogs()->create([
                         'change_type'     => 'watermark',
                         'label_image_url' => $this->data->result->files[0]->oss,
-                        'label_md5'       => $outboundOrder->label_md5,
+                        'label_md5'       => $outboundOrder->label_watermark_md5,
                     ]);
 
                     /** @psalm-suppress UndefinedPropertyAssignment */
