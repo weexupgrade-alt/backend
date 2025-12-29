@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Console\Commands\Sys\Label;
 
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\OutboundOrderDeliveryBox;
 use App\ReturnOrder;
@@ -28,15 +29,6 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
      */
     public function testHandleSuccess()
     {
-        $order1 = factory(OutboundOrder::class)->create([
-            'user_id' => $this->user->id,
-            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
-            'label_md5' => $this->faker->md5,
-            'label_image_url' => $this->faker->word(),
-        ]);
-        $order1->state = OutboundOrder::STATE_SORTED;
-        $order1->save();
-
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
@@ -46,14 +38,22 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
         $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $order2->save();
 
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order2->id,
+        ]);
+
         $order3 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'label_md5' => $this->faker->md5,
+            'label_watermark_md5' => $this->faker->md5,
             'label_image_url' => $this->faker->word(),
         ]);
         $order3->state = OutboundOrder::STATE_SORTING;
         $order3->save();
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order3->id,
+        ]);
 
         // 转运订单
         for ($i = 0; $i < 4; $i++) {

@@ -68,7 +68,10 @@ class ValidateOutboundOrdersLabelConsistency extends Command
                 OutboundOrder::TYPE_BILL_TO_THIRD,
             ])
             ->whereNotIn('state', $excludeStates)
-            ->whereNotNull('label_md5')
+            ->where(function (Builder $query) {
+                $query->whereNotNull('label_md5')
+                    ->orWhereNotNull('label_watermark_md5');
+            })
             ->whereNotNull('label_image_url')
             ->whereBetween('created_at', $createdAtBetween)
             ->chunkById(500, function ($outboundOrders) {

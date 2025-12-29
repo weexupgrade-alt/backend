@@ -2076,8 +2076,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 $model->holdEntryBox(true);
 
                 // 更新 label_image_url 时，进行 label 一致性检查
-                // label_image_url 有值，label_md5 有值，label_image_url 有变动
-                if ($model->isDirty('label_image_url') && $model->label_md5 && $model->label_image_url) {
+                // label_image_url 有值，label_md5 有值或者 label_watermark_md5 有值，label_image_url 有变动
+                if ($model->isDirty('label_image_url') && ($model->label_md5 || $model->label_watermark_md5) && $model->label_image_url) {
                     $model->validateLabelConsistency($model->label_image_url);
                 }
             }

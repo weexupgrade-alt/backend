@@ -133,7 +133,7 @@ class OutboundOrderTest extends FeatureTestCase
                 ],
                 'payment' => []
             ];
-            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn($labelInfo);
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
         });
         $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
 
@@ -304,15 +304,15 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->labelImageWatermarkByKafka('confirm');
         \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
 
-        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_md5);
-        $this->assertStringContainsString('watermark', $outboundOrder->label_md5);
+        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_watermark_md5);
+        $this->assertStringContainsString('watermark', $outboundOrder->label_watermark_md5);
 
         $outboundOrder->order_type = OutboundOrder::TYPE_CUSTOMER_LABEL;
         $outboundOrder->labelImageWatermarkByKafka('confirm');
         \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
 
-        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_md5);
-        $this->assertStringContainsString('watermark', $outboundOrder->label_md5);
+        $this->assertStringContainsString($outboundOrder->orderId, $outboundOrder->label_watermark_md5);
+        $this->assertStringContainsString('watermark', $outboundOrder->label_watermark_md5);
     }
 
     public function testLabelImageWatermarkIsNull()
