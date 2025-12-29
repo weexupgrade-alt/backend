@@ -36,6 +36,7 @@ use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
+use App\Console\Commands\Manuals\Init\InitPackingMaterialStocks;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
@@ -247,6 +248,7 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 开始 ---
         // 初始化
         InitWarehouse::class,
+        InitPackingMaterialStocks::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
         InitShippingZoneAndPriceTable::class,
