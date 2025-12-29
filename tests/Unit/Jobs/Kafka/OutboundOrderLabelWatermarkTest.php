@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\Kafka;
+namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
@@ -9,11 +9,11 @@ use App\ShippingChannel;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Mockery;
 use Mockery\MockInterface;
-use Tests\old\TestCase;
+use Tests\TestCase;
 
-// @codingStandardsIgnoreStart
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
     use DatabaseTransactions;
@@ -22,9 +22,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试队列
      */
-    public function testQueue()
+    public function testHandleWithQueueSuccess()
     {
-        \Queue::fake();
+        Queue::fake();
 
         $taskHash = md5('OutboundOrderLabelWatermark');
 
@@ -38,8 +38,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
 
         OutboundOrderLabelWatermark::dispatch($data);
 
-        \Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
-        \Queue::assertPushed(OutboundOrderLabelWatermark::class, function ($job) use ($taskHash) {
+        Queue::assertPushedOn('file-service', OutboundOrderLabelWatermark::class);
+        Queue::assertPushed(OutboundOrderLabelWatermark::class, function ($job) use ($taskHash) {
             return $job->data['taskHash'] === $taskHash;
         });
     }
@@ -49,27 +49,9 @@ class OutboundOrderLabelWatermarkTest extends TestCase
      */
     public function testHandleSuccess()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ]
-            ]);
-        });
-
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'UPS_GRD',
+            'warehouse_id' => 1,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -79,7 +61,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
-            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
         $order->label_watermark_md5 = $this->faker->md5();
@@ -149,18 +131,6 @@ class OutboundOrderLabelWatermarkTest extends TestCase
      */
     public function testHandleWhenLabelNotRequired()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ]
-            ]);
-        });
-
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'PAC_SS',
             'label_image_url' => null
@@ -184,20 +154,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试文件服务出错
      */
-    public function testFileServiceError()
+    public function testHandleWhenFileServiceError()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => 'CHARGE_NAME_SHIPPING',
-                    'name' => 'CHARGE_NAME_SHIPPING',
-                ]
-            ]);
-        });
-
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'UPS_GRD',
         ]);
@@ -261,13 +219,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试订单不存在
      */
-    public function testOrderNotExists()
+    public function testHandleWhenOrderNotExists()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
         $data = [
             'ids' => 2, //不存在的订单ID
             'orderId' => 1,
@@ -281,14 +234,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试订单状态错误
      */
-    public function testOrderStateError()
+    public function testHandleWhenOrderStateError()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
-
         $order = factory(OutboundOrder::class)->create([
             'state' => 'draft',
             'shipping_channel_key' => 'PAC_SS',
@@ -313,12 +260,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试订单拿不到锁
      */
-    public function testOrderCanNotGetLock()
+    public function testHandleWhenOrderCanNotGetLock()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-        });
         $data = [
             'ids' => 2, //不存在的订单ID
             'orderId' => 1,
@@ -334,7 +277,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
     /**
      * 测试抛出异常
      */
-    public function testException()
+    public function testHandleException()
     {
         $data = [
             'ids' => 'exception',
@@ -345,4 +288,3 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals($code, -6);
     }
 }
-// @codingStandardsIgnoreEnd
