@@ -2475,6 +2475,11 @@ return [
                     'admin.financial-transactions.index',
                     'admin.financial-transactions.show'
                 ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-operation-logs',
+                    ],
+                ],
             ],
             [
                 'key' => 'financial-transactions-export-excel',
