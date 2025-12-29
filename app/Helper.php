@@ -1255,6 +1255,12 @@ LUA;
 
         // 只有全局配置检查 common_parameters
         if ($scope === 'main') {
+            // 全局属性提交这里需要注意，前端会将 common_parameters 的内容也放在，enabled_parameters 提交上来，此处需要过滤掉
+            $payload['enabled_parameters'] = array_values(
+                array_diff($payload['enabled_parameters'], ShippingChannel::COMMON_PARAMETERS)
+            );
+
+            $submittedKeys = array_diff($submittedKeys, ShippingChannel::COMMON_PARAMETERS);
             // 通用参数缺失校验：要求 COMMON_PARAMETERS 中的字段必须全部提交
             $missingCommon = array_diff(ShippingChannel::COMMON_PARAMETERS, $submittedKeys);
             if (!empty($missingCommon)) {
