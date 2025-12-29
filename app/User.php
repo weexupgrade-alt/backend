@@ -567,7 +567,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function addBalance($amount, $remark, $currency, $isOnline = true, $orderId = null, $meta = null)
     {
         $panel = app('user_panel');
-        $panel->charge($this, $amount, $currency, $isOnline, $orderId, $remark, $meta);
+        $result = $panel->charge($this, $amount, $currency, $isOnline, $orderId, $remark, $meta);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -588,6 +588,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
         }
+        return $result;
     }
 
 

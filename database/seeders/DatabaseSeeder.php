@@ -1,4 +1,5 @@
 <?php
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -16,5 +17,6 @@ class DatabaseSeeder extends Seeder
         $this->call(UserSeeder::class);
         $this->call(CommoditySeeder::class);
         $this->call(LocalSeeder::class);
+        $this->call(BankAccountSeeder::class);
     }
 }

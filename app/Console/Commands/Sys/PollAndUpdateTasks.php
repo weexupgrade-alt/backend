@@ -31,6 +31,8 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderE
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskCreateManifests;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
@@ -102,6 +104,8 @@ class PollAndUpdateTasks extends Command
         HostUserStatementsExcelWriter::TYPE,
         WarehouseCommoditiesExcelWriter::TYPE,
         BTaskCreateManifests::TYPE,//每日检视
+        ChargeOrderExcelWriter::TYPE,
+        ChargeOrderClientExcelWriter::TYPE,
     ];
 
     /**

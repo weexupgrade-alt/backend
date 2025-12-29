@@ -247,15 +247,16 @@ class AsyncTaskService
         // 根据后台任务ID查询对应的Reader类型
         $readerType = BackendTask::query()->where('id', $params['id'])->value('type');
         $backendTaskTypes = config('backend_task.types');
+        $user_id = isset($params['user_id']) ? $params['user_id'] : $params['admin_user_id'];
 
         // 动态创建对应的Reader实例
         $reflectionClass = new $backendTaskTypes[$readerType]['reader'](
-            $params['user_id'],
+            $user_id,
             $backendTaskTypes[$readerType]['reader']
         );
 
         // 调用Reader的setRow方法处理单行数据
-        return $reflectionClass->setRow($params['data'], $params['user_id'], $params['id']);
+        return $reflectionClass->setRow($params['data'], $user_id, $params['id']);
     }
 
     /**
@@ -270,14 +271,16 @@ class AsyncTaskService
     {
         $backendTaskTypes = config('backend_task.types');
 
+        $user_id = isset($params['user_id']) ? $params['user_id'] : $params['admin_user_id'];
+
         // 动态创建对应的Reader实例用于数据校验
         $reflectionClass = new $backendTaskTypes[$params['type']]['reader'](
-            $params['user_id'],
+            $user_id,
             $backendTaskTypes[$params['type']]['reader']
         );
 
         // 调用Reader的checkData方法进行数据校验
-        return $reflectionClass->checkData($params['user_id'], $params['data']);
+        return $reflectionClass->checkData($user_id, $params['data']);
     }
 
     /**

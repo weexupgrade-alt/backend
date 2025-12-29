@@ -6,9 +6,7 @@ use App\Commodity;
 use App\InventoryLog;
 use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
@@ -17,44 +15,29 @@ use Carbon\Carbon;
 class SfInventoryLogic
 {
     protected const GOODS_STATUS_NORMAL = 'Producto de calidad';// 货品状态常量 todo 文档中都是填的「Producto de calidad」
-    // + 操作
-    // 100: 入库上架
-    // 110: 退货上架
-    // 120: 盘盈
-    // 180: 残转正
-    // 190: 其它库存增加
-    // 201: temu 平台取消库存减增加
-
-    // - 操作
-    // 130: 平台出库
-    // 140: 非平台出库
-    // 150: 盘亏
-    // 160: 退供出库
-    // 170: 正转残
-    // 200: 其它库存减少
 
     // 顺丰要求入库单和出库单引发的库存变更不推送
     public const OPT_TYPE = [
-        // 顺丰要求头程上架引发的库存变更不推送
-        // InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY       => 100,                       // 小包头程上架 +
-        // InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY  => 100,                       // 大宗头程上架 +
-        InventoryLog::CHANGE_METHOD_RETURN_ORDER           => 110,                       // 小包退件上架 +
-        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY      => 110,                       // 大宗退仓入库 +
-        // InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER         => 130,                       // 小包出库 - 140 根据temu的订单号判读是130还是140
-        // InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER    => 130,                       // 大宗出库 - 140 根据temu的订单号判读是130还是140
-        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR      => 190,                       // 大宗异常货物入库 +190
-        InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY     => ['+' => 190, '-' => 200],  // 零星上架 + -
-        InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD      => 200,                       // 一件代发弃置 -
-        InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD => 200,                       // 大宗弃置 -
-        // InventoryLog::CHANGE_METHOD_RETURN_CLAIM         => 190,                      // 小包退件认领 +（数据库里没有）
-        // InventoryLog::CHANGE_METHOD_INVENTORY_CHECK      => ['+' => 120, '-' => 150], // 盘点 + -（数据库里没有）
-        // InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE   => 200,                      // 退仓计划删除 -（特殊情况直接删除储位/箱子）
-        // InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY  => ['+' => 190, '-' => 200], // 大宗转小 + -（temu总数不变）
-        // InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY    => ['+' => 190, '-' => 200], // 小包转大宗 + -（temu总数不变）
-        // InventoryLog::MIGRATION, // 数据库老数据，可考虑去掉
-        // InventoryLog::MIGRATE,   // 数据库老数据，可考虑去掉
+        InventoryLog::CHANGE_METHOD_RETURN_ORDER,                                   // 小包退件上架 +
+        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY,                              // 大宗退仓入库 +
+        InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR,                              // 大宗异常货物入库 +
+        InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY,                             // 零星上架 + -
+        InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD,                              // 一件代发弃置 -
+        InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD,                         // 大宗弃置 -
+        InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE,                               //  清空用户所有产品库存 -
+        INventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED,                      //  异常货物认领 +
+        // InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,                            // 小包头程上架 +
+        // InventoryLog::CHANGE_METHOD_BULK_WARE_HOUSE_ENTRY,                       // 大宗头程上架 +
+        // InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,                              // 小包出库 -
+        // InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER,                         // 大宗出库 -
+        // InventoryLog::CHANGE_METHOD_RETURN_CLAIM,                                // 小包退件认领 +（数据库里没有）
+        // InventoryLog::CHANGE_METHOD_INVENTORY_CHECK,                             // 盘点 + -（数据库里没有）
+        // InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE ,                         // 退仓计划删除 -（特殊情况直接删除储位/箱子）
+        // InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY,                         // 大宗转小 + -（总数不变）
+        // InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY,                           // 小包转大宗 + -（总数不变）
+        // InventoryLog::MIGRATION,                                                 // 数据库老数据，可考虑去掉
+        // InventoryLog::MIGRATE,                                                   // 数据库老数据，可考虑去掉
     ];
-
 
     /**
      * @desc 获取出库单的 erpOrderNo 和 wmsOrderNo
@@ -71,10 +54,9 @@ class SfInventoryLogic
 
         // 出库单会有 erpOrderNo 和 wmsOrderNo
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-            $outboundOrder = OutboundOrder::query()->where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->first();
-            $sfCustomerLabelOrder = SfCustomerLabelOrder::query()->where('outbound_order_id', $outboundOrder->id)->first();
+            $sfCustomerLabelOrder = SfCustomerLabelOrder::query()->where('outbound_order_id', $warehouseInventoryLog->order_id)->first();
             $erpOrderNo = $sfCustomerLabelOrder ? $sfCustomerLabelOrder->erp_order : '';
-            $wmsOrderNo = $outboundOrder ? $outboundOrder->orderId : '';
+            $wmsOrderNo = $sfCustomerLabelOrder ? $warehouseInventoryLog->order_no : '';
         }
 
         return [$erpOrderNo, $wmsOrderNo];
