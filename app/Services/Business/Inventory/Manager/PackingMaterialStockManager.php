@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Services\Business\Charge\Manager;
+namespace App\Services\Business\Inventory\Manager;
 
 use App\PackingMaterialStock;
 use App\Services\Internal\Notify\Feishu;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**

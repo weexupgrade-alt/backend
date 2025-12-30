@@ -7,6 +7,7 @@ use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Acl\AddPackingMaterialStockPermissions;
 use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
 use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
@@ -539,6 +540,9 @@ class Kernel extends ConsoleKernel
         ClearLabelOss20251112::class, // 清理过期label
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
+        // 将包材库存权限分配给指定角色（operation, operation manager）以及超级管理员角色
+        AddPackingMaterialStockPermissions::class
+
     ];
 
     /**

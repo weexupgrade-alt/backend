@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\PackingMaterialStocks\ChangeRequest;
+use App\Http\Requests\Admin\PackingMaterialStocks\IndexRequest;
 use App\PackingMaterialStock;
-use App\Services\Business\Charge\Manager\PackingMaterialStockManager;
+use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 /**
  * 包材库存管理接口（管理端）
@@ -14,16 +15,13 @@ use Illuminate\Http\Request;
 class PackingMaterialStocksController extends Controller
 {
     /**
-     * @param Request $request
+     * @param IndexRequest $request
      * @return JsonResponse
      * 查询库存列表
      */
-    public function index(Request $request)
+    public function index(IndexRequest $request)
     {
-        $validated = $request->validate([
-            'packing_material_id' => 'required',
-            'warehouse_id' => 'nullable',
-        ]);
+        $validated = $request->validated();
         $materialId = $validated['packing_material_id'];
         $warehouseId = $validated['warehouse_id'] ?? null;
         $query = PackingMaterialStock::query()->with([
@@ -42,17 +40,14 @@ class PackingMaterialStocksController extends Controller
     }
 
     /**
-     * @param Request $request
+     * @param ChangeRequest $request
      * @param PackingMaterialStockManager $manager
      * @return JsonResponse
      * 调整包材库存
      */
-    public function change(Request $request, PackingMaterialStockManager $manager): JsonResponse
+    public function change(ChangeRequest $request, PackingMaterialStockManager $manager): JsonResponse
     {
-        $validated = $request->validate([
-            'packing_material_stocks_id' => 'required',
-            'quantity' => 'required|integer|min:-9999999|max:9999999',
-        ]);
+        $validated = $request->validated();
         $stock = $manager->change($validated['packing_material_stocks_id'], $validated['quantity']);
         return $this->response($stock);
     }

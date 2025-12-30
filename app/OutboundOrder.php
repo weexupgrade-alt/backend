@@ -29,7 +29,7 @@ use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
-use App\Services\Business\Charge\Manager\PackingMaterialStockManager;
+use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;

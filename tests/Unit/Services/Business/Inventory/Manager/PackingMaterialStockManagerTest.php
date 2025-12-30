@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\Unit\Services\Business\Charge\Manager;
+namespace Tests\Unit\Services\Business\Inventory\Manager;
 
 use App\PackingMaterial;
 use App\PackingMaterialStock;
-use App\Services\Business\Charge\Manager\PackingMaterialStockManager;
+use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use App\Warehouse;
 use Tests\TestCase;
 
