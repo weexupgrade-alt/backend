@@ -61,7 +61,7 @@ class ReturnOrderManager extends ChargeManager
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
-        $packageTable = $service->getChargePackages(
+        return $service->getChargePackages(
             self::PACKAGE_NAME_RETURN_ORDER,
             UserPanelService::PACKAGE_TYPE_RETURN_ORDER,
             UserPanelService::CHARGE_TYPE_AT_ONCE,
@@ -70,10 +70,6 @@ class ReturnOrderManager extends ChargeManager
             $this->chargeable->warehouse_id,
             $extraParam
         );
-
-        return collect($packageTable)->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
     }
     public function doChargeSuccess()
     {
