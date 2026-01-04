@@ -547,7 +547,7 @@ class Kernel extends ConsoleKernel
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
         // 将包材库存权限分配给指定角色（operation, operation manager）以及超级管理员角色
-        AddPackingMaterialStockPermissions::class
+        AddPackingMaterialStockPermissions::class,
 
 
         TimeClearOutboundField::class, // 备份出库单需要清理字段的数据。
