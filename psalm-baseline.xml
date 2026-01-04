@@ -2823,7 +2823,7 @@
   </file>
   <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
     <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
+      <code>request('perPage', 50)</code>
     </InvalidArgument>
   </file>
   <file src="app/Services/Business/Recharge/RechargeRecordManager.php">

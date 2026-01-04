@@ -87,7 +87,7 @@ class UpdateRequest extends FormRequest
             'remark' => [
                 'required',
                 'string',
-                'max:255'
+                'max:1500'
             ],
             'statements' => [
                 Rule::when(

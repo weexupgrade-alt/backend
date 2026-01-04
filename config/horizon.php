@@ -501,6 +501,16 @@ return [
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
         'grey' => [
             'supervisor-1' => [
@@ -863,6 +873,16 @@ return [
                 'tries' => 1,
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
         ],
         'develop' => [
@@ -1227,6 +1247,16 @@ return [
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
 
         'local' => [
@@ -1590,6 +1620,16 @@ return [
                 'tries' => 1,
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
         ],
     ],
