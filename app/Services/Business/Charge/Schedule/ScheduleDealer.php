@@ -5,7 +5,6 @@ namespace App\Services\Business\Charge\Schedule;
 use App\AdminUser;
 use App\Helper;
 use App\Jobs\ChargeScheduleCreateJob;
-use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
@@ -67,9 +66,6 @@ class ScheduleDealer
                     break;
                 case ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY:
                     BTaskAdminBulkTransportStorageHistoryCharge::makeNewForProgress($recordsCount, $user);
-                    break;
-                case ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH:
-                    BTaskAdminBulkPutCommodityBatchCharge::makeNewForProgress($recordsCount, $user);
                     break;
             }
         } catch (\Exception $ex) {

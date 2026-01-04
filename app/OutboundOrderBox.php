@@ -163,7 +163,7 @@ class OutboundOrderBox extends AppModel implements Auditable
 
     /**
      * 获取拥有的发货单装箱明细
-     * HasMany<BulkOutboundOrderDeliveryBoxItem>
+     * HasMany<OutboundOrderBoxItem>
      */
     public function items(): HasMany
     {
@@ -425,7 +425,7 @@ class OutboundOrderBox extends AppModel implements Auditable
     public function validateLabelConsistency(string $labelImageUrl)
     {
         $orderId = $this->order->orderId . '-' . $this->id;
-        $box = OutboundOrderDeliveryBox::find($this->id);
+        $box = OutboundOrderBox::find($this->id);
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
             preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);

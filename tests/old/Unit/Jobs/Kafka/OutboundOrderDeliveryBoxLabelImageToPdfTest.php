@@ -95,7 +95,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
         $box->refresh();
         $this->assertDatabaseHas('label_change_logs', [
             'orderable_id' => $box->id,
-            'orderable_type' => \App\OutboundOrderDeliveryBox::class,
+            'orderable_type' => \App\OutboundOrderBox::class,
             'change_type' => 'getlabel',
             'label_image_url' => $box->getRawOriginal('label_image_url'),
             'label_md5' => $box->label_md5,

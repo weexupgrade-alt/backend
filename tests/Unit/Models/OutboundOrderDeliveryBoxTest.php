@@ -5,7 +5,7 @@ namespace Tests\Unit\Models;
 use App\Models\LabelChangeLog;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
@@ -15,7 +15,7 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
-class OutboundOrderDeliveryBoxTest extends TestCase
+class OutboundOrderBoxTest extends TestCase
 {
     public function setUp(): void
     {
@@ -34,7 +34,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $order = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
             'label_image_url' => config('filesystems.disks.oss.domains') . '/' . 'label-of-pdfs/2024/12/b0571628-cbad-4c04-b9ac-9a51be998210.pdf',
         ]);
@@ -52,9 +52,9 @@ class OutboundOrderDeliveryBoxTest extends TestCase
      */
     public function testLabelChangeLogsSuccess()
     {
-        $outboundOrderBox = factory(OutboundOrderDeliveryBox::class)->create();
+        $outboundOrderBox = factory(OutboundOrderBox::class)->create();
         factory(LabelChangeLog::class)->create([
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'orderable_id' => $outboundOrderBox->id,
             'change_type' => 'getlabel',
         ]);
@@ -77,7 +77,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
                 ]
             ]);
         });
-        $box = factory(OutboundOrderDeliveryBox::class)->create();
+        $box = factory(OutboundOrderBox::class)->create();
         $order = $box->order;
         $order->order_type = OutboundOrder::TYPE_TRANSFER;
         $order->save();
@@ -150,7 +150,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         // 检查 label_change_logs 是否保存
         $this->assertDatabaseHas('label_change_logs', [
             'orderable_id' => $box->id,
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'change_type' => 'getlabel',
             'label_image_url' => $box->getRawOriginal('label_image_url'),
             'label_md5' => $box->label_md5,
@@ -176,7 +176,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
             ]);
         });
 
-        $outboundOrderBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $outboundOrderBox = factory(OutboundOrderBox::class)->create([
             'label_image_url' => $this->faker->word(),
         ]);
         $outboundOrderBox->order->order_type = OutboundOrder::TYPE_TRANSFER;
@@ -264,7 +264,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $url1 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}.png?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'orderable_id' => $outboundOrderBox->id,
             'change_type' => 'getlabel',
             'label_md5' => $outboundOrderBox->label_md5,
@@ -278,7 +278,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $url2 = config('filesystems.disks.oss.domains') . "/test-{$labelMd5Suffix}-1?hei=ha";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'orderable_id' => $outboundOrderBox->id,
             'change_type' => 'getlabel',
             'label_md5' => $outboundOrderBox->label_md5,
@@ -292,7 +292,7 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $url5 = config('filesystems.disks.oss.domains') . "/test-other-type-2.png";
         // 保存 label_change_logs
         factory(LabelChangeLog::class)->create([
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'orderable_id' => $outboundOrderBox->id,
             'change_type' => 'other-type',
             'label_md5' => $outboundOrderBox->label_md5,

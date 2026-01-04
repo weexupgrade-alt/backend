@@ -4,7 +4,7 @@ namespace Tests\Feature\Console\Commands\Sys\Label;
 
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\ReturnOrder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
@@ -57,7 +57,7 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
 
         // 转运订单
         for ($i = 0; $i < 4; $i++) {
-            $box = factory(OutboundOrderDeliveryBox::class)->create([
+            $box = factory(OutboundOrderBox::class)->create([
                 'label_md5' => $this->faker->md5,
                 'label_image_url' => $this->faker->word(),
             ]);

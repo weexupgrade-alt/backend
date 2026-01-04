@@ -44,7 +44,6 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransactio
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SurchargeExcelReader;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
@@ -135,12 +134,6 @@ return [
             'class' => BTaskAdminBulkTransportStorageHistoryCharge::class,
             'name' => function () {
                 return Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name');
-            },
-        ],
-        BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
-            'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name');
             },
         ],
         BTaskCreateManifests::TYPE => [
