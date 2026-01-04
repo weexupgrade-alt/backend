@@ -1596,7 +1596,7 @@ class ScanOrderControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
         factory(OrderAddress::class)->create([
