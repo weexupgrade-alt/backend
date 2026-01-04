@@ -1981,6 +1981,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
         ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
         $order->label_image_url = "/label-of-images/2023/10/label-image-of-3197-" . $order->orderId; //未打水印
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);
         factory(OrderItem::class)->create([

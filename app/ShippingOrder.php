@@ -8,6 +8,7 @@ use App\Exceptions\UserStatementException;
 use App\Models\OutboundOrderLogistics;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Inventory\AssignWarehouse;
+use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasPriceTable;
@@ -40,10 +41,14 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property User|null $user
  * @property mixed $actual_weight
  * @method array chargeItems()
+ * @property \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
+ * @method \Illuminate\Database\Eloquent\Relations\MorphMany labelChangeLogs()
  * @package App
  * @property Collection|null $boxes
  * @property string|null $bill_third_party_account
  * @property string|null $bill_third_party_postal_code
+ * @property string|null $label_md5
+ * @property string|null $label_watermark_md5
  */
 abstract class ShippingOrder extends LockableOrder implements ShippingOrderInterface, Auditable
 {
@@ -1349,16 +1354,44 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
             $api->setBillThirdPartyInApi($this->order_type);
         }
 
+        // 构造 label_md5 信息并保存
+        $labelInfo = $api->getLabelInfoForMd5();
+        if (is_array($labelInfo)) {
+            $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            $this->label_md5 = $labelMd5Suffix;
+            $this->save();
+        }
+
         $result = $api->getLabel();
 
         $result_json = json_encode($result);
         Log::info("获取Label 结果: {$result_json}");
 
         if ($result) {
+            // 保存 label_change_logs
+            $this->labelChangeLogs()->create([
+                'change_type'     => 'getlabel',
+                'label_image_url' => $result['labelUrl'],
+                'label_md5'       => $this->label_md5,
+            ]);
+
             $this->updateLabel($result['labelUrl'], $result['trackingNumber'], $result['totalCharge'] ?? null, $result['isResidential'] ?? 0);
         }
 
         return $this;
+    }
+
+    /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $api = $this->getChannelApi();
+        if ($this->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($this->order_type);
+        }
+        return $api->getLabelInfoForMd5();
     }
 
     /**

@@ -86,12 +86,12 @@ class UniUni extends LogisticsService
         ];
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         return $this->order->orderId;
     }
 
-    protected function getPackageWeight()
+    protected function getPackageWeight(bool $saveOrder = true)
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
         //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
@@ -101,7 +101,10 @@ class UniUni extends LogisticsService
         }
         //$weight = (new WeightConverter($labelWeight, 'g'))->getWeightInUnit($this->getPackageWeightUnits());
         $weight = $this->getWeightConverter($labelWeight, 'g')->ceilDec($labelWeight * 0.001, 2);
-        $this->saveLabelWeight($labelWeight);
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
+            $this->saveLabelWeight($labelWeight);
+        }
         return [
             "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
