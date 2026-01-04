@@ -63,7 +63,7 @@ class ChargeOrdersController extends Controller
                 'queryDateRange','invoice_type','invoice_status','remittance_currency','remittanceDateRange','creator','creditedDateRange'
             ]);
 
-            $perPage = $request->input('per_page', 15);
+            $perPage = $request->input('per_page', 50);
             $exportExcel = $request->input('exportExcel', false);
 
             $records = $this->rechargeRecordManager->getUnifiedRechargeRecords(

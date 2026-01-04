@@ -231,7 +231,7 @@ class FinancialTransactionsController extends BaseController
             }
         }
 
-        $orders = $orders_query->paginate(request('perPage', 20));
+        $orders = $orders_query->paginate(request('perPage', 50));
 
         return $this->response($orders);
     }
