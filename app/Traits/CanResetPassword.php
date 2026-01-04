@@ -43,7 +43,7 @@ trait CanResetPassword
                 [
                     'username' => $userName,
                     'reset_url' => $resetUrl,
-                    'expire_minutes' => config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
+                    'expire_minutes' => (string)config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
                 ]
             );
         } catch (\Throwable $e) {
