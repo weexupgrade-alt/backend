@@ -645,8 +645,10 @@ class OutboundOrdersController extends BaseController
                 $order->update($orderData);
                 $order->shipTo->update($addressData);
 
-                $order->items()->each(function ($item) {
-                    $item->delete();
+                $order->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
 
                 foreach ($items as $item) {
@@ -706,11 +708,15 @@ class OutboundOrdersController extends BaseController
 
                 $order->save();
 
-                $order->boxes()->each(function ($box) {
-                    $box->delete();
+                $order->boxes()->chunkById(1000, function ($boxes) {
+                    foreach ($boxes as $box) {
+                        $box->delete();
+                    }
                 });
-                $order->items()->each(function ($item) {
-                    $item->delete();
+                $order->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
 
                 if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {

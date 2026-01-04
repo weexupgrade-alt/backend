@@ -13,6 +13,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
+use App\Models\LabelChangeLog;
 use App\Models\OutboundOrderItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
@@ -33,6 +34,7 @@ use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
@@ -67,6 +69,7 @@ use Psr\Container\NotFoundExceptionInterface;
  *
  * @property array|null $state_table
  * @property Collection $items
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @protected int $item_count
  * @property string|null $scan_order_at
  * @property int $custom_channel
@@ -108,6 +111,8 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $processing_charge_discount
  * @property string|float|null $packing_charge
  * @property string|null $label_image_url
+ * @property string|null $label_md5
+ * @property string|null $label_watermark_md5
  * @property string|null $label
  * @property array|null $price_table
  * @property string|null $cn22_form_url
@@ -875,12 +880,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        // 如果文件名包含 orderId ， 是未打水印的
-        if (str_contains($this->label_image_url, $this->orderId)) {
-            return false;
-        }
-
-        if (str_contains($this->label_image_url, '.pdf')) {
+        // 如果文件名包含 watermark ， 是打过水印的
+        if (str_contains($this->label_image_url, 'watermark')) {
             return true;
         }
         return false;
@@ -952,6 +953,29 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
         }
 
+        // 平台自提（上传）
+        if (OutboundOrder::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            // 构造 label_watermark_md5 信息并保存
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 其他订单
+            // 构造 label_watermark_md5 信息并保存
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+
+        // 追加水印参数
+        // 过滤掉换行符号
+        $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+        $this->label_watermark_md5 = $labelMd5Suffix;
+        $this->save();
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();
@@ -962,6 +986,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['orderId'] = $this->orderId;
         $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_watermark_md5;
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
@@ -1025,6 +1050,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['apiType'] = 'image-convert';
         $message['ids'] = $this->id;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_md5;
 
         Helper::WriteLog(
             'kafka_outbound_label_to_pdf',
@@ -1483,6 +1509,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
+    }
+
+    /**
      * @deprecated
      */
     public function addBarCodeToImage($imageUrl)
@@ -1634,6 +1669,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             join('', $secondLine) .
             "\r\n" .
             join('; ', $thirdLine);
+    }
+
+    /**
+     * 获取订单商品条码和数量描述
+     * @return string
+     */
+    public function itemsBarcodeCountDesc()
+    {
+        $itemsArray = [];
+        /** @var OrderItem $item */
+        foreach ($this->items as $item) {
+            $commodity = $item->commodity;
+            if (!$commodity) { /** @phpstan-ignore-line */
+                continue;
+            }
+            $itemsArray[] = "{$commodity->barCode} * {$item->count}";
+        }
+        $itemsString = implode('&', $itemsArray);
+        return $itemsString;
     }
 
     /**
@@ -1989,6 +2043,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                /** @var OutboundOrder $model */
                 // erp_order_id 去重
                 if ($model->erp_name) {
                     $order = OutboundOrder::where('erp_name', $model->erp_name)
@@ -2000,6 +2055,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
                 }
                 $model->holdEntryBox(true);
+
+                // 更新 label_image_url 时，进行 label 一致性检查
+                // label_image_url 有值，label_md5 有值或者 label_watermark_md5 有值，label_image_url 有变动
+                if ($model->isDirty('label_image_url') && ($model->label_md5 || $model->label_watermark_md5) && $model->label_image_url) {
+                    $model->validateLabelConsistency($model->label_image_url);
+                }
             }
         );
 
@@ -2853,69 +2914,85 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 处理标签图片
         $processedLabelImageUrl = $label_image_url;
 
+        // 构造 label_md5 信息并保存
+        $labelInfo = [
+            'tracking_no' => $this->tracking_no,             // 追踪号
+            'reference_1' => $this->reference_1,             // 参考号1
+            'reference_2' => $this->reference_2,             // 参考号2
+            'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+            'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+        ];
+
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
         // 如果传递的 label_image_url 存在， 那么则直接使用
         if ($label_image_url) {
-            // 如果包含 label-of-pdfs 信息，则跳过不处理
-            if (!str_contains($label_image_url, 'label-of-pdfs/')) {
-                // 请求文件内容
-                $base64Data = Helper::curl($label_image_url, false, false, true);
-                if ($base64Data === false) {
-                    // @codingStandardsIgnoreLine
-                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
-                        Feishu::TAG_TIMEOUT
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
-                }
-                $base64Data = base64_encode($base64Data);
-                Helper::writeLog('v2-label-pdf-submit', $label_image_url);
-                Helper::writeLog('v2-label-pdf-submit', $base64Data);
-                // 查看文件类型，
-                $extension = Helper::getBase64Extension($base64Data);
-                if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
-                    throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
-                }
+            // 请求文件内容
+            $base64Data = Helper::curl($label_image_url, false, false, true);
+            if ($base64Data === false) {
+                // @codingStandardsIgnoreLine
+                Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Feishu::TAG_TIMEOUT
+                ]);
+                throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
+            }
+            $base64Data = base64_encode($base64Data);
+            Helper::writeLog('v2-label-pdf-submit', $label_image_url);
+            Helper::writeLog('v2-label-pdf-submit', $base64Data);
+            // 查看文件类型，
+            $extension = Helper::getBase64Extension($base64Data);
+            if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
+                throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
+            }
 
-                try {
-                    if (in_array($extension, ['png', 'jpg'])) {
-                        // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
-                        // 如果传递的是图片，那么直接存储
-                        $pdfPath = $base64Data;
-                        $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . rand(1000, 9999) . '-' . $this->orderId . '.png';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    } else {
-                        // 如果是pdf 那么则直接存储
-                        $pdfPath = $base64Data;
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    }
-                } catch (LogicException $e) {
-                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans("exceptions.common.message", [
-                        'message' => $e->getMessage()
-                    ]));
-                } catch (\Exception $e) {
-                    // @codingStandardsIgnoreLine
-                    Log::info("label 处理失败:", [$e->getMessage()]);
-                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.label.process-error'));
+            try {
+                if (in_array($extension, ['png', 'jpg'])) {
+                    // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
+                    // 如果传递的是图片，那么直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . $labelMd5Suffix . '.png';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
+                    Helper::writeLog('debug', $processedLabelImageUrl);
+                } else {
+                    // 如果是pdf 那么则直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . $labelMd5Suffix . '.pdf';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
+                    Helper::writeLog('debug', $processedLabelImageUrl);
                 }
+            } catch (LogicException $e) {
+                Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_EXCEPTION
+                ]);
+                throw new LogicException(Helper::trans("exceptions.common.message", [
+                    'message' => $e->getMessage()
+                ]));
+            } catch (\Exception $e) {
+                // @codingStandardsIgnoreLine
+                Log::info("label 处理失败:", [$e->getMessage()]);
+                Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
+                    Feishu::TAG_EXCEPTION
+                ]);
+                throw new LogicException(Helper::trans('outbound-order.label.process-error'));
             }
         }
 
         if ($label_image_base64) {
             $extension = Helper::getBase64Extension($label_image_base64);
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+            $key = "label-of-images/{$year}/{$month}/" . $labelMd5Suffix . '.' . $extension;
             $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
 
             // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
         }
 
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $processedLabelImageUrl,
+            'label_md5'       => $this->label_md5,
+        ]);
 
         $this->label_image_url = $processedLabelImageUrl;
         $this->save();
@@ -3999,6 +4076,69 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         Helper::deprecatedLog("getOrderPriceTableAttribute");
         return $this->userViewPriceTable();
+    }
+
+    /**
+     * 验证 label 一致性
+     */
+    public function validateLabelConsistency(string $labelImageUrl)
+    {
+        // 查询最新的 label_change_logs
+        $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
+        $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
+
+        // 区分订单类型
+        if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
+        } elseif (strpos($labelImageUrl, 'watermark') !== false) {
+            // 类型： watermark
+            preg_match('/watermark-[^?.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_watermark_md5;
+
+            // 追加水印参数
+            // 过滤掉换行符号
+            $desc = $this->itemsToDescription();
+            $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
+            ];
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'watermark');
+        } else {
+            $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel 和 watermark」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+        }
     }
 
     /** -------- scope 通用查询函数，放在下面 */

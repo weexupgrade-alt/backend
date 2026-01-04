@@ -41,7 +41,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
     /**
      * 测试正常
      */
-    public function testHandle()
+    public function testHandleSuccess()
     {
 
         $this->mock("user_panel", function ($mock) {
@@ -90,6 +90,16 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
         $job->handle();
 
         $this->assertStringContains($data['result']['files'][0]['oss'], $box->fresh()->getAttribute('label_image_url'));
+
+        // 检查 label_change_logs 是否保存
+        $box->refresh();
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $box->id,
+            'orderable_type' => \App\OutboundOrderDeliveryBox::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $box->getRawOriginal('label_image_url'),
+            'label_md5' => $box->label_md5,
+        ]);
     }
 
 

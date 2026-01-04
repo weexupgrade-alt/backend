@@ -122,8 +122,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
             $orderBoxes = $order->boxes;
             if (isset($orderBoxes)) {
                 foreach ($orderBoxes as $box) {
-                    $box->items()->each(function ($item) {
-                        $item->delete();
+                    $box->items()->chunkById(1000, function ($items) {
+                        foreach ($items as $item) {
+                            $item->delete();
+                        }
                     });
                     $box->delete();
                 }
@@ -205,8 +207,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
             'packing_material_id' => $boxData['packing_material_id'],
         ]);
 
-        $box->items()->each(function ($item) {
-            $item->delete();
+        $box->items()->chunkById(1000, function ($items) {
+            foreach ($items as $item) {
+                $item->delete();
+            }
         });
 
         foreach ($boxData['items'] as $itemData) {
@@ -228,8 +232,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $boxes = $order->boxes;
         foreach ($boxes as $box) {
             DB::transaction(function () use ($box) {
-                $box->items()->each(function ($item) {
-                    $item->delete();
+                $box->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
                 $box->delete();
             });
@@ -243,8 +249,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $box = $request->input('box');
         if ($box) {
             if ($box->items()) {
-                $box->items()->each(function ($item) {
-                    $item->delete();
+                $box->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
             }
             $box->delete();

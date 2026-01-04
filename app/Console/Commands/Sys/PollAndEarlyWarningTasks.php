@@ -30,6 +30,8 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderE
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
@@ -49,7 +51,7 @@ class PollAndEarlyWarningTasks extends Command
      */
     protected $signature = 'sys:backend-task-poll-early-warning-tasks';
 
-
+    // @codingStandardsIgnoreStart
     /**
      * The console command description.
      *
@@ -100,6 +102,8 @@ class PollAndEarlyWarningTasks extends Command
         ReturnPlanEntriesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
         WarehouseCommoditiesExcelWriter::TYPE,
+        ChargeOrderExcelWriter::TYPE,
+        ChargeOrderClientExcelWriter::TYPE,
     ];
 
     // 临时调整 60分钟 后才预警的异步任务

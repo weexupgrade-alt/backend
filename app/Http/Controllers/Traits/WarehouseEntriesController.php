@@ -482,11 +482,15 @@ trait WarehouseEntriesController
 
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-            $warehouseEntry->items()->each(function ($item) {
-                $item->delete();
+            $warehouseEntry->items()->chunkById(1000, function ($items) {
+                foreach ($items as $item) {
+                    $item->delete();
+                }
             });
-            $warehouseEntry->boxes()->each(function ($box) {
-                $box->delete();
+            $warehouseEntry->boxes()->chunkById(1000, function ($boxes) {
+                foreach ($boxes as $box) {
+                    $box->delete();
+                }
             });
 
             $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes']);
@@ -540,11 +544,15 @@ trait WarehouseEntriesController
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
-                $warehouseEntry->items()->each(function ($item) {
-                    $item->delete();
+                $warehouseEntry->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
-                $warehouseEntry->boxes()->each(function ($box) {
-                    $box->delete();
+                $warehouseEntry->boxes()->chunkById(1000, function ($boxes) {
+                    foreach ($boxes as $box) {
+                        $box->delete();
+                    }
                 });
 
                 $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes'], $boxState);

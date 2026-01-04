@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
+use App\Console\Commands\Manuals\Clear\ClearOutbound\TimeClearOutboundField;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -52,6 +53,8 @@ use App\Console\Commands\Manuals\User\CreateEmailTokenForNull;
 use App\Console\Commands\Manuals\User\EmailForStrongPw;
 use App\Console\Commands\Manuals\User\ScanStrongPw;
 use App\Console\Commands\Manuals\User\SendVerifyEmail;
+use App\Console\Commands\Ones\Acl\AddChargeOrdersPermissionsToAdminRole20250831;
+use App\Console\Commands\Ones\Acl\AddOfflineChargePermissionsToAdminRole20251103;
 use App\Console\Commands\Ones\Acl\AddHybridCompleteTaskPermissionsToAdminRole20250819;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
@@ -75,6 +78,7 @@ use App\Console\Commands\Ones\Acl\AddOutboundOrderPrintLabelAndGetTrackingPermis
 use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
+use App\Console\Commands\Ones\Acl\AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BatchUpdateWrongSignatureFeeOrders;
@@ -185,6 +189,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermiss
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
+use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
 use App\Console\Commands\Sys\TakeEffectLaterCheckCommand;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -237,6 +242,10 @@ class Kernel extends ConsoleKernel
         LockForSchedulesMaking::class,
         CheckSchedulesMakingSituation::class,
         CalculateUserUncharged::class,
+
+        // 验证出库单 label 一致性
+        ValidateOutboundOrdersLabelConsistency::class,
+
         // --- sys 系统命令 结束 ---
 
         // --- manual 手动命令 开始 ---
@@ -344,11 +353,14 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 二次分拣权限
         AddHybridPickingResortPermissionsToAdminRole20250923::class,
+        AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
         // 给指定管理员设置设置储位允许类型权限
         AddSetWarehouseStorageAllowTypePermissionsToAdminRole20250822::class,
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
+        AddChargeOrdersPermissionsToAdminRole20250831::class,
+        AddOfflineChargePermissionsToAdminRole20251103::class,
 
         // 分箱优化，新增2个接口权限处理
         AddOrderBoxStorePermissionsToAdminRole20251231::class,
@@ -529,6 +541,8 @@ class Kernel extends ConsoleKernel
         ClearLabelOss20251112::class, // 清理过期label
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
+
+        TimeClearOutboundField::class, // 备份出库单需要清理字段的数据。
     ];
 
     /**
@@ -674,6 +688,9 @@ class Kernel extends ConsoleKernel
         // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
+
+        // 验证出单订单标签一致性
+        $schedule->command(ValidateOutboundOrdersLabelConsistency::class)->dailyAt('20:20'); // 原计划是 20:30 考虑到这个时间段还有其他定时任务开始，为错峰，提前 10 分钟
         // 每天早上 7点半 清理3年前过期label
         $schedule->command(TimeClearLabelOss::class)->dailyAt('07:30');
     }

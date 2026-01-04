@@ -57,6 +57,13 @@ class OutboundOrderLabelImageToPdf extends KafkaJob implements ShouldQueue
             ]), 400);
         }
 
+        // 保存 label_change_logs
+        $order->labelChangeLogs()->create([
+            'change_type' => 'getlabel',
+            'label_md5' => $order->label_md5,
+            'label_image_url' => $this->data->result->files[0]->oss,
+        ]);
+
         $order->label_image_url = $this->data->result->files[0]->oss;
         $order->save();
 

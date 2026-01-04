@@ -16,6 +16,12 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\Outbound
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderTransferReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\StatementRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\StatementRefundExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SpecialRefundExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SurchargeReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SurchargeExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
@@ -86,6 +92,21 @@ class BackendTaskImportDel extends Command
                 'redisKey' => Helper::REDIS_KEY_PREFIX . "import:return-plan:*",
                 'reader'   => new ReturnPlanEntryReader(),
                 'type'     => ReturnPlanEntryExcelReader::TYPE
+            ],
+            [
+                'redisKey' => Helper::REDIS_KEY_PREFIX . "import:financial-transaction:statement-refund:*",
+                'reader'   => new StatementRefundReader(),
+                'type'     => StatementRefundExcelReader::TYPE
+            ],
+            [
+                'redisKey' => Helper::REDIS_KEY_PREFIX . "import:financial-transaction:special-refund:*",
+                'reader'   => new SpecialRefundReader(),
+                'type'     => SpecialRefundExcelReader::TYPE
+            ],
+            [
+                'redisKey' => Helper::REDIS_KEY_PREFIX . "import:financial-transaction:surcharge:*",
+                'reader'   => new SurchargeReader(),
+                'type'     => SurchargeExcelReader::TYPE
             ],
         ];
 

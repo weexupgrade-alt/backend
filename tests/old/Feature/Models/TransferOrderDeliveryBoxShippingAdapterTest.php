@@ -121,4 +121,36 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $order = new TransferOrderDeliveryBoxShippingAdapter($box, $bulkOutboundOrder->getShippingChannel());
         $this->assertEquals($order->calcVolume(), $order->height * $order->width * $order->length);
     }
+
+    public function testLabelMd5()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $box = factory(OutboundOrderDeliveryBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(OutboundOrderDeliveryBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        $channel = $box->order->getShippingChannel();
+        $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
+        $api = $channel->getApiClassInstance($order);
+
+        // 三方支付
+        if ($box->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($box->order->order_type);
+        }
+        $res = $this->invokePrivateMethod($api, 'getLabelMd5Suffix');
+        $this->assertEquals('', $res);
+        $box->label_md5 = 'test-md5';
+        $box->save();
+        $order->label_md5 = $box->label_md5;
+        $res = $this->invokePrivateMethod($api, 'getLabelMd5Suffix');
+        $this->assertEquals('test-md5', $res);
+    }
 }

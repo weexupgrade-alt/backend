@@ -164,5 +164,7 @@ return [
         'sf-zipto-push-error',
         'sf-request-response',
         'sf-zipto-admin-delete-order-warn',
+        'validate-outbound-orders-label-consistency', // label 一致性检查
+        'clear-outbound-field'
     ],
 ];

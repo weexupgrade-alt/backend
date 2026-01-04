@@ -975,8 +975,10 @@ class BatchOutboundOrdersController extends BaseController
                 $outboundOrder->runEvent('cancel_sort');
 
                 // 删除对应的作业、子任务
-                $robotOrderJob->tasks()->each(function ($job) {
-                    $job->delete();
+                $robotOrderJob->tasks()->chunkById(1000, function ($jobs) {
+                    foreach ($jobs as $job) {
+                        $job->delete();
+                    }
                 });
                 $robotOrderJob->delete();
             }
