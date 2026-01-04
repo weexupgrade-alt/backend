@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\Manuals\Clear\Clearlabel\TimeClearLabelOss;
+use App\Console\Commands\Manuals\Clear\ClearOutbound\TimeClearOutboundField;
 use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
@@ -191,6 +192,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermiss
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
+use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
 use App\Console\Commands\Sys\TakeEffectLaterCheckCommand;
 use App\Console\Commands\Sys\PollAndCheckHangUpOrders;
@@ -244,6 +246,10 @@ class Kernel extends ConsoleKernel
         LockForSchedulesMaking::class,
         CheckSchedulesMakingSituation::class,
         CalculateUserUncharged::class,
+
+        // 验证出库单 label 一致性
+        ValidateOutboundOrdersLabelConsistency::class,
+
         // --- sys 系统命令 结束 ---
 
         // --- manual 手动命令 开始 ---
@@ -543,6 +549,8 @@ class Kernel extends ConsoleKernel
         // 将包材库存权限分配给指定角色（operation, operation manager）以及超级管理员角色
         AddPackingMaterialStockPermissions::class
 
+
+        TimeClearOutboundField::class, // 备份出库单需要清理字段的数据。
     ];
 
     /**
@@ -690,6 +698,9 @@ class Kernel extends ConsoleKernel
         // 定时间查异步队列积压情况脚本 5分钟 --all 监控所有队列 ，  -- threshold=1000 队列积压阈值  --alert-delay=20 飞书告警超时时间（分钟）
         $schedule->command('queue:backlog-monitor --all --threshold=1 --alert-delay=20')->everyFiveMinutes()->runInBackground();
         $schedule->command(MonitorShippingPropertyCommand::class)->everyMinute();
+
+        // 验证出单订单标签一致性
+        $schedule->command(ValidateOutboundOrdersLabelConsistency::class)->dailyAt('20:20'); // 原计划是 20:30 考虑到这个时间段还有其他定时任务开始，为错峰，提前 10 分钟
         // 每天早上 7点半 清理3年前过期label
         $schedule->command(TimeClearLabelOss::class)->dailyAt('07:30');
     }
