@@ -752,7 +752,7 @@ class ScanOrderControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
-            'shipping_channel_key' => 'UPS_GRD', // 渠道有 体积重
+            'shipping_channel_key' => 'FedEx_GRD_LARGE', // 渠道有 体积重
         ]);
         $order->changeState(OutboundOrder::STATE_SORTED);
         $response = $this->adminSignIn()->patchJson(
@@ -763,7 +763,7 @@ class ScanOrderControllerTest extends FeatureTestCase
         );
         $response->assertStatus(422);
         $response->assertJson([
-            'message' => '订单渠道为 UPS_GRD ，需提交长宽高',
+            'message' => '订单渠道为 FedEx_GRD_LARGE ，需提交长宽高',
         ]);
     }
 
@@ -1375,7 +1375,7 @@ class ScanOrderControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
         if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
@@ -1455,7 +1455,7 @@ class ScanOrderControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'package_type' => OutboundOrder::PACKAGE_TYPE_BOX,
         ]);
 
@@ -1526,7 +1526,7 @@ class ScanOrderControllerTest extends FeatureTestCase
                 OutboundOrder::TYPE_BILL_TO_THIRD,
                 OutboundOrder::TYPE_OUTBOUND_ORDER,
             ]),
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'package_type' => OutboundOrder::PACKAGE_TYPE_CUSTOM,
         ]);
 

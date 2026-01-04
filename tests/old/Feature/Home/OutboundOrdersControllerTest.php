@@ -510,7 +510,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     public function testOutboundOrdersBackendConfirmSuccess()
     {
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id

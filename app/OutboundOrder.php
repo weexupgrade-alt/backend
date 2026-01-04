@@ -1988,7 +1988,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 如果是一件代发渠道，并且渠道是 UPS_GRD的话，则不能创建。
             if ($model->shipping_channel_key == 'UPS_GRD' && $model->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                throw new LogicException('此渠道暂时无法使用，请联系您的客户经理');
+                throw new LogicException(
+                    Helper::trans('outbound-order.forbidden-ups-grd')
+                );
             }
 
             if ($model->erp_name) {

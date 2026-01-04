@@ -1747,6 +1747,7 @@
   "outbound-order-reader.set-package-type.package-type-required": "Line: :line Package type is required",
   "outbound-order-transfer.set-row.warehouse-not-exist": "Warehouse with code ':code' does not exist, please check and re-upload",
   "outbound-order-transfer.set-row.commodity-not-exist": "Product with barcode ':barcode' does not exist, please check and re-upload",
+  "outbound-order.forbidden-ups-grd": "This channel is temporarily unavailable. Please contact your account manager",
   "return-plan-entry-reader.set-row.warehouse-not-exist": "Line :line warehouse ':warehouse' does not exist, please check and re-upload",
   "return-plan-entry-reader.set-row.no-check-repair-permission": "No check repair permission, please contact customer service",
   "return-plan-entry-reader.set-row.commodity-not-exist": "Product with barcode ':barcode' does not exist, please check and re-upload",

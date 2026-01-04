@@ -239,7 +239,7 @@ class BulkOutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'warehouse_id' => 1,
             'erp_name' => User::ERP_MABANG,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,

@@ -1760,6 +1760,7 @@
   "outbound-order.charge.unpaid-status": ":errorMessage，订单已进入未扣费状态。",
   "outbound-order.boxing.quantity-mismatch": ":sku需求数量为:totalCount，分箱数量为:boxCount。",
   "outbound-order.bulk.invalid-transport-params": "批量转运订单传参无效",
+  "outbound-order.forbidden-ups-grd": "此渠道暂时无法使用，请联系您的客户经理",
   "return-plan-entry.build.tracking-duplicate": "运单号: :tracking 重复，请检查",
   "return-plan-entry.build.different-customer": "订单内的货物 :barcode 属于不同客户, 请检查后重新提交",
   "shipping-channel.get-zone-shipping-price.cant-find-price": "找不到运输区域 :zone 的价格",

@@ -16,7 +16,7 @@ trait TiktokUtil
             "cancellation_initiator" => $this->faker->randomElement(['SELLER', 'BUYER', 'SYSTEM']),
             "shipping_provider_id" => (string)$this->faker->randomNumber(9),
             "create_time" => now()->timestamp,
-            "shipping_provider" => 'UPS Ground',
+            "shipping_provider" => 'FedEx SmartPost',
             "packages" => [
                 [
                     "id" => $this->faker->randomNumber(9),

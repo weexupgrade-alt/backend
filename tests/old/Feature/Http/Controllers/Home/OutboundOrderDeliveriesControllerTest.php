@@ -23,13 +23,6 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
     {
         $this->hostUserLoginBefore();
         $bodyList = array(
-            0 =>
-                array(
-                    'shipping_channel_key' => 'UPS_GRD',
-                    'packing_slip_url' => null,
-                    'bill_of_landing' => null,
-                    'custom_channel' => 0,
-                ),
             1 =>
                 array(
                     'shipping_channel_key' => 'truck',

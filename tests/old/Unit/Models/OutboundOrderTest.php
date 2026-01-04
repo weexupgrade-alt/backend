@@ -1525,7 +1525,7 @@ class OutboundOrderTest extends FeatureTestCase
         });
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
-            'shipping_channel_key' => 'UPS_GRD'
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
 
         $channel = $bulkOutboundOrder->getShippingChannel();
