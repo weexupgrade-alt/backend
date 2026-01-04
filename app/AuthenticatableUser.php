@@ -15,6 +15,7 @@ use Illuminate\Foundation\Auth\Access\Authorizable;
  *
  * @package App
  * @property string $email
+ * @property string|null $username
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[]|User $commodities
  */
 class AuthenticatableUser extends AppModel implements

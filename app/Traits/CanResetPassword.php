@@ -3,7 +3,7 @@
 namespace App\Traits;
 
 use App\Helper;
-use Illuminate\Auth\Notifications\ResetPassword as ResetPasswordNotification;
+use App\Services\Internal\Sender\SenderService;
 
 trait CanResetPassword
 {
@@ -25,14 +25,33 @@ trait CanResetPassword
      */
     public function sendPasswordResetNotification($token)
     {
-        ResetPasswordNotification::$createUrlCallback = function ($notifiable, $token) {
-            $params = [
-                'token' => $token,
-                'email' => $notifiable->getEmailForPasswordReset(),
-            ];
-            return Helper::frontendUrl() . '/password/confirm?' . http_build_query($params);
-        };
-        /** @phpstan-ignore-next-line */
-        $this->notify(new ResetPasswordNotification($token));
+        $mailAddress = $this->getEmailForPasswordReset();
+        $userName = $this->username ?: $mailAddress;
+        $resetUrl = Helper::frontendUrl() . '/password/confirm?' . http_build_query([
+            'token' => $token,
+            'email' => $mailAddress,
+        ]);
+
+        try {
+            $sender = app(SenderService::class);
+            $sender->email(
+                $mailAddress,
+                'reset-password',
+                $userName,
+                // @codingStandardsIgnoreLine
+                '重置密码邮件',
+                [
+                    'username' => $userName,
+                    'reset_url' => $resetUrl,
+                    'expire_minutes' => (string)config('auth.passwords.' . config('auth.defaults.passwords') . '.expire'),
+                ]
+            );
+        } catch (\Throwable $e) {
+            Helper::writeLog(
+                'sender-service',
+                'Reset password email send failed: ' . $mailAddress . ' | ' . $e->getMessage(),
+                'error'
+            );
+        }
     }
 }
