@@ -45,6 +45,8 @@ class OutboundOrderTest extends FeatureTestCase
     use DatabaseTransactions;
     use WithFaker;
 
+    private $user;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -1706,6 +1708,34 @@ class OutboundOrderTest extends FeatureTestCase
         // 自提渠道
         $this->assertStringContainsString('\u81ea\u63d0\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 自提费
         $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
+    }
+
+    /**
+     * 测试 isWatermarked 方法
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testIsWatermarkedSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 1. label_image_url 为空，返回 false
+        $order->label_image_url = '';
+        $order->save();
+        $this->assertFalse($order->isWatermarked());
+
+        // 2. label_image_url 包含 watermark，返回 true
+        $order->label_image_url = 'watermark-label-of-' . $order->order_id . '.pdf';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
+
+        // 3. label_image_url 不包含 watermark，不包含 orderId, pdf 结尾，返回 true
+        $order->label_image_url = 'label-of-sdfsdkjlk32432.pdf';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
     }
 
     /**

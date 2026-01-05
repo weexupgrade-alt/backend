@@ -901,9 +901,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
 
         // 如果文件名包含 watermark ， 是打过水印的
-        if (str_contains($this->label_image_url, 'watermark')) {
+        if (str_contains($this->getRawOriginal('label_image_url'), 'watermark')) {
             return true;
         }
+
+        // 走到这里肯定没有 watermark, 那么就看文件名是否包含 orderId，是否 pdf 结尾
+        // 如果文件名不包含 orderId, 且 pdf 结尾，说明打过水印
+        if (!str_contains($this->getRawOriginal('label_image_url'), $this->orderId) && str_ends_with($this->getRawOriginal('label_image_url'), '.pdf')) {
+            return true;
+        }
+
         return false;
     }
 
