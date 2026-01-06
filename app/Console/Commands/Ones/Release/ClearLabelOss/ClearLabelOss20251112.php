@@ -6,7 +6,6 @@ use App\BackendTask;
 use App\Helper;
 use App\Models\MigrationLabelImageUrlLogs;
 use App\OutboundOrder;
-use App\OutboundOrderBox;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use OSS\Credentials\StaticCredentialsProvider;
