@@ -90,7 +90,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
 
     public function getHandleCharge()
     {
-        // 第一步，按订单内货物总数，货物总数为1的，继续收固定费用1美金，超过货物总数1的额外数量，每件0.3美金；
+        // 第一步，按订单内货物总数，货物总数为1的，继续收固定费用1美金，超过货物总数1的额外数量，每件0.2美金；
         $handleCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 1,
             Warehouse::CURRENCY_CAD => 1,
@@ -99,7 +99,7 @@ class CustomerLabelManager extends BulkOutboundOrderManager
         if ($this->chargeable->countItems() > 1) {
             $moreItems = $this->chargeable->countItems() - 1;
             $handleCharge += Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.3,
+                Warehouse::CURRENCY_USD => 0.2,
                 Warehouse::CURRENCY_CAD => 0.3,
             ], $this->chargeable->currency) * $moreItems;
         }
@@ -177,14 +177,8 @@ class CustomerLabelManager extends BulkOutboundOrderManager
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        // 第一步计算得到的处理费和第二步计算得到的处理费，以数额较大的那个为最终处理费；
-        $handleCharge = max($handleCharge, $charge);
-
-        // 2026年2月1日之前沿用旧的计费逻辑
-        // @codingStandardsIgnoreLine
-        if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取'))) {
-            $handleCharge = $charge;
-        }
+        // 第一步计算得到的处理费和第二步计算得到的处理费，取 1、2 步费用之和为最终处理费；
+        $handleCharge = $handleCharge + $charge;
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $handleCharge, [
             'discount' => [

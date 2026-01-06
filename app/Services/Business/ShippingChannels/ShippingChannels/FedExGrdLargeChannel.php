@@ -146,17 +146,20 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         $calcLength = $length + ($width + $height) * 2;
 
-        $overlength = $calcLength > 330 && $calcLength <= 407;
-        $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+        // 330CM<【长+（宽+高）*2】＜407CM
+        $overlength = $calcLength > 330 && $calcLength < 407;
+        //【长+2*（宽+高)】≥266CM
+        $overlength2 = $calcLength >= 266;
         // 90lb = 40500g
         // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? $this->OVER_LARGE_WEIGHT : 0;
+        $overlengthWeight = ($overlength || $lengthArr[0] > 243 && $lengthArr[0] < 272) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         // 50lb = 22500g
         $overWeight = $calcWeight > 22500;
 
         // 超长附加费
+        // 包裹最长边≥121CM且≤243CM || 或第二长边＞76CM || 或【长+2*（宽+高)】≥266CM
         if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
             foreach ($this->OVER_LONG_PRICE as $range => $overLongPrice) {
                 $mather = new RangeMatcher($range);
@@ -185,7 +188,8 @@ class FedExGrdLargeChannel extends ShippingChannel
         }
 
         // 超大件附加费；
-        if ($overlength || $lengthArr[0] > 243) {
+        // 或 243CM<最长边<272CM
+        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272)) {
             foreach ($this->OVER_LARGE_PRICE as $range => $overLargePrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
@@ -206,7 +210,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         if ($withOverResults) {
             return array_merge([
                 "extra_price" => $price,
-                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long" => ($overlength2 || ($lengthArr[0] > 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76),
                 "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
                 "meta" => [
