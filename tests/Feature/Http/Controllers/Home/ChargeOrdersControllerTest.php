@@ -202,7 +202,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
     }
 
     /**
-     * 充值记录-申请增值税发票不提供税号 - 应该成功（tax_number 现在是可选的）
+     * 充值记录-申请增值税发票不提供税号 - 应该失败（增值税发票税号必填）
      * @group ChargeOrders
      */
     public function testApplyInvoiceWhenVatWithoutTaxNumber()
@@ -224,14 +224,7 @@ class ChargeOrdersControllerTest extends FeatureTestCase
                 'email' => 'test@example.com'
                 // tax_number 是可选的
             ]
-        )->assertStatus(200);
-
-        // 验证数据库中创建了开票申请
-        $invoice = ChargeInvoice::where('charge_order_id', $chargeOrder->id)->first();
-        $this->assertNotNull($invoice);
-        $this->assertEquals('vat', $invoice->invoice_type);
-        $this->assertEquals('Test Company Ltd', $invoice->company_name);
-        $this->assertNull($invoice->tax_number);
+        )->assertStatus(400);
     }
 
     /**
