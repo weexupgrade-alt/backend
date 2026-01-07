@@ -421,8 +421,10 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
     /**
      * 验证 label 一致性
+     * @param string $labelImageUrl label 图片 url
+     * @param bool $realTime 是否实时验证，默认 true
      */
-    public function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
     {
         $orderId = $this->order->orderId . '-' . $this->id;
         $box = OutboundOrderDeliveryBox::find($this->id);
@@ -436,27 +438,29 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
             $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
-            // 构造 label_md5
-            $channel = $this->order->getShippingChannel();
-            if (!$channel) {
-                throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
-            }
-            $adapter = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
-            $api = $this->api ?? $channel->getApiClassInstance($adapter);
-
-            // 三方支付
-            if ($this->isBillThirdParty()) {
-                $api->setBillThirdPartyInApi($this->order->order_type);
-            }
-            $labelInfo = $api->getLabelInfoForMd5();
-            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $orderId);
-
             $waitCheckStrings = [
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
-                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
                 'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
+
+            if ($realTime) {
+                // 构造 label_md5
+                $channel = $this->order->getShippingChannel();
+                if (!$channel) {
+                    throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
+                }
+                $adapter = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
+                $api = $this->api ?? $channel->getApiClassInstance($adapter);
+
+                // 三方支付
+                if ($this->isBillThirdParty()) {
+                    $api->setBillThirdPartyInApi($this->order->order_type);
+                }
+                $labelInfo = $api->getLabelInfoForMd5();
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $orderId);
+            }
+
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $orderId, 'getlabel');
         } else {
             $msg = "订单:{$orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";

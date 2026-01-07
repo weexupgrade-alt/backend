@@ -511,8 +511,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     /**
      * 验证 label 一致性
+     * @param string $labelImageUrl
+     * @param bool $realTime 是否实时验证，默认 true
      */
-    public function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
     {
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
@@ -524,16 +526,18 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
             $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
-            // 构造 label_md5
-            $labelInfo = $this->getLabelInfoForMd5();
-            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
-
             $waitCheckStrings = [
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
-                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
                 'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
+
+            if ($realTime) {
+                // 构造 label_md5
+                $labelInfo = $this->getLabelInfoForMd5();
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            }
+
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } else {
             $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
