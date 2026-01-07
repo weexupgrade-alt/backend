@@ -19,7 +19,7 @@ class CustomerLabelOrderPushCheck extends Command
 
     // 120秒内变更状态的订单，推送通知可能还在队列中，不检查
     public int $gapTime = 120;
-    public int $checkDay = 3;
+    public int $checkDay = 7;
 
 
     public function handle(): void
