@@ -210,7 +210,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         if ($withOverResults) {
             return array_merge([
                 "extra_price" => $price,
-                "over_long" => ($overlength2 || ($lengthArr[0] > 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76),
+                "over_long" => ($overlength2 || ($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76),
                 "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
                 "meta" => [
