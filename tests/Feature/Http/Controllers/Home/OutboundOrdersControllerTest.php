@@ -733,6 +733,107 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     }
 
     /**
+     * 验证创建一件代发订单时国家长度校验
+     * @return void
+     */
+    public function testStoreRequestWhenCountryLengthInvalid(): void
+    {
+        $body = [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'consigneeAddress' => [
+                'country' => 'USA',
+            ],
+        ];
+
+        $response = $this->json('POST', route('home.outbound-orders.store'), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证创建批量中转订单时国家长度校验
+     * @return void
+     */
+    public function testStoreRequestWhenTransferCountryLengthInvalid(): void
+    {
+        $body = [
+            'orderType' => OutboundOrder::TYPE_TRANSFER,
+            'formData' => [
+                'consigneeAddress' => [
+                    'country' => 'USA',
+                ],
+            ],
+        ];
+
+        $response = $this->json('POST', route('home.outbound-orders.store'), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('form data.consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证更新一件代发订单时国家长度校验
+     * @return void
+     */
+    public function testUpdateRequestWhenCountryLengthInvalid(): void
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_DRAFT,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+        ]);
+
+        $body = [
+            'consigneeAddress' => [
+                'country' => 'USA',
+            ],
+        ];
+
+        $response = $this->json('PATCH', route('home.outbound-orders.update', $order->id), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证更新批量中转订单时国家长度校验
+     * @return void
+     */
+    public function testUpdateRequestWhenTransferCountryLengthInvalid(): void
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_DRAFT,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+        ]);
+
+        $body = [
+            'formData' => [
+                'consigneeAddress' => [
+                    'country' => 'USA',
+                ],
+            ],
+        ];
+
+        $response = $this->json('PATCH', route('home.outbound-orders.update', $order->id), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('form data.consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
      * @return void
      */
     public function testShow()
