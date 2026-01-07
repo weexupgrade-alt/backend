@@ -11,9 +11,9 @@ use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class BillToThirdManagerTest extends FeatureTestCase
+class BillToThirdManagerTest extends UnitTestCase
 {
     use WithFaker;
 

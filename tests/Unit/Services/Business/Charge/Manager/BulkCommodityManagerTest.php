@@ -7,9 +7,9 @@ use App\Services\Business\Charge\Manager\BulkCommodityManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class BulkCommodityManagerTest extends FeatureTestCase
+class BulkCommodityManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
