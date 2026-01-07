@@ -74,6 +74,8 @@ class PaymentService
             'payment_id' => $this->chargeOrderId,                       //支付平台充值唯一ID
             'current_exchange_rate' => $this->currentExchangeRate,      //入账金额到支付金额转换汇率
             'payment_amount_currency' => $this->paymentAmountCurrency,  //充值支付金额提交给支付平台对应币种（汇聚为人民币）
+            'creator_id' => $userId,                                     //创建人ID
+            'creator_type' => \App\User::class,
         ]);
         $accountChargeOrder->save();
         return $accountChargeOrder;
