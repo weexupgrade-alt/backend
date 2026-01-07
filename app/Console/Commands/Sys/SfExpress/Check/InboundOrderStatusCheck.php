@@ -17,7 +17,7 @@ class InboundOrderStatusCheck extends Command
     public int $chunkNum = 500;
 
     // 检查100天内的订单
-    public int $checkDay = 100;
+    public int $checkDay = 3;
 
     // 120秒内变更状态的订单，状态变更可能还在队列中，不检查
     public int $gapTime = 120;

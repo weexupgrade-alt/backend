@@ -19,6 +19,7 @@ class CustomerLabelOrderPushCheck extends Command
 
     // 120秒内变更状态的订单，推送通知可能还在队列中，不检查
     public int $gapTime = 120;
+    public int $checkDay = 3;
 
 
     public function handle(): void
@@ -26,7 +27,7 @@ class CustomerLabelOrderPushCheck extends Command
         $error = [];
         $warning = [];
         // 检查三方上传订单推送情况
-        SfCustomerLabelOrder::where('created_at', '>=', now()->subDays(100)->startOfDay())
+        SfCustomerLabelOrder::where('created_at', '>=', now()->subDays($this->checkDay)->startOfDay())
             ->withTrashed()
             ->chunkById(500, function ($sfOrders) use (&$error) {
                 /** @var Collection|SfCustomerLabelOrder[] $sfOrders */
