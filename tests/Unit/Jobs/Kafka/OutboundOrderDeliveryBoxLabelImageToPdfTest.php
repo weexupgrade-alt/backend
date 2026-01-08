@@ -1,22 +1,19 @@
 <?php
 
-namespace Tests\old\Unit\Jobs\Kafka;
+namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use App\OrderAddress;
 use App\Warehouse;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
-use Tests\old\TestCase;
+use Tests\TestCase;
 
 class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
 {
-    use DatabaseTransactions;
-
     /**
      * 测试队列
      */
-    public function testQueue()
+    public function testHandleWithQueueSuccess()
     {
         Queue::fake();
 
@@ -43,18 +40,6 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
      */
     public function testHandleSuccess()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargePackages')->withAnyArgs();
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
-        });
-
         \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
         \App\OutboundOrder::unsetEventDispatcher();
         \App\OrderAddress::unsetEventDispatcher();
@@ -73,7 +58,6 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
             'orderable_id' => $outboundOrder->id,
             'orderable_type' => \App\OutboundOrder::class,
         ]);
-        factory(Warehouse::class)->create(['id' => 1]);
 
         $data = [
             'ids' => $box->id,
@@ -83,7 +67,8 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $box->label_md5,
         ];
 
         $job = new OutboundOrderDeliveryBoxLabelImageToPdf(json_decode(json_encode($data)));
@@ -106,7 +91,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
     /**
      * 测试箱子存在
      */
-    public function testOrderNotExists()
+    public function testHandleWithOrderNotExists()
     {
         $this->expectException(\Exception::class);
         $this->expectExceptionCode(400);
