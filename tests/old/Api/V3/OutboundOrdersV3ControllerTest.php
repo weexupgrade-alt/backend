@@ -932,6 +932,11 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
+
         $box = factory(OutboundOrderDeliveryBox::class)->create([
             'order_id' => $order->id,
             'tracking_no' => '123456789',
@@ -948,6 +953,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'otherFileBase64' => $this->testPDFBase64,
         ]);
         $response->assertStatus(200);
+        Helper::deleteOssFile($box->refresh()->getRawOriginal('label_image_url'));
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token
