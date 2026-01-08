@@ -1808,11 +1808,21 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getWeightAttribute()
     {
+        // 如果扫描时，有提交实重， 那么很显然就是实重
         if ($this->actual_weight) {
             return $this->actual_weight;
         }
 
-        return parent::getWeightAttribute();
+        // 否则：应该是， 产品累加重量 + 包材重量
+        $weight = $this->itemsWeight();
+        if ($this->package_id) {
+            $material = PackingMaterial::find($this->package_id);
+            if ($material) {
+                $weight += $material->weight;
+            }
+        }
+
+        return $weight;
     }
 
 
