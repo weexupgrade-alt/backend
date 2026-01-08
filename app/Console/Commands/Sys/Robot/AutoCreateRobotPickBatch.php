@@ -82,7 +82,7 @@ class AutoCreateRobotPickBatch extends Command
                         Helper::writeLog('robot-auto-create-pick-batch', '开始处理订单：' . $order->orderId . '，状态：' . $order->state . '， 渠道：' . $order->shipping_channel_key . ', 机器人可拣货：' . $order->is_robot_pickable);
 
                         // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                        if (!$order->isWatermarked()) {
+                        if ($order->label_image_url && !$order->isWatermarked()) {
                             $order->labelImageWatermarkByKafka();
                             // 有库存但是没有打水印，属于异常情况，需要飞书通知，排查原因
                             // @codingStandardsIgnoreLine

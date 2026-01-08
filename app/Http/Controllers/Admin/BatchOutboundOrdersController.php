@@ -538,7 +538,7 @@ class BatchOutboundOrdersController extends BaseController
                     $areaStack = 0; // 密集区发货 SKU 数
                     foreach ($orders as $order) {
                         // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                        if (!$order->isWatermarked()) {
+                        if ($order->label_image_url && !$order->isWatermarked()) {
                             $order->labelImageWatermarkByKafka();
                             // 有库存但是没有打水印，属于异常情况，需要飞书通知，排查原因
                             // @codingStandardsIgnoreLine
