@@ -25,6 +25,7 @@ class TransferOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
     public $user_id;
     public $is_transport;
     public $order_type;
+    public $label_md5;
 
     // TODO 2021-04-14 有包材时用包材的长宽高，没包材时固定传1in*1in*1in
     public $length = null;
@@ -38,6 +39,7 @@ class TransferOrderDeliveryBoxShippingAdapter implements ShippingOrderInterface
         $this->box = $box;
         $this->order = $box->order()->withTrashed()->first();
         $this->id = $box->id;
+        $this->label_md5 = $box->label_md5 ?? '';
 
         if ($this->order->isNotTransfer()) {
             throw new \LogicException(Helper::trans('bulk-outbound-order-delivery-box-shipping-adapter.construct.not-supported-operation', [
