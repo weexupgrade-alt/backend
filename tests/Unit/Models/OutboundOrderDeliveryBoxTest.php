@@ -362,5 +362,14 @@ class OutboundOrderDeliveryBoxTest extends TestCase
 
         // 删重新命名后的文件
         Helper::deleteOssFile($res);
+
+        // 检查是否保存了 label_change_logs
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_id' => $box->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $box->label_md5,
+            'label_image_url' => $res,
+        ]);
     }
 }

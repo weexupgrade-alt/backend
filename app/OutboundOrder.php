@@ -4253,7 +4253,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $newFileName = implode('.', $filenameParts);
 
         // 重命名 label_image_url
-        return Helper::renameOssFile($filename, $newFileName);
+        Helper::renameOssFile($filename, $newFileName);
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $newFileName,
+            'label_md5'       => $this->label_md5,
+        ]);
+
+        return $newFileName;
     }
 
     /** -------- scope 通用查询函数，放在下面 */

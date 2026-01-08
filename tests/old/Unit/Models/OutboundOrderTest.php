@@ -1999,6 +1999,15 @@ class OutboundOrderTest extends FeatureTestCase
 
         // 删重新命名后的文件
         Helper::deleteOssFile($res);
+
+        // 检查是否保存了 label_change_logs
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_type' => OutboundOrder::class,
+            'orderable_id' => $outboundOrder->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $outboundOrder->label_md5,
+            'label_image_url' => $res,
+        ]);
     }
 }
 // @codingStandardsIgnoreEnd

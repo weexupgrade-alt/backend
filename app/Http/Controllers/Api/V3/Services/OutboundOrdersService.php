@@ -652,10 +652,22 @@ class OutboundOrdersService
             if ($order->isTransfer()) {
                 $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
                 if ($matchedBox) {
+                    $matchedBox->labelChangeLogs()->create([
+                        'change_type'     => 'getlabel',
+                        'label_image_url' => $labelImageUrl,
+                        'label_md5'       => $matchedBox->label_md5,
+                    ]);
+
                     $matchedBox->label_image_url = $labelImageUrl;
                     $matchedBox->save();
                 }
             } else {
+                $order->labelChangeLogs()->create([
+                    'change_type'     => 'getlabel',
+                    'label_image_url' => $labelImageUrl,
+                    'label_md5'       => $order->label_md5,
+                ]);
+
                 $order->label_image_url = $labelImageUrl;
                 $orderNeedsSave = true;  // 标记需要保存
             }

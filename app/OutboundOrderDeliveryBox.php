@@ -506,7 +506,16 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         $newFileName = implode('.', $filenameParts);
 
         // 重命名 label_image_url
-        return Helper::renameOssFile($filename, $newFileName);
+        Helper::renameOssFile($filename, $newFileName);
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $newFileName,
+            'label_md5'       => $this->label_md5,
+        ]);
+
+        return $newFileName;
     }
 
     public function calculateBoxTotalWeight()

@@ -413,5 +413,13 @@ class ReturnOrderTest extends TestCase
 
         // 删重新命名后的文件
         Helper::deleteOssFile($res);
+
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_type' => ReturnOrder::class,
+            'orderable_id' => $returnOrder->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $returnOrder->label_md5,
+            'label_image_url' => $res,
+        ]);
     }
 }
