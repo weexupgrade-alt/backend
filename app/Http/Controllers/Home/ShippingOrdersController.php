@@ -7,7 +7,6 @@ use App\Http\Requests\Home\ShippingOrdersController\EditOrderManuallyRequest;
 use App\OutboundOrder;
 use App\ReturnOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Auth;
 use Illuminate\Http\Request;
 
 class ShippingOrdersController extends BaseController
@@ -37,6 +36,14 @@ class ShippingOrdersController extends BaseController
             return $this->response([], 'Label url must starts with label-of-pdfs/', 422);
         }
 
+        if ($label) {
+            // 先保存 tracking_no 变更
+            $order->save();
+
+            // label 转存 client 自定义渠道补充物流信息上传 label, tracking_no，前端上传文件提交文件名
+            $order->renameLabelImageUrl($label);
+        }
+
         $order->label_image_url = $label;
 
         $order->save();
@@ -49,9 +56,9 @@ class ShippingOrdersController extends BaseController
         $order = null;
 
         if ($type == 'outbound') {
-            $order = OutboundOrder::where('id', $id)->where('user_id', Auth::user()->id)->first();
+            $order = OutboundOrder::where('id', $id)->where('user_id', auth()->user()->id)->first();
         } elseif ($type == 'return-order') {
-            $order = ReturnOrder::where('id', $id)->where('user_id', Auth::user()->id)->first();
+            $order = ReturnOrder::where('id', $id)->where('user_id', auth()->user()->id)->first();
         }
 
         return $order;

@@ -4223,8 +4223,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function renameLabelImageUrl(string $filename)
     {
-        // ignore 开头的文件名，直接返回原始文件名
-        if (str_starts_with($filename, 'ignore')) {
+        // 包含 ignore 的文件名，直接返回原始文件名
+        if (str_contains($filename, 'ignore')) {
             return $filename;
         }
 
