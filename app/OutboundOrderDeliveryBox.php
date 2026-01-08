@@ -427,7 +427,6 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
     {
         $orderId = $this->order->orderId . '-' . $this->id;
-        $box = OutboundOrderDeliveryBox::find($this->id);
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
             preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
@@ -445,19 +444,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             ];
 
             if ($realTime) {
-                // 构造 label_md5
-                $channel = $this->order->getShippingChannel();
-                if (!$channel) {
-                    throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
-                }
-                $adapter = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
-                $api = $this->api ?? $channel->getApiClassInstance($adapter);
-
-                // 三方支付
-                if ($this->isBillThirdParty()) {
-                    $api->setBillThirdPartyInApi($this->order->order_type);
-                }
-                $labelInfo = $api->getLabelInfoForMd5();
+                $labelInfo = $this->getLabelInfoForMd5();
                 $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $orderId);
             }
 
@@ -467,6 +454,59 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
         }
+    }
+
+    /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $channel = $this->order->getShippingChannel();
+
+        if (!$channel) {
+            throw new LogicException(Helper::trans('outbound-order-delivery-box.get-label.channel-not-exist'));
+        }
+
+        $adapter = new TransferOrderDeliveryBoxShippingAdapter($this, $channel);
+        $api = $this->api ?? $channel->getApiClassInstance($adapter);
+
+        // 三方支付
+        if ($this->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($this->order->order_type);
+        }
+
+        return $api->getLabelInfoForMd5();
+    }
+
+    /**
+     * rename label image url
+     * @param string $filename
+     * @return string
+     */
+    public function renameLabelImageUrl(string $filename)
+    {
+        // ignore 开头的文件名，直接返回原始文件名
+        if (str_starts_with($filename, 'ignore')) {
+            return $filename;
+        }
+
+        // 获取 label_md5 后缀
+        $labelInfo = $this->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->order->orderId . '-' . $this->id);
+
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
+        // 把文件名按照 . 分割为两部分
+        $filenameParts = explode('.', $filename);
+
+        // 把文件名的后缀替换为 label_md5 后缀
+        $filenameParts[0] .= $labelMd5Suffix;
+        $newFileName = implode('.', $filenameParts);
+
+        // 重命名 label_image_url
+        return Helper::renameOssFile($filename, $newFileName);
     }
 
     public function calculateBoxTotalWeight()

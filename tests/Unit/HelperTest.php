@@ -63,4 +63,46 @@ class HelperTest extends TestCase
         $futureTiming = Helper::generateFutureTiming('2026-02-01', '旺季储位附加费收取');
         $this->assertEquals($futureTiming, '2026-02-01 00:00:00');
     }
+
+    /**
+     * @test
+     * @group Unit/Helper/renameOssFile
+     * @return void
+     */
+    public function testRenameOssFileWhenEmptyParams()
+    {
+        // 测试空的原始URL
+        $result = Helper::renameOssFile('', 'new/path/file.jpg');
+        $this->assertNull($result);
+
+        // 测试空的新URL
+        $result = Helper::renameOssFile('old/path/file.jpg', '');
+        $this->assertNull($result);
+
+        // 测试两个参数都为空
+        $result = Helper::renameOssFile('', '');
+        $this->assertNull($result);
+    }
+
+    /**
+     * @test
+     * @group Unit/Helper/renameOssFile
+     * @return void
+     */
+    public function testRenameOssFileSuccess()
+    {
+        // 先上传测试文件作为原始文件
+        $originUrl = Helper::uploadOss(base_path('tests/Unit/testFile.png'), 'tests/Unit/testFile.png');
+        $newUrl = 'tests/Unit/testFileNew.png';
+
+        // 执行测试
+        $result = Helper::renameOssFile($originUrl, $newUrl);
+
+        // 验证结果
+        $this->assertEquals($newUrl, $result);
+
+        // 改回原始文件名
+        $result = Helper::renameOssFile($newUrl, $originUrl);
+        $this->assertEquals($originUrl, $result);
+    }
 }

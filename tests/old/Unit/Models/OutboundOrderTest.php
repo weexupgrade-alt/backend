@@ -1915,5 +1915,90 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->save();
         $this->assertStringContainsString($url5, $outboundOrder->label_image_url);
     }
+
+    /**
+     * 测试重命名标签图片 URL 成功
+     *
+     * @return void
+     */
+    public function testRenameLabelImageUrlSuccess()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
+        });
+        $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
+
+        // 获取 label
+        // 构造 label_md5 信息并保存
+        $labelInfo = $outboundOrder->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $outboundOrder->orderId);
+
+        $originUrl = Helper::uploadOss(base_path('tests/Unit/testFile.png'), 'tests/Unit/testFile.png');
+        $res = $outboundOrder->renameLabelImageUrl($originUrl);
+
+        // 检查是否包含 labelMd5Suffix
+        $this->assertStringContainsString($labelMd5Suffix, $res);
+
+        // 删重新命名后的文件
+        Helper::deleteOssFile($res);
+    }
 }
 // @codingStandardsIgnoreEnd

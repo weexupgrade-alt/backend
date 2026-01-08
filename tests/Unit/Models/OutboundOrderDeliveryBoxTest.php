@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Models;
 
+use App\Helper;
 use App\Models\LabelChangeLog;
 use App\OrderAddress;
 use App\OutboundOrder;
@@ -67,16 +68,6 @@ class OutboundOrderDeliveryBoxTest extends TestCase
      */
     public function testGetLabelSuccess()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => '测试费用',
-                ]
-            ]);
-        });
         $box = factory(OutboundOrderDeliveryBox::class)->create();
         $order = $box->order;
         $order->order_type = OutboundOrder::TYPE_TRANSFER;
@@ -165,17 +156,6 @@ class OutboundOrderDeliveryBoxTest extends TestCase
      */
     public function testValidateLabelConsistencySuccess()
     {
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => '测试费用',
-                ]
-            ]);
-        });
-
         $outboundOrderBox = factory(OutboundOrderDeliveryBox::class)->create([
             'label_image_url' => $this->faker->word(),
         ]);
@@ -301,5 +281,86 @@ class OutboundOrderDeliveryBoxTest extends TestCase
         $outboundOrderBox->label_image_url = $url5;
         $outboundOrderBox->save();
         $this->assertStringContainsString($url5, $outboundOrderBox->label_image_url);
+    }
+
+    /**
+     * 测试重命名 label_image_url 成功
+     * @group OutboundOrders
+     */
+    public function testRenameLabelImageUrlSuccess()
+    {
+        $box = factory(OutboundOrderDeliveryBox::class)->create();
+        $order = $box->order;
+        $order->order_type = OutboundOrder::TYPE_TRANSFER;
+        $order->save();
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
+        });
+        $this->setPrivateValue($box, 'api', $shippingChannel);
+
+        $labelInfo = $box->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $box->order->orderId . '-' . $box->id);
+
+        $originUrl = Helper::uploadOss(base_path('tests/Unit/testFile.png'), 'tests/Unit/testFile.png');
+        $res = $box->renameLabelImageUrl($originUrl);
+
+        // 检查是否包含 labelMd5Suffix
+        $this->assertStringContainsString($labelMd5Suffix, $res);
+
+        // 删重新命名后的文件
+        Helper::deleteOssFile($res);
     }
 }

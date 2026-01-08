@@ -4216,6 +4216,46 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * rename label image url
+     * @param string $filename
+     * @return string
+     */
+    public function renameLabelImageUrl(string $filename)
+    {
+        // ignore 开头的文件名，直接返回原始文件名
+        if (str_starts_with($filename, 'ignore')) {
+            return $filename;
+        }
+
+        if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
+        // 把文件名按照 . 分割为两部分
+        $filenameParts = explode('.', $filename);
+
+        // 把文件名的后缀替换为 label_md5 后缀
+        $filenameParts[0] .= $labelMd5Suffix;
+        $newFileName = implode('.', $filenameParts);
+
+        // 重命名 label_image_url
+        return Helper::renameOssFile($filename, $newFileName);
+    }
+
     /** -------- scope 通用查询函数，放在下面 */
 
     /**
