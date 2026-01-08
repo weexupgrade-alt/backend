@@ -55,6 +55,15 @@ class OutboundOrderDeliveryBoxesController extends Controller
         }
 
         $box->tracking_no          = $tracking_no;
+
+        if ($label) {
+            // 先保存 tracking_no 变更
+            $box->save();
+
+            // label 转存 host 端 自定义物流渠道、卡车渠道 上传 tracking label，前端上传文件提交文件名
+            $label = $box->renameLabelImageUrl($label);
+        }
+
         $box->label_image_url      = $label ?: $box->label_image_url;
         $box->base_shipping_charge = $request->input('base_shipping_charge');
         $box->weight               = $request->input('weight');
