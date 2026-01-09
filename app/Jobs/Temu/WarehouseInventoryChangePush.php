@@ -34,10 +34,9 @@ class WarehouseInventoryChangePush implements ShouldQueue
 
     /**
      * @desc 仓库库存变动推送
-     * @param WarehouseInventoryLog $data
-     * @return void
-     * 3.3 对接仓推送库存变动流水接口
-     * bg.certified.warehouse.inventory.change.push
+     *
+     * @param  WarehouseInventoryLog  $data
+     * @param  array|null             $batchUuidAndUsers
      */
     public function __construct(WarehouseInventoryLog $data, array|null $batchUuidAndUsers = null)
     {

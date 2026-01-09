@@ -230,8 +230,10 @@ class ReturnPlanEntriesController extends BaseController
             $warehouseEntry->update($data);
 
             foreach ($warehouseEntry->boxes as $box) {
-                $box->items()->each(function ($boxItem) {
-                    $boxItem->delete();
+                $box->items()->chunkById(1000, function ($boxItems) {
+                    foreach ($boxItems as $boxItem) {
+                        $boxItem->delete();
+                    }
                 });
                 $box->delete();
             }

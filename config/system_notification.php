@@ -3,6 +3,92 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'a84cdbf8-6883-426b-9b99-46d81700f2c6',
+        'title' => [
+            'cn' => '美国马丁·路德·金纪念日放假通知',
+            'en' => 'U.S. Martin Luther King Jr. Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国马丁·路德·金纪念日至美通美国海外仓放假安排为：当地时间1月19日周一（北京时间1月20日周二）放假一天，与周末连休。<br><br>
+
+放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年01月06日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse on Martin Luther King Jr. Day is as follows: Closed for one day on Monday, January 19 (local time) / Tuesday, January 20 (Beijing time), forming a long weekend with the adjacent weekend.<br><br>
+
+During the holiday, Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations. Zipto\'s domestic office will operate as usual, and other regional overseas warehouses will maintain normal receiving and shipping. Pickup schedules for various channels are subject to the actual arrangements of the respective channel providers.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+January 6, 2026',
+        ],
+        'end_at' => '2026-01-21',
+    ],
+    [
+        'uuid' => 'ac024f61-492d-428b-9d91-4bef3fc24bd9',
+        'title' => [
+            'cn' => '关于WMS系统财务功能板块更新的公告',
+            'en' => 'Announcement Regarding the Update of the Financial Function Module in the WMS System',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为提升您的充值体验，我司已对WMS系统财务功能板块进行优化升级。本次升级旨在为您提供更高效、便捷的服务，主要更新如下：<br><br>
+
+1.新增自助线下充值<br>
+您通过线下转账后，可自行在WMS系统内登记充值信息并上传凭证。<br>
+操作路径：【财务管理】→【在线充值】→【线下充值】。财务审核后即可直接入账，无需再经由客服人工登记。<br><br>
+
+2.优化开票申请流程<br>
+您可在【财务管理】→【充值记录】中，点击“已充值”、“待开票”状态的业务直接填写信息并申请开票，流程更加简化。<br><br>
+
+3.线上充值流程不变<br>
+您可继续按原流程操作线上充值。<br><br>
+
+如操作时遇到问题，请联系沟通群内客服。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月29日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+To enhance your recharge experience, we have optimized and upgraded the financial function module of the WMS system. This upgrade aims to provide you with more efficient and convenient services. The main updates are as follows:<br><br>
+
+1. New Self-Service Offline Recharge<br>
+After making an offline transfer, you can now independently register recharge information and upload proof within the WMS system.<br>
+Operation path: [Financial Management] → [Online Recharge] → [Offline Recharge]. After financial review, the funds will be directly credited to your account, eliminating the need for manual registration by customer service.<br><br>
+
+2. Optimized Invoice Application Process<br>
+You can now click on transactions with the status "Recharged" or "Invoice Pending" in [Financial Management] → [Recharge Records] to directly fill in information and apply for an invoice, making the process more streamlined.<br><br>
+
+3. Online Recharge Process Remains Unchanged<br>
+You may continue to follow the original process for online recharge.<br><br>
+
+If you encounter any issues during operation, please contact customer service in the communication group.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 29, 2025',
+        ],
+        'end_at' => '2026-02-28',
+    ],
+    [
         'uuid' => '8da7b0db-53d5-4495-9692-d7846e872ee5',
         'title' => [
             'cn' => '至美通圣诞·元旦放假通知',
@@ -104,7 +190,7 @@ November 11, 2025',
             'cn' => '尊敬的至美通客户：<br>
          您好，FedEx渠道将于2025/9/29-2026/1/18期间加收旺季附加费。其中超长/超重/异形包裹加收$6；超大件包裹加收$65；超渠道包裹加收$550。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
          至美通祝您工作顺利、生活愉快！',
-            'en' => 'Dear ZMT Customer:  <br>
+            'en' => 'Dear Zipto Customer:  <br>
           Greetings! FedEx will apply peak season surcharges from September 29, 2025, to January 18, 2026. The additional fees are as follows: $6 for oversized/overweight/irregular packages; $65 for oversized packages; and $550 for packages exceeding channel limits. Please be aware of these fee adjustments. For detailed pricing information, please contact your designated sales manager.  <br>
           Wishing you success in your work and a pleasant life!',
         ]

@@ -33,6 +33,8 @@ class UserStatementsController extends BaseController
         [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
             ->resolve($request, ['statementId', 'orderId'], []);
 
+        $operation_type       = $request->input('operation_type');
+
         $query = [
             'user_id'   => Auth::user()->id,
             'page'      => $page,
@@ -43,6 +45,7 @@ class UserStatementsController extends BaseController
         $orderId        && $query['order_id']       = $orderId;
         $direction      && $query['direction']      = $direction;
         $currency       && $query['currency']       = $currency;
+        $operation_type       && $query['operation_type']       = $operation_type;
 
         if ($exportExcel) {
             if ($exportFrom && $exportTo) {

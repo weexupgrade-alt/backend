@@ -2030,6 +2030,135 @@ return [
         ],
     ],
     [
+        'key' => 'charge-orders',
+        'name' => '充值管理',
+        'name_en' => 'Charge Management',
+        'children' => [
+            [
+                'key' => 'charge-orders-index',
+                'name' => '充值记录列表',
+                'name_en' => 'Charge Orders List',
+                'values' => [
+                    'admin.charge-orders.index'
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-charge-records',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'charge-orders-index-export-excel',
+                'name' => '充值记录列表导出',
+                'name_en' => 'Charge Orders List Export',
+                'values' => [
+                    'admin.charge-orders.index.export-excel'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-show',
+                'name' => '充值记录详情',
+                'name_en' => 'Charge Order Details',
+                'values' => [
+                    'admin.charge-orders.show'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-approve',
+                'name' => '线下充值审核通过',
+                'name_en' => 'Approve Offline Charge',
+                'values' => [
+                    'admin.charge-orders.approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-reject',
+                'name' => '线下充值审核拒绝',
+                'name_en' => 'Reject Offline Charge',
+                'values' => [
+                    'admin.charge-orders.reject'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-approve',
+                'name' => '开票申请审核通过',
+                'name_en' => 'Approve Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-approve'
+                ],
+            ],
+            [
+                'key' => 'charge-orders-invoice-reject',
+                'name' => '开票申请审核拒绝',
+                'name_en' => 'Reject Invoice Application',
+                'values' => [
+                    'admin.charge-orders.invoice-reject'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-create',
+                'name' => '线下充值申请',
+                'name_en' => 'Offline Charge Create',
+                'values' => [
+                    'admin.offline-charge.store'
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'offline-charge',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'offline-charge-update',
+                'name' => '线下充值修改',
+                'name_en' => 'Offline Charge Update',
+                'values' => [
+                    'admin.offline-charge.update'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-bank-accounts',
+                'name' => '线下充值账户信息',
+                'name_en' => 'Offline Charge Bank Accounts',
+                'values' => [
+                    'admin.offline-charge.bank-accounts'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-confirm',
+                'name' => '线下充值确认提交',
+                'name_en' => 'Offline Charge Confirm',
+                'values' => [
+                    'admin.offline-charge.confirm'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-revert',
+                'name' => '线下充值撤回草稿',
+                'name_en' => 'Offline Charge Revert',
+                'values' => [
+                    'admin.offline-charge.revert'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-resubmit',
+                'name' => '线下充值重新提交',
+                'name_en' => 'Offline Charge Resubmit',
+                'values' => [
+                    'admin.offline-charge.resubmit'
+                ],
+            ],
+            [
+                'key' => 'offline-charge-destroy',
+                'name' => '线下充值删除',
+                'name_en' => 'Offline Charge Destroy',
+                'values' => [
+                    'admin.offline-charge.destroy'
+                ],
+            ],
+        ]
+    ],
+    [
         'key' => 'user-statements',
         'name' => '账单与金额流水',
         'name_en' => 'Billing & Transactions',
@@ -2065,11 +2194,6 @@ return [
                 'values' => [
                     'admin.user-statements.create',
                     'admin.user-statements.store',
-                ],
-                'related_menus' => [
-                    'financial-management' => [
-                        'order-rebilling-customer-recharge',
-                    ],
                 ],
             ],
         ],
@@ -2336,6 +2460,95 @@ return [
                     'admin.data-scope.filter-by-user'
                 ],
             ]
+        ],
+    ],
+    [
+        'key' => 'financial-transactions',
+        'name' => '财务操作',
+        'name_en' => 'Financial Transactions',
+        'children' => [
+            [
+                'key' => 'financial-transactions-index',
+                'name' => '操作记录列表',
+                'name_en' => 'Financial Transactions List',
+                'values' => [
+                    'admin.financial-transactions.index',
+                    'admin.financial-transactions.show'
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-operation-logs',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-export-excel',
+                'name' => '操作记录导出',
+                'name_en' => 'Financial Transactions Export',
+                'values' => [
+                    'admin.financial-transactions.index.export-excel',
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-virtual-recharges',
+                'name' => '虚拟充值',
+                'name_en' => 'Financial Transactions Virtual Recharge',
+                'values' => [
+                    'admin.financial-transactions.virtual-recharges',
+                    'admin.financial-transactions.submit',
+                    'admin.financial-transactions.reviewer',
+                    'admin.financial-transactions.duplicate',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.destroy',
+                ],
+                'related_menus' => [
+                    'financial-management' => [
+                        'order-rebilling-customer-recharge',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-refunds',
+                'name' => '返款',
+                'name_en' => 'Financial Transactions Refund',
+                'values' => [
+                    'admin.financial-transactions.refunds',
+                    'admin.financial-transactions.refunds.batch',
+                    'admin.financial-transactions.submit',
+                    'admin.financial-transactions.reviewer',
+                    'admin.financial-transactions.duplicate',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.destroy'
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-surcharges',
+                'name' => '额外扣款',
+                'name_en' => 'Financial Transactions Surcharge',
+                'values' => [
+                    'admin.financial-transactions.surcharges',
+                    'admin.financial-transactions.surcharges.batch',
+                    'admin.financial-transactions.charge-items',
+                    'admin.financial-transactions.confirm',
+                    'admin.financial-transactions.revert',
+                    'admin.financial-transactions.edit',
+                    'admin.financial-transactions.update',
+                    'admin.financial-transactions.destroy',
+                ],
+            ],
+            [
+                'key' => 'financial-transactions-review',
+                'name' => '操作记录审核',
+                'name_en' => 'Financial Transactions Review',
+                'values' => [
+                    'admin.financial-transactions.approve',
+                    'admin.financial-transactions.reject'
+                ],
+            ],
         ],
     ],
 ];

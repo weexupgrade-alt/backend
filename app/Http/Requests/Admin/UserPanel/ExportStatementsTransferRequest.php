@@ -33,6 +33,9 @@ class ExportStatementsTransferRequest extends FormRequest
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList())
             ],
+            'operation_type' => [
+                Rule::in(["system", "user"]),
+            ],
         ];
     }
 }

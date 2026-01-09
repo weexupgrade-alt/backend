@@ -39,6 +39,8 @@ abstract class Carrier
         $this->shippingChannel = $shippingChannel;
     }
 
+    abstract public function getLabelInfoForMd5();
+
     abstract public function getLabel();
 
     abstract public function setBillThirdPartyInApi($key = null);
@@ -197,7 +199,7 @@ abstract class Carrier
         ];
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         return null;
     }

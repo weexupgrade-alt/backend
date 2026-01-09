@@ -231,8 +231,10 @@ class ReturnOrdersController extends BaseController
             $order->update($orderData);
             $order->shipFrom->update($addressData);
 
-            $order->items()->each(function ($returnOrderItem) {
-                $returnOrderItem->delete();
+            $order->items()->chunkById(1000, function ($returnOrderItems) {
+                foreach ($returnOrderItems as $returnOrderItem) {
+                    $returnOrderItem->delete();
+                }
             });
 
             foreach ($items as $item) {
