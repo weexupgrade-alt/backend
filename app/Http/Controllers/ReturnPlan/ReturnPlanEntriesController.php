@@ -117,7 +117,7 @@ class ReturnPlanEntriesController extends BaseController
         if ($sku) {
             $resourcesQuery->whereHas('items', function ($query) use ($sku) {
                 $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
-                    $commodityQuery->where('SKU', $sku);
+                    $commodityQuery->where('SKU', $sku)->orWhere('barCode', $sku);
                 });
             });
         }

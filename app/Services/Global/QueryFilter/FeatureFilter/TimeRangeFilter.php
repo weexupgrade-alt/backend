@@ -84,7 +84,7 @@ class TimeRangeFilter
     {
         $now = Carbon::now();
         $to = $now->copy()->endOfDay();
-        $from = $now->copy()->subMonths(3)->startOfDay();
+        $from = $now->copy()->subMonths(3)->startOfDay()->addDay();
         return [$from, $to];
     }
 
