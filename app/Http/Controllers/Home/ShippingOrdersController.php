@@ -41,7 +41,7 @@ class ShippingOrdersController extends BaseController
             $order->save();
 
             // label 转存 client 自定义渠道补充物流信息上传 label, tracking_no，前端上传文件提交文件名
-            $order->renameLabelImageUrl($label);
+            $label = $order->renameLabelImageUrl($label);
         }
 
         $order->label_image_url = $label;

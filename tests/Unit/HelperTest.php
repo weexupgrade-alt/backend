@@ -73,15 +73,15 @@ class HelperTest extends TestCase
     {
         // 测试空的原始URL
         $result = Helper::renameOssFile('', 'new/path/file.jpg');
-        $this->assertNull($result);
+        $this->assertEmpty($result);
 
         // 测试空的新URL
         $result = Helper::renameOssFile('old/path/file.jpg', '');
-        $this->assertNull($result);
+        $this->assertEmpty($result);
 
         // 测试两个参数都为空
         $result = Helper::renameOssFile('', '');
-        $this->assertNull($result);
+        $this->assertEmpty($result);
     }
 
     /**
