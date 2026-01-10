@@ -104,6 +104,7 @@ class BatchOutboundOrdersController extends BaseController
             });
             //由于 OrderItem 的 backlogs 方法没法预加载处理，所以此处通过手动重实现backlogs来达到预加载
             $backlogs = WarehouseStorageCommodityBacklog::query()
+                ->with('container')
                 ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
                 ->where(function ($query) use ($orderAndCommodityIds) {
                     $orderAndCommodityIds->each(function ($item) use ($query) {
