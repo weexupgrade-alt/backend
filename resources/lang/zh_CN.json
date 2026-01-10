@@ -2966,6 +2966,8 @@
   "outbound-order-transfer-request.messages.form-data-street2-string": "收货地址2必须为字符串",
   "outbound-order-transfer-request.messages.form-data-country-required": "国家为必填项",
   "outbound-order-transfer-request.messages.form-data-country-string": "国家必须为字符串",
+  "outbound-order-transfer-request.messages.form-data-country-max": "国家不能超过 2 个字符",
+  "outbound-order-transfer-request.messages.form-data-country-in": "国家格式错误，请填写正确的国家代码",
   "outbound-order-transfer-request.messages.form-data-state-string": "州/省必须为字符串",
   "outbound-order-transfer-request.messages.form-data-city-string": "城市必须为字符串",
   "outbound-order-transfer-request.messages.form-data-postal-code-string": "邮政编码必须为字符串",

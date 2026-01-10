@@ -3060,6 +3060,8 @@
   "outbound-order-transfer-request.messages.form-data-country-required": "Country is required.",
   "outbound-order-transfer-request.messages.form-data-country-string": "Country must be a string.",
   "outbound-order-transfer-request.messages.form-data-state-string": "State/Province must be a string.",
+  "outbound-order-transfer-request.messages.form-data-country-max": "Country cannot exceed 2 characters.",
+  "outbound-order-transfer-request.messages.form-data-country-in": "Country must be a valid ISO 3166-1 alpha-2 code.",
   "outbound-order-transfer-request.messages.form-data-city-string": "City must be a string.",
   "outbound-order-transfer-request.messages.form-data-postal-code-string": "Postal code must be a string.",
   "outbound-order-transfer-request.messages.form-data-sub-box-type-boolean": "Mixed SKU box split indicator must be a boolean.",
