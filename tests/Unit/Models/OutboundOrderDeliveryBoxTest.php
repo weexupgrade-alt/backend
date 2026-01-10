@@ -372,4 +372,23 @@ class OutboundOrderDeliveryBoxTest extends TestCase
             'label_image_url' => $res,
         ]);
     }
+
+    /**
+     * 测试 getLabelInfoForMd5 方法 当 shipping_channel_key 为 PAC_SS 时是否能成功获取 label 信息
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testGetLabelInfoForMd5WithPacssSuccess()
+    {
+        $outboundOrderBox = factory(OutboundOrderDeliveryBox::class)->create([
+            'tracking_no' => '12345678901234567890123456789012',
+        ]);
+
+        $outboundOrderBox->order->shipping_channel_key = 'PAC_SS';
+        $outboundOrderBox->order->save();
+
+        $labelInfo = $outboundOrderBox->getLabelInfoForMd5();
+        $this->assertContains('12345678901234567890123456789012', $labelInfo);
+    }
 }

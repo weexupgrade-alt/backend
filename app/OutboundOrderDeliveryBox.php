@@ -462,6 +462,12 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
      */
     public function getLabelInfoForMd5()
     {
+        if ($this->order->isUserDefinedChannelOrder()) {
+            return [
+                'tracking_no' => $this->tracking_no,
+            ];
+        }
+
         $channel = $this->order->getShippingChannel();
 
         if (!$channel) {

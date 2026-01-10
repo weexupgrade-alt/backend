@@ -619,7 +619,7 @@ class OutboundOrdersService
                     $matchedBox->save();
                 }
             } else {
-                if (OutboundOrder::TYPE_CUSTOMER_LABEL == $order->order_type) {
+                if (OutboundOrder::TYPE_CUSTOMER_LABEL == $order->order_type || $order->isUserDefinedChannelOrder()) {
                     $labelInfo = [
                         'tracking_no' => $order->tracking_no,             // 追踪号
                         'reference_1' => $order->reference_1,             // 参考号1

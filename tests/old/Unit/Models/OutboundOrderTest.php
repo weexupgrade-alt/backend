@@ -1722,6 +1722,14 @@ class OutboundOrderTest extends FeatureTestCase
             'user_id' => $this->user->id,
         ]);
 
+        // 自定义物流渠道，返回 true
+        $order->shipping_channel_key = 'PAC_SS';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
+
+        // 其他渠道
+        $order->shipping_channel_key = 'FedEx_GRD_LARGE';
+
         // 1. label_image_url 为空，返回 false
         $order->label_image_url = '';
         $order->save();

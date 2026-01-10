@@ -890,12 +890,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     /**
      * 判断当前的 label 是否打过水印
-     * 不管是 一件代发 还是 三方订单，如果没有打过水印， label 就没有 pdf 后缀
-     * 打过水印会有 pdf 后缀
      * @return bool
      */
     public function isWatermarked()
     {
+        // 用户自定义渠道，不用打水印直接返回 true, 避免触发打水印操作
+        if ($this->isUserDefinedChannelOrder()) {
+            return true;
+        }
+
         if (!$this->label_image_url) {
             return false;
         }
@@ -4155,7 +4158,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         // 实时验证时，需要构造 labelMd5SuffixFromNow
         if ($realTime) {
             // 区分订单类型
-            if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            if (self::TYPE_CUSTOMER_LABEL == $this->order_type || $this->isUserDefinedChannelOrder()) {
                 $labelInfo = [
                     'tracking_no' => $this->tracking_no,             // 追踪号
                     'reference_1' => $this->reference_1,             // 参考号1
@@ -4228,7 +4231,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $filename;
         }
 
-        if (self::TYPE_CUSTOMER_LABEL == $this->order_type) {
+        if (self::TYPE_CUSTOMER_LABEL == $this->order_type || $this->isUserDefinedChannelOrder()) {
             $labelInfo = [
                 'tracking_no' => $this->tracking_no,             // 追踪号
                 'reference_1' => $this->reference_1,             // 参考号1

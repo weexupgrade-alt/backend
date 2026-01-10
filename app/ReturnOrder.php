@@ -586,6 +586,24 @@ class ReturnOrder extends ShippingOrder implements Auditable
     }
 
     /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $labelInfo = parent::getLabelInfoForMd5();
+
+        // 用户自定义渠道
+        if ($this->isUserDefinedChannelOrder()) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,
+            ];
+        }
+
+        return $labelInfo;
+    }
+
+    /**
      * 获取Label
      */
     public function getLabel()
