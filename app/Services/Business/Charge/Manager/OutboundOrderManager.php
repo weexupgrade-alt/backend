@@ -440,8 +440,7 @@ class OutboundOrderManager extends ChargeManager
             $shippingChannel = $this->chargeable->getShippingChannel();
 
             // 去掉渠道显性判断 ZIPTO_HD_LTL 2. 是否单独计算燃油附加费
-            if ($shippingChannel && $shippingChannel->calcFuelSurchargeSeparate()) {
-                /** @phpstan-ignore-line */
+            if ($shippingChannel && $shippingChannel->calcFuelSurchargeSeparate()) { /** @phpstan-ignore-line */
                 // 运费
                 $shippingCharge = $this->getShippingCharge()->price() ?? 0;
                 // 纽约城区政府附加费
@@ -486,8 +485,7 @@ class OutboundOrderManager extends ChargeManager
 
         /** @var ShippingChannel $shippingChannel */
         $shippingChannel = $this->chargeable->getShippingChannel();
-        if (empty($shippingChannel)) {
-            /** @phpstan-ignore-line */
+        if (empty($shippingChannel)) { /** @phpstan-ignore-line */
             throw new LogicException(Helper::trans('outbound-order.get-residential-extra-price.shipping-channel-not-found'));
         }
 
