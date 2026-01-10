@@ -101,7 +101,6 @@ class HybridPickingController extends Controller
             foreach ($callbackData['tasks'] as $task) {
                 $orderJobTask = $orderJob->tasks()->find($task['id']);
                 if (!$orderJobTask->canPickComplete()) {
-                    dump($orderJob->state);
                     throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是进行中或已分拣，不能完成拣货");
                 }
                 $orderJobResultTasks[] = [
