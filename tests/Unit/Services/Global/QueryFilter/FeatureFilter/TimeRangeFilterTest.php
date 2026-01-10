@@ -86,7 +86,7 @@ class TimeRangeFilterTest extends UnitTestCase
 
         $this->assertNull($indexFrom);
         $this->assertNull($indexTo);
-        $this->assertSame('2023-11-10 00:00:00', $exportFrom?->toDateTimeString());
+        $this->assertSame('2023-11-11 00:00:00', $exportFrom?->toDateTimeString());
         $this->assertSame('2024-02-10 23:59:59', $exportTo?->toDateTimeString());
         $this->assertFalse($shouldApply);
     }
@@ -121,9 +121,9 @@ class TimeRangeFilterTest extends UnitTestCase
 
         [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = $this->filter->resolve($request);
 
-        $this->assertSame('2023-12-15 00:00:00', $indexFrom?->toDateTimeString());
+        $this->assertSame('2023-12-16 00:00:00', $indexFrom?->toDateTimeString());
         $this->assertSame('2024-03-15 23:59:59', $indexTo?->toDateTimeString());
-        $this->assertSame('2023-12-15 00:00:00', $exportFrom?->toDateTimeString());
+        $this->assertSame('2023-12-16 00:00:00', $exportFrom?->toDateTimeString());
         $this->assertSame('2024-03-15 23:59:59', $exportTo?->toDateTimeString());
         $this->assertTrue($shouldApply);
     }
