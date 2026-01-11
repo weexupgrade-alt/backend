@@ -15,6 +15,7 @@ use App\OutboundOrderDeliveryBox;
 use App\PackingMaterial;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -49,17 +50,12 @@ class OutboundOrdersService
         $multiBarCodeOrSKU = array_filter(explode(',', $request->input('multiBarCodeOrSKU', '')));
         $orderType = $request->input('orderType');
         $queryChannel = $request->input('shippingChannelKey');
-        $queryDateRange = $request->input('createdAtDateRange');
         $currentState = $request->input('currentState');
         $queryTrackingStatus = $request->input('trackingStatus');
         $queryIsMultiOrder = $request->input('isMultiOrder') == 'true' || $request->input('isMultiOrder') == '1';
         $isOutOfStock = $request->input('isOutOfStock') == 'true' || $request->input('isOutOfStock') == '1';
         $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
         $customChannel = $request->input('custom_channel', null);
-
-        $removeTime = false;
-        $startDate = Carbon::now()->subMonths(3)->toDateString();
-        $endDate = Carbon::now()->toDateString();
 
         /** @psalm-suppress UndefinedClass */
         $ordersQuery = OutboundOrder::query()
@@ -110,12 +106,10 @@ class OutboundOrdersService
                     $query->orWhereIn('id', $ids);
                 }
             });
-            $removeTime = true;
         }
 
         if (!empty($queryErpOrderIds)) {
             $ordersQuery->whereIn('erp_order_id', $queryErpOrderIds);
-            $removeTime = true;
         }
 
         if (!empty($queryRefNos)) {
@@ -124,14 +118,12 @@ class OutboundOrdersService
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos);
             });
-            $removeTime = true;
         }
 
         if ($queryContactName) {
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             });
-            $removeTime = true;
         }
 
         if (!empty($multiBarCodeOrSKU)) {
@@ -154,19 +146,20 @@ class OutboundOrdersService
             }
         }
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            }
+        $timeRangeRequest = new Request($request->all());
+        $timeRangeRequest->merge([
+            'queryDateRange' => $request->input('createdAtDateRange'),
+        ]);
 
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+        try {
+            [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+                ->resolve($timeRangeRequest, ['multiOrderIds', 'multiErpOrderIds', 'refNo', 'contactName'], ['multiBarCodeOrSKU']);
+        } catch (LogicException $e) {
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
+        }
 
-            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
-            }
-
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         // 删除状态筛选
@@ -188,11 +181,6 @@ class OutboundOrdersService
 
         return [
             $ordersQuery,
-            [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-            ],
-            $removeTime
         ];
     }
 
@@ -692,7 +680,7 @@ class OutboundOrdersService
             $preCheck = $request->input('preCheck', true);
             // 跨页批量确认时按创建时间从早到晚的顺序处理
             $createAtOrder = 'asc';
-            list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
+            list($query) = $this->dealCommonQueries($request, $createAtOrder);
             // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
             $query->limit($serviceClass::$maxTargetsNum);
             $query->setEagerLoads([]);

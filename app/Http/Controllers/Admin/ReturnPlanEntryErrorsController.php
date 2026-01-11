@@ -16,6 +16,7 @@ use App\ReturnPlanEntryError;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Inventory\Manager\ReturnErrorMatchedManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -27,15 +28,7 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
-        $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-
-        // 精确查询移除时间限制
-        $removeTime = false;
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
 
         $errorsQuery = ReturnPlanEntryError::query();
 
@@ -49,28 +42,17 @@ class ReturnPlanEntryErrorsController extends BaseController
 
         if ($queryTrackingNo) {
             $errorsQuery->where('return_plan_entry_errors.tracking', $queryTrackingNo);
-            // 根据跟踪号查询，属于精确查询，不用限制时间了
-            $removeTime = true;
         }
 
         if ($queryUserId) {
             $errorsQuery->where('return_plan_entry_errors.user_id', $queryUserId);
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryTrackingNo'], []);
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('return-plan-entry-errors.index.time-range-exceeded'));
-            }
-        }
-
-        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$indexFrom, $indexTo]);
         }
 
         $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')

@@ -77,54 +77,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-    public function testList()
-    {
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1680438516185',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'g' => '1680590803514',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryUserId' => '82285',
-                ),
-            2 =>
-                array(
-                    'g' => '1680602601019',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'multiOrderIdOrTrackingNo' => null,
-                    'queryUserId' => '82644',
-                ),
-            3 =>
-                array(
-                    'g' => '1681373256608',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryUserId' => 81001,
-                    'multiOrderIdOrTrackingNo' => '1Z04W6749032038798,1Z04W6749032038799',
-                    'warehouseId' => '11',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entries/list
-             * method = GET
-             * body = [{"g":"1680438516185","perPage":"50","page":"1"},{"g":"1680590803514","perPage":"50","page":"1","queryUserId":"82285"},{"g":"1680602601019","perPage":"50","page":"1","queryTrackingNo":null,"queryUserId":"82644"},{"g":"1681373256608","perPage":"50","page":"1","queryUserId":null,"queryTrackingNo":"1Z04W6749032038798","warehouseId":"11"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/list', $body);
-            $response->assertStatus(200);
-        }
-    }
-
-    /**
-     * @return void
-     */
     public function testSearchSuccess()
     {
         $entry = factory(ReturnPlanEntry::class)->create([

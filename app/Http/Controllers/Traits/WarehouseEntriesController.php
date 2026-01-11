@@ -30,11 +30,11 @@ use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShow
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\ImageService;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 use Exception;
 use Godruoyi\Snowflake\LaravelSequenceResolver;
 use Godruoyi\Snowflake\Snowflake;
@@ -114,18 +114,6 @@ trait WarehouseEntriesController
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
-        // 精准查询移除时间限制
-        $removeTime = false;
-
-        // 用户在创建 转运订单时，会来查 符合条件的转运头程，这时候不能只看三个月的数据
-        if ($filterZeroBoxEntry && $isTransport) {
-            $removeTime = true;
-        }
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id)
@@ -160,8 +148,6 @@ trait WarehouseEntriesController
                     $_query->orWhere('entryId', $qEntryId);
                 });
             }
-            // 根据入库单号查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         if ($trackingNumber) {
@@ -177,8 +163,6 @@ trait WarehouseEntriesController
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
                 });
             }
-            // 根据跟踪号查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         // 批量SKU/条码
@@ -186,7 +170,6 @@ trait WarehouseEntriesController
             $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
 
             if (!empty($multiSkuOrBarCodes)) {
-                $removeTime = true;
                 if (count($multiSkuOrBarCodes) == 1 && SfTools::isSfUser()) {// 顺丰用户-单个 SKU 查询- 允许模糊查询
                     $singleSKU = array_values($multiSkuOrBarCodes)[0];
                     $commodityIds = Commodity::query();
@@ -202,38 +185,49 @@ trait WarehouseEntriesController
                 }
                 if ($commodityIds->isEmpty()) {
                     // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
-                    return $resourcesQuery->whereRaw('1 = 0');
+                    $resourcesQuery->whereRaw('1 = 0');
+                } else {
+                    $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                            $query->whereIn('commodity_id', $commodityIds);
+                    });
                 }
-                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
-                        $query->whereIn('commodity_id', $commodityIds);
-                });
             }
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId', 'trackingNumber'], ['multiSkuOrBarCode']);
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
-            }
+        // 用户在创建转运订单时，查询转运头程不限制时间（无自定义时间时才生效）
+        if ($filterZeroBoxEntry && $isTransport && !$queryDateRange) {
+            $shouldApply = false;
+            $indexFrom = null;
+            $indexTo = null;
+            $exportFrom = null;
+            $exportTo = null;
         }
 
-        // 如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $resourcesQuery->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $resourcesQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
-        return $resourcesQuery;
+        return [
+            $resourcesQuery,
+            [
+                'indexFrom' => $indexFrom,
+                'indexTo' => $indexTo,
+                'exportFrom' => $exportFrom,
+                'exportTo' => $exportTo,
+                'applyIndex' => $shouldApply,
+            ],
+        ];
     }
 
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
-        $resourcesQuery = $this->dealCommonQueries($request)->with('items');
+        [$resourcesQuery, $timeRanges] = $this->dealCommonQueries($request);
+        $resourcesQuery = $resourcesQuery->with('items');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $countQuery = clone $resourcesQuery;
@@ -266,6 +260,9 @@ trait WarehouseEntriesController
 
         if ($exportExcel) {
             $ids = $request->input('ids', null);
+            if (!empty($timeRanges['exportFrom']) && !empty($timeRanges['exportTo'])) {
+                $resourcesQuery->whereBetween('created_at', [$timeRanges['exportFrom'], $timeRanges['exportTo']]);
+            }
             if ($ids) {
                 $resourcesQuery->whereIn('id', explode(',', $ids));
             }
@@ -361,7 +358,7 @@ trait WarehouseEntriesController
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
-        $query = $this->dealCommonQueries($request);
+        [$query] = $this->dealCommonQueries($request);
         if ($state == 'user_shipping') {
             // 用户看到的运输中状态
             $query->shipping();

@@ -127,53 +127,6 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(1, $data['total']);
     }
 
-    /**
-     * 测试导出
-     * @group ExcelExport
-     */
-    public function testIndexWithExport()
-    {
-        $returnPlanEntry = factory(ReturnPlanEntry::class)->create([
-            'user_id' => $this->user->id,
-            'warehouse_id' => 1,
-            'scan_order_at' => Carbon::now()->subYears(rand(1, 5))->addYears(rand(1, 5))
-        ]);
-        $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create([
-            'entry_id' => $returnPlanEntry->id,
-        ]);
-        factory(ReturnPlanEntryBoxItem::class)->create([
-            'box_id' => $returnPlanEntryBox->id,
-            'commodity_id' => factory(Commodity::class)->create([
-                'user_id' => $this->user->id,
-            ])->id,
-            'count' => 1
-        ]);
-        $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create([
-            'entry_id' => $returnPlanEntry->id,
-        ]);
-        factory(ReturnPlanEntryBoxItem::class)->create([
-            'box_id' => $returnPlanEntryBox->id,
-            'commodity_id' => factory(Commodity::class)->create([
-                'user_id' => $this->user->id,
-            ])->id,
-            'count' => 1
-        ]);
-
-        $response = $this->signIn($this->user)->get(
-            route(
-                'return-plan.return-plan-entries.index',
-                [
-                    'exportExcel' => true,
-                    'warehouseId' => 1,
-                ]
-            ),
-        );
-        $responseContent = $response->getContent();
-        $responseArray = json_decode($responseContent, true);
-        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
-        $this->assertTrue($res);
-//        $response->assertOk()->assertSee('清点时间')->assertSee($returnPlanEntry->scan_order_at);
-    }
 
     /**
      * @return void

@@ -39,6 +39,10 @@ class IndexRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'SKU' => [
+                'nullable',
+                'string',
+            ],
         ];
         return array_merge(
             $rules,

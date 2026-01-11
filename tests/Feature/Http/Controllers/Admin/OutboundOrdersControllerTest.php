@@ -47,7 +47,6 @@ use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
-
     private $adminUser;
 
     public function setUp(): void
@@ -222,7 +221,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee($order->orderId);
     }
 
-    
+
 
     public function testSubBoxSuccess()
     {

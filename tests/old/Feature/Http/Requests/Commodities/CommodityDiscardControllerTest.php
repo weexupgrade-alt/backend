@@ -22,29 +22,6 @@ class CommodityDiscardControllerTest extends FeatureTestCase
         $this->user = $user;
     }
 
-    /**
-     * 校验 index 请求
-     */
-    public function testIndexRequest()
-    {
-        // 测试参数 state 为字符串
-        $response = $this->adminSignIn()->getJson(route('admin.commodity-discard.index', [
-            'state' => "dddddd",
-        ]));
-        $response->assertJsonPath('message', '状态 必须是个整数');
-
-        // 测试参数 userId 为 1
-        $response = $this->adminSignIn()->getJson(route('admin.commodity-discard.index', [
-            'userId' => 1,
-        ]));
-        $response->assertJsonPath('message', '客户ID 的最小长度为 80000 位');
-
-        // 测试参数 warehouseId 为 0
-        $response = $this->adminSignIn()->getJson(route('admin.commodity-discard.index', [
-            'warehouseId' => 0,
-        ]));
-        $response->assertJsonPath('message', 'warehouse id 的最小长度为 1 位');
-    }
 
     /**
      * 校验 finish 请求

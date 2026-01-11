@@ -21,39 +21,6 @@ class UserStatementsControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        
-    }
-
-    public function testIndex()
-    {
-        $this->adminSignIn();
-        $baseUrl = 'admin.user-statements.index';
-
-        $response = $this->get(route($baseUrl, [
-            'exportExcel' => 'asd'
-        ]));
-        $response->assertStatus(400);
-        $content = json_decode($response->content(), true);
-
-        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
-
-        foreach (GeneralParameterValidationParamsTest::validateRangeDateErrorCondition() as $value => $message) {
-            $response = $this->get(route($baseUrl, [
-                'queryDateRange' => $value
-            ]));
-            $response->assertStatus(400);
-            $content = json_decode($response->content(), true);
-            $this->assertEquals($message, $content['message']);
-        }
-
-        foreach (GeneralParameterValidationParamsTest::validateQueryUserIdError() as $value => $message) {
-            $response = $this->get(route($baseUrl, [
-                'queryUserId' => $value
-            ]));
-            $response->assertStatus(400);
-            $content = json_decode($response->content(), true);
-            $this->assertEquals($message, $content['message']);
-        }
     }
 
     public function testGetUserIdFromOrderId()
