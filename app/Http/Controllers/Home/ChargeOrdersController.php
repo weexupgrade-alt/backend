@@ -119,7 +119,7 @@ class ChargeOrdersController extends Controller
         $this->validate($request, [
             'invoice_type' => 'required|string|in:vat,invoice',
             'company_name' => 'required|string|max:255',
-            'tax_number' => 'nullable|string|max:100',
+            'tax_number' => 'required_if:invoice_type,vat|string|max:100',
             'registration_number' => 'required_if:invoice_type,invoice|string|max:100',
             'company_address' => 'required_if:invoice_type,invoice|string|max:500',
             'email' => 'nullable|email|max:255',
