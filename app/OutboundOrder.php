@@ -30,6 +30,7 @@ use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
+use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -1281,7 +1282,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException(Helper::trans('outbound-order.charge.invalid-status'));
             }
 
-            // 保存计费价目明细、保存PriceTable、减库存
+            // 保存计费价目明细、保存PriceTable、减库存、减包材库存
             $this->runEvent('deduce_success');
 
             // 计费以及扣费
@@ -1315,9 +1316,48 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $manager->doInventory();
         });
 
-
         $this->stock_sufficiency = null;
         $this->save();
+        // 扣减包材库存
+        $this->deducePackingMaterialStock();
+    }
+
+    /**
+     * 扣包材库存
+     * - 2种扣包材库存的方式，
+     * - 1. 一件代发/三方面单 根据当前使用的包材 扣减
+     * - 2. 批量中转单 根据本次出库订单的箱子使用的包材，每个箱子扣减对应仓库的包材库存
+     * - packing_material_id 为 0 或 null 的箱子跳过
+     */
+    public function deducePackingMaterialStock()
+    {
+        $manager = app(PackingMaterialStockManager::class);
+        // 如果是一件代发/三方面单
+        if ($this->isTransfer()) {
+            $boxes = $this->boxes;
+            if ($boxes->isNotEmpty()) {
+                $useMap = [];
+                foreach ($boxes as $box) {
+                    $pmId = intval($box->packing_material_id);
+                    if ($pmId > 0) {
+                        $useMap[$pmId] = ($useMap[$pmId] ?? 0) + 1;
+                    }
+                }
+                if (!empty($useMap)) {
+                    foreach ($useMap as $packingMaterialId => $quantity) {
+                        /** @var PackingMaterialStockManager $manager */
+                        $manager->decrease($packingMaterialId, $this->warehouse_id, $quantity);
+                    }
+                }
+            }
+        } else {
+            // 获取这个订单的包材 id
+            $packingMaterialId = $this->package_id ?? 0;
+            if ($packingMaterialId > 0) {
+                /** @var PackingMaterialStockManager $manager */
+                $manager->decrease($packingMaterialId, $this->warehouse_id, 1);
+            }
+        }
     }
 
     public function chargeItems()
