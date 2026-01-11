@@ -1656,6 +1656,12 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 对于box级别的label，更新box的label_image_url
+                    // label 转存 client 端，草稿状态批量上传  label, 从 label 中提取 tracking_no 前端上传文件提交文件名
+
+                    if ('label_image' === $parseResult['fileType']) {
+                        $filename = $box->renameLabelImageUrl($filename);
+                    }
+
                     $box->$urlField = $filename;
                     $box->save();
 
@@ -1696,6 +1702,11 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 成功匹配，保存文件名到对应字段
+                    // label 转存 client 端，草稿状态批量上传  label, 从 label 中提取 tracking_no 前端上传文件提交文件名
+                    if ('label_image' === $parseResult['fileType']) {
+                        $filename = $matchedOrder->renameLabelImageUrl($filename);
+                    }
+
                     $matchedOrder->$urlField = $filename;
                     $matchedOrder->save();
 

@@ -71,17 +71,22 @@ class LabelService
      */
     public static function validateLabelConsistency(string $labelImageUrl, array $waitCheckStrings, string $orderId, string $type)
     {
-        $stringsForCheck = array_values($waitCheckStrings);
-        $labelInfo = "```json" . PHP_EOL;
-        $labelInfo .= json_encode([
+        $validateInfo = [
             'type' => $type,
             'orderId' => $orderId,
             'labelImageUrl' => $labelImageUrl,
             'labelMd5SuffixFromUrl' => $waitCheckStrings['labelMd5SuffixFromUrl'],
             'labelMd5SuffixFromDb' => $waitCheckStrings['labelMd5SuffixFromDb'],
-            'labelMd5SuffixFromNow' => $waitCheckStrings['labelMd5SuffixFromNow'],
             'labelMd5SuffixFromLastLog' => $waitCheckStrings['labelMd5SuffixFromLastLog'],
-        ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        ];
+
+        if (isset($waitCheckStrings['labelMd5SuffixFromNow'])) {
+            $validateInfo['labelMd5SuffixFromNow'] = $waitCheckStrings['labelMd5SuffixFromNow'];
+        }
+
+        $stringsForCheck = array_values($waitCheckStrings);
+        $labelInfo = "```json" . PHP_EOL;
+        $labelInfo .= json_encode($validateInfo, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         $labelInfo .= PHP_EOL . "```" . PHP_EOL;
         if (count(array_unique($stringsForCheck)) !== 1) {
             // 发布第一阶段，允许更新，只进行飞书通知

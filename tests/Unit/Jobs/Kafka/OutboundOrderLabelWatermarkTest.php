@@ -6,7 +6,6 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ShippingChannel;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -16,7 +15,6 @@ use Tests\TestCase;
 
 class OutboundOrderLabelWatermarkTest extends TestCase
 {
-    use DatabaseTransactions;
     use WithFaker;
 
     /**
@@ -78,7 +76,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $order->label_watermark_md5,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -107,7 +106,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $order->label_watermark_md5,
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -186,7 +186,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $order->label_watermark_md5,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -206,7 +207,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $order->label_watermark_md5,
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -244,7 +246,8 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $data = [
             'ids' => $order->id,
             'orderId' => $order->orderId,
-            'scene' => 'confirm'
+            'scene' => 'confirm',
+            'labelMd5Suffix' => $order->label_watermark_md5,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $return = $job->handle();

@@ -48,7 +48,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'tracking_no' => $trackIngNumber,
-                    'label_image_url' => null,
+                    'label_image_url' => 'label-of-pdfs/ignore-label-test.png',
                     'base_shipping_charge' => null,
                     'weight' => 153.8,
                     'packing_material_id' => null,

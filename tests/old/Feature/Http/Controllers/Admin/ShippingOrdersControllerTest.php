@@ -36,7 +36,7 @@ class ShippingOrdersControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'tracking_number' => 'CA23040301',
-                    'label' => null,
+                    'label' => 'label-of-pdfs/ignore-label-test.png',
                     'orderType' => 'outbound',
                     'updateType' => 'tracking',
                 ),

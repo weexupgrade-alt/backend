@@ -1212,7 +1212,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      * 包括三方上传订单和批量中转订单的 label 文件上传
      * @group OutboundOrders
      */
-    public function testBatchUploadFilesLabelImage()
+    public function testBatchUploadFilesLabelImageSuccess()
     {
         // 创建三方上传订单（草稿状态）
         $customerLabelOrder = factory(OutboundOrder::class)->create([
@@ -1220,7 +1220,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'state' => OutboundOrder::STATE_DRAFT,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
             'orderId' => 'O' . $this->user->id . '2024010000010',
-            'tracking_no' => 'CL12345678'
+            'tracking_no' => 'ignoreCL12345678'
         ]);
 
         // 创建批量中转订单（草稿状态）
@@ -1234,17 +1234,17 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 为批量中转订单创建一个box
         $transferBox = factory(\App\OutboundOrderBox::class)->create([
             'order_id' => $transferOrder->id,
-            'tracking_no' => 'TR87654321'
+            'tracking_no' => 'ignoreTR87654321'
         ]);
 
         // 测试文件：使用tracking_no作为文件名
         $testFiles = [
             // 三方上传订单的 label 文件
-            'CL12345678.png',
-            'CL12345678.jpg',
+            'ignoreCL12345678.png',
+            'ignoreCL12345678.jpg',
 
             // 批量中转订单的 box label 文件
-            'TR87654321.png',
+            'ignoreTR87654321.png',
 
             // 不存在的tracking_no - 应该失败
             'NOTEXIST123.png',
@@ -1266,9 +1266,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
         // 验证成功项的具体内容
         $successFilenames = array_column($data['succeeds'], 'filename');
-        $this->assertContains('CL12345678.png', $successFilenames);
-        $this->assertContains('CL12345678.jpg', $successFilenames);
-        $this->assertContains('TR87654321.png', $successFilenames);
+        $this->assertContains('ignoreCL12345678.png', $successFilenames);
+        $this->assertContains('ignoreCL12345678.jpg', $successFilenames);
+        $this->assertContains('ignoreTR87654321.png', $successFilenames);
 
         // 验证成功项包含必要字段和正确的值
         foreach ($data['succeeds'] as $success) {
@@ -1279,13 +1279,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $this->assertEquals('label_image', $success['fileType']);
 
             // 根据不同的文件验证正确的tracking_no和orderId
-            if (str_starts_with($success['filename'], 'CL12345678')) {
-                $this->assertEquals('CL12345678', $success['trackingNo']);
+            if (str_starts_with($success['filename'], 'ignoreCL12345678')) {
+                $this->assertEquals('ignoreCL12345678', $success['trackingNo']);
                 $this->assertEquals($customerLabelOrder->orderId, $success['orderId']);
                 $this->assertEquals($customerLabelOrder->id, $success['id']);
                 $this->assertArrayNotHasKey('boxId', $success);
-            } elseif (str_starts_with($success['filename'], 'TR87654321')) {
-                $this->assertEquals('TR87654321', $success['trackingNo']);
+            } elseif (str_starts_with($success['filename'], 'ignoreTR87654321')) {
+                $this->assertEquals('ignoreTR87654321', $success['trackingNo']);
                 $this->assertEquals($transferOrder->orderId, $success['orderId']);
                 $this->assertEquals($transferOrder->id, $success['id']);
                 $this->assertArrayHasKey('boxId', $success);
@@ -1301,11 +1301,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         // 验证三方上传订单的 label_image_url 已更新
         $customerLabelOrder->refresh();
         // 由于文件被转换为OSS URL，检查是否包含文件名（不带扩展名）
-        $this->assertStringContainsString('CL12345678', $customerLabelOrder->label_image_url);
+        $this->assertStringContainsString('ignoreCL12345678', $customerLabelOrder->label_image_url);
 
         // 验证批量中转订单的 box label_image_url 已更新
         $transferBox->refresh();
-        $this->assertStringContainsString('TR87654321', $transferBox->label_image_url);
+        $this->assertStringContainsString('ignoreTR87654321', $transferBox->label_image_url);
     }
 
     /**

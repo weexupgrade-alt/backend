@@ -75,6 +75,14 @@ class ShippingOrdersController extends BaseController
                 return $this->response([], 'Label url starts with label-of-pdfs/', 422);
             }
 
+            if ($label) {
+                // 先保存 tracking_no 变更
+                $order->save();
+
+                // label 转存 host 端 自定义渠道补充物流信息上传 label， tracking_no 前端上传文件提交文件名
+                $label = $order->renameLabelImageUrl($label);
+            }
+
             $order->label_image_url = $label;
         }
 

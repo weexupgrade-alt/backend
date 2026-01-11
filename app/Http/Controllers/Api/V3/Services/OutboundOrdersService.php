@@ -17,6 +17,7 @@ use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Label\LabelService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
@@ -595,25 +596,66 @@ class OutboundOrdersService
             $imageExtension = Helper::getBase64Extension($params['labelImageFileBase64']);  // 改名避免冲突
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
 
+            $labelMd5Suffix = '';
+            if ($order->isTransfer()) {
+                $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
+                if ($matchedBox) {
+                    // 获取 label_md5 后缀
+                    $labelInfo = $matchedBox->getLabelInfoForMd5();
+                    $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId . '-' . $matchedBox->id);
+                    $matchedBox->label_md5 = $labelMd5Suffix;
+                    $matchedBox->save();
+                }
+            } else {
+                if (OutboundOrder::TYPE_CUSTOMER_LABEL == $order->order_type || $order->isUserDefinedChannelOrder()) {
+                    $labelInfo = [
+                        'tracking_no' => $order->tracking_no,             // 追踪号
+                        'reference_1' => $order->reference_1,             // 参考号1
+                        'reference_2' => $order->reference_2,             // 参考号2
+                        'ref_no'      => $order->ref_no,                  // 只有 temu 创建的时候有值
+                        'items'       => $order->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+                    ];
+                } else {
+                    // 构造 label_md5
+                    $labelInfo = $order->getLabelInfoForMd5();
+                }
+                $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId);
+                $order->label_md5 = $labelMd5Suffix;
+                $order->save();
+            }
+
             if ($imageExtension == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
                 $type = 'application/pdf';
             } elseif (in_array($imageExtension, $filetype)) {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
                 $type = 'image/' . $imageExtension;
             } else {
                 throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
 
+            // label 转存 Apiv3 v3接口上传 base64 格式的 label
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type, true);
 
             if ($order->isTransfer()) {
                 $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
                 if ($matchedBox) {
+                    $matchedBox->labelChangeLogs()->create([
+                        'change_type'     => 'getlabel',
+                        'label_image_url' => $labelImageUrl,
+                        'label_md5'       => $matchedBox->label_md5,
+                    ]);
+
                     $matchedBox->label_image_url = $labelImageUrl;
                     $matchedBox->save();
                 }
             } else {
+                $order->labelChangeLogs()->create([
+                    'change_type'     => 'getlabel',
+                    'label_image_url' => $labelImageUrl,
+                    'label_md5'       => $order->label_md5,
+                ]);
+
                 $order->label_image_url = $labelImageUrl;
                 $orderNeedsSave = true;  // 标记需要保存
             }

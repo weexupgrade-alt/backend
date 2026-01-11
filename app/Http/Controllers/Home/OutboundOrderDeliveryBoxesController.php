@@ -15,7 +15,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
     protected function resourceQuery()
     {
         return OutboundOrderBox::query()->whereHas('order', function ($query) {
-            $query->where('user_id', \Auth::user()->id);
+            $query->where('user_id', auth()->user()->id);
         });
     }
 
@@ -61,6 +61,14 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $box->tracking_no     = $tracking_no;
+        if ($label) {
+            // 先保存 tracking_no 变更
+            $box->save();
+
+            // label 转存 client 端 批量中转自提订单，上传 label， tracking_no 前端上传文件提交文件名
+            $label = $box->renameLabelImageUrl($label);
+        }
+
         $box->label_image_url = $label;
 
         $box->save();
@@ -105,7 +113,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             try {
                 $matchedOrders = OutboundOrder::whereIn('order_type', $orderTypes)
                     ->where('tracking_no', $_tracking)
-                    ->where('user_id', $user->id)
+                    ->where('user_id', auth()->user()->id)
                     ->get();
 
                 if ($matchedOrders->count() > 1) {
@@ -153,6 +161,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
                     continue;
                 }
                 // {{{ 成功匹配，保存
+                // label 转存，因为方法已弃用，所以不做处理 @wangdeer 2026-01-06
                 $matchedOrder->label_image_url = $v['label_image_url'];
                 $matchedOrder->save();
                 $succeeds[] = [

@@ -39,6 +39,7 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
+use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\Warehouse;
 use Exception;
@@ -535,10 +536,11 @@ class BatchOutboundOrdersController extends BaseController
                     $areaStack = 0; // 密集区发货 SKU 数
                     foreach ($orders as $order) {
                         // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                        // 如果未打过水印，那么 label 地址是类似: /label-of-images/2023/10/label-image-of-3197-O800002310100005
-                        // 如果打过了水印，label 地址是类似：/label-of-pdfs/2023/10/5a88e506-16db-4b72-8666-e79d961e7e5b.pdf
-                        if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
+                        if ($order->label_image_url && !$order->isWatermarked()) {
                             $order->labelImageWatermarkByKafka();
+                            // 有库存但是没有打水印，属于异常情况，需要飞书通知，排查原因
+                            // @codingStandardsIgnoreLine
+                            Feishu::sendNotifyText('订单 ' . $order->orderId . ' 库存充足但是没有打水印，不能创建批次，请排查原因', Feishu::LEVEL_WARN, [Feishu::TAG_WATERMARK]);
                             throw new LogicException(Helper::trans('batch-outbound-orders.store.label-watermarking', ['order_id' => $order->orderId]));
                         }
                         // 校验是否库存充足
