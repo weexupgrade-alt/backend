@@ -310,7 +310,7 @@ class OutboundOrderBoxTest extends TestCase
      */
     public function testRenameLabelImageUrlSuccess()
     {
-        $box = factory(OutboundOrderDeliveryBox::class)->create();
+        $box = factory(OutboundOrderBox::class)->create();
         $order = $box->order;
         $order->order_type = OutboundOrder::TYPE_TRANSFER;
         $order->save();
@@ -386,7 +386,7 @@ class OutboundOrderBoxTest extends TestCase
 
         // 检查是否保存了 label_change_logs
         $this->assertDatabaseHas('label_change_logs', [
-            'orderable_type' => OutboundOrderDeliveryBox::class,
+            'orderable_type' => OutboundOrderBox::class,
             'orderable_id' => $box->id,
             'change_type' => 'getlabel',
             'label_md5' => $box->label_md5,
@@ -402,7 +402,7 @@ class OutboundOrderBoxTest extends TestCase
      */
     public function testGetLabelInfoForMd5WithPacssSuccess()
     {
-        $outboundOrderBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $outboundOrderBox = factory(OutboundOrderBox::class)->create([
             'tracking_no' => '12345678901234567890123456789012',
         ]);
 
