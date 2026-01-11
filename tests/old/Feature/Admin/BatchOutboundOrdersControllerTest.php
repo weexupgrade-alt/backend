@@ -463,7 +463,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
 
@@ -586,7 +586,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
 
@@ -688,7 +688,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order1 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
         $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;

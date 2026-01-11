@@ -62,7 +62,8 @@ class DispatchOrdersTest extends FeatureTestCase
             'local_seller_sku'         => $this->commodity->SKU
         ]);
         // 绑定可用渠道
-        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $this->warehouse->id, 'channel_key' => 'UPS_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $this->warehouse->id, 'channel_key' => 'FedEx_GRD']);
+        factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $this->warehouse->id, 'channel_key' => 'FedEx_GRD_LARGE']);
         // Mock Imagick
         $this->mock(Imagick::class, function (MockInterface $mock) {
             $mock->shouldReceive('readImageBlob')->withAnyArgs();

@@ -110,11 +110,6 @@ class ShippingChannelConfigTest extends \Tests\old\TestCase
     {
         // 设置下系统时间，如果时间处在之前的住宅地址旺季附加费收取时间段的话，查看金额是否准确
         $channels = [
-            'UPS_GRD' => [
-                'file_name' => 'channel_us_ups',
-                'residential_extra_time' => '2023-01-01 00:00:00',
-                'residential_extra_price' => 2.2,
-            ],
             'FedEx_GRD' => [
                 'file_name' => 'channel_us_fedex',
                 'residential_extra_time' => '2023-01-01 00:00:00',
@@ -232,49 +227,6 @@ class ShippingChannelConfigTest extends \Tests\old\TestCase
         // 构建测试数据
         $channels = [
             'channel_us_ups' => [
-                'UPS_GRD' => [
-                    'time_slot' => [
-                        'start_at' => '2025-09-29 00:00:00',
-                        'end_at' => '2026-01-18 23:59:59',
-                    ],
-                    'busy_season_price' => [
-                        // 时间必须完全衔接，注意 >= 和 <
-                        // 'stages' => [
-                        //     [
-                        //         // 2024-09-30 ~ 2024-11-24
-                        //         '>=' => '2024-09-30 00:00:00',
-                        //         '<' => '2024-11-25 00:00:00',
-                        //         'large' => 100,  //超大旺季附加费
-                        //         'long_weight' => 9.15, //超长超重旺季附加费
-                        //     ],
-                        //     [
-                        //         // 2024-11-25 ~ 2024-12-29
-                        //         '>=' => '2024-11-25 00:00:00',
-                        //         '<' => '2024-12-30 00:00:00',
-                        //         'large' => 117,  //超大旺季附加费
-                        //         'long_weight' => 11.74, //超长超重旺季附加费
-                        //     ],
-                        //     [
-                        //         // 2024-12-29 ~ 2025-01-19
-                        //         '>=' => '2024-12-30 00:00:00',
-                        //         '<' => '2025-01-20 00:00:00',
-                        //         'large' => 100,  //超大旺季附加费
-                        //         'long_weight' => 9.15, //超长超重旺季附加费
-                        //     ],
-                        // ],
-                        // 旺季用这个
-                        'large' => 130,
-                        'long_weight' => 12
-                        // 非旺季用这个
-                        // 'large' => 100,
-                        // 'long_weight' => 9.15
-                    ],
-                    'residential_extra_time' => [
-                        'start_at' => '2022-10-31 00:00:00',
-                        'end_at' => '2023-01-15 23:59:59',
-                    ],
-                    'residential_extra_price' => 2.2,
-                ],
                 'UPS_Mail_Innovations_Return' => [
                     'time_slot' => [
                         'start_at' => '2024-01-01 00:00:00',
@@ -859,7 +811,7 @@ class ShippingChannelConfigTest extends \Tests\old\TestCase
      */
     public function testBusySeasonTimeSlotForConfig(): void
     {
-        $shippingChannel = ShippingChannel::get('UPS_GRD');
+        $shippingChannel = ShippingChannel::get('FedEx_GRD_LARGE');
 //        // 设置旺季附加费的时间段 2-3 月份，方便测试
 //        Config::set('shipping.channel_us_ups.UPS_GRD.busy_season_time_slot', [
 //            'start_at' => date('Y') . '-02-01 00:00:00',
@@ -910,7 +862,7 @@ class ShippingChannelConfigTest extends \Tests\old\TestCase
                 "phone" => "(859) 492-7596"
             ],
             "warehouse_id" => $warehouse->id,
-            "shipping_channel_key" => 'UPS_GRD',
+            "shipping_channel_key" => 'FedEx_GRD_LARGE',
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",

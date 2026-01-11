@@ -553,7 +553,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $shippingChannels = [
             'FedEx_GRD',
-            'UPS_GRD',
             'ZIPTO_EXP',
         ];
         foreach ($shippingChannels as $shippingChannels) {
@@ -596,54 +595,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'orderType' => 'outbound_order',
                 ),
-            1 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Jorge Martínez',
-                            'state' => 'FL',
-                            'city' => 'KISSIMMEE',
-                            'street1' => '623 BEAR CT',
-                            'phone' => '+1 619-854-2705 ext. 09754',
-                            'postal_code' => '34759-4230',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
-                    'ref_no' => '112-5346558-6648219',
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
-            2 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Chris Gronsky',
-                            'street1' => '1942 LUCINA AVE',
-                            'city' => 'PITTSBURGH',
-                            'state' => 'PA',
-                            'postal_code' => '15210-4158',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
-                    'ref_no' => '112-4225299-1468201',
-                    'is_sigcon' => false,
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
             3 =>
                 array(
                     'consigneeAddress' =>
@@ -660,29 +611,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'is_sigcon' => false,
                     'ref_no' => 'Crystiles + Krystal Strong-Holtz',
                     'shop_name' => 'Crystiles',
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
-            4 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Craig Fulton',
-                            'state' => 'OH',
-                            'city' => 'COLUMBUS',
-                            'street1' => '2100 EMMYS WAY',
-                            'postal_code' => '43228-7505',
-                            'phone' => '1 619-854-2705 ext. 42920',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
                     'items' =>
                         array(
                             0 =>
