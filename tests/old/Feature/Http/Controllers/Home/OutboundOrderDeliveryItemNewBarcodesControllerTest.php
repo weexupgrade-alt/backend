@@ -2,7 +2,7 @@
 
 namespace Controllers\Home;
 
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Tests\old\FeatureTestCase;
@@ -20,7 +20,7 @@ class OutboundOrderDeliveryItemNewBarcodesControllerTest extends FeatureTestCase
 
     public function testUpdatePdf()
     {
-        $newBarcode = factory(OutboundOrderDeliveryItemNewBarcode::class)->create();
+        $newBarcode = factory(OutboundOrderItemNewBarcode::class)->create();
 
         $data = [
             'new_barcode_image_url' => '"/label-of-images/2024/11/label-image-of-3324-O800002411110001',

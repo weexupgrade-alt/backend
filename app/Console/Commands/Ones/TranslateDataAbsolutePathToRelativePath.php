@@ -1,16 +1,16 @@
 <?php
 
+// phpcs:ignoreFile
 namespace App\Console\Commands\Ones;
 
 use App\BackendTask;
 use App\InboundOrder;
 use App\Manifest;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Models\RobotOrderJobTask;
 use App\Models\RobotPutawayJobTask;
 use App\Models\TruckDeliveryOrder;
-use App\OutboundOrderDelivery;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\OutboundOrderPickingBatch;
 use Carbon\Carbon;
 use Exception;
@@ -181,13 +181,13 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $this->info('开始处理outbound_order_delivery_boxes数据');
         // 开始处理label_image_url
         $this->info('处理label_image_url字段');
-        OutboundOrderDeliveryBox::flushEventListeners();
-        OutboundOrderDeliveryBox::observe(AuditableObserver::class);
-        $progressBar = $this->output->createProgressBar(OutboundOrderDeliveryBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->count());
+        OutboundOrderBox::flushEventListeners();
+        OutboundOrderBox::observe(AuditableObserver::class);
+        $progressBar = $this->output->createProgressBar(OutboundOrderBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->count());
         $progressBar->start();
         $outboundOrderDeliveryBoxesLog = [];
-        OutboundOrderDeliveryBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveryBoxes) use ($progressBar, &$outboundOrderDeliveryBoxesLog) {
-            /** @var OutboundOrderDeliveryBox $outboundOrderDeliveryBox */
+        OutboundOrderBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveryBoxes) use ($progressBar, &$outboundOrderDeliveryBoxesLog) {
+            /** @var OutboundOrderBox $outboundOrderDeliveryBox */
             foreach ($outboundOrderDeliveryBoxes as $outboundOrderDeliveryBox) {
                 $oldLabelImageUrl = $outboundOrderDeliveryBox->getAttributes()['label_image_url'];
                 $pattern = '/label-image-of-\d+-B\d+/';
@@ -225,10 +225,10 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $outboundOrderDeliveryBoxesLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_delivery_boxes_label_image_url.json')), true);
         $progressBar = $this->output->createProgressBar(count($outboundOrderDeliveryBoxesLog));
         $progressBar->start();
-        OutboundOrderDeliveryBox::flushEventListeners();
-        OutboundOrderDeliveryBox::observe(AuditableObserver::class);
+        OutboundOrderBox::flushEventListeners();
+        OutboundOrderBox::observe(AuditableObserver::class);
         foreach ($outboundOrderDeliveryBoxesLog as $outboundOrderDeliveryBoxLog) {
-            $outboundOrderDeliveryBox = OutboundOrderDeliveryBox::withTrashed()->find($outboundOrderDeliveryBoxLog['id']);
+            $outboundOrderDeliveryBox = OutboundOrderBox::withTrashed()->find($outboundOrderDeliveryBoxLog['id']);
             $outboundOrderDeliveryBox->label_image_url = $outboundOrderDeliveryBoxLog['old_value'];
             $outboundOrderDeliveryBox->save();
             $progressBar->advance();
@@ -243,10 +243,10 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $outboundOrderDeliveryBoxesLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_delivery_boxes_label_image_url.json')), true);
         $progressBar = $this->output->createProgressBar(count($outboundOrderDeliveryBoxesLog));
         $progressBar->start();
-        OutboundOrderDeliveryBox::flushEventListeners();
-        OutboundOrderDeliveryBox::observe(AuditableObserver::class);
+        OutboundOrderBox::flushEventListeners();
+        OutboundOrderBox::observe(AuditableObserver::class);
         foreach ($outboundOrderDeliveryBoxesLog as $outboundOrderDeliveryBoxLog) {
-            $outboundOrderDeliveryBox = OutboundOrderDeliveryBox::withTrashed()->find($outboundOrderDeliveryBoxLog['id']);
+            $outboundOrderDeliveryBox = OutboundOrderBox::withTrashed()->find($outboundOrderDeliveryBoxLog['id']);
             if ($outboundOrderDeliveryBox->getAttributes()['label_image_url'] !== $outboundOrderDeliveryBoxLog['new_value']) {
                 $this->error('label_image_url数据不一致');
                 die;
@@ -254,9 +254,9 @@ class TranslateDataAbsolutePathToRelativePath extends Command
             $progressBar->advance();
         }
         // 检查还有没有未处理的数据
-        $unDealCount = OutboundOrderDeliveryBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->count();
+        $unDealCount = OutboundOrderBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->count();
         if ($unDealCount > 0) {
-            $this->error('还有未处理的数据' . OutboundOrderDeliveryBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->pluck('id')->toJson());
+            $this->error('还有未处理的数据' . OutboundOrderBox::withTrashed()->where('label_image_url', 'like', 'https://api.zipto.cn%')->pluck('id')->toJson());
             die;
         }
         $progressBar->finish();
@@ -879,167 +879,6 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $this->info('backend_task数据检查完成');
     }
 
-    /**
-     * @desc 处理outbound_order_deliveries数据 1000 条
-     * @return void
-     */
-    public function dealOutboundOrderDeliveries(): void
-    {
-        $this->info('开始处理outbound_order_deliveries数据');
-        // 特殊处理一下这条数据 540691096221650944 https://zipto-stage.oss-cn-hongkong.aliyuncs.com/packing-slips/2023/09/7eaeb84d-16ab-4440-b256-68ac2ef367eb
-        OutboundOrderDelivery::flushEventListeners();
-        OutboundOrderDelivery::observe(AuditableObserver::class);
-        $specialOutboundOrderDeliveryLog = [];
-        $specialOutboundOrderDelivery = OutboundOrderDelivery::withTrashed()->where('id', 540691096221650944)->first();
-        $oldSpecialPackingSlipUrl = $specialOutboundOrderDelivery->getAttributes()['packing_slip_url'];
-        $newSpecialPackingSlipUrl = ltrim(parse_url($oldSpecialPackingSlipUrl, PHP_URL_PATH), '/');
-        $specialOutboundOrderDeliveryLog[] = [
-            'old_value' => $oldSpecialPackingSlipUrl,
-            'new_value' => $newSpecialPackingSlipUrl,
-            'id' => $specialOutboundOrderDelivery->id
-        ];
-        $specialOutboundOrderDelivery->packing_slip_url = $newSpecialPackingSlipUrl;
-        $specialOutboundOrderDelivery->save();
-        // 如果文件存在删除文件
-        $specialPackingSlipUrl = storage_path('logs/translate_outbound_order_deliveries_special_packing_slip_url.json');
-        if (file_exists($specialPackingSlipUrl)) {
-            unlink($specialPackingSlipUrl);
-        }
-        file_put_contents($specialPackingSlipUrl, json_encode($specialOutboundOrderDeliveryLog, JSON_UNESCAPED_UNICODE));
-        // 特殊处理结束
-        // 开始处理packing_slip_url
-        $this->info('处理packing_slip_url字段');
-        $packingSlipUrlLog = [];
-        $packingSlipUrlBar = $this->output->createProgressBar(OutboundOrderDelivery::withTrashed()->where('packing_slip_url', 'like', '/packing-slips%')->count());
-
-        OutboundOrderDelivery::where('packing_slip_url', 'like', '/packing-slips%')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveries) use ($packingSlipUrlBar, &$packingSlipUrlLog) {
-            foreach ($outboundOrderDeliveries as $outboundOrderDelivery) {
-                $oldPackingSlipUrl = $outboundOrderDelivery->getAttributes()['packing_slip_url'];
-                if (empty($oldPackingSlipUrl)) {
-                    continue;
-                }
-                $newPackingSlipUrl = ltrim(parse_url($oldPackingSlipUrl, PHP_URL_PATH), '/');
-                $packingSlipUrlLog[] = [
-                    'old_value' => $oldPackingSlipUrl,
-                    'new_value' => $newPackingSlipUrl,
-                    'id' => $outboundOrderDelivery->id
-                ];
-                $outboundOrderDelivery->packing_slip_url = $newPackingSlipUrl;
-                $outboundOrderDelivery->save();
-                $packingSlipUrlBar->advance();
-            }
-        });
-        // 如果文件存在删除文件
-        $packingSlipUrl = storage_path('logs/translate_outbound_order_deliveries_packing_slip_url.json');
-        if (file_exists($packingSlipUrl)) {
-            unlink($packingSlipUrl);
-        }
-        file_put_contents($packingSlipUrl, json_encode($packingSlipUrlLog, JSON_UNESCAPED_UNICODE));
-        $packingSlipUrlBar->finish();
-        $this->info('packing_slip_url字段处理完成');
-        // 处理packing_slip_url结束
-        // 开始处理bill_of_landing
-        $this->info('处理bill_of_landing字段');
-        $billOfLandingLog = [];
-        $billOfLandingBar = $this->output->createProgressBar(OutboundOrderDelivery::withTrashed()->where('bill_of_landing', 'like', '/bill-of-landings%')->count());
-        // /bill-of-landings/2024/02/3b0aa90c-9264-4a10-9ac3-6c24ad0d0d2c
-        OutboundOrderDelivery::where('bill_of_landing', 'like', '/bill-of-landings%')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveries) use ($billOfLandingBar, &$billOfLandingLog) {
-            foreach ($outboundOrderDeliveries as $outboundOrderDelivery) {
-                $oldBillOfLanding = $outboundOrderDelivery->getAttributes()['bill_of_landing'];
-                if (empty($oldBillOfLanding)) {
-                    continue;
-                }
-                $newBillOfLanding = ltrim(parse_url($oldBillOfLanding, PHP_URL_PATH), '/');
-                $billOfLandingLog[] = [
-                    'old_value' => $oldBillOfLanding,
-                    'new_value' => $newBillOfLanding,
-                    'id' => $outboundOrderDelivery->id
-                ];
-                $outboundOrderDelivery->bill_of_landing = $newBillOfLanding;
-                $outboundOrderDelivery->save();
-                $billOfLandingBar->advance();
-            }
-        });
-        // 如果文件存在删除文件
-        $billOfLanding = storage_path('logs/translate_outbound_order_deliveries_bill_of_landing.json');
-        if (file_exists($billOfLanding)) {
-            unlink($billOfLanding);
-        }
-        file_put_contents($billOfLanding, json_encode($billOfLandingLog, JSON_UNESCAPED_UNICODE));
-        $billOfLandingBar->finish();
-        $this->info('bill_of_landing字段处理完成');
-        // 处理bill_of_landing结束
-        $this->info('outbound_order_deliveries数据处理完成');
-    }
-    public function rollbackOutboundOrderDeliveries(): void
-    {
-        $this->info('开始回滚outbound_order_deliveries数据');
-        $packingSlipUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_packing_slip_url.json')), true);
-        $billOfLandingLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_bill_of_landing.json')), true);
-        $specialPackingSlipUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_special_packing_slip_url.json')), true);
-        $progressBar = $this->output->createProgressBar(count($packingSlipUrlLog) + count($billOfLandingLog) + count($specialPackingSlipUrlLog));
-        $progressBar->start();
-        OutboundOrderDelivery::flushEventListeners();
-        OutboundOrderDelivery::observe(AuditableObserver::class);
-        foreach ($packingSlipUrlLog as $packingSlipUrl) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($packingSlipUrl['id']);
-            $outboundOrderDelivery->packing_slip_url = $packingSlipUrl['old_value'];
-            $outboundOrderDelivery->save();
-            $progressBar->advance();
-        }
-        foreach ($billOfLandingLog as $billOfLanding) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($billOfLanding['id']);
-            $outboundOrderDelivery->bill_of_landing = $billOfLanding['old_value'];
-            $outboundOrderDelivery->save();
-            $progressBar->advance();
-        }
-        foreach ($specialPackingSlipUrlLog as $specialPackingSlipUrl) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($specialPackingSlipUrl['id']);
-            $outboundOrderDelivery->packing_slip_url = $specialPackingSlipUrl['old_value'];
-            $outboundOrderDelivery->save();
-            $progressBar->advance();
-        }
-        $progressBar->finish();
-        $this->info('outbound_order_deliveries数据回滚完成');
-    }
-
-    public function checkOutboundOrderDeliveries(): void
-    {
-        $this->info('开始检查outbound_order_deliveries数据');
-        $packingSlipUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_packing_slip_url.json')), true);
-        $billOfLandingLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_bill_of_landing.json')), true);
-        $specialPackingSlipUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_deliveries_special_packing_slip_url.json')), true);
-        $progressBar = $this->output->createProgressBar(count($packingSlipUrlLog) + count($billOfLandingLog) + count($specialPackingSlipUrlLog));
-        $progressBar->start();
-        OutboundOrderDelivery::flushEventListeners();
-        OutboundOrderDelivery::observe(AuditableObserver::class);
-        foreach ($packingSlipUrlLog as $packingSlipUrl) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($packingSlipUrl['id']);
-            if ($outboundOrderDelivery->getAttributes()['packing_slip_url'] !== $packingSlipUrl['new_value']) {
-                $this->error('packing_slip_url数据不一致');
-                die;
-            }
-            $progressBar->advance();
-        }
-        foreach ($billOfLandingLog as $billOfLanding) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($billOfLanding['id']);
-            if ($outboundOrderDelivery->getAttributes()['bill_of_landing'] !== $billOfLanding['new_value']) {
-                $this->error('bill_of_landing数据不一致');
-                die;
-            }
-            $progressBar->advance();
-        }
-        foreach ($specialPackingSlipUrlLog as $specialPackingSlipUrl) {
-            $outboundOrderDelivery = OutboundOrderDelivery::withTrashed()->find($specialPackingSlipUrl['id']);
-            if ($outboundOrderDelivery->getAttributes()['packing_slip_url'] !== $specialPackingSlipUrl['new_value']) {
-                $this->error('special_packing_slip_url数据不一致');
-                die;
-            }
-            $progressBar->advance();
-        }
-        $progressBar->finish();
-        $this->info('outbound_order_deliveries数据检查完成');
-    }
 
     /**
      * @desc 处理outbound_order_picking_batches数据 11w 条
@@ -1234,11 +1073,11 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $this->info('开始处理outbound_order_delivery_item_new_barcodes数据');
         // 处理new_barcode_image_url开始
         $this->info('处理new_barcode_image_url字段');
-        OutboundOrderDeliveryItemNewBarcode::flushEventListeners();
-        OutboundOrderDeliveryItemNewBarcode::observe(AuditableObserver::class);
+        OutboundOrderItemNewBarcode::flushEventListeners();
+        OutboundOrderItemNewBarcode::observe(AuditableObserver::class);
         $newBarcodeImageUrlLog = [];
-        $newBarcodeImageUrlBar = $this->output->createProgressBar(OutboundOrderDeliveryItemNewBarcode::withTrashed()->whereNotNull('new_barcode_image_url')->count());
-        OutboundOrderDeliveryItemNewBarcode::withTrashed()->whereNotNull('new_barcode_image_url')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveryItemNewBarcodes) use ($newBarcodeImageUrlBar, &$newBarcodeImageUrlLog) {
+        $newBarcodeImageUrlBar = $this->output->createProgressBar(OutboundOrderItemNewBarcode::withTrashed()->whereNotNull('new_barcode_image_url')->count());
+        OutboundOrderItemNewBarcode::withTrashed()->whereNotNull('new_barcode_image_url')->orderBy('id', 'desc')->get()->chunk(1000)->each(function ($outboundOrderDeliveryItemNewBarcodes) use ($newBarcodeImageUrlBar, &$newBarcodeImageUrlLog) {
             foreach ($outboundOrderDeliveryItemNewBarcodes as $outboundOrderDeliveryItemNewBarcode) {
                 $oldNewBarcodeImageUrl = $outboundOrderDeliveryItemNewBarcode->getAttributes()['new_barcode_image_url'];
                 if (empty($oldNewBarcodeImageUrl)) {
@@ -1273,10 +1112,10 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $newBarcodeImageUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_delivery_item_new_barcodes_new_barcode_image_url.json')), true);
         $progressBar = $this->output->createProgressBar(count($newBarcodeImageUrlLog));
         $progressBar->start();
-        OutboundOrderDeliveryItemNewBarcode::flushEventListeners();
-        OutboundOrderDeliveryItemNewBarcode::observe(AuditableObserver::class);
+        OutboundOrderItemNewBarcode::flushEventListeners();
+        OutboundOrderItemNewBarcode::observe(AuditableObserver::class);
         foreach ($newBarcodeImageUrlLog as $newBarcodeImageUrl) {
-            $outboundOrderDeliveryItemNewBarcode = OutboundOrderDeliveryItemNewBarcode::withTrashed()->find($newBarcodeImageUrl['id']);
+            $outboundOrderDeliveryItemNewBarcode = OutboundOrderItemNewBarcode::withTrashed()->find($newBarcodeImageUrl['id']);
             $outboundOrderDeliveryItemNewBarcode->new_barcode_image_url = $newBarcodeImageUrl['old_value'];
             $outboundOrderDeliveryItemNewBarcode->save();
             $progressBar->advance();
@@ -1291,10 +1130,10 @@ class TranslateDataAbsolutePathToRelativePath extends Command
         $newBarcodeImageUrlLog = json_decode(file_get_contents(storage_path('logs/translate_outbound_order_delivery_item_new_barcodes_new_barcode_image_url.json')), true);
         $progressBar = $this->output->createProgressBar(count($newBarcodeImageUrlLog));
         $progressBar->start();
-        OutboundOrderDeliveryItemNewBarcode::flushEventListeners();
-        OutboundOrderDeliveryItemNewBarcode::observe(AuditableObserver::class);
+        OutboundOrderItemNewBarcode::flushEventListeners();
+        OutboundOrderItemNewBarcode::observe(AuditableObserver::class);
         foreach ($newBarcodeImageUrlLog as $newBarcodeImageUrl) {
-            $outboundOrderDeliveryItemNewBarcode = OutboundOrderDeliveryItemNewBarcode::withTrashed()->find($newBarcodeImageUrl['id']);
+            $outboundOrderDeliveryItemNewBarcode = OutboundOrderItemNewBarcode::withTrashed()->find($newBarcodeImageUrl['id']);
             if ($outboundOrderDeliveryItemNewBarcode->getAttributes()['new_barcode_image_url'] !== $newBarcodeImageUrl['new_value']) {
                 $this->error('new_barcode_image_url数据不一致');
                 die;

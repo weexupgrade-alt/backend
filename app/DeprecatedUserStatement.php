@@ -26,7 +26,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read \App\InboundOrder|null $bulkEntry
- * @property-read \App\BulkOutboundOrder|null $bulkOrder
  * @property-read \App\InboundOrder|null $entry
  * @property-read \App\OutboundOrder|null $order
  * @property-read \App\User $user
@@ -116,11 +115,6 @@ class DeprecatedUserStatement extends AppModel implements Auditable
     public function order()
     {
         return $this->belongsTo(OutboundOrder::class, 'order_id', 'orderId');
-    }
-
-    public function bulkOrder()
-    {
-        return $this->belongsTo(BulkOutboundOrder::class, 'order_id', 'orderId');
     }
 
     public function entry()

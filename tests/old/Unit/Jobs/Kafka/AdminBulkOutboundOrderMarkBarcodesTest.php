@@ -5,7 +5,7 @@ namespace Tests\old\Unit\Jobs\Kafka;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
@@ -234,7 +234,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'boxCount' => 1,
         ];
 
-        \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
+        \App\OutboundOrderBox::unsetEventDispatcher();
 
         $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
@@ -264,7 +264,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $originParams = [];

@@ -15,8 +15,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Carbon\Carbon $created_at
  * @property \Carbon\Carbon $updated_at
  * @property \App\Commodity $commodity
- * @method \App\OutboundOrderDeliveryBoxItem items()
- * @property OutboundOrderDeliveryBox $box
+ * @method \App\OutboundOrderBoxItem items()
+ * @property OutboundOrderBox $box
  * @property int $commodity_id
  * @property int $box_id
  * @property int $count
@@ -25,7 +25,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read int|null $audits_count
  * @property-read mixed $s_k_u
  */
-class OutboundOrderDeliveryBoxItem extends Model implements Auditable
+class OutboundOrderBoxItem extends Model implements Auditable
 {
     use HasSnowflakePrimary;
     use \OwenIt\Auditing\Auditable;
@@ -60,7 +60,7 @@ class OutboundOrderDeliveryBoxItem extends Model implements Auditable
      */
     public function box()
     {
-        return $this->belongsTo(OutboundOrderDeliveryBox::class, 'box_id');
+        return $this->belongsTo(OutboundOrderBox::class, 'box_id');
     }
 
     public function getSKUAttribute()

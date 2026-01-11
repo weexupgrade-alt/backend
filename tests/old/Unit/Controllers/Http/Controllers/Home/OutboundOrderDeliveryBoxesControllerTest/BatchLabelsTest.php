@@ -3,7 +3,7 @@
 namespace OutboundOrderDeliveryBoxesControllerTest;
 
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\User;
 use Tests\old\Unit\UnitTestCase;
 

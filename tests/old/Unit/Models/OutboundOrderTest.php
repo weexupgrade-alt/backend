@@ -19,7 +19,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
@@ -1551,7 +1551,7 @@ class OutboundOrderTest extends FeatureTestCase
         $bulkOutboundOrder->state = OutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
 
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
@@ -1668,7 +1668,7 @@ class OutboundOrderTest extends FeatureTestCase
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
 
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'dsfdsfd'
         ]);
@@ -1700,7 +1700,7 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_CHARGING;
         $bulkOutboundOrder->save();
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 

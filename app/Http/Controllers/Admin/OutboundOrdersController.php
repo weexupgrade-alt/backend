@@ -30,7 +30,6 @@ use App\Http\Requests\Admin\OutboundOrdersController\StoreAddtionPriceRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\UpdateRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
-use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
@@ -41,13 +40,12 @@ use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\External\WeChatService;
@@ -1054,127 +1052,6 @@ class OutboundOrdersController extends BaseController
     }
 
 
-    /**
-     * @deprecated
-     * 批量打印大宗订单label；合并多个PDF为一个PDF
-     */
-    private function printLabelsByKafka(Request $request)
-    {
-        helper::deprecatedLog(__METHOD__);
-
-        $ids = $request->input('ids');
-
-        $logIDs = json_encode($ids);
-        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | start');
-
-        if ($ids == '') {
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no ids found');
-            throw new LogicException(Helper::trans("outbound-orders.print-labels.no-ids-found"));
-        }
-
-        $ids = explode(',', $ids);
-
-
-        $orders = OutboundOrder::whereIn('id', $ids)
-            ->whereIn('order_type', OutboundOrder::batchPrintStates())
-            ->orderBy('created_at', 'asc')
-            ->get();
-
-        if ($orders->count() == 0) {
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no orders found');
-            throw new LogicException(Helper::trans("outbound-orders.print-labels.no-orders-found"));
-        }
-
-        //把批次ID拼接字符串并进行sha256加密，作为任务的唯一标识
-        //这里使用sha256而不是md5 ，是因为sonarqube扫描时会报md5不安全的问题
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . join('|', $ids));
-        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | task hash ' . $taskHash);
-
-        //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-        $task = $baskendTaskQuery->first();
-
-        //由host选择强制重试
-        if ($task && $task->status == BackendTask::STATUS_ENDED && request()->input('retry') == $task->id) {
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | force retried by host , task id : ' . $task->id);
-            $task->delete();
-            $task = null;
-        }
-
-        if ($task) {
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | data : ' . $task);
-
-            //任务已经存在，显示任务进度和结果
-            $html = view('admin.bulk.outbound-orders.print-labels', ['task' => $task]);
-            return response($html);
-        }
-
-        $labelUrls = [];
-        $currentPrintOrderId = []; //本次打印的订单id
-
-        foreach ($orders as $order) {
-            if ($order->label_image_url) {
-                $labelUrls[] = $order->label_image_url;
-                if (!in_array($order->id, $currentPrintOrderId)) {
-                    $currentPrintOrderId[] = $order->id;
-                }
-            }
-        }
-
-        if (empty($labelUrls)) {
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | exited with an error : no label urls found');
-            throw new LogicException(Helper::trans("outbound-orders.print-labels.no-label-urls-found"));
-        }
-        Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | label urls: ' . json_encode($labelUrls));
-
-        // 更新 last_printed_at
-        OutboundOrder::whereIn('id', $currentPrintOrderId)
-            ->each(function ($item) {
-                $item->last_printed_at = Carbon::now();
-                $item->save();
-            });
-
-        $error = '';
-        try {
-            //创建右上角任务
-            BTaskAdminBulkOutboundOrderPrintLabels::makeNew(
-                $ids,
-                \Auth::guard('admin')->user(),
-                [
-                    'taskHash' => $taskHash,
-                    'concurrency' => BTaskAdminBulkOutboundOrderPrintLabels::$concurrency,
-                ]
-            )->trySaveTaskStarted();
-
-            //生产消息提交给Kafka
-            $message = array();
-            $message['taskHash'] = $taskHash;
-            $message['taskType'] = BTaskAdminBulkOutboundOrderPrintLabels::TYPE;
-            $message['apiType'] = 'pdf-merge';
-            $message['ids'] = $ids;
-            $message['fileUrls'] = $labelUrls;
-
-            AdminBulkOutboundOrderPrintLabels::dispatch($message);
-            Helper::writeLog('kafka_bulk_print_labels', $logIDs . ' | disptached with message : ' . json_encode($message));
-        } catch (LogicException $e) {
-            $error = $e->getMessage();
-        }
-        $html = view('admin.bulk.outbound-orders.print-labels', ['task' => null, 'error' => $error]);
-        return response($html);
-    }
-
-    /**
-     * @deprecated
-     * 批量打印大宗订单label；合并多个PDF为一个PDF
-     */
-    public function printLabels(Request $request)
-    {
-        Helper::deprecatedLog(__METHOD__);
-        return $this->printLabelsByKafka($request);
-    }
-
-
     public function storeAddtionPrice($id, StoreAddtionPriceRequest $request)
     {
         /** @var OutboundOrder $order */
@@ -1220,7 +1097,7 @@ class OutboundOrdersController extends BaseController
             throw new LogicException(Helper::trans("outbound-orders.get-box-page-data.not-transfer-order"));
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
-        $boxes = OutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderBox::query()
             ->whereIn('id', $boxIds)
             ->with([
                 'items.commodity',

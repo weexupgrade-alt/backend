@@ -77,7 +77,7 @@ class MessageHelperTest extends UnitTestCase
 
     public function testCreateBulkOutboundOrderSubBoxMessage()
     {
-        MessageHelper::createBulkOutboundOrderSubBoxMessage(
+        MessageHelper::createOutboundOrderSubBoxMessage(
             80000,
             123,
             1
@@ -119,7 +119,7 @@ class MessageHelperTest extends UnitTestCase
 
     public function testCreateBulkOutboundOrderShippedMessage()
     {
-        MessageHelper::createBulkOutboundOrderShippedMessage(
+        MessageHelper::createOutboundOrderShippedMessage(
             80000,
             123,
             1
@@ -140,7 +140,7 @@ class MessageHelperTest extends UnitTestCase
 
     public function testCreateBulkOutboundOrderReadyShippedMessage()
     {
-        MessageHelper::createBulkOutboundOrderReadyShippedMessage(
+        MessageHelper::createOutboundOrderReadyShippedMessage(
             80000,
             123,
             50,

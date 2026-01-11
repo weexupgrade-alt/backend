@@ -6,8 +6,8 @@ use App\Commodity;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\ReturnOrder;
 use App\ShippingChannel;
 use App\TransferOrderDeliveryBoxShippingAdapter;
@@ -147,13 +147,13 @@ class LogisticsServiceTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
              'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,

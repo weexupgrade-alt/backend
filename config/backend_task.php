@@ -42,13 +42,8 @@ use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransactio
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SurchargeReader;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SurchargeExcelReader;
-use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
-use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
@@ -111,13 +106,6 @@ return [
             },
         ],
 
-        BTaskAdminBulkOutboundOrdersDelete::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrdersDelete::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name');
-            },
-        ],
-
         BTaskBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
             'name' => function () {
@@ -148,12 +136,6 @@ return [
                 return Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name');
             },
         ],
-        BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
-            'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name');
-            },
-        ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
             'name'  => function () {
@@ -166,28 +148,10 @@ return [
                 return Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name');
             },
         ],
-        BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name');
-            },
-        ],
         BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
             'name'  => function () {
                 return Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name');
-            },
-        ],
-        BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
-            'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name');
-            },
-        ],
-        BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name');
             },
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [

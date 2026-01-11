@@ -1,5 +1,6 @@
 <?php
 
+// phpcs:ignoreFile
 return [
     [
         'title' => 'menu.dashboard',
@@ -76,20 +77,6 @@ return [
         'title' => 'menu.bulk_outbound_order_manager',
         'icon' => 'fa fa-truck',
         'children' => [
-            [
-                'title' => 'menu.bulk_outbound_order_create',
-                'route' => 'bulk.outbound-orders.create',
-                'show' => function() {
-                    return app('permission_guard')->can(\App\BulkOutboundOrder::permissionNameOfAction('create'));
-                }
-            ],
-            [
-                'title' => 'menu.bulk_outbound_order_index',
-                'route' => 'bulk.outbound-orders.index',
-                'show' => function() {
-                    return app('permission_guard')->can(\App\BulkOutboundOrder::permissionNameOfAction('index'));
-                }
-            ],
         ]
     ]
 ];

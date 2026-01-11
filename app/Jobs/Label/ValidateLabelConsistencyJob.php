@@ -4,7 +4,7 @@ namespace App\Jobs\Label;
 
 use App\Helper;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\ReturnOrder;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,17 +22,17 @@ class ValidateLabelConsistencyJob implements ShouldQueue
 
     /**
      * 订单
-     * @var OutboundOrder|ReturnOrder|OutboundOrderDeliveryBox
+     * @var OutboundOrder|ReturnOrder|OutboundOrderBox
      */
     private $order;
 
     /**
      * ValidateLabelConsistencyJob constructor.
      *
-     * @param OutboundOrder|ReturnOrder|OutboundOrderDeliveryBox $order
+     * @param OutboundOrder|ReturnOrder|OutboundOrderBox $order
      * @return void
      */
-    public function __construct(OutboundOrder|ReturnOrder|OutboundOrderDeliveryBox $order)
+    public function __construct(OutboundOrder|ReturnOrder|OutboundOrderBox $order)
     {
         $this->order = $order;
     }

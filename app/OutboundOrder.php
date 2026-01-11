@@ -14,7 +14,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\LabelChangeLog;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
@@ -166,7 +166,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property int|null $sub_box_type 分箱类型
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
@@ -446,7 +446,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->isAllItemsHasBackLog();
                 },
                 'after' => function () {
-                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+                    MessageHelper::createOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
                 }
             ],
             [
@@ -493,7 +493,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
                     $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
+                    MessageHelper::createOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
                 }
             ],
         ];
@@ -550,7 +550,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function boxes()
     {
-        return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
+        return $this->hasMany(OutboundOrderBox::class, 'order_id')->orderBy('id');
     }
 
     /**
@@ -682,26 +682,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
     }
-
-    /**
-     * 删除未打印的大宗订单
-     * 状态为 草稿｜等待发货
-     * 目前仅 三方面单 直连/上传
-     * @return bool
-     * @deprecated
-     */
-    public function canDeleteNoPrint()
-    {
-        Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
-        return $this->isThird() && empty($this->last_printed_at) && in_array(
-            $this->state,
-            [
-                    static::STATE_DRAFT,
-                    static::STATE_SORTED,
-                ]
-        );
-    }
-
 
     public function canAdminDelete()
     {
@@ -1310,7 +1290,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->user->sendRecommendRewardIfNeeded();
 
             if ($this->isTransfer()) {
-                MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+                MessageHelper::createOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
             }
         });
     }
@@ -1619,6 +1599,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         return $url;
     }
+
 
     // 使用订单ID生成条码
     public function orderIdImageUrl()
@@ -2666,7 +2647,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($this->isCustomChannel()) {
                 $orderAmount = $this->price_table['sum'];
                 $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
-                MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
+                MessageHelper::createOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
             }
         } catch (LogicException $exception) {
             throw new LogicException(Helper::trans('outbound-order.shipping.info-error', ['errorMessage' => $exception->getMessage()]));
@@ -2731,7 +2712,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 如果box更新的数据都一样的话，就做一个批量更新
             foreach ($updateBoxes as $updateBox) {
-                OutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update(
+                OutboundOrderBox::whereIn('id', array_column($updateBox, 'id'))->update(
                     [
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
                     ]
@@ -3177,7 +3158,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     // 验证新条码，与系统中输入条码规则一致
                     $this->validate($newBarcode, ['new_barcode' => 'letters|min:5|max:35', 'count' => 'gte:1']);
 
-                    $orderItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
+                    $orderItem->newBarcodes()->save(new OutboundOrderItemNewBarcode([
                         'new_barcode' => $newBarcode['new_barcode'],
                         'count' => $newBarcode['count'],
                     ]));
@@ -3188,14 +3169,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($isTransport) {
             foreach ($boxes as $box) {
                 // 发货信息分箱
-                $newBox = new OutboundOrderDeliveryBox();
+                $newBox = new OutboundOrderBox();
                 $newBox->type = 'box';
                 $this->boxes()->save($newBox);
 
                 // 发货信息分箱包含的货物
                 // boxes: [{"items": [{"commodity_id": 1, "count": 1}]}]
                 foreach ($box["items"] as $item) {
-                    $boxItem = new OutboundOrderDeliveryBoxItem();
+                    $boxItem = new OutboundOrderBoxItem();
                     $boxItem->commodity_id = $item['commodity_id'];
                     $boxItem->count = $item['count'];
                     $newBox->items()->save($boxItem);
@@ -3254,8 +3235,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             DB::transaction(
                 function () use ($packages) {
                     $rows = [];
-                    OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+                    OutboundOrderTempItem::where('order_id', $this->id)->delete();
+                    OutboundOrderTempBox::where('order_id', $this->id)->delete();
                     $items = $this->items;
 
                     foreach ($items as $item) {
@@ -3271,11 +3252,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $row['id'] = SnowflakeService::getInstance()->snowflake->id();
                         $rows[] = $row;
                     }
-                    OutboundOrderDeliveryTempItem::insert($rows);  // 建立临时分箱产品数据
+                    OutboundOrderTempItem::insert($rows);  // 建立临时分箱产品数据
 
                     $this->autoSubbox($packages, 'large');
 
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->chunk(
+                    OutboundOrderTempBox::where('order_id', $this->id)->chunk(
                         100,
                         function ($boxes) {
                             $deliverBoxes = [];
@@ -3296,7 +3277,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $packageWeight = $weight;
                                     $packing_material_id = null;
                                 }
-                                $box = new OutboundOrderDeliveryBox([
+                                $box = new OutboundOrderBox([
                                     'order_id' => $this->id,
                                     'packing_material_id' => $packing_material_id,
                                     'type' => 'box',
@@ -3310,12 +3291,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     ]);
                                 }
                             }
-                            OutboundOrderDeliveryBox::insert($deliverBoxes);
-                            OutboundOrderDeliveryBoxItem::insert($itemsData);
+                            OutboundOrderBox::insert($deliverBoxes);
+                            OutboundOrderBoxItem::insert($itemsData);
                         }
                     );
-                    OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+                    OutboundOrderTempItem::where('order_id', $this->id)->delete();
+                    OutboundOrderTempBox::where('order_id', $this->id)->delete();
                 }
             );
             if (in_array($this->order_type, OutboundOrder::typesForScan())) {
@@ -3325,18 +3306,18 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
-            OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-            OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+            OutboundOrderTempItem::where('order_id', $this->id)->delete();
+            OutboundOrderTempBox::where('order_id', $this->id)->delete();
         } catch (\Error $error) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
-            OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-            OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+            OutboundOrderTempItem::where('order_id', $this->id)->delete();
+            OutboundOrderTempBox::where('order_id', $this->id)->delete();
         }
     }
 
     public function autoSubbox($packages, $type)
     {
-        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
             ->orderBy('volume', 'desc')
             ->count();
@@ -3348,7 +3329,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function fillboexes($packages, $type, $sub_box_type)
     {
-        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
             ->orderBy('volume', 'desc')
             ->get()
@@ -3393,14 +3374,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                         $commodity['count'] = $commodity['count'] - 1;
                     }
-                    OutboundOrderDeliveryTempBox::insert($boxes);
-                    OutboundOrderDeliveryTempItem::where('id', $commodity['id'])
+                    OutboundOrderTempBox::insert($boxes);
+                    OutboundOrderTempItem::where('id', $commodity['id'])
                         ->update(['count' => $commodity['count']]);
                     continue;
                 }
 
                 //查找是否有未分完的箱子 如果没有则新开一个箱子
-                $box = OutboundOrderDeliveryTempBox::where('status', 0)->where('order_id', $this->id)->first();
+                $box = OutboundOrderTempBox::where('status', 0)->where('order_id', $this->id)->first();
 
                 if (!$box) {
                     $meta = [];
@@ -3432,16 +3413,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $box['commodity_id'] = $commodity['commodity_id'];
 
                     //创建临时箱子
-                    OutboundOrderDeliveryTempBox::create($box);
+                    OutboundOrderTempBox::create($box);
                     //扣除已分箱的数量
 
-                    OutboundOrderDeliveryTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
+                    OutboundOrderTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
 
                     break;
                 } else {
                     if ($box->box_number > 0 && $sub_box_type == 1) {
                         $boxItem = Commodity::find($box->commodity_id);
-                        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+                        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
                             ->where('count', '>', 0)
                             ->orderBy('volume', 'asc')
                             ->get()
@@ -3464,7 +3445,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                 $box->status = $box->box_number == 0 ? 1 : 0;
                                 $box->save();
 
-                                OutboundOrderDeliveryTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
+                                OutboundOrderTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
                             }
 
                             if ($box->status == 1) {
@@ -3479,7 +3460,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $boxMeta = json_decode($box->meta);
 
                         foreach ($boxMeta as $bm) {
-                            $bTempItem = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+                            $bTempItem = OutboundOrderTempItem::where('order_id', $this->id)
                                 ->where('commodity_id', $bm->commodity_id)->first();
                             if ($bTempItem) {
                                 $bTempItem->count = $bTempItem->count + $bm->count;
@@ -3804,13 +3785,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 分页查找items，并且回填到箱子内的items字段
         if (count($boxIds) <= $batchNum) {
-            $boxItems = OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
+            $boxItems = OutboundOrderBoxItem::query()->whereIn('box_id', $boxIds)->get();
         } else {
             // 切割 $boxIds，分为500个一组，多次查询 boxitem表
             $boxItems = collect([]);
             $boxIds = array_chunk($boxIds, $batchNum);
             foreach ($boxIds as $boxId) {
-                $boxItems = $boxItems->merge(OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
+                $boxItems = $boxItems->merge(OutboundOrderBoxItem::query()->whereIn('box_id', $boxId)->get());
             }
         }
 
@@ -3910,43 +3891,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
-
-    /***
-     * @return bool
-     * @deprecated
-     */
-    public function isUPSChannel()
-    {
-        Helper::deprecatedLog("isUPSChannel");
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_UPS;
-    }
-
-    /**
-     * @return bool
-     * @deprecated
-     */
-    public function isFedExChannel()
-    {
-        Helper::deprecatedLog("isFedExChannel");
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
-    }
-
-    /**
-     * @return string[]
-     * @deprecated
-     */
-    public static function supportShippingChannels()
-    {
-        Helper::deprecatedLog("supportShippingChannels");
-        $channels = [
-            static::TYPE_SHIPPING_CHANNEL_FEDEX,
-            static::TYPE_SHIPPING_CHANNEL_UPS,
-            static::TYPE_SHIPPING_CHANNEL_TRUCK
-        ];
-
-        return $channels;
-    }
-
 
     public function checkShip()
     {
@@ -4413,7 +4357,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->pluck('id')->toArray();
 
         // 同时也需要找箱子表（对于批量中转订单
-        $idsByBoxTrakingNo = OutboundOrderDeliveryBox::whereIn('tracking_no', $queryOrderIds)
+        $idsByBoxTrakingNo = OutboundOrderBox::whereIn('tracking_no', $queryOrderIds)
             ->pluck('order_id')
             ->toArray();
 

@@ -11,7 +11,7 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
@@ -96,7 +96,7 @@ class OutboundOrdersService
 
         // 多条件组合查询
         if (!empty($queryOrderIds)) {
-            $ids = OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
+            $ids = OutboundOrderBox::query()->whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
                 ->toArray();
             $ordersQuery->where(function ($query) use ($queryOrderIds, $ids) {
@@ -262,7 +262,7 @@ class OutboundOrdersService
             if ($order->order_type == OutboundOrder::TYPE_TRANSFER) {
                 $boxIds = $order->boxes->pluck('id')->toArray();
                 /** @var mixed $boxes */
-                $boxes = OutboundOrderDeliveryBox::query()
+                $boxes = OutboundOrderBox::query()
                     ->whereIn('id', $boxIds)
                     ->with([
                         'items.commodity',

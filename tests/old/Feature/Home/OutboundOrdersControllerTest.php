@@ -10,8 +10,8 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\ShippingChannel;
@@ -1232,7 +1232,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         ]);
 
         // 为批量中转订单创建一个box
-        $transferBox = factory(\App\OutboundOrderDeliveryBox::class)->create([
+        $transferBox = factory(\App\OutboundOrderBox::class)->create([
             'order_id' => $transferOrder->id,
             'tracking_no' => 'ignoreTR87654321'
         ]);
@@ -1333,7 +1333,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $finishedTransferOrder->state = OutboundOrder::STATE_FINISHED;
         $finishedTransferOrder->save();
 
-        $finishedTransferBox = factory(\App\OutboundOrderDeliveryBox::class)->create([
+        $finishedTransferBox = factory(\App\OutboundOrderBox::class)->create([
             'order_id' => $finishedTransferOrder->id,
             'tracking_no' => 'TR99999999'
         ]);
@@ -1420,10 +1420,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,

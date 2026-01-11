@@ -14,8 +14,8 @@ use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UpdateRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\UploadTrackingRequest;
 use App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController\DestroyRequest;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +44,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $label       = $request->input('label_image_url');
         // labels/OdGR8b76BPZqr3FA36MI1j5nj4SpMFSsjsfW7VJl.pdf
 
-        $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking_no)
+        $boxes = OutboundOrderBox::where('outbound_order_boxes.tracking_no', $tracking_no)
             ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
             ->where('outbound_orders.state', 'finished')
             ->select("outbound_order_boxes.*")
@@ -148,7 +148,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
                     // 常规验证， 验证订单是否是单sku类型，这种类型的订单， 每个箱子只能有一个物品
                     $this->validateSubBoxType($order->sub_box_type, $box);
 
-                    $orderBoxes = new OutboundOrderDeliveryBox([
+                    $orderBoxes = new OutboundOrderBox([
                         'weight' => $box['weight'],
                         'type' => $box['type'],
                         'packing_material_id' => $box['packing_material_id'],
@@ -156,7 +156,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
                     $order->boxes()->save($orderBoxes);
 
                     foreach ($box['items'] as $itemData) {
-                        $item = new OutboundOrderDeliveryBoxItem([
+                        $item = new OutboundOrderBoxItem([
                             'count' => $itemData['count'],
                             'commodity_id' => $itemData['commodity_id']
                         ]);
@@ -178,7 +178,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
         $this->validateSubBoxType($order->sub_box_type, $boxData);
 
         $box = DB::transaction(function () use ($order, $boxData) {
-            $box = new OutboundOrderDeliveryBox([
+            $box = new OutboundOrderBox([
                 'weight' => $boxData['weight'] ?? null,
                 'type' => 'box',
                 'packing_material_id' => $boxData['packing_material_id'],
@@ -187,7 +187,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
             $order->boxes()->save($box);
 
             foreach ($boxData['items'] as $itemData) {
-                $item = new OutboundOrderDeliveryBoxItem([
+                $item = new OutboundOrderBoxItem([
                     'count' => $itemData['count'],
                     'commodity_id' => $itemData['commodity_id']
                 ]);
@@ -223,7 +223,7 @@ class OutboundOrderDeliveryBoxesController extends Controller
         });
 
         foreach ($boxData['items'] as $itemData) {
-            $item = new OutboundOrderDeliveryBoxItem([
+            $item = new OutboundOrderBoxItem([
                 'count' => $itemData['count'],
                 'commodity_id' => $itemData['commodity_id']
             ]);

@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\OutboundOrderDeliveryBoxesController\BatchLabelsRequest;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\Request;
 
@@ -14,12 +14,12 @@ class OutboundOrderDeliveryBoxesController extends BaseController
 {
     protected function resourceQuery()
     {
-        return OutboundOrderDeliveryBox::query()->whereHas('order', function ($query) {
+        return OutboundOrderBox::query()->whereHas('order', function ($query) {
             $query->where('user_id', auth()->user()->id);
         });
     }
 
-    protected function findResource($id): OutboundOrderDeliveryBox
+    protected function findResource($id): OutboundOrderBox
     {
         return $this->resourceQuery()->find($id);
     }
@@ -50,7 +50,7 @@ class OutboundOrderDeliveryBoxesController extends BaseController
         }
 
         $tracking_no = $request->input('tracking_number');
-        $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking_no)
+        $boxes = OutboundOrderBox::where('outbound_order_boxes.tracking_no', $tracking_no)
             ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
             ->where('outbound_orders.state', 'finished')
             ->select("outbound_order_boxes.*")

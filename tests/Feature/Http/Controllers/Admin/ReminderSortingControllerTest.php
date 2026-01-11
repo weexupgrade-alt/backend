@@ -20,7 +20,7 @@ class ReminderSortingControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-       
+
 
         $this->url = route('admin.reminder-sorting.index');
         // 设置当前时区

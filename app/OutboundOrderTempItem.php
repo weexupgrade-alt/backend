@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * App\OutboundOrderDeliveryTempItem
- *
  * @property int $id
  * @property int $count
  * @property int $commodity_id
@@ -22,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property int|null $order_id 订单id
  */
-class OutboundOrderDeliveryTempItem extends Model
+class OutboundOrderTempItem extends Model
 {
     use HasSnowflakePrimary;
     use SoftDeletes;

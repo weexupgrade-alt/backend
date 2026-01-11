@@ -5,7 +5,7 @@ namespace GenearlParameterValidation;
 use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\ReturnOrder;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -108,7 +108,7 @@ class GeneralParameterValidationParamsTest extends UnitTestCase
         ]);
         // 测试创建
         foreach (self::$testDataList['success'] as $trackingNo) {
-            factory(OutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderBox::class)->create([
                 'tracking_no' => $trackingNo,
                 'order_id' => $order->id,
             ]);
@@ -116,7 +116,7 @@ class GeneralParameterValidationParamsTest extends UnitTestCase
         }
         foreach (self::$testDataList['fails'] as $trackingNo) {
             try {
-                factory(OutboundOrderDeliveryBox::class)->create([
+                factory(OutboundOrderBox::class)->create([
                     'tracking_no' => $trackingNo,
                     'delivery_id' => $order->id,
                 ]);
@@ -157,7 +157,7 @@ class GeneralParameterValidationParamsTest extends UnitTestCase
             'warehouse_id' => 1,
             'order_type' =>  OutboundOrder::TYPE_TRANSFER,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
         ]);
         $url = route('admin.outbound-order-delivery-boxes.upload-tracking', [
@@ -205,7 +205,7 @@ class GeneralParameterValidationParamsTest extends UnitTestCase
         // 此请求有对 为空的情况做了特殊处理，所以需要去掉
         unset($success[0], $success[1]);
         foreach ($success as $trackingNo) {
-            factory(OutboundOrderDeliveryBox::class)->create([
+            factory(OutboundOrderBox::class)->create([
                 'order_id' => $order->id,
                 'tracking_no' => $trackingNo,
             ]);
@@ -526,7 +526,7 @@ class GeneralParameterValidationParamsTest extends UnitTestCase
             'reference_2' => '',
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'tracking_no' => '',
             'order_id' => $order->id,
         ]);

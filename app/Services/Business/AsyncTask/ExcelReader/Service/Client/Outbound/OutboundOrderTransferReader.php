@@ -5,7 +5,7 @@ namespace App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -172,7 +172,7 @@ class OutboundOrderTransferReader extends ExcelReader
                 $order->items()->save($orderItem);
                 // 保存新条码
                 foreach ($newBarCodeDataArr as $newBarcode) {
-                    $orderItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
+                    $orderItem->newBarcodes()->save(new OutboundOrderItemNewBarcode([
                         'new_barcode' => $newBarcode['new_barcode'],
                         'count' => $newBarcode['count'],
                     ]));

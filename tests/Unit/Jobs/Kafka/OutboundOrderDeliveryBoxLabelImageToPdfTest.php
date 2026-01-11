@@ -40,7 +40,19 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
      */
     public function testHandleSuccess()
     {
-        \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
+
+        $this->mock("user_panel", function ($mock) {
+            $mock->shouldReceive('pushUser')->withAnyArgs();
+            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs();
+            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
+                'balance' => 10,
+                'credit' => 10,
+                'wallets' => [],
+            ]);
+        });
+
+        \App\OutboundOrderBox::unsetEventDispatcher();
         \App\OutboundOrder::unsetEventDispatcher();
         \App\OrderAddress::unsetEventDispatcher();
 
@@ -48,7 +60,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
             'id' => 1,
             'warehouse_id' => 1,
         ]);
-        $box = factory(\App\OutboundOrderDeliveryBox::class)->create([
+        $box = factory(\App\OutboundOrderBox::class)->create([
             'id' => 1,
             'order_id' => $outboundOrder->id,
 
@@ -80,7 +92,7 @@ class OutboundOrderDeliveryBoxLabelImageToPdfTest extends TestCase
         $box->refresh();
         $this->assertDatabaseHas('label_change_logs', [
             'orderable_id' => $box->id,
-            'orderable_type' => \App\OutboundOrderDeliveryBox::class,
+            'orderable_type' => \App\OutboundOrderBox::class,
             'change_type' => 'getlabel',
             'label_image_url' => $box->getRawOriginal('label_image_url'),
             'label_md5' => $box->label_md5,

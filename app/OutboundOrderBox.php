@@ -50,10 +50,10 @@ use Illuminate\Support\Facades\Log;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read mixed $item_ids
- * @property \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBoxItem[] $items
+ * @property \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderBoxItem[] $items
  * @property-read int|null $items_count
  */
-class OutboundOrderDeliveryBox extends AppModel implements Auditable
+class OutboundOrderBox extends AppModel implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
     use HasSnowflakePrimary;
@@ -92,7 +92,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
         // 注册观察者，监听 creating事件，进行tracking_no的参数验证
         self::observe(ValidationTrackingObserver::class);
 
-        self::creating(function (OutboundOrderDeliveryBox $model) {
+        self::creating(function (OutboundOrderBox $model) {
 
             $order = $model->order;
             if (in_array($order->order_type, OutboundOrder::typesForScan())) {
@@ -100,7 +100,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                     throw new LogicException(Helper::trans('outbound-order-delivery-box.creating.only-one-box-allowed'));
                 }
                 if (!is_null($model->tracking_no)) {
-                    $trackingExBoxes = OutboundOrderDeliveryBox::query()
+                    $trackingExBoxes = OutboundOrderBox::query()
                         ->where('tracking_no', $model->tracking_no)
                         ->where('created_at', '>', \now()->startOfDay()->addMonths(-6))
                         ->whereHas('order')
@@ -126,8 +126,8 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
             }
         });
 
-        self::updating(function (OutboundOrderDeliveryBox $model) {
-            /** @var OutboundOrderDeliveryBox $model */
+        self::updating(function (OutboundOrderBox $model) {
+            /** @var OutboundOrderBox $model */
             $order = OutboundOrder::query()->where("id", $model->order_id)->first();
             if (in_array($order->order_type, OutboundOrder::typesForScan())) {
                 throw new LogicException(Helper::trans('outbound-order-delivery-box.updating.box-info-not-allowed', [
@@ -142,7 +142,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
                 $model->validateLabelConsistency($model->label_image_url);
             }
         });
-        self::updated(function (OutboundOrderDeliveryBox $model) {
+        self::updated(function (OutboundOrderBox $model) {
             if ($model->wasChanged('label_image_url')) {
                 $printedMarkTitle = static::BULK_LABEL_PRINTED;
                 Cache::forget($printedMarkTitle . $model->id);
@@ -163,11 +163,11 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
 
     /**
      * 获取拥有的发货单装箱明细
-     * HasMany<BulkOutboundOrderDeliveryBoxItem>
+     * HasMany<OutboundOrderBoxItem>
      */
     public function items(): HasMany
     {
-        return $this->hasMany(OutboundOrderDeliveryBoxItem::class, 'box_id');
+        return $this->hasMany(OutboundOrderBoxItem::class, 'box_id');
     }
 
     /**
@@ -427,6 +427,7 @@ class OutboundOrderDeliveryBox extends AppModel implements Auditable
     public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
     {
         $orderId = $this->order->orderId . '-' . $this->id;
+        $box = OutboundOrderBox::find($this->id);
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
             preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);

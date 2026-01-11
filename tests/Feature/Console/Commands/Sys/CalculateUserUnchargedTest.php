@@ -9,8 +9,8 @@ use App\Jobs\Charge\CalculateUnchargedJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
@@ -251,13 +251,13 @@ class CalculateUserUnchargedTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
