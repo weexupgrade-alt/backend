@@ -108,6 +108,7 @@ use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\ReleaseEmptyStorage;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
+use App\Console\Commands\Ones\Temp\AddCreatorForOnlineChargeOrdersCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
@@ -485,6 +486,7 @@ class Kernel extends ConsoleKernel
         UpdateWarehouseStorageData::class,
         UpdateCommodityWarehousesStorageArea::class,
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
+        AddCreatorForOnlineChargeOrdersCommand::class, // 为在线充值订单更新创建者
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
         AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
 
