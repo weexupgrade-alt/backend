@@ -53,7 +53,7 @@ class OutboundOrderRequest extends FormRequest
             'consigneeAddress.city'        => 'required|string',//城市
             'consigneeAddress.street1'     => 'required|string',//地址1
             'consigneeAddress.postalCode'  => 'required|string',//邮编
-            'consigneeAddress.country'     => 'string',
+            'consigneeAddress.country'     => 'string|max:2|in:' . GeneralParameterValidationParams::getSupportedCountryCodes(), // 国家
             'consigneeAddress.street2'     => 'string',//地址2
             'consigneeAddress.phone'       => 'string',//联系电话
 
@@ -123,6 +123,8 @@ class OutboundOrderRequest extends FormRequest
             'packageType.in'                         => Helper::trans('outbound-order.outbound-order-message.package-type-invalid'),
             'consigneeAddress.contact_name.required' => Helper::trans('outbound-order.outbound-order-message.contact-name-required'),
             'consigneeAddress.country.string'        => Helper::trans('outbound-order.outbound-order-message.country-string'),
+            'consigneeAddress.country.max'           => Helper::trans('outbound-order-transfer-request.messages.form-data-country-max'),
+            'consigneeAddress.country.in'            => Helper::trans('outbound-order-transfer-request.messages.form-data-country-in'),
             'consigneeAddress.state.required'        => Helper::trans('outbound-order.outbound-order-message.state-required'),
             'consigneeAddress.city.required'         => Helper::trans('outbound-order.outbound-order-message.city-required'),
             'consigneeAddress.street1.required'      => Helper::trans('outbound-order.outbound-order-message.street1-required'),
