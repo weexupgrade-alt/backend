@@ -12,6 +12,7 @@ use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
@@ -158,10 +159,7 @@ class CompareChargeJobTest extends UnitTestCase
     public function testReturnPlanEntry(): void
     {
         Queue::fake();
-        $order = factory(ReturnPlanEntry::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
+        $order = factory(ReturnPlanEntryBox::class)->create();
         $manager = $order->getChargeManager();
         $manager->doChargeSuccess();
         Queue::assertPushedOn('compare-charge', CompareChargeJob::class);

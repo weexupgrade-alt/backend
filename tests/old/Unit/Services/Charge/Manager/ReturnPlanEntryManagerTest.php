@@ -31,7 +31,7 @@ class ReturnPlanEntryManagerTest extends FeatureTestCase
         foreach ($methods as $methodName) {
             $mock->expects($this->once())->method($methodName);
         }
-        $mock->chargeItemsAtOnceParallel();
+        $mock->chargeItemsAtOnce();
     }
     /**
      * @group Unit/Services/Charge/Manager
