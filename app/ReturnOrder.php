@@ -511,8 +511,10 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     /**
      * 验证 label 一致性
+     * @param string $labelImageUrl
+     * @param bool $realTime 是否实时验证，默认 true
      */
-    public function validateLabelConsistency(string $labelImageUrl)
+    public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
     {
         // 类型： getlabel
         if (strpos($labelImageUrl, 'getlabel') !== false) {
@@ -524,22 +526,81 @@ class ReturnOrder extends ShippingOrder implements Auditable
             $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
             $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
 
-            // 构造 label_md5
-            $labelInfo = $this->getLabelInfoForMd5();
-            $labelMd5SuffixFromNow = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
-
             $waitCheckStrings = [
                 'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
                 'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
-                'labelMd5SuffixFromNow' => $labelMd5SuffixFromNow,
                 'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
             ];
+
+            if ($realTime) {
+                // 构造 label_md5
+                $labelInfo = $this->getLabelInfoForMd5();
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            }
+
             LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
         } else {
             $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
             Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
             Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
         }
+    }
+
+    /**
+     * rename label image url
+     * @param string $filename
+     * @return string
+     */
+    public function renameLabelImageUrl(string $filename)
+    {
+        // 包含 ignore 的文件名，直接返回原始文件名
+        if (str_contains($filename, 'ignore')) {
+            return $filename;
+        }
+
+        // 构造 label_md5
+        $labelInfo = $this->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
+        // 把文件名按照 . 分割为两部分
+        $filenameParts = explode('.', $filename);
+
+        // 把文件名的后缀替换为 label_md5 后缀
+        $filenameParts[0] .= $labelMd5Suffix;
+        $newFileName = implode('.', $filenameParts);
+
+        // 重命名 label_image_url
+        Helper::renameOssFile($filename, $newFileName);
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $newFileName,
+            'label_md5'       => $this->label_md5,
+        ]);
+
+        return $newFileName;
+    }
+
+    /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $labelInfo = parent::getLabelInfoForMd5();
+
+        // 用户自定义渠道
+        if ($this->isUserDefinedChannelOrder()) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,
+            ];
+        }
+
+        return $labelInfo;
     }
 
     /**

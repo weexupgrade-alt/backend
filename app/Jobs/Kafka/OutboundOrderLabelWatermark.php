@@ -75,6 +75,9 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     );
                 }
 
+                // 用分发时传递的 labelMd5Suffix 来验证，避免事务未提交时查不到最新的值
+                $outboundOrder->label_watermark_md5 = $this->data->labelMd5Suffix;
+
                 //非订单确认场景，无需判断状态
                 if ($scene == 'change-channel') {
                     if (!isset($this->data->error)) {

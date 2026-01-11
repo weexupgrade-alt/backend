@@ -32,8 +32,8 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
-            'label_md5' => $this->faker->md5,
-            'label_image_url' => $this->faker->word(),
+            'label_md5' => 'getlabel' . $this->faker->md5,
+            'label_image_url' => 'getlabel' . $this->faker->word(),
         ]);
         $order2->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $order2->save();
@@ -45,8 +45,8 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
         $order3 = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
-            'label_watermark_md5' => $this->faker->md5,
-            'label_image_url' => $this->faker->word(),
+            'label_watermark_md5' => 'watermark' . $this->faker->md5,
+            'label_image_url' => 'watermark' . $this->faker->word(),
         ]);
         $order3->state = OutboundOrder::STATE_SORTING;
         $order3->save();
@@ -58,22 +58,31 @@ class ValidateOutboundOrdersLabelConsistencyTest extends FeatureTestCase
         // 转运订单
         for ($i = 0; $i < 4; $i++) {
             $box = factory(OutboundOrderDeliveryBox::class)->create([
-                'label_md5' => $this->faker->md5,
-                'label_image_url' => $this->faker->word(),
+                'label_md5' => 'getlabel' . $this->faker->md5,
+                'label_image_url' => 'getlabel' . $this->faker->word(),
             ]);
             $box->order->order_type = OutboundOrder::TYPE_TRANSFER;
             $box->order->state = OutboundOrder::STATE_SORTING;
             $box->order->save();
+
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $box->order->id,
+            ]);
         }
 
         // 退件单
         for ($i = 0; $i < 4; $i++) {
             $returnOrder = factory(ReturnOrder::class)->create([
-                'label_md5' => $this->faker->md5,
-                'label_image_url' => $this->faker->word(),
+                'label_md5' => 'getlabel' . $this->faker->md5,
+                'label_image_url' => 'getlabel' . $this->faker->word(),
             ]);
             $returnOrder->state = ReturnOrder::STATE_CONFIRMED;
             $returnOrder->save();
+
+            factory(OrderAddress::class)->create([
+                'orderable_id' => $returnOrder->id,
+                'orderable_type' => ReturnOrder::class,
+            ]);
         }
 
         $this->artisan('label:validate-outbound-orders-label-consistency')
