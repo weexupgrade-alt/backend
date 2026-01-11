@@ -4258,8 +4258,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($commodities->isNotEmpty()) {
             $commodityIds = $commodities->pluck('id');
             $query->whereIn('user_id', $commodities->pluck('user_id')->unique())
-                ->whereIn('outbound_orders.id', function ($subQuery) use ($commodityIds, $toDate, $fromDate) {
-                    $subQuery->select('orderable_id')
+                ->whereExists(function ($subQuery) use ($commodityIds, $toDate, $fromDate) {
+                    $subQuery->selectRaw('1')
                         ->from('order_items')
                         ->where('order_items.orderable_type', OutboundOrder::class)
                         ->whereIn('order_items.commodity_id', $commodityIds)
@@ -4268,7 +4268,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                             return $innerQuery->whereBetween('order_items.created_at', [$fromDate, $toDate]);
                         })
                         ->whereNull('order_items.deleted_at')
-                        ->distinct();
+                        ->whereColumn('order_items.orderable_id', 'outbound_orders.id');
                 });
         } else {
             $query->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
