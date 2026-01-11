@@ -2359,6 +2359,28 @@ return [
                 ],
             ],
             [
+                'key' => 'packing-material-stocks-index',
+                'name' => '包材库存列表',
+                'name_en' => 'Packing Material Stocks List',
+                'values' => [
+                    'admin.packing-material-stocks.index'
+                ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                ],
+            ],
+            [
+                'key' => 'packing-material-stocks-change',
+                'name' => '调整包材库存',
+                'name_en' => 'Change Packing Material Stock',
+                'values' => [
+                    'admin.packing-material-stocks.change',
+                ],
+                'depend_permissions' => [
+                    'packing-material-stocks-index',
+                ],
+            ],
+            [
                 'key' => 'warehouse-address-index',
                 'name' => '仓库地址列表',
                 'name_en' => 'Warehouse Address List',

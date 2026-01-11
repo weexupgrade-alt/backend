@@ -153,6 +153,12 @@ class OutboundOrderDeliveriesController extends BaseController
         }
 
         if ($shippingChannelKey) {
+            // 如果是批量中转订单，并且不是自提的话，并且选择的是 UPS_GRD渠道，则抛出异常
+            if ($order->order_type == OutboundOrder::TYPE_TRANSFER && $shippingChannelKey == 'UPS_GRD' && !$customChannel) {
+                throw new LogicException(
+                    Helper::trans('outbound-order.forbidden-ups-grd')
+                );
+            }
             $order->shipping_channel_key = $shippingChannelKey;
         }
 

@@ -121,7 +121,7 @@ class TransferManager extends BulkOutboundOrderManager
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
-        $packageTable = $service->getChargePackages(
+        return $service->getChargePackages(
             self::PACKAGE_NAME_TRANSFER,
             UserPanelService::PACKAGE_TYPE_OUTBOUND_ORDER,
             UserPanelService::CHARGE_TYPE_AT_ONCE,
@@ -130,10 +130,6 @@ class TransferManager extends BulkOutboundOrderManager
             $this->chargeable->warehouse_id,
             $extraParam
         );
-
-        return collect($packageTable)->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
     }
 
     public function getHandleCharge()

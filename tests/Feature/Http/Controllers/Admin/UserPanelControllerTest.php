@@ -1019,8 +1019,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => 0,
             'statement_id' => 'zxc',
             'order_id' => 'zxc',
-            'created_from' => '2019-01-01 13:00:00',
-            'created_to' => '2019-01-01 14:00:00',
+            'queryDateRange' => '1546318800 - 1546322400',
             'direction' => 'in',
             'page' => 1,
             'per_page' => 10,
@@ -1057,8 +1056,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => -1,
             'statement_id' => -1,
             'order_id' => -1,
-            'created_from' => 'zxc',
-            'created_to' => 'zxc',
+            'queryDateRange' => 'zxc',
             'direction' => 'zxc',
             'page' => -1,
             'per_page' => -1,
@@ -1081,8 +1079,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => 0,
             'statement_id' => '123',
             'order_id' => '123',
-            'created_from' => '2020-01-01 13:00:00',
-            'created_to' => '2020-01-01 14:00:00',
+            'queryDateRange' => '1577854800 - 1577858400',
             'direction' => 'in',
             'currency' => 'USD',
         ];
@@ -1116,8 +1113,7 @@ class UserPanelControllerTest extends FeatureTestCase
             'warehouse_id' => -1,
             'statement_id' => -1,
             'order_id' => -1,
-            'created_from' => 'zxc',
-            'created_to' => 'zxc',
+            'queryDateRange' => 'zxc',
             'direction' => 'zxc',
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
@@ -1135,8 +1131,7 @@ class UserPanelControllerTest extends FeatureTestCase
         // 扣费时的大锁
         $this->artisan("sys:charge:lock-for-schedules-making --lockSeconds=100 --lockType='Small'")->assertSuccessful();
         $data = [
-            'created_from' => '2020-01-01 13:00:00',
-            'created_to' => '2020-01-01 14:00:00',
+            'queryDateRange' => '2020-01-01 - 2020-01-01',
         ];
         $response = $this->adminSignIn()->post(route('admin.user-panel.export-statements-transfer'), $data);
         // @codingStandardsIgnoreLine

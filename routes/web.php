@@ -454,6 +454,10 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 包材管理
     Route::resource('packing-materials', 'PackingMaterialsController', ['as' => 'admin']);
+    // 包材库存列表
+    Route::get('packing-material-stocks/index', 'PackingMaterialStocksController@index')->name('admin.packing-material-stocks.index');
+    // 包材库存数量调整（仓库维度）
+    Route::post('packing-material-stocks/change', 'PackingMaterialStocksController@change')->name('admin.packing-material-stocks.change');
 
     // 管理员管理
     Route::get('admin-users/{id}/login', 'Auth\LoginController@loginAsOtherAdmin')->name('admin.admin-users.login');

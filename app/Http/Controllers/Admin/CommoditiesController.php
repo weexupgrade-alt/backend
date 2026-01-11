@@ -7,7 +7,7 @@ use App\CommodityDiscardRecord;
 use App\Http\Controllers\Traits\AdminCommoditiesController;
 use App\Http\Requests\Admin\CommoditiesController\DiscardRecordsRequest;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Request;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 
 class CommoditiesController extends BaseController
 {
@@ -49,6 +49,13 @@ class CommoditiesController extends BaseController
 
         if ($tracking) {
             $query->where('tracking', $tracking);
+        }
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['tracking'], ['multiSkuOrBarCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         /** @psalm-suppress UndefinedInterfaceMethod */

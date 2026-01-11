@@ -40,7 +40,7 @@ class OutboundOrderTransferRequest extends FormRequest
             'formData.thirdPartOrderId' => 'nullable|string', // 订单号
             'formData.street1' => 'nullable|string', // 收货地址1
             'formData.street2' => 'nullable|string', // 收货地址2
-            'formData.country' => 'required|string', // 国家
+            'formData.country' => 'required|string|max:2|in:' . GeneralParameterValidationParams::getSupportedCountryCodes(), // 国家
             'formData.state' => 'nullable|string', // 收货州
             'formData.city' => 'nullable|string', // 收货城市
             'formData.postalCode' => 'nullable|string', // 收货邮编
@@ -150,6 +150,10 @@ class OutboundOrderTransferRequest extends FormRequest
                 Helper::trans('outbound-order-transfer-request.messages.form-data-country-required'),
             'formData.country.string' =>
                 Helper::trans('outbound-order-transfer-request.messages.form-data-country-string'),
+            'formData.country.max' =>
+                Helper::trans('outbound-order-transfer-request.messages.form-data-country-max'),
+            'formData.country.in' =>
+                Helper::trans('outbound-order-transfer-request.messages.form-data-country-in'),
             'formData.state.string' =>
                 Helper::trans('outbound-order-transfer-request.messages.form-data-state-string'),
             'formData.city.string' =>

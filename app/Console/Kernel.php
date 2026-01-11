@@ -8,6 +8,7 @@ use App\Console\Commands\Manuals\SfExpress\SfRePushErrorRequest;
 use App\Console\Commands\Manuals\Shipping\MonitorShippingPropertyCommand;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStoreGetPermissionsToAdminRole20251231;
 use App\Console\Commands\Ones\Acl\AddOrderBoxStorePermissionsToAdminRole20251231;
+use App\Console\Commands\Ones\Acl\AddPackingMaterialStockPermissions;
 use App\Console\Commands\Ones\Release\ClearLabelOss\ClearLabelOss20251112;
 use App\Console\Commands\Ones\Release\ClearLabelOss\ResetLabelOss;
 use App\Console\Commands\Ones\Release\Shipping\CheckInitShippingMigrate20251005;
@@ -37,6 +38,7 @@ use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
 use App\Console\Commands\Manuals\Incrementer\RestoreSequenceRecordsCommand;
 use App\Console\Commands\Manuals\Init\InitWarehouse;
+use App\Console\Commands\Manuals\Init\InitPackingMaterialStocks;
 use App\Console\Commands\Manuals\Inventory\ReLockStockOutboundOrder;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToAdminUserNew;
 use App\Console\Commands\Manuals\Permissions\AddPermissionsToRoleNew;
@@ -108,6 +110,7 @@ use App\Console\Commands\Ones\Robot\InitRobotToteAndBin;
 use App\Console\Commands\Ones\StatisticRepeatLockStockCommoditiesCommand;
 use App\Console\Commands\Ones\ReleaseEmptyStorage;
 use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
+use App\Console\Commands\Ones\Temp\AddCreatorForOnlineChargeOrdersCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
@@ -251,6 +254,7 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 开始 ---
         // 初始化
         InitWarehouse::class,
+        InitPackingMaterialStocks::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
         InitShippingZoneAndPriceTable::class,
@@ -483,6 +487,7 @@ class Kernel extends ConsoleKernel
         UpdateWarehouseStorageData::class,
         UpdateCommodityWarehousesStorageArea::class,
         OpenAllUserSupportTicketsCommand::class, // 打开所有用户 开通工单功能
+        AddCreatorForOnlineChargeOrdersCommand::class, // 为在线充值订单更新创建者
         AddOriginTrackingNumberToTemuQueryBulkBatchOrders::class, // 为temu查询大宗批次订单添加原始跟踪号
         AddReturnOrderDestroyPermissionsToAdminRole20250112::class, // 给管理员分配退件订单删除权限
 
@@ -541,6 +546,9 @@ class Kernel extends ConsoleKernel
         ClearLabelOss20251112::class, // 清理过期label
         TimeClearLabelOss::class, // 定期清理label
         ResetLabelOss::class, // 恢复已经删除的 label， 将删除的label 从预删除的目录下移动出来
+        // 将包材库存权限分配给指定角色（operation, operation manager）以及超级管理员角色
+        AddPackingMaterialStockPermissions::class,
+
 
         TimeClearOutboundField::class, // 备份出库单需要清理字段的数据。
     ];

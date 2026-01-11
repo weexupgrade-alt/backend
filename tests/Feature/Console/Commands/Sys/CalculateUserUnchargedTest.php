@@ -172,7 +172,7 @@ class CalculateUserUnchargedTest extends FeatureTestCase
         // 绑定仓储渠道
         factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
-            'channel_key' => 'UPS_GRD',
+            'channel_key' => 'FedEx_GRD',
         ]);
 
         // 整理用户
@@ -204,7 +204,7 @@ class CalculateUserUnchargedTest extends FeatureTestCase
                 "phone" => "(859) 492-7596"
             ],
             "warehouse_id" => $warehouse->id,
-            "shipping_channel_key" => 'UPS_GRD',
+            "shipping_channel_key" => 'FedEx_GRD',
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",

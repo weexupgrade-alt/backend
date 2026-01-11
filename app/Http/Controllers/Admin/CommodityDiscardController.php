@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\CommodityDiscardController\FinishRequest;
 use App\Http\Requests\Admin\CommodityDiscardController\IndexRequest;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
@@ -86,6 +87,13 @@ class CommodityDiscardController extends BaseController
 
         if ($userId) {
             $query->where('user_id', $userId);
+        }
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['multiSkuOrBarCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));

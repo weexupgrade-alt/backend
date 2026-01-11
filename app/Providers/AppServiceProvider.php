@@ -7,6 +7,7 @@ use App\DataCaches;
 use App\Helper;
 use App\Message;
 use App\Services\External\Robot\RobotService;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SingletonPool\SingletonPoolService;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\UserPanel\UserPanelService;
@@ -148,6 +149,10 @@ class AppServiceProvider extends ServiceProvider
             /*** @psalm-suppress UndefinedPropertyAssignment */
             $s->isConstructedAsSingleton = true;
             return $s;
+        });
+
+        $this->app->singleton(TimeRangeFilter::class, function () {
+            return new TimeRangeFilter();
         });
 
         \Event::listen('Illuminate\Console\Events\CommandStarting', function ($event) {

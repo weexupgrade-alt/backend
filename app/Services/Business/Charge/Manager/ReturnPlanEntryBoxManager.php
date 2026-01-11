@@ -3,21 +3,23 @@
 namespace App\Services\Business\Charge\Manager;
 
 use App\Helper;
+use App\Jobs\Charge\CompareChargeJob;
 use App\ReturnPlanEntryBox;
 use App\Services\Business\Charge\ChargeItem;
+use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
-/**
- * @deprecated
- */
 class ReturnPlanEntryBoxManager extends ChargeManager
 {
+    public const PACKAGE_NAME_RETURN_PLAN = 'return_plan';
+
     public function __construct(ReturnPlanEntryBox $box)
     {
         $this->chargeable = $box;
     }
 
-    public function chargeItemsAtOnce()
+
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getInboundFirstCharge(),
@@ -26,6 +28,45 @@ class ReturnPlanEntryBoxManager extends ChargeManager
         ])->filter(function ($item, $key) {
             return $item && $item->base() > 0;
         })->toArray();
+    }
+
+    public function chargeItemsAtOnce()
+    {
+        $service = app('user_panel');
+
+        $itemsCount = 0; // 清点和优先入库都使用 itemsCount 计算
+        $inboundFirst = $this->chargeable->is_inbound_first ?? false;
+
+        // note: 如果不 refresh ，后面则无法获取 item，原因未知。
+        $this->chargeable->refresh();
+        foreach ($this->chargeable->items as $item) {
+            $itemsCount += $item->count;
+        }
+        $boxesWithSkusCount[] = $this->chargeable->items()->get()->mapWithKeys(function ($item) {
+            return [$item->commodity_id => $item->count];
+        })->toArray();
+
+        // 计费需要计算的额外参数
+        $extraParam = [
+            'is_inbound_first' => $inboundFirst,
+            'items_count' => $itemsCount,
+            'boxes_with_skus_count' => $boxesWithSkusCount,
+            'chargeable_id' => (string)$this->chargeable->id,
+            'chargeable_class' => get_class($this->chargeable),
+        ];
+        return $service->getChargePackages(
+            self::PACKAGE_NAME_RETURN_PLAN,
+            UserPanelService::PACKAGE_TYPE_RETURN_PLAN,
+            UserPanelService::CHARGE_TYPE_AT_ONCE,
+            $this->chargeable->currency,
+            $this->chargeable->user_id,
+            $this->chargeable->entry->warehouse_id,
+            $extraParam
+        );
+    }
+    public function doChargeSuccess()
+    {
+        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
     }
 
     public function executeChargeAtOnce($force = false)

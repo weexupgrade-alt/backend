@@ -53,6 +53,7 @@ class UserStatementsControllerTest extends FeatureTestCase
             $content = json_decode($response->content(), true);
             $this->assertEquals($message, $content['message']);
         }
+      
     }
 
     public function testGetUserIdFromOrderId()

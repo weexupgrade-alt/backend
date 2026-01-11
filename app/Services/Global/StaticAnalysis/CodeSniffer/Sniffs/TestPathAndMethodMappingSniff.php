@@ -110,8 +110,11 @@ class TestPathAndMethodMappingSniff implements Sniff
                 $j++;
             }
 
-            if ($j < $count && is_array($tokens[$j]) && $tokens[$j][0] === T_STRING) {
-                $methods[] = strtolower($tokens[$j][1]);
+            if ($j < $count && is_array($tokens[$j])) {
+                $functionName = $tokens[$j][1];
+                if (preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $functionName) === 1) {
+                    $methods[] = strtolower($functionName);
+                }
             }
         }
 
@@ -176,9 +179,16 @@ class TestPathAndMethodMappingSniff implements Sniff
             return '';
         }
 
-        $name = preg_replace('/(Success|Fail|Failure|Error|Request|When[A-Z].*|With[A-Z].*)$/', '', $name);
-        if ($name === null) {
-            return '';
+        $patterns = [
+            '/(Success|Fail|Failure|Error|Request)$/',
+            '/(Success|Fail|Failure|Error|Request|When|With)[A-Z].*$/',
+        ];
+
+        foreach ($patterns as $pattern) {
+            $name = preg_replace($pattern, '', $name);
+            if ($name === null) {
+                return '';
+            }
         }
 
         $name = strtolower(substr($name, 0, 1)) . substr($name, 1);

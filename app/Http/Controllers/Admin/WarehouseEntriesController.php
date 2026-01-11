@@ -20,7 +20,7 @@ use App\Models\InboundOrderStocktakeBox;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\StorageManager\TransportShelvesManager;
-use Carbon\Carbon;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -249,13 +249,8 @@ class WarehouseEntriesController extends BaseController
     {
         $entryId = $request->input('entryId', null);
         $trackingNo = $request->input('trackingNo', null);
-        $queryDateRange = $request->input('queryDateRange', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $userId = $request->input('userId', null);
-
-        $removeTime = false;
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
 
         $query = InboundOrderBox::query()
             ->whereNotNull('tracking_no')
@@ -271,28 +266,20 @@ class WarehouseEntriesController extends BaseController
             ->orderBy('tracking_at', 'desc');
 
         if ($entryId) {
-            $removeTime = true;
             $query->whereHas('entry', function ($query2) use ($entryId) {
                 $query2->where('entryId', $entryId);
             });
         }
 
         if ($trackingNo) {
-            $removeTime = true;
             $query->where('tracking_no', $trackingNo);
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
-            }
-        }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId', 'trackingNo'], []);
 
-        if (!$removeTime) {
-            $query->whereBetween('tracking_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('tracking_at', [$indexFrom, $indexTo]);
         }
         /** @psalm-suppress InvalidArgument */
         $data = $query->paginate(request('perPage', 20));

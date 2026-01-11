@@ -257,4 +257,13 @@ class GeneralParameterValidationParams
         }
         return true;
     }
+
+    /**
+     * 获取本地支持的国家字段缩写列表，用于验证国家字段
+     */
+
+    public static function getSupportedCountryCodes(): string
+    {
+        return implode(',', array_keys(config('countries')));
+    }
 }
