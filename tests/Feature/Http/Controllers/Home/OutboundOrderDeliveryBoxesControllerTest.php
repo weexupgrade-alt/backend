@@ -3,7 +3,7 @@
 namespace Feature\Http\Controllers\Home;
 
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\User;
 use Tests\FeatureTestCase;
 
@@ -31,7 +31,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED,
         ]);
-        $outboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $outboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
 

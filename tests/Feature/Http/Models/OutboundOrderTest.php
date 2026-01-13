@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Models;
 
 
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\PackingMaterialStock;
 use App\Warehouse;
@@ -67,15 +67,15 @@ class OutboundOrderTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $transferOrder->id,
             'packing_material_id' => $material1->id,
         ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $transferOrder->id,
             'packing_material_id' => $material1->id,
         ]);
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $transferOrder->id,
             'packing_material_id' => $material2->id,
         ]);
