@@ -3,6 +3,42 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'a0544ef7-8c00-4171-aa66-50710ae32592',
+        'title' => [
+            'cn' => '2026至美通报价更新',
+            'en' => '2026 Zipto Price Update',
+        ],
+        'content' => [
+            'cn' => '尊敬的客户：<br>
+您好！<br><br>
+
+至美通2026年报价已更新，并将于2026年1月15日起正式生效。请您留意新的报价表，如有疑问或需进一步了解，请随时联系销售。<br><br>
+
+其中变动请贵司查收：<br>
+1.整体仓储费略微上升。<br>
+2.平台自提操作费不变，仅增加续件费。<br>
+3.FEDEX代发运费不变，有效期至上半年。<br>
+4.小包代发的运费略微上涨。<br>
+5.包材费种类和费用有所变动。<br><br>
+
+感谢您一直以来对至美通的信任与支持',
+            'en' => 'Dear Valued Customer,<br>
+Greetings!<br><br>
+
+The 2026 pricing for Zipto has been updated and will officially take effect from January 15, 2026. Please take note of the new price list. If you have any questions or require further clarification, please feel free to contact our sales team.<br><br>
+
+Please review the following changes:<br>
+1. Overall storage fees have increased slightly.<br>
+2. Platform self-pickup handling fees remain unchanged, with only an additional charge for extra pieces.<br>
+3. FEDEX drop shipping rates remain unchanged, valid until the first half of the year.<br>
+4. Parcel drop shipping rates have increased slightly.<br>
+5. There have been changes in the types and costs of packaging materials.<br><br>
+
+Thank you for your continued trust and support in Zipto.',
+        ],
+        'end_at' => '2026-03-01',
+    ],
+    [
         'uuid' => 'a84cdbf8-6883-426b-9b99-46d81700f2c6',
         'title' => [
             'cn' => '美国马丁·路德·金纪念日放假通知',
