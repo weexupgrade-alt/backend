@@ -64,7 +64,7 @@ class New2026PriceTableFedex extends Migration
                         ['and' => ['Length > 243', 'Length < 272']],
                         ['and' => ['Length+(Width+Height)*2 > 330', 'Length+(Width+Height)*2 < 407']],
                         ['and' => ['Weight > 49500', 'Weight <= 67500']],
-                        ['Length*Width*Height > 260000']
+                        'Length*Width*Height > 260000'
                     ],
                 ],
                 'over_large_weight' => 40500,
