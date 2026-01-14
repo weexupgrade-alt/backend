@@ -145,6 +145,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         rsort($lengthArr);
 
         $calcLength = $length + ($width + $height) * 2;
+        $calcVolume = $length * $width * $height;
 
         // 330CM<【长+（宽+高）*2】＜407CM
         $overlength = $calcLength > 330 && $calcLength < 407;
@@ -156,11 +157,13 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         $calcWeight = max($weight, $overlengthWeight);
         // 50lb = 22500g
-        $overWeight = $calcWeight > 22500;
+        // 超重附加费：包裹实重＞22500G， 新增 && 实重≤49500G
+        $overWeight = $calcWeight > 22500 && $calcWeight <= 49500;
 
         // 超长附加费
         // 包裹最长边≥121CM且≤243CM || 或第二长边＞76CM || 或【长+2*（宽+高)】≥266CM
-        if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+        // 超长附加费：长宽高＞156000CM³（立方厘米）
+        if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2 || $calcVolume > 156000) {
             foreach ($this->OVER_LONG_PRICE as $range => $overLongPrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
@@ -189,7 +192,8 @@ class FedExGrdLargeChannel extends ShippingChannel
 
         // 超大件附加费；
         // 或 243CM<最长边<272CM
-        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272)) {
+        // 超大件附加费：新增包裹实重＞49500G≤67500G；或 长宽高＞260000CM³（立方厘米）
+        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($calcWeight > 49500 && $calcWeight <= 67500) || $calcVolume > 260000) {
             foreach ($this->OVER_LARGE_PRICE as $range => $overLargePrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
@@ -210,7 +214,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         if ($withOverResults) {
             return array_merge([
                 "extra_price" => $price,
-                "over_long" => ($overlength2 || ($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76),
+                "over_long" => ($overlength2 || ($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $calcVolume > 156000),
                 "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
                 "meta" => [
