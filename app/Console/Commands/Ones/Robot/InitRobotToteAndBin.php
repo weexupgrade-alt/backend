@@ -99,6 +99,16 @@ class InitRobotToteAndBin extends Command
                 'inner_width' => 12.44,
                 'inner_height' => 26.03,
             ]);
+            RobotToteType::create([
+                'name' => '多单料箱',
+                'outer_length' => 45.72,
+                'outer_width' => 41.91,
+                'outer_height' => 83.82,
+                'bin_count' => 45,
+                'inner_length' => 43.49,
+                'inner_width' => 12.44,
+                'inner_height' => 26.03,
+            ]);
         }
 
         // 初始化料箱
@@ -110,6 +120,7 @@ class InitRobotToteAndBin extends Command
             'X6' => 999,
             'X9' => 999,
             'W3X' => 999,
+            'M1' => 999,
         ];
 
         // 初始化仓库
@@ -136,7 +147,10 @@ class InitRobotToteAndBin extends Command
                 $bin_count_prefix = $bin_type == 'T' ? 1 : substr($bin_type, 1);
                 // X 替换为 0
                 $bin_count = str_replace('X', '0', $bin_count_prefix);
-
+                if($bin_type == 'M1'){
+                    $bin_count_prefix = 'M';
+                    $bin_count = '45';
+                }
                 // 料格数量是几位数，方便补全
                 $binCountLen = strlen($bin_count);
                 $type = RobotToteType::where('bin_count', $bin_count)->first();

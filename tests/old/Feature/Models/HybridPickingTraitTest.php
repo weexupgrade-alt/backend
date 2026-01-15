@@ -41,6 +41,7 @@ class HybridPickingTraitTest extends FeatureTestCase
         $this->assertTrue($this->labelScanable('P9X00190'));
         $this->assertTrue($this->labelScanable('P9X99901'));
         $this->assertTrue($this->labelScanable('P9X99990'));
+        $this->assertTrue($this->labelScanable('PM99940'));
         $this->assertFalse($this->labelScanable('t191'));
         $this->assertFalse($this->labelScanable('P33334'));
         $this->assertFalse($this->labelScanable('P61999'));
@@ -62,6 +63,8 @@ class HybridPickingTraitTest extends FeatureTestCase
             'P3X00101',
             'W9X001',
             'P9X00101',
+            'PM00101',
+            'M1001'
         ];
 
         foreach ($barcodes as $barcode) {
