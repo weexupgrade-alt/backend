@@ -73,6 +73,11 @@ class GeneralParameterValidationParams
             'rule' => [
                 'warehouse_id' => 'required|integer|min:1',
             ],
+            'message' => [
+                'warehouse_id.required' => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-required'),
+                'warehouse_id.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+                'warehouse_id.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+            ]
         ];
     }
 
