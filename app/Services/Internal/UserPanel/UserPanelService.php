@@ -1119,7 +1119,8 @@ class UserPanelService
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
             throw new LogicException(Helper::trans('user-panel.push-user.init-failed'));
         }
-        $this->pushCommodityHandleDiscounts08($user->id);
+        //创建用户时不触发，IL1仓库一件代发处理费折扣0.8  => https://github.com/zipto/backend-app/issues/5288
+        //$this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)

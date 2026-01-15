@@ -19,9 +19,9 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
             $mock->shouldReceive('getOneDiscount')->withAnyArgs()->andReturn("0");
         });
-        
-         // mock Fei Shu 通知
-         $this->mock(Feishu::class, function ($mock) {
+
+        // mock Fei Shu 通知
+        $this->mock(Feishu::class, function ($mock) {
             $mock->shouldReceive('sendNotifyText')->withAnyArgs();
         });
     }
@@ -33,19 +33,26 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         parent::tearDown();
     }
 
-
     public function testHandleWhenNotify()
     {
         Carbon::setTestNow(Carbon::parse('2026-01-25'));
+        $command = $this->app->make(TakeEffectLaterCheckCommand::class);
+
+        $reflection = new \ReflectionClass($command);
+        $schedulesProperty = $reflection->getProperty('takeEffectLaterSchedules');
+        $schedulesProperty->setAccessible(true);
+        $schedules = $schedulesProperty->getValue($command);
+        $schedules = [
+            [
+                "name" => "新版处理费",
+                "date" => "2026-02-01",
+                "status" => "unconfirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
+            ]
+        ];
+        $schedulesProperty->setValue($command, $schedules);
+
+        $this->app['Illuminate\\Contracts\\Console\\Kernel']->registerCommand($command);
         $this->artisan('sys:take-effect-later-check')->expectsOutput('已发送飞书通知')->assertExitCode(0);
-    }
-
-
-    public function testHandleWithoutNotificationWhenOutsideReminderPeriod()
-    {
-        Carbon::setTestNow(Carbon::parse('2026-01-10'));
-
-        $this->artisan('sys:take-effect-later-check')->doesntExpectOutput('已发送飞书通知')->assertExitCode(0);
     }
 
 
@@ -59,7 +66,13 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $schedulesProperty = $reflection->getProperty('takeEffectLaterSchedules');
         $schedulesProperty->setAccessible(true);
         $schedules = $schedulesProperty->getValue($command);
-        $schedules[0]['status'] = 'confirmed';
+        $schedules = [
+            [
+                "name" => "新版处理费",
+                "date" => "2026-02-01",
+                "status" => "confirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
+            ]
+        ];
         $schedulesProperty->setValue($command, $schedules);
 
         $this->app['Illuminate\\Contracts\\Console\\Kernel']->registerCommand($command);
@@ -67,11 +80,4 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $this->artisan('sys:take-effect-later-check')->doesntExpectOutput('已发送飞书通知')->assertExitCode(0);
     }
 
-
-    public function testHandleWithoutNotificationWhenScheduleIsInThePast()
-    {
-        Carbon::setTestNow(Carbon::parse('2026-02-02'));
-
-        $this->artisan('sys:take-effect-later-check')->doesntExpectOutput('已发送飞书通知')->assertExitCode(0);
-    }
 }

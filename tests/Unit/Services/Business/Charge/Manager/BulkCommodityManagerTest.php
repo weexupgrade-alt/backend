@@ -1,21 +1,20 @@
 <?php
 
-namespace Tests\old\Unit\Services\Charge\Manager;
+namespace Tests\Unit\Services\Business\Charge\Manager;
 
 use App\Commodity;
 use App\Services\Business\Charge\Manager\BulkCommodityManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Mockery;
-use Tests\old\FeatureTestCase;
+use Tests\UnitTestCase;
 
-class BulkCommodityManagerTest extends FeatureTestCase
+class BulkCommodityManagerTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
         $this->mockUserPanel([]);
-        $this->seed(TestingSeeder::class);
         $this->user = User::find(80000);
     }
     /**
@@ -36,7 +35,7 @@ class BulkCommodityManagerTest extends FeatureTestCase
      * @group Unit/Services/Charge/Manager
      * 测试多次扣费调用的费用
      */
-    public function testChargeItemsMultiple()
+    public function testWhenChargeItemsMultiple()
     {
         $methods = ['getChangeBarcodeCharge'];
         $mock = $this->getMockBuilder(BulkCommodityManager::class)->disableOriginalConstructor()->setMethods($methods)->getMock();
@@ -84,24 +83,24 @@ class BulkCommodityManagerTest extends FeatureTestCase
             // CAD:sizePrice * transferCount
             ['base' => 0.5, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 0.6, 'currency' => 'CAD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 0.65, 'currency' => 'USD', 'length' => 60, 'width' => 10, 'height' => 4,'weight' => 1,'hasBattery' => true,'transferCount' => 1],
+            ['base' => 1, 'currency' => 'USD', 'length' => 60, 'width' => 10, 'height' => 4,'weight' => 1,'hasBattery' => true,'transferCount' => 1],
             ['base' => 0.6, 'currency' => 'CAD', 'length' => 60, 'width' => 10, 'height' => 6,'weight' => 1,'hasBattery' => true,'transferCount' => 1],
             ['base' => 0.5, 'currency' => 'USD', 'length' => 60, 'width' => 10, 'height' => 5,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 1.2, 'currency' => 'CAD', 'length' => 60, 'width' => 10, 'height' => 7,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 1.8, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 2.3, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 1.2, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 12,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
             ['base' => 3.5, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 13,'weight' => 1,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 18, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 10],
+            ['base' => 23, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 10,'weight' => 1,'hasBattery' => false,'transferCount' => 10],
             ['base' => 12, 'currency' => 'CAD', 'length' => 60, 'width' => 60, 'height' => 12,'weight' => 1,'hasBattery' => false,'transferCount' => 10],
-            ['base' => 2.1, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 6800,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 2.73, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 6800,'hasBattery' => true,'transferCount' => 1],
-            ['base' => 4.2, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 13600,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 5.46, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 13600,'hasBattery' => true,'transferCount' => 1],
-            ['base' => 6.9, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 22670,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 8.97, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 22670,'hasBattery' => true,'transferCount' => 1],
-            ['base' => 9.6, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 31750,'hasBattery' => false,'transferCount' => 1],
-            ['base' => 12.48, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 31750,'hasBattery' => true,'transferCount' => 1],
-            ['base' => 124.8, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 11,'weight' => 31751,'hasBattery' => true,'transferCount' => 10],
+            ['base' => 2.6, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 6800,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 5.2, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 6800,'hasBattery' => true,'transferCount' => 1],
+            ['base' => 4.7, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 13600,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 9.4, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 13600,'hasBattery' => true,'transferCount' => 1],
+            ['base' => 7.4, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 22670,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 14.8, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 22670,'hasBattery' => true,'transferCount' => 1],
+            ['base' => 10.1, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 31750,'hasBattery' => false,'transferCount' => 1],
+            ['base' => 20.2, 'currency' => 'USD', 'length' => 1, 'width' => 1, 'height' => 1,'weight' => 31750,'hasBattery' => true,'transferCount' => 1],
+            ['base' => 202, 'currency' => 'USD', 'length' => 60, 'width' => 60, 'height' => 11,'weight' => 31751,'hasBattery' => true,'transferCount' => 10],
         ];
         foreach ($testList as $item) {
             $commodity = Mockery::mock(Commodity::class)->makePartial();

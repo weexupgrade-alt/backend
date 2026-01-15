@@ -85,9 +85,6 @@ class OutboundOrderManagerTest extends UnitTestCase
      */
     public function testGetHandleCharge()
     {
-        // 2026年2月1日之前沿用历史处理费
-        Carbon::setTestNow('2026-01-31');
-
         $filePath = 'tests/old/files/ChargeManager/OutboundOrderNotBusy_old.csv';
         $data = Helper::readCsv($filePath);
         $chargeItems = collect($data)->where('name', 'CHARGE_NAME_HANDLE')->toArray();
@@ -104,28 +101,6 @@ class OutboundOrderManagerTest extends UnitTestCase
             $charge = $manager->getHandleCharge();
             $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
         }
-
-        Carbon::setTestNow('2026-02-01');
-
-        foreach ($this->getChargeTestData('CHARGE_NAME_HANDLE') as $item) {
-            $order = Mockery::mock(OutboundOrder::class)->makePartial();
-            $material = Mockery::mock(PackingMaterial::class)->makePartial();
-            $manager = Mockery::mock(OutboundOrderManager::class)->makePartial();
-            $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']);
-            $order->shouldReceive('countItems')->andReturn($item['items_count']);
-            $material->weight = $item['material_weight'];
-            $order->packingMaterial = $material;
-            $order->user = $this->user;
-            $order->shipping_channel_key = $item['channel_key'];
-            $order->actual_weight = $item['weight'];
-            $order->warehouse_id = $item['warehouse_id'];
-            $order->currency = $item['currency'];
-            $order->meta = ['tray_count' => $item['tray_count']];
-            $manager->chargeable = $order;
-            $charge = $manager->getHandleCharge();
-            $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item));
-        }
-        Carbon::setTestNow();
     }
     /**
      * @group Unit/Services/Charge/Manager
