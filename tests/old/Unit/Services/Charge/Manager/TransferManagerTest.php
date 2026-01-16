@@ -4,8 +4,8 @@ namespace Tests\old\Unit\Services\Charge\Manager;
 
 use App\Helper;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\Services\Business\Charge\Manager\TransferManager;
 use App\User;
 use Database\Seeders\TestingSeeder;
@@ -75,7 +75,7 @@ class TransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
-            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderBox::class)->makePartial();
             $manager = Mockery::mock(TransferManager::class)->makePartial();
             $order->shouldReceive('getProcessingChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->currency = $item['currency'];
@@ -106,7 +106,7 @@ class TransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
-            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderBox::class)->makePartial();
             $manager = Mockery::mock(TransferManager::class)->makePartial();
             $order->shouldReceive('getPickupSelfChargeDiscount')->andReturn($item['discount']); // 获取折扣
             $order->custom_channel = true;
@@ -138,8 +138,8 @@ class TransferManagerTest extends FeatureTestCase
         ];
         foreach ($testList as $item) {
             $order = Mockery::mock(OutboundOrder::class)->makePartial();
-            $box = Mockery::mock(OutboundOrderDeliveryBox::class)->makePartial();
-            $boxItem = Mockery::mock(OutboundOrderDeliveryBoxItem::class)->makePartial();
+            $box = Mockery::mock(OutboundOrderBox::class)->makePartial();
+            $boxItem = Mockery::mock(OutboundOrderBoxItem::class)->makePartial();
             $manager = Mockery::mock(TransferManager::class)->makePartial();
             $box->items = collect(array_fill(0, $item['items_count'], $boxItem));
             $order->boxes = collect(array_fill(0, $item['boxes_count'], $box));

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
+use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,12 +26,7 @@ class TakeStatementsTransferRequest extends FormRequest
             'order_id' => [
                 'string',
             ],
-            'created_from' => [
-                'date_format:Y-m-d H:i:s',
-            ],
-            'created_to' => [
-                'date_format:Y-m-d H:i:s',
-            ],
+            'queryDateRange' => 'regex:/(\d+) - (\d+)/',
             'direction' => [
                 Rule::in(["in", "out"]),
             ],
@@ -42,6 +38,9 @@ class TakeStatementsTransferRequest extends FormRequest
             ],
             'currency' => [
                 Rule::in(Warehouse::getCurrencyList())
+            ],
+            'operation_type' => [
+                Rule::in(["system", "user"]),
             ],
         ];
     }

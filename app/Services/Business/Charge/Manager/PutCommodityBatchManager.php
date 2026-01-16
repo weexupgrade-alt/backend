@@ -243,7 +243,7 @@ class PutCommodityBatchManager extends ChargeManager
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
-        $packageTable = $service->getChargePackages(
+        $priceTable = $service->getChargePackages(
             self::PACKAGE_NAME_NORMAL_STORAGE,
             UserPanelService::PACKAGE_TYPE_STORAGE,
             UserPanelService::CHARGE_TYPE_PERIODICALLY,
@@ -252,15 +252,11 @@ class PutCommodityBatchManager extends ChargeManager
             $warehouseId,
             $extraParam
         );
-        collect($packageTable)->map(function ($item) {
+        collect($priceTable)->map(function ($item) {
             $tmp = $item->toArray();
             $this->newMessage[] = data_get($tmp, 'logMeta.message');
             $this->engMessage[] = data_get($tmp, 'logMeta.eng_message');
         });
-
-        $priceTable = collect($packageTable)->filter(function ($item, $key) {
-            return $item && $item->base() > 0;
-        })->toArray();
 
         return $priceTable;
     }

@@ -30,12 +30,15 @@ use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShow
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\ImageService;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
 use Exception;
+use Godruoyi\Snowflake\LaravelSequenceResolver;
+use Godruoyi\Snowflake\Snowflake;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -111,21 +114,12 @@ trait WarehouseEntriesController
         $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
-        // 精准查询移除时间限制
-        $removeTime = false;
-
-        // 用户在创建 转运订单时，会来查 符合条件的转运头程，这时候不能只看三个月的数据
-        if ($filterZeroBoxEntry && $isTransport) {
-            $removeTime = true;
-        }
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-
         $resourcesQuery = $this->getResourceQuery()
             ->where('warehouse_id', $warehouseId)
             ->where('user_id', Auth::user()->id)
+            ->with([
+                'sfInboundOrder'
+            ])
             ->excludeImporting();// 排除导入中的数据
 
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry);
@@ -154,8 +148,6 @@ trait WarehouseEntriesController
                     $_query->orWhere('entryId', $qEntryId);
                 });
             }
-            // 根据入库单号查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         if ($trackingNumber) {
@@ -171,8 +163,6 @@ trait WarehouseEntriesController
                     $_query->orWhere('trackingNumber', $qTrackingNumber);
                 });
             }
-            // 根据跟踪号查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         // 批量SKU/条码
@@ -180,7 +170,6 @@ trait WarehouseEntriesController
             $multiSkuOrBarCodes = array_filter(array_map('trim', explode(',', $multiSkuOrBarCode)));
 
             if (!empty($multiSkuOrBarCodes)) {
-                $removeTime = true;
                 if (count($multiSkuOrBarCodes) == 1 && SfTools::isSfUser()) {// 顺丰用户-单个 SKU 查询- 允许模糊查询
                     $singleSKU = array_values($multiSkuOrBarCodes)[0];
                     $commodityIds = Commodity::query();
@@ -196,38 +185,49 @@ trait WarehouseEntriesController
                 }
                 if ($commodityIds->isEmpty()) {
                     // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
-                    return $resourcesQuery->whereRaw('1 = 0');
+                    $resourcesQuery->whereRaw('1 = 0');
+                } else {
+                    $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                            $query->whereIn('commodity_id', $commodityIds);
+                    });
                 }
-                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
-                        $query->whereIn('commodity_id', $commodityIds);
-                });
             }
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId', 'trackingNumber'], ['multiSkuOrBarCode']);
 
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('warehouse-entries.index.time-range-exceeded'));
-            }
+        // 用户在创建转运订单时，查询转运头程不限制时间（无自定义时间时才生效）
+        if ($filterZeroBoxEntry && $isTransport && !$queryDateRange) {
+            $shouldApply = false;
+            $indexFrom = null;
+            $indexTo = null;
+            $exportFrom = null;
+            $exportTo = null;
         }
 
-        // 如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $resourcesQuery->whereBetween('created_at', [$fromDate, $toDate]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $resourcesQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
-        return $resourcesQuery;
+        return [
+            $resourcesQuery,
+            [
+                'indexFrom' => $indexFrom,
+                'indexTo' => $indexTo,
+                'exportFrom' => $exportFrom,
+                'exportTo' => $exportTo,
+                'applyIndex' => $shouldApply,
+            ],
+        ];
     }
 
     public function index(IndexRequest $request)
     {
         $exportExcel = $request->input('exportExcel', false);
         $state = $request->input('state');
-        $resourcesQuery = $this->dealCommonQueries($request)->with('items');
+        [$resourcesQuery, $timeRanges] = $this->dealCommonQueries($request);
+        $resourcesQuery = $resourcesQuery->with('items');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
 
         $countQuery = clone $resourcesQuery;
@@ -260,6 +260,9 @@ trait WarehouseEntriesController
 
         if ($exportExcel) {
             $ids = $request->input('ids', null);
+            if (!empty($timeRanges['exportFrom']) && !empty($timeRanges['exportTo'])) {
+                $resourcesQuery->whereBetween('created_at', [$timeRanges['exportFrom'], $timeRanges['exportTo']]);
+            }
             if ($ids) {
                 $resourcesQuery->whereIn('id', explode(',', $ids));
             }
@@ -335,14 +338,11 @@ trait WarehouseEntriesController
                 $query->whereIn('status', InboundOrderStocktake::getStockingStatus());
             })->count();
 
+        //批量获取上架情况
+        InboundOrder::getFirstPutOnTimeBatch($resources);
         foreach ($resources as $info) {
-            $wrehouseEntry = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-
-            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
+            if (!$info->put_on_at) {
+                $info['put_on_at'] = '';
             }
         }
 
@@ -358,7 +358,7 @@ trait WarehouseEntriesController
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
-        $query = $this->dealCommonQueries($request);
+        [$query] = $this->dealCommonQueries($request);
         if ($state == 'user_shipping') {
             // 用户看到的运输中状态
             $query->shipping();
@@ -448,6 +448,9 @@ trait WarehouseEntriesController
     {
         $data = $request->validated();
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        InboundOrderBox::validateTooManyBoxes($data['boxes']);
+
         DB::transaction(function () use ($data) {
             $warehouseEntryModelName = $this->getResourceModelName();
 
@@ -455,29 +458,8 @@ trait WarehouseEntriesController
             $warehouseEntry = new $warehouseEntryModelName($data);
             $warehouseEntry->save();
 
-            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
-
-            // 记录item 总数
-            $itemCount = 0;
-            $boxId = 0;
-            foreach ($data['boxes'] as $value) {
-                for ($i = 0; $i < $value['count']; $i++) {
-                    $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
-                    }
-                    $warehouseEntry->boxes()->save($box);
-                }
-            }
+            // 批量创建箱子以及物品数据
+            $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes']);
             // 保存 item 总数
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
@@ -492,39 +474,24 @@ trait WarehouseEntriesController
 
         $data = $request->validated();
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        InboundOrderBox::validateTooManyBoxes($data['boxes']);
+
         DB::transaction(function () use ($warehouseEntry, $data) {
             $warehouseEntry->update($data);
-            $warehouseEntry->items()->each(function ($item) {
-                $item->delete();
-            });
-            $warehouseEntry->boxes()->each(function ($box) {
-                $box->delete();
-            });
-
-            $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-            $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
-
-            // 记录 item 总数
-            $itemCount = 0;
-            $boxId = 0;
-            foreach ($data['boxes'] as $value) {
-                for ($i = 0; $i < $value['count']; $i++) {
-                    $boxId += 1;
-                    $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                    $box->entry_id = $warehouseEntry->id;
-                    $box->save();
-
-                    foreach ($value['items'] as $item) {
-                        $boxItem = new $warehouseEntryBoxItemModelName([
-                            'commodity_id' => $item['id'],
-                            'count' => $item['count']
-                        ]);
-                        $itemCount += $item['count'];
-                        $box->items()->save($boxItem);
-                    }
-                    $warehouseEntry->boxes()->save($box);
+            $warehouseEntry->items()->chunkById(1000, function ($items) {
+                foreach ($items as $item) {
+                    $item->delete();
                 }
-            }
+            });
+            $warehouseEntry->boxes()->chunkById(1000, function ($boxes) {
+                foreach ($boxes as $box) {
+                    $box->delete();
+                }
+            });
+
+            $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes']);
+
             $warehouseEntry->item_count = $itemCount;
             $warehouseEntry->save();
         });
@@ -560,6 +527,11 @@ trait WarehouseEntriesController
             $data['remark'] = $remark;
         }
 
+        // 这里需要进行一个判断，箱子数量 * 箱子内不同产品数量 + 箱子数量 > 2000 的话，则进行一个报错，不允许创建
+        if (array_key_exists('boxes', $data)) {
+            InboundOrderBox::validateTooManyBoxes($data['boxes']);
+        }
+
         DB::transaction(function () use ($warehouseEntry, $data) {
             // 拿取头程现在的状态， 来决定新创建箱子的状态
             $boxState = $warehouseEntry->state == InboundOrder::STATE_DRAFT ?
@@ -569,41 +541,19 @@ trait WarehouseEntriesController
             $warehouseEntry->update($data);
 
             if (array_key_exists('boxes', $data)) {
-                $warehouseEntry->items()->each(function ($item) {
-                    $item->delete();
-                });
-                $warehouseEntry->boxes()->each(function ($box) {
-                    $box->delete();
-                });
-
-                $warehouseEntryBoxModelName = $this->getWarehouseEntryBoxModelName();
-                $warehouseEntryBoxItemModelName = $this->getWarehouseEntryBoxItemModelName();
-
-                // 记录商品总数
-                $itemCount = 0;
-                $boxId = 0;
-                foreach ($data['boxes'] as $value) {
-                    for ($i = 0; $i < $value['count']; $i++) {
-                        $boxId += 1;
-                        $box = new $warehouseEntryBoxModelName(['boxId' => $boxId]);
-                        $box->entry_id = $warehouseEntry->id;
-                        $box->save();
-                        // 根据头程单的状态，来确认重新创建的箱的状态
-                        $box->state = $boxState;
-                        $box->save();
-
-                        foreach ($value['items'] as $item) {
-                            $boxItem = new $warehouseEntryBoxItemModelName([
-                                'commodity_id' => $item['id'],
-                                'count' => $item['count']
-                            ]);
-                            $itemCount += $item['count'];
-                            $box->items()->save($boxItem);
-                        }
-
-                        $warehouseEntry->boxes()->save($box);
+                $warehouseEntry->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
                     }
-                }
+                });
+                $warehouseEntry->boxes()->chunkById(1000, function ($boxes) {
+                    foreach ($boxes as $box) {
+                        $box->delete();
+                    }
+                });
+
+                $itemCount = InboundOrderBox::batchInboundBoxAndItems($warehouseEntry, $data['boxes'], $boxState);
+
                 $warehouseEntry->item_count = $itemCount;
                 $warehouseEntry->save();
             }

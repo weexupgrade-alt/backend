@@ -3,14 +3,16 @@
 namespace Tests\Feature\Service\Logistics;
 
 use App\Commodity;
+use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\ReturnOrder;
 use App\ShippingChannel;
 use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\User;
+use App\Warehouse;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -145,13 +147,13 @@ class LogisticsServiceTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
              'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -171,5 +173,43 @@ class LogisticsServiceTest extends FeatureTestCase
         $this->assertEquals($channel->setFromWeightAndUnit($labelWeight, 'g')
             ->getWeightInUnit($result['units']), $result['value']);
         $this->assertEquals($box->refresh()->meta['label_weight'], $labelWeight);
+    }
+
+    /**
+     * 测试获取label信息时，返回的数组是否包含必要的键
+     * @test
+     * @group Unit/Service/Logistics
+     * @return void
+     */
+    public function testGetLabelInfoForMd5Success()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'state' => 'draft',
+            'shipping_channel_key' => 'E-PAQ-STANDARD',
+            'warehouse_id' => 1,
+        ]);
+        $shipTo = factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
+        factory(OrderItem::class)->create([
+            'orderable_id' => $order['id'],
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity['id'],
+            'count' => 1,
+        ]);
+        $api = $order->getChannelApi();
+
+        $labelInfo = $api->getLabelInfoForMd5();
+        $this->assertArrayHasKey('shipFrom', $labelInfo);
+        $this->assertArrayHasKey('shipTo', $labelInfo);
+        $this->assertArrayHasKey('package', $labelInfo);
+        $this->assertArrayHasKey('payment', $labelInfo);
+        $this->assertArrayNotHasKey('meta', $labelInfo);
+        $this->assertArrayNotHasKey('labelMd5Suffix', $labelInfo);
     }
 }

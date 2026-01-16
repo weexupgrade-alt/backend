@@ -6,10 +6,13 @@ use App\Exceptions\LogicException;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Helper;
+use App\Models\LabelChangeLog;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
 use App\Services\Business\Inventory\AssignWarehouse;
+use App\Services\Internal\Label\LabelService;
+use App\Services\Internal\Notify\Feishu;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\StateMachine;
@@ -26,6 +29,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $orderId
  * @property array|null $price_table
  * @property string $label_image_url
+ * @property string|null $label_md5
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @property string|null $tracking_no
  * @property bool $label_fetched
  * @property string $state
@@ -94,7 +99,7 @@ class ReturnOrder extends ShippingOrder implements Auditable
 
     protected $table = 'return_orders';
 
-    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info', 'currency'];
+    protected $fillable = ['ref_no', 'package_type', 'shipping_channel_key', 'remark', 'warehouse_id', 'source', 'extend_info', 'currency', 'label_image_url', 'label_md5'];
 
     protected $casts = [
         'price_table' => 'json',
@@ -473,6 +478,15 @@ class ReturnOrder extends ShippingOrder implements Auditable
         return $this->belongsTo(Warehouse::class);
     }
 
+    /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
+    }
+
     public static function boot()
     {
         parent::boot();
@@ -482,6 +496,119 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::observe(ValidationTrackingObserver::class);
 
         self::observe(UserDisableObserver::class);
+
+        self::updating(
+            function ($model) {
+                /** @var ReturnOrder $model */
+                // 更新 label_image_url 时，进行 label 一致性检查
+                // label_image_url 有值，label_md5 有值，label_image_url 有变动
+                if ($model->isDirty('label_image_url') && $model->label_md5 && $model->label_image_url) {
+                    $model->validateLabelConsistency($model->label_image_url);
+                }
+            }
+        );
+    }
+
+    /**
+     * 验证 label 一致性
+     * @param string $labelImageUrl
+     * @param bool $realTime 是否实时验证，默认 true
+     */
+    public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
+    {
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            // 查询最新的 label_change_logs
+            $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
+            $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
+            ];
+
+            if ($realTime) {
+                // 构造 label_md5
+                $labelInfo = $this->getLabelInfoForMd5();
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            }
+
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
+        } else {
+            $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+        }
+    }
+
+    /**
+     * rename label image url
+     * @param string $filename
+     * @return string
+     */
+    public function renameLabelImageUrl(string $filename)
+    {
+        // 包含 ignore 的文件名，直接返回原始文件名
+        if (str_contains($filename, 'ignore')) {
+            return $filename;
+        }
+
+        // 构造 label_md5
+        $labelInfo = $this->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
+        // 把文件名按照 . 分割为两部分
+        $filenameParts = explode('.', $filename);
+
+        // 把文件名的后缀替换为 label_md5 后缀
+        $filenameParts[0] .= $labelMd5Suffix;
+        $newFileName = implode('.', $filenameParts);
+
+        // 重命名 label_image_url
+        Helper::renameOssFile($filename, $newFileName);
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $newFileName,
+            'label_md5'       => $this->label_md5,
+        ]);
+
+        return $newFileName;
+    }
+
+    /**
+     * get label info for md5
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        $labelInfo = parent::getLabelInfoForMd5();
+
+        // 用户自定义渠道
+        if ($this->isUserDefinedChannelOrder()) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,
+            ];
+        }
+
+        return $labelInfo;
+    }
+
+    /**
+     * 获取Label
+     */
+    public function getLabel()
+    {
+        parent::getLabel();
     }
 
     protected function getBackendTaskMark()

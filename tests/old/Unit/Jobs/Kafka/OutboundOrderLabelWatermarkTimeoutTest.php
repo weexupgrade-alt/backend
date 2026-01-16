@@ -6,6 +6,7 @@ use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\OrderAddress;
 use App\OutboundOrder;
 use App\ShippingChannel;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
@@ -59,8 +60,13 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
+        $warehouse = Warehouse::find($order->warehouse_id);
+        $warehouse->id = 1;
+        $warehouse->save();
+        $order->warehouse_id = $warehouse->id;
+        $order->save();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -69,6 +75,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
@@ -122,8 +129,13 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
+        $warehouse = Warehouse::find($order->warehouse_id);
+        $warehouse->id = 1;
+        $warehouse->save();
+        $order->warehouse_id = $warehouse->id;
+        $order->save();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -132,6 +144,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
@@ -192,8 +205,13 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
+        $warehouse = Warehouse::find($order->warehouse_id);
+        $warehouse->id = 1;
+        $warehouse->save();
+        $order->warehouse_id = $warehouse->id;
+        $order->save();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -202,6 +220,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
         });
         $this->setPrivateValue($order, 'api', $shippingChannel);
 
@@ -264,7 +283,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
@@ -354,7 +373,7 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
         });
 
         $order = factory(OutboundOrder::class)->create([
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
 
         ]);
 

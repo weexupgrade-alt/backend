@@ -33,4 +33,8 @@ class VoidCarrier extends Carrier
     {
         return false;
     }
+
+    public function getLabelInfoForMd5()
+    {
+    }
 }

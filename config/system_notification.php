@@ -3,6 +3,180 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'a0544ef7-8c00-4171-aa66-50710ae32592',
+        'title' => [
+            'cn' => '2026至美通报价更新',
+            'en' => '2026 Zipto Price Update',
+        ],
+        'content' => [
+            'cn' => '尊敬的客户：<br>
+您好！<br><br>
+
+至美通2026年报价已更新，并将于2026年1月15日起正式生效。请您留意新的报价表，如有疑问或需进一步了解，请随时联系销售。<br><br>
+
+其中变动请贵司查收：<br>
+1.整体仓储费略微上升。<br>
+2.平台自提操作费不变，仅增加续件费。<br>
+3.FEDEX代发运费不变，有效期至上半年。<br>
+4.小包代发的运费略微上涨。<br>
+5.包材费种类和费用有所变动。<br><br>
+
+感谢您一直以来对至美通的信任与支持',
+            'en' => 'Dear Valued Customer,<br>
+Greetings!<br><br>
+
+The 2026 pricing for Zipto has been updated and will officially take effect from January 15, 2026. Please take note of the new price list. If you have any questions or require further clarification, please feel free to contact our sales team.<br><br>
+
+Please review the following changes:<br>
+1. Overall storage fees have increased slightly.<br>
+2. Platform self-pickup handling fees remain unchanged, with only an additional charge for extra pieces.<br>
+3. FEDEX drop shipping rates remain unchanged, valid until the first half of the year.<br>
+4. Parcel drop shipping rates have increased slightly.<br>
+5. There have been changes in the types and costs of packaging materials.<br><br>
+
+Thank you for your continued trust and support in Zipto.',
+        ],
+        'end_at' => '2026-03-01',
+    ],
+    [
+        'uuid' => 'a84cdbf8-6883-426b-9b99-46d81700f2c6',
+        'title' => [
+            'cn' => '美国马丁·路德·金纪念日放假通知',
+            'en' => 'U.S. Martin Luther King Jr. Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国马丁·路德·金纪念日至美通美国海外仓放假安排为：当地时间1月19日周一（北京时间1月20日周二）放假一天，与周末连休。<br><br>
+
+放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年01月06日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse on Martin Luther King Jr. Day is as follows: Closed for one day on Monday, January 19 (local time) / Tuesday, January 20 (Beijing time), forming a long weekend with the adjacent weekend.<br><br>
+
+During the holiday, Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations. Zipto\'s domestic office will operate as usual, and other regional overseas warehouses will maintain normal receiving and shipping. Pickup schedules for various channels are subject to the actual arrangements of the respective channel providers.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+January 6, 2026',
+        ],
+        'end_at' => '2026-01-21',
+    ],
+    [
+        'uuid' => 'ac024f61-492d-428b-9d91-4bef3fc24bd9',
+        'title' => [
+            'cn' => '关于WMS系统财务功能板块更新的公告',
+            'en' => 'Announcement Regarding the Update of the Financial Function Module in the WMS System',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为提升您的充值体验，我司已对WMS系统财务功能板块进行优化升级。本次升级旨在为您提供更高效、便捷的服务，主要更新如下：<br><br>
+
+1.新增自助线下充值<br>
+您通过线下转账后，可自行在WMS系统内登记充值信息并上传凭证。<br>
+操作路径：【财务管理】→【在线充值】→【线下充值】。财务审核后即可直接入账，无需再经由客服人工登记。<br><br>
+
+2.优化开票申请流程<br>
+您可在【财务管理】→【充值记录】中，点击“已充值”、“待开票”状态的业务直接填写信息并申请开票，流程更加简化。<br><br>
+
+3.线上充值流程不变<br>
+您可继续按原流程操作线上充值。<br><br>
+
+如操作时遇到问题，请联系沟通群内客服。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月29日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+To enhance your recharge experience, we have optimized and upgraded the financial function module of the WMS system. This upgrade aims to provide you with more efficient and convenient services. The main updates are as follows:<br><br>
+
+1. New Self-Service Offline Recharge<br>
+After making an offline transfer, you can now independently register recharge information and upload proof within the WMS system.<br>
+Operation path: [Financial Management] → [Online Recharge] → [Offline Recharge]. After financial review, the funds will be directly credited to your account, eliminating the need for manual registration by customer service.<br><br>
+
+2. Optimized Invoice Application Process<br>
+You can now click on transactions with the status "Recharged" or "Invoice Pending" in [Financial Management] → [Recharge Records] to directly fill in information and apply for an invoice, making the process more streamlined.<br><br>
+
+3. Online Recharge Process Remains Unchanged<br>
+You may continue to follow the original process for online recharge.<br><br>
+
+If you encounter any issues during operation, please contact customer service in the communication group.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 29, 2025',
+        ],
+        'end_at' => '2026-02-28',
+    ],
+    [
+        'uuid' => '8da7b0db-53d5-4495-9692-d7846e872ee5',
+        'title' => [
+            'cn' => '至美通圣诞·元旦放假通知',
+            'en' => 'Zipto Christmas & New Year Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+岁末将至，辞旧迎新。感谢您在这一年对至美通的支持与信任，我们期待在新的一年里继续与您并肩前行，共谱新篇。<br><br>
+
+美国海外仓圣诞节 (Christmas)、元旦节 (New Year\'s Day) 放假安排：<br>
+圣诞节：美国时间12月25日周四（北京时间12月26日周五）放假1天。<br>
+元旦节：美国时间2026年1月1日周四（北京时间1月2日周五）放假1天。<br>
+放假期间，至美通美国海外仓暂停收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+中国公司元旦节 (New Year\'s Day) 放假安排：<br>
+北京时间2026年1月1日（周四）至3日（周六）放假调休，共3天。<br>
+1月4日（周日）上班。<br>
+放假期间，至美通深圳、长沙、宁波、上海、郑州等地的仓库暂停收货。客服团队白天正常值班（北京时间9：00-17：00）、晚班暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月09日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+As the year draws to a close, we bid farewell to the old and welcome the new. Thank you for your support and trust in Zipto throughout the year. We look forward to continuing our journey with you in the new year and writing new chapters together.<br><br>
+
+Holiday Schedule for US Overseas Warehouses (Christmas & New Year\'s Day):<br>
+Christmas: Closed for 1 day on Thursday, December 25th (US Time) / Friday, December 26th (Beijing Time).<br>
+New Year\'s Day: Closed for 1 day on Thursday, January 1st, 2026 (US Time) / Friday, January 2nd, 2026 (Beijing Time).<br>
+During the holidays, Zipto\'s US overseas warehouses will suspend receiving and shipping operations. Pickup schedules for various channels are subject to the actual arrangements of the respective carriers.<br><br>
+
+Holiday Schedule for Chinese Company (New Year\'s Day):<br>
+Closed for 3 days from Thursday, January 1st to Saturday, January 3rd, 2026 (Beijing Time), with adjusted working days.<br>
+Work resumes on Sunday, January 4th.<br>
+During the holidays, Zipto\'s warehouses in Shenzhen, Changsha, Ningbo, Shanghai, Zhengzhou, and other locations will suspend receiving goods. The customer service team will maintain normal daytime shifts (Beijing Time 9:00-17:00), while the night shift will be suspended.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 09, 2025',
+        ],
+        'end_at' => '2026-01-06',
+    ],
+    [
         'uuid' => '6b9a8c50-1ae9-418d-b324-48f9d306c0c8',
         'title' => [
             'cn' => '美国感恩节放假通知',
@@ -52,7 +226,7 @@ November 11, 2025',
             'cn' => '尊敬的至美通客户：<br>
          您好，FedEx渠道将于2025/9/29-2026/1/18期间加收旺季附加费。其中超长/超重/异形包裹加收$6；超大件包裹加收$65；超渠道包裹加收$550。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
          至美通祝您工作顺利、生活愉快！',
-            'en' => 'Dear ZMT Customer:  <br>
+            'en' => 'Dear Zipto Customer:  <br>
           Greetings! FedEx will apply peak season surcharges from September 29, 2025, to January 18, 2026. The additional fees are as follows: $6 for oversized/overweight/irregular packages; $65 for oversized packages; and $550 for packages exceeding channel limits. Please be aware of these fee adjustments. For detailed pricing information, please contact your designated sales manager.  <br>
           Wishing you success in your work and a pleasant life!',
         ]
@@ -137,7 +311,7 @@ September 18, 2025',
 请您根据放假时间提前做好发货安排。<br>
 若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
 衷心感谢您的理解与支持！<br><br>
- 
+
 顺颂商祺<br>
 至美通供应链<br>
 2025年09月17日',
@@ -154,7 +328,7 @@ If you have any questions, please contact your Zipto sales manager.  <br>
 Thank you for your understanding and support!  <br><br>
 
 Best regards,  <br>
-Zipto Supply Chain <br> 
+Zipto Supply Chain <br>
 September 17, 2025',
         ],
         'end_at' => '2025-10-10',
@@ -177,7 +351,7 @@ September 17, 2025',
 请您根据放假时间提前做好发货安排。<br>
 若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
 衷心感谢您的理解与支持！<br><br>
- 
+
 顺颂商祺<br>
 至美通供应链<br>
 2025年08月15日',
@@ -194,7 +368,7 @@ If you have any questions, please contact your Zipto sales manager.  <br>
 We sincerely appreciate your understanding and support!  <br><br>
 
 Best regards,  <br>
-Zipto Supply Chain <br> 
+Zipto Supply Chain <br>
 August 15, 2025',
         ],
         'end_at' => '2025-09-04',
@@ -235,22 +409,22 @@ Best regards!',
         ],
         'content' => [
             'cn' => '尊敬的至美通客户： <br><br>
- 
+
 收到美国邮政通知，美国邮政渠道接口将于北京时间2025年08月11日22:00至23:00进行维护。如遇特殊情况时间有调整将另行通知。<br><br>
- 
+
 接口维护期间，将无法获取ZIPTO_EXP至美通快速小包和ZIPTO_EXP_PLUS至美通快速大包渠道单号（即无法成功确认对应渠道订单）。使用ERP做单的客户请暂停对应渠道的订单提交，直至维护结束。 <br><br>
- 
+
 请各位客户提前做好相关工作安排。如给您带来不便，敬请谅解。 <br><br>
- 
+
 若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
- 
+
 衷心感谢您的理解与支持！ <br><br>
- 
+
 顺颂商祺 <br><br>
- 
+
 至美通供应链 <br>
 2025年08月04日',
-            'en' => 'Dear Zipto Customer,  
+            'en' => 'Dear Zipto Customer,
 
 We have received notification from USPS that their interface will undergo maintenance from 22:00 to 23:00 (Beijing Time) on August 11, 2025. If there are any adjustments due to special circumstances, we will provide further updates accordingly.  <br><br>
 

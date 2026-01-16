@@ -13,13 +13,20 @@ use Illuminate\Support\Facades\Cache;
 
 trait HasPriceTable
 {
+    protected OutboundOrderPriceTableCacheService|null $cacheService = null;
+
     /**
      * 对于出库单，获得缓存的价格表
      */
     public function getCachedPriceTable(): ?array
     {
         try {
-            $cacheService = new OutboundOrderPriceTableCacheService();
+            if (!$this->cacheService) {
+                $cacheService = new OutboundOrderPriceTableCacheService();
+                $this->cacheService = $cacheService;
+            } else {
+                $cacheService = $this->cacheService;
+            }
             $cachedPriceTable = $cacheService->getCachedPriceTable($this->id);
 
             if ($cachedPriceTable) {
@@ -126,6 +133,11 @@ trait HasPriceTable
             return [
                 'error' => $e->getMessage(),
                 'code' => $e->getCode()
+            ];
+        } catch (\Exception $e) {
+            return [
+                'error' => "Can't not calculate price",
+                'code' => 0
             ];
         }
 

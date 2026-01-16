@@ -10,7 +10,7 @@ use App\InboundOrderWarehouseStorageBoxMap;
 use App\InventoryLog;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
@@ -70,7 +70,7 @@ class ReturnPlanEntryStoragesControllerTest extends FeatureTestCase
             'user_id' => $this->user->id,
             'price_table' => json_encode(['sum' => 0, 'items' => []])
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
         /**                 循环引用问题 end                       */

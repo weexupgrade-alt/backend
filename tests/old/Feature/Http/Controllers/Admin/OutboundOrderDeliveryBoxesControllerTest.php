@@ -5,7 +5,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Commodity;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\old\FeatureTestCase;
@@ -40,7 +40,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'state' => OutboundOrder::STATE_FINISHED
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'tracking_no' => $trackIngNumber,
             'order_id' => $bulkOutboundOrder->id
         ]);
@@ -48,7 +48,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'tracking_no' => $trackIngNumber,
-                    'label_image_url' => null,
+                    'label_image_url' => 'label-of-pdfs/ignore-label-test.png',
                     'base_shipping_charge' => null,
                     'weight' => 153.8,
                     'packing_material_id' => null,
@@ -135,7 +135,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
         $bulkCommodity = factory(Commodity::class)->create();
@@ -191,7 +191,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
 
@@ -232,7 +232,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'state' => OutboundOrder::STATE_FINISHED,
             'user_id' => 80000
         ]);
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
         foreach ($bodyList as $body) {
@@ -420,7 +420,7 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             'orderable_type' => OutboundOrder::class,
         ]);
 
-        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderDeliveryBox::class)->create([
+        $bulkOutboundOrderDeliveryBox = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
         $response = $this->adminSignIn()->json('POST', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/get-label');

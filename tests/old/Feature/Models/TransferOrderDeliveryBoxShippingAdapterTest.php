@@ -4,8 +4,8 @@ namespace Tests\Feature\Models;
 
 use App\Commodity;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\PackingMaterial;
 use App\ShippingOrder;
 use App\TransferOrderDeliveryBoxShippingAdapter;
@@ -40,10 +40,10 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
            'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -62,7 +62,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
             'is_transport' => true,
         ]);
         // 转运订单长宽高应该是硬编码的：61.0 * 45.7 * 40.6
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOrderTransport->id
         ]);
         $boxOrderTransport = new TransferOrderDeliveryBoxShippingAdapter($box, $bulkOrderTransport->getShippingChannel());
@@ -75,7 +75,7 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
         $packingMaterial = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOrderWithPackingMaterial->id,
             'packing_material_id' => $packingMaterial->id,
         ]);
@@ -89,10 +89,10 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
            'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -110,15 +110,47 @@ class TransferOrderDeliveryBoxShippingAdapterTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
         $order = new TransferOrderDeliveryBoxShippingAdapter($box, $bulkOutboundOrder->getShippingChannel());
         $this->assertEquals($order->calcVolume(), $order->height * $order->width * $order->length);
+    }
+
+    public function testLabelMd5()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $box = factory(OutboundOrderBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+        factory(OutboundOrderBoxItem::class)->create([
+            'box_id' => $box->id,
+            'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        $channel = $box->order->getShippingChannel();
+        $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
+        $api = $channel->getApiClassInstance($order);
+
+        // 三方支付
+        if ($box->isBillThirdParty()) {
+            $api->setBillThirdPartyInApi($box->order->order_type);
+        }
+        $res = $this->invokePrivateMethod($api, 'getLabelMd5Suffix');
+        $this->assertEquals('', $res);
+        $box->label_md5 = 'test-md5';
+        $box->save();
+        $order->label_md5 = $box->label_md5;
+        $res = $this->invokePrivateMethod($api, 'getLabelMd5Suffix');
+        $this->assertEquals('test-md5', $res);
     }
 }

@@ -2,11 +2,11 @@
 
 namespace App;
 
+use App\Services\Business\Inventory\CurrentWarehouse;
 use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
-use phpmock\functions\FixedDateFunction;
 
 /**
  * App\PackingMaterial
@@ -58,7 +58,13 @@ class PackingMaterial extends AppModel implements Auditable
 
     protected $appends = [
         'full_barcode',
-        'name'
+        'name',
+        'warehouse_stock'
+    ];
+
+    protected $hidden = [
+        'stocks',
+        'stock'
     ];
 
     public function getFullBarcodeAttribute()
@@ -88,5 +94,41 @@ class PackingMaterial extends AppModel implements Auditable
     public function getNameAttribute()
     {
         return $this->getNameByLanguage();
+    }
+
+    /**
+     * 包材库存关系
+     * 按仓库维度维护包材库存记录
+     */
+    public function stocks()
+    {
+        return $this->hasMany(PackingMaterialStock::class, 'packing_material_id');
+    }
+
+    public function stock()
+    {
+        return $this->hasOne(PackingMaterialStock::class, 'packing_material_id')
+            ->where('warehouse_id', Commodity::currentWarehouse());
+    }
+
+    public function getWarehouseStockAttribute()
+    {
+        $one = $this->getRelationValue('stock');
+        return (int)($one->quantity ?? 0);
+    }
+
+    protected static function booted()
+    {
+        static::created(function (PackingMaterial $material) {
+            // 创建包材库存记录
+            $warehouses = Warehouse::all();
+            foreach ($warehouses as $warehouse) {
+                PackingMaterialStock::create([
+                    'packing_material_id' => $material->id,
+                    'warehouse_id' => $warehouse->id,
+                    'quantity' => 0,
+                ]);
+            }
+        });
     }
 }

@@ -6,12 +6,17 @@ use App\Http\Controllers\Controller;
 
 class TemuController extends Controller
 {
+    // 一些特定的异常需要捕获后进行特殊处理，此处标明一些特殊异常的状态吗
+    public const TEMU_COMMODITY_EMPTY_EXCEPTION_CODE = 000101404;
+
     public const WAREHOUSE_LIST_ERROR = ['code' => '100001', 'msg' => 'The WAREHOUSE list is failed. Please double check and try again later.'];
     public const WAREHOUSE_SHIPPING_CHANNEL_LIST_ERROR = ['code' => '100002', 'msg' => 'The SHIPPING CHANNEL list is failed. Please double check and try again later.'];
     public const UN_SUPPORT_SHIPPING_CHANNEL = ['code' => '100051', 'msg' => 'The selected SHIPPING CHANNEL is not supported. Please double check.'];
     public const UN_SUPPORT_WAREHOUSES = ['code' => '100050', 'msg' => 'The selected WAREHOUSE is not supported. Please double check.'];
     public const COOPERATION_CREATE_ERROR = ['code' => '100005', 'msg' => 'cooperation_create_error'];
     public const COMMODITY_QUERY_FAILED = ['code' => '100007', 'msg' => 'Unable to locate the product info.'];
+    public const COMMODITY_OUTBOUND_QUERY_FAILED = ['code' => '100027', 'msg' => 'Unable to locate the outbound order info.'];
+
     public const COMMODITY_QUERY_FAILED_NEW = ['code' => '100006', 'msg' => 'Unable to locate the product info.'];
     public const INVENTORY_LIST_ERROR = ['code' => '100008', 'msg' => 'Product inventory info is not available.'];
     public const INVENTORY_CHANGE_LIST_ERROR = ['code' => '100009', 'msg' => 'Inventory history is not available.'];
@@ -19,6 +24,8 @@ class TemuController extends Controller
     public const DELIVERY_FEE_CALC_ERROR = ['code' => '100011', 'msg' => 'Shipping cost calculation failed. Please double check and try again later.'];
     public const ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'Order create failed. Please double check and try again later.'];
     public const BULK_ORDER_CREATE_ERROR = ['code' => '99', 'msg' => 'Bulk Order create failed. Please double check and try again later.'];
+    // 4.5接口 创建订单失败：商品不存在或者商品被禁用
+    public const BULK_ORDER_CREATE_ERROR_FOR_COMMODITY_EMPTY = ['code' => '99', 'msg' => 'Bulk order creation failed: Product does not exist or is disabled. Please try again later.'];
     public const ORDER_INFO_GET_FAILED = ['code' => '99', 'msg' => 'Order not found. Please double check.'];
     public const ORDER_NOT_FOUND = ['code' => '99', 'msg' => 'Order not found. Please double check.'];
     public const OUTBOUND_ORDER_FEE_NOT_FOUND = ['code' => '100012', 'msg' => 'Order not found. Please double check.'];

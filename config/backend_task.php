@@ -22,6 +22,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Inbound\InboundOr
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrderBoxExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Outbound\OutboundOrdersClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
@@ -30,16 +31,19 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Commodity\Commoditi
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
-use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderBulkPrintLabels;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Financial\FinancialTransactionsExcelWriter;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\StatementRefundExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\StatementRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SpecialRefundExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SpecialRefundReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\Host\FinancialTransaction\SurchargeReader;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\Host\FinancialTransaction\SurchargeExcelReader;
 use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkBatchOutboundOrderPrintLabels;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrdersDelete;
-use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
@@ -102,13 +106,6 @@ return [
             },
         ],
 
-        BTaskAdminBulkOutboundOrdersDelete::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrdersDelete::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-orders-delete.name');
-            },
-        ],
-
         BTaskBulkWarehouseEntriesDelete::TYPE => [
             'class' => BTaskBulkWarehouseEntriesDelete::class,
             'name' => function () {
@@ -139,12 +136,6 @@ return [
                 return Helper::trans('backend-task.admin-bulk-transport-storage-history-charge.name');
             },
         ],
-        BTaskAdminBulkPutCommodityBatchCharge::TYPE => [
-            'class' => BTaskAdminBulkPutCommodityBatchCharge::class,
-            'name' => function () {
-                return Helper::trans('backend-task.admin-bulk-put-commodity-batch-charge.name');
-            },
-        ],
         BTaskCreateManifests::TYPE => [
             'class' => BTaskCreateManifests::class,
             'name'  => function () {
@@ -157,28 +148,10 @@ return [
                 return Helper::trans('backend-task.admin-batch-outbound-order-print-labels.name');
             },
         ],
-        BTaskAdminBulkOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-outbound-order-print-labels.name');
-            },
-        ],
         BTaskAdminBulkOutboundOrderGetLabels::TYPE => [
             'class' => BTaskAdminBulkOutboundOrderGetLabels::class,
             'name'  => function () {
                 return Helper::trans('backend-task.admin-bulk-outbound-order-get-labels.name');
-            },
-        ],
-        BTaskAdminBatchOutboundOrderBulkPrintLabels::TYPE => [
-            'class' => BTaskAdminBatchOutboundOrderBulkPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-batch-outbound-order-bulk-print-labels.name');
-            },
-        ],
-        BTaskAdminBulkBatchOutboundOrderPrintLabels::TYPE => [
-            'class' => BTaskAdminBulkBatchOutboundOrderPrintLabels::class,
-            'name'  => function () {
-                return Helper::trans('backend-task.admin-bulk-batch-outbound-order-print-labels.name');
             },
         ],
         BTaskRobotWarehouseEntryPutawayJobConfirm::TYPE => [
@@ -362,6 +335,12 @@ return [
                 return Helper::trans('backend-task.inbound-order-show-excel-writer.name');
             },
         ],
+        FinancialTransactionsExcelWriter::TYPE => [
+            'class' => FinancialTransactionsExcelWriter::class,
+            'name' => function () {
+                return Helper::trans('backend-task.financial-transactions-excel-writer.name');
+            },
+        ],
         OutboundOrdersExcelReader::TYPE  => [
             'class'  => OutboundOrdersExcelReader::class,
             'name'   => function () {
@@ -418,6 +397,39 @@ return [
             },
             'reader' => ReturnPlanEntryReader::class
         ],
+        SpecialRefundExcelReader::TYPE  => [
+            'class'  => SpecialRefundExcelReader::class,
+            'name'   => function () {
+                return Helper::trans('backend-task.financial-transaction-special-refund-excel-reader.name');
+            },
+            'reader' => SpecialRefundReader::class,
+        ],
+        StatementRefundExcelReader::TYPE  => [
+            'class'  => StatementRefundExcelReader::class,
+            'name'   => function () {
+                return Helper::trans('backend-task.financial-transaction-statement-refund-excel-reader.name');
+            },
+            'reader' => StatementRefundReader::class,
+        ],
+        SurchargeExcelReader::TYPE  => [
+            'class'  => SurchargeExcelReader::class,
+            'name'   => function () {
+                return Helper::trans('backend-task.financial-transaction-surcharge-excel-reader.name');
+            },
+            'reader' => SurchargeReader::class,
+        ],
+        ChargeOrderClientExcelWriter::TYPE => [
+            'class' => ChargeOrderClientExcelWriter::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.charge-order-client-excel-writer.name');
+            },
+        ],
+        ChargeOrderExcelWriter::TYPE => [
+            'class' => ChargeOrderExcelWriter::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.charge-order-excel-writer.name');
+            },
+        ],
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -428,6 +440,8 @@ return [
         CommoditiesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
         InboundOrderShowExcelWriter::TYPE,
+        FinancialTransactionsExcelWriter::TYPE,
+        ChargeOrderExcelWriter::TYPE,
         //client
         CommoditiesExcelWriter::TYPE,
         ClientInboundOrderExcelWriter::TYPE,
@@ -438,6 +452,7 @@ return [
         ClientUserStatementsExcelWriter::TYPE,
         InventoryLogExcelWriter::TYPE,
         OutboundOrderBoxExcelWriter::TYPE,
+        ChargeOrderClientExcelWriter::TYPE,
         //import
         OutboundOrdersExcelReader::TYPE,
         CommodityExcelReader::TYPE,

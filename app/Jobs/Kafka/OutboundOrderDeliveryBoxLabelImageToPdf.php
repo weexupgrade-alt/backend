@@ -45,8 +45,8 @@ class OutboundOrderDeliveryBoxLabelImageToPdf extends KafkaJob implements Should
 
         $deliveryBoxId = $this->data->ids;
 
-        /** @var \App\OutboundOrderDeliveryBox $box  */
-        $box = \App\OutboundOrderDeliveryBox::find($deliveryBoxId);
+        /** @var \App\OutboundOrderBox $box  */
+        $box = \App\OutboundOrderBox::find($deliveryBoxId);
 
         if ($box == null) {
             $log .= 'box not found ,';
@@ -56,6 +56,16 @@ class OutboundOrderDeliveryBoxLabelImageToPdf extends KafkaJob implements Should
                 'message' => $log
             ]), 400);
         }
+
+        // 用分发时传递的 labelMd5Suffix 来验证，避免事务未提交时查不到最新的值
+        $box->label_md5 = $this->data->labelMd5Suffix;
+
+        // 保存 label_change_logs
+        $box->labelChangeLogs()->create([
+            'change_type' => 'getlabel',
+            'label_md5' => $box->label_md5,
+            'label_image_url' => $this->data->result->files[0]->oss,
+        ]);
 
         $box->label_image_url = $this->data->result->files[0]->oss;
         $box->save();

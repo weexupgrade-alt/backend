@@ -57,7 +57,6 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
     use StateMachine;
 
     protected $appends = [
-        'transfer_container_id',
     ];
 
     protected $fillable = [

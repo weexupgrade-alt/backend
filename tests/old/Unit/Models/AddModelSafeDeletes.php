@@ -13,7 +13,7 @@ use App\InboundOrderBoxItem;
 use App\InboundOrderStocktakeItem;
 use App\InventoryLog;
 use App\Manifest;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Models\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotTote;
@@ -29,10 +29,10 @@ use App\Models\WarehouseStorageTaskLog;
 use App\Models\WarehouseStorageTransferLogs;
 use App\OrderAddress;
 use App\OrderItem;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
-use App\OutboundOrderDeliveryTempBox;
-use App\OutboundOrderDeliveryTempItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
+use App\OutboundOrderTempBox;
+use App\OutboundOrderTempItem;
 use App\PackingMaterial;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
@@ -79,11 +79,11 @@ class AddModelSafeDeletes extends UnitTestCase
             WarehouseStorageTransferLogs::class,
 
             ChargeOrder::class,
-            OutboundOrderDeliveryBoxItem::class,
-            OutboundOrderDeliveryBox::class,
-            OutboundOrderDeliveryItemNewBarcode::class,
-            OutboundOrderDeliveryTempBox::class,
-            OutboundOrderDeliveryTempItem::class,
+            OutboundOrderBoxItem::class,
+            OutboundOrderBox::class,
+            OutboundOrderItemNewBarcode::class,
+            OutboundOrderTempBox::class,
+            OutboundOrderTempItem::class,
             OrderAddress::class,
             OrderItem::class,
             ReturnPlanEntryBoxItem::class,

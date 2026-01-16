@@ -47,6 +47,9 @@
     </UndefinedThisPropertyAssignment>
   </file>
   <file src="app/ChargeOrder.php">
+    <UndefinedClass occurrences="1">
+      <code>\Route</code>
+    </UndefinedClass>
     <InvalidScalarArgument occurrences="2">
       <code>$amount</code>
       <code>$this-&gt;getServiceFeeAmount($amount, $serviceFeeRate)</code>
@@ -369,11 +372,6 @@
     <UndefinedClass occurrences="1">
       <code>\DB</code>
     </UndefinedClass>
-  </file>
-  <file src="app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
   </file>
   <file src="app/Console/Commands/Sys/Charge/TransportStorageHistoryMakeSchedules.php">
     <MissingDocblockType occurrences="1">
@@ -2002,11 +2000,6 @@
       <code>$this-&gt;trackUrl</code>
     </UndefinedThisPropertyAssignment>
   </file>
-  <file src="app/OutboundOrderDeliveryItem.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
-  </file>
   <file src="app/OutboundOrderPickingBatch.php">
     <UndefinedMagicPropertyFetch occurrences="7">
       <code>$backLog-&gt;container_id</code>
@@ -2807,5 +2800,25 @@
    <TooManyArguments occurrences="1">
       <code>select</code>
     </TooManyArguments>
+  </file>
+  <file src="app/Models/FinancialTransaction.php">
+    <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
+   <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
+    <InvalidArgument occurrences="1">
+      <code>request('perPage', 50)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
+    <UndefinedClass occurrences="1">
+      <code>\Auth</code>
+    </UndefinedClass>
   </file>
 </files>

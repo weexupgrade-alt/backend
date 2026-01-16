@@ -5,7 +5,7 @@ namespace Tests\old\Unit\Jobs\Kafka;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\User;
@@ -86,6 +86,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
+            'labelMd5Suffix' => '',
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -133,6 +134,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
+            'labelMd5Suffix' => '',
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -168,6 +170,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'ids' => $outboundOrder->id,
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
+            'labelMd5Suffix' => '',
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -231,7 +234,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'boxCount' => 1,
         ];
 
-        \App\OutboundOrderDeliveryBox::unsetEventDispatcher();
+        \App\OutboundOrderBox::unsetEventDispatcher();
 
         $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
@@ -261,7 +264,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
         $bulkOutboundOrder = factory(OutboundOrder::class)->create();
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_SORT;
         $bulkOutboundOrder->save();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
         $originParams = [];
@@ -282,6 +285,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $bulkOutboundOrder->orderId,
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
+            'labelMd5Suffix' => '',
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $job->handle();

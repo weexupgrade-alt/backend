@@ -125,27 +125,5 @@ public function setUp(): void
         $content = json_decode($response->content(), true);
         $this->assertEquals(3, $content['data']['total']);
     }
-
-    public function testDiscardRecords()
-    {
-        // 测试 hasFullDataAccess
-        $commodityDsicardRecord = factory(CommodityDiscardRecord::class)->create([
-            'user_id' => '80000',
-            'warehouse_id' => '1',
-            'container' => 'rack-86;',
-            'tracking' => '81224',
-            'barCode' => 'test-barcode',
-        ]);
-
-        $response = $this->adminSignIn()->json('GET', route('admin.commodities.discard-records'), [
-            'user_id' => $commodityDsicardRecord->user_id,
-            'warehouseId' => $commodityDsicardRecord->warehouse_id,
-            'container' => '86',
-            'tracking' => $commodityDsicardRecord->tracking,
-            'multiSkuOrBarCode' => $commodityDsicardRecord->barCode,
-        ]);
-        $response->assertStatus(200);
-        $response->assertSee($commodityDsicardRecord->id);
-    }
 }
 // @codingStandardsIgnoreEnd

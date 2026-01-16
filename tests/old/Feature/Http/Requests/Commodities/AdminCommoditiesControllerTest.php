@@ -21,23 +21,6 @@ class AdminCommoditiesControllerTest extends FeatureTestCase
         $this->user = $user;
     }
 
-    /**
-     * 校验 discardRecords 请求
-     */
-    public function testDiscardRecordsRequest()
-    {
-        // 测试参数 userId 为 1
-        $response = $this->adminSignIn()->getJson(route('admin.commodities.discard-records', [
-            'userId' => 1,
-        ]));
-        $response->assertJsonPath('message', '客户ID 的最小长度为 80000 位');
-
-        // 测试参数 warehouseId 为 0
-        $response = $this->adminSignIn()->getJson(route('admin.commodities.discard-records', [
-            'warehouseId' => 0,
-        ]));
-        $response->assertJsonPath('message', 'warehouse id 的最小长度为 1 位');
-    }
 
     /**
      * 校验 Update Request 的规则

@@ -22,6 +22,13 @@ class DiscardRecordsRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'queryDateRange' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
+                },
+            ],
         ];
         return array_merge(
             $rules,

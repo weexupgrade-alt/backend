@@ -61,7 +61,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
         $commodity = factory(Commodity::class)->create(['user_id' => $this->userId]);
         $commodity2 = factory(Commodity::class)->create(['user_id' => $this->userId]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -106,7 +107,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -152,7 +154,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
         ]);
         // 生成一个渠道
         $warehouseShippingChannel = factory(WarehouseShippingChannel::class)->create(['warehouse_id' => $warehouse->id, 'channel_key' => 'ZIPTO_HD_LTL']);
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -203,7 +206,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -249,7 +253,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -293,7 +298,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -337,7 +343,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -380,7 +387,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],
@@ -425,7 +433,8 @@ class AsyncWriterCheckDataTest extends FeatureTestCase
             'currency' => Warehouse::CURRENCY_CAD,
         ]);
 
-        $response = $this->post(
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post(
             '/async-check-data',
             [
                 'id' => $createBackendTask['id'],

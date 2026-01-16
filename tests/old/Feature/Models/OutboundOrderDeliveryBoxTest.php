@@ -7,8 +7,8 @@ use App\Exceptions\LogicException;
 use App\Jobs\Kafka\OutboundOrderDeliveryBoxLabelImageToPdf;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\PackingMaterial;
 use App\Services\Internal\Logistics\FedExLarge;
 use App\User;
@@ -49,12 +49,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
            'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -72,12 +72,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -97,12 +97,12 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
         $weightInTable = 12345;
 
         $packing = factory(PackingMaterial::class)->create();
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'weight' => $weightInTable,
             'packing_material_id' => $packing->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -134,7 +134,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'PAC_SS',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
@@ -155,7 +155,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
 
@@ -169,6 +169,59 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
                 'labelUrl' => $this->faker->word(),
                 'trackingNumber' => $this->faker->word(),
             ]);
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->twice()->andReturn($labelInfo);
         });
 
         $this->setPrivateValue($box, 'api', $api);
@@ -192,7 +245,7 @@ class OutboundOrderDeliveryBoxTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $outboundOrder->id,
         ]);
 

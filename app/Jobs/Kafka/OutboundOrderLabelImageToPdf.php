@@ -57,6 +57,16 @@ class OutboundOrderLabelImageToPdf extends KafkaJob implements ShouldQueue
             ]), 400);
         }
 
+        // 用分发时传递的 labelMd5Suffix 来验证，避免事务未提交时查不到最新的值
+        $order->label_md5 = $this->data->labelMd5Suffix;
+
+        // 保存 label_change_logs
+        $order->labelChangeLogs()->create([
+            'change_type' => 'getlabel',
+            'label_md5' => $order->label_md5,
+            'label_image_url' => $this->data->result->files[0]->oss,
+        ]);
+
         $order->label_image_url = $this->data->result->files[0]->oss;
         $order->save();
 

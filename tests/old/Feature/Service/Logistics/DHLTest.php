@@ -234,6 +234,25 @@ class DHLTest extends FeatureTestCase
     }
 
     /**
+     * 测试 getPackageId saveOrder 参数是否生效
+     * 也就是直接 国家 对应到价格表
+     */
+    public function testDHLGetPackageIdSuccess()
+    {
+        $order = $this->createDHLOrder('DHL_PARCEL_INT_DIRECT_PLT', 30, "AU");
+        $api = $order->getChannelApi();
+
+        $res = $this->invokePrivateMethod($api, 'getPackageId', [false]);
+        $this->assertNotNull($res);
+        $this->assertNull($order->refresh()->dhl_packing_is_closeout);
+
+        $res = $this->invokePrivateMethod($api, 'getPackageId');
+        $this->assertNotNull($res);
+        $this->assertNotNull($order->refresh()->dhl_packing_request_id);
+        $this->assertFalse($order->refresh()->dhl_packing_is_closeout);
+    }
+
+    /**
      * 测试CA情况下的 DHL_PARCEL_INT_DIRECT_PLT 渠道价格
      * 如果是CA 还需要通过 postal_code 进一步确定分区
      */

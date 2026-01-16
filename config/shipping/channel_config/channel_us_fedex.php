@@ -27,7 +27,7 @@ return [
             'requiredMeta' => ['service'],
             'switch' => [
                 [
-                    'class' => ['App\BulkOutboundOrder', 'App\OutboundOrder'],
+                    'class' => ['App\OutboundOrder'],
                     'users' => ['*'],
                     // 随机返回接口；random随机；percent百分比概率
                     'rule' => 'percent',
@@ -46,7 +46,7 @@ return [
         'vol_weight_parameter' => 7000,
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
-        'use_remote_zone' => 'true',
+        'has_block_area' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
             'zonea' => 6.5,
@@ -116,7 +116,7 @@ return [
             'remote_extra_price',
             'remote_extra_table',
             'tracking_url',
-            'use_remote_zone',
+            'has_block_area',
             'use_warehouse_zone',
             'vol_weight_parameter',
             'weight_limit',
@@ -150,7 +150,7 @@ return [
         'vol_weight_parameter' => 8000,
         'zone_table' => 'fedex_zone',
         'use_warehouse_zone' => 'true',
-        'use_remote_zone' => 'true',
+        'has_block_area' => 'true',
         'remote_extra_table' => 'fedex_zone',
         'remote_extra_price' => [
             'zonea' => 3.5,
@@ -218,7 +218,7 @@ return [
             'remote_extra_price',
             'remote_extra_table',
             'tracking_url',
-            'use_remote_zone',
+            'has_block_area',
             'use_warehouse_zone',
             'vol_weight_parameter',
             'weight_limit',

@@ -463,7 +463,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
 
@@ -586,7 +586,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order2 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
 
@@ -688,7 +688,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         $order1 = factory(OutboundOrder::class)->create([
             'user_id' => $userId,
             'batch_id' => $batchOutboundOrder->id,
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
             'warehouse_id' => 1,
         ]);
         $order1->state = OutboundOrder::STATE_WAITING_FOR_SORT;
@@ -745,6 +745,9 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'ZIPTO_EXP',
             'warehouse_id' => 1,
             'stock_sufficiency' => true,
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
         ]);
         $order->label_image_url = "/label-of-images/2023/10/label-image-of-3197-" . $order->orderId; //未打水印
         $order->changeState(OutboundOrder::STATE_WAITING_FOR_SORT);

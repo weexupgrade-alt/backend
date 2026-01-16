@@ -1,5 +1,5 @@
 <?php
-
+// @phpcs:ignoreFile
 namespace App\Services\Business\Payment;
 
 use App\ChargeOrder;
@@ -48,11 +48,7 @@ class PaymentService
      */
     public function getChargeOrderId(int $userId): string
     {
-        $today = date('ymd');
-        $namespace = self::INCREMENTER_NAMESPACE . $userId . $today;
-        $padLength = Incrementer::padLength(4);
-        $id = str_pad(Incrementer::nextVal($namespace), $padLength, '0', STR_PAD_LEFT);
-        $this->chargeOrderId = $today . $userId . $id;
+        $this->chargeOrderId = ChargeOrder::getChargeOrderId($userId);
         return $this->chargeOrderId;
     }
 
@@ -78,6 +74,8 @@ class PaymentService
             'payment_id' => $this->chargeOrderId,                       //支付平台充值唯一ID
             'current_exchange_rate' => $this->currentExchangeRate,      //入账金额到支付金额转换汇率
             'payment_amount_currency' => $this->paymentAmountCurrency,  //充值支付金额提交给支付平台对应币种（汇聚为人民币）
+            'creator_id' => $userId,                                     //创建人ID
+            'creator_type' => \App\User::class,
         ]);
         $accountChargeOrder->save();
         return $accountChargeOrder;
@@ -125,7 +123,7 @@ class PaymentService
             $orderCharge->actual_deposit_amount = $orderCharge->getActualDepositAmount($orderCharge->amount, $orderCharge->service_fee_rate);//实际入账金额
             $orderCharge->save();
 
-            $orderCharge->pay($payRemark);
+            $orderCharge->pay('线上充值：' . $payRemark);// @codingStandardsIgnoreLine
         });
     }
 

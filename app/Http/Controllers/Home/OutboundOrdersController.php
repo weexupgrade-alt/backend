@@ -25,7 +25,7 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderBillToThirdReader;
@@ -40,8 +40,10 @@ use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWr
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersDelete;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\ShippingOrder;
@@ -156,7 +158,6 @@ class OutboundOrdersController extends BaseController
         $queryMultiOrderId = $request->input('queryMultiOrderId');
         $currentState = $request->input('currentState');
         $queryChannel = $request->input('queryChannel');
-        $queryDateRange = $request->input('queryDateRange');
         $queryRefNo = $request->input('queryRefNo');
         $queryTrackingStatus = $request->input('queryTrackingStatus', null);
         $queryIsMultiOrder = $request->input('queryIsMultiOrder');
@@ -173,8 +174,6 @@ class OutboundOrdersController extends BaseController
 
         $isOutOfStock = $request->input('isOutOfStock', null);
 
-        // 精准查询移除时间限制
-        $removeTime = false;
         $this->user = \auth()->user();
         $ordersQuery = OutboundOrder::query()
             ->where('user_id', \auth()->id())
@@ -196,7 +195,6 @@ class OutboundOrdersController extends BaseController
 
         if ($ids && $exportExcel) {
             $ordersQuery->whereIn('id', explode(',', $ids));
-            $removeTime = true;
         }
 
         if ($orderType) {
@@ -221,45 +219,38 @@ class OutboundOrdersController extends BaseController
                 ->where('delivery_info', $queryTrackingStatus);
         }
 
-        // 默认时间查询范围
-        $from = Carbon::now()->subMonths(3)->startOfDay();
-        $to = Carbon::now()->endOfDay();
-        $startDate = $from->toDateString();
-        $endDate = $to->toDateString();
-
         // 订单号 或 跟踪号查询
         if ($queryMultiOrderId) {
             $ordersQuery->byOrderIdOrTrackingNo($queryMultiOrderId, $this->user->id);
-            $removeTime = true;
         }
 
         if ($queryRefNo) {
             $ordersQuery->refNo($queryRefNo, $this->user->id);
-            $removeTime = true;
         }
 
         if ($queryContactName) {
             $ordersQuery->contactName($queryContactName, $this->user->id);
-            $removeTime = true;
         }
 
         if ($SKU) {
-            $removeTime = true;
-            $ordersQuery->bySKU($SKU);
+            $ordersQuery->bySKU($SKU, null, null, $this->user->id);
         }
 
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryMultiOrderId', 'queryRefNo', 'queryContactName'], ['SKU']);
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                    throw new LogicException(Helper::trans('outbound-orders.deal-common-queries.time-range-exceeded'));
-                }
-            }
-            $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
+        if ($ids && $exportExcel) {
+            $shouldApply = false;
+            $exportFrom = null;
+            $exportTo = null;
         }
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('outbound_orders.created_at', [$indexFrom, $indexTo]);
+        }
+
+        $startDate = $indexFrom ? $indexFrom->toDateString() : null;
+        $endDate = $indexTo ? $indexTo->toDateString() : null;
 
 
         if ($currentState == 'confirmed') {
@@ -282,7 +273,17 @@ class OutboundOrdersController extends BaseController
             'startDate' => $startDate,
             'endDate' => $endDate,
         ];
-        return [$ordersQuery, $returnParams, $removeTime];
+        return [
+            $ordersQuery,
+            $returnParams,
+            [
+                'indexFrom' => $indexFrom,
+                'indexTo' => $indexTo,
+                'exportFrom' => $exportFrom,
+                'exportTo' => $exportTo,
+                'applyIndex' => $shouldApply,
+            ],
+        ];
     }
 
     /**
@@ -293,22 +294,18 @@ class OutboundOrdersController extends BaseController
     {
         $exportExcel = $request->input('exportExcel', false);
         $ids = $request->input('ids', null);
-        $queryDateRange = $request->input('queryDateRange');
 
         $isQueryWarehouse = false;
         if (!$exportExcel || ($exportExcel && !$ids)) {
             $isQueryWarehouse = true;
         }
-        list($ordersQuery, $qParams, $removeTime) = $this->dealCommonQueries($request, $isQueryWarehouse);
+        list($ordersQuery, $qParams, $timeRanges) = $this->dealCommonQueries($request, $isQueryWarehouse);
         $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'boxes.packingMaterial', 'boxes.items.commodity']);
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            // 导出范围与查询范围统一为3个月内
-            if (!$queryDateRange && !$removeTime) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $ordersQuery->whereBetween('outbound_orders.created_at', [$from, $to]);
+            if (!empty($timeRanges['exportFrom']) && !empty($timeRanges['exportTo'])) {
+                $ordersQuery->whereBetween('outbound_orders.created_at', [$timeRanges['exportFrom'], $timeRanges['exportTo']]);
             }
             if ($request->input('getIds') === true) { // 获取 订单 IDS 用于大批量出库单导出
                 return $ordersQuery;
@@ -644,8 +641,10 @@ class OutboundOrdersController extends BaseController
                 $order->update($orderData);
                 $order->shipTo->update($addressData);
 
-                $order->items()->each(function ($item) {
-                    $item->delete();
+                $order->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
 
                 foreach ($items as $item) {
@@ -705,11 +704,15 @@ class OutboundOrdersController extends BaseController
 
                 $order->save();
 
-                $order->boxes()->each(function ($box) {
-                    $box->delete();
+                $order->boxes()->chunkById(1000, function ($boxes) {
+                    foreach ($boxes as $box) {
+                        $box->delete();
+                    }
                 });
-                $order->items()->each(function ($item) {
-                    $item->delete();
+                $order->items()->chunkById(1000, function ($items) {
+                    foreach ($items as $item) {
+                        $item->delete();
+                    }
                 });
 
                 if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {
@@ -758,6 +761,13 @@ class OutboundOrdersController extends BaseController
 
         if (!$originOrder->canDuplicate()) {
             throw new LogicException(Helper::trans('outbound-orders.duplicate.unsupported-order-type', ['type' => $originOrder->order_type]));
+        }
+
+        // 检查原订单所在仓库与当前登录仓库是否一致
+        try {
+            WarehouseAcl::validateOrderWarehouseOwnership($originOrder->warehouse_id);
+        } catch (LogicException $th) {
+            throw new LogicException(Helper::trans('outbound-orders.duplicate.warehouse-mismatch'), 422);
         }
 
         if ($originOrder->isSmallOrder()) {
@@ -1353,7 +1363,7 @@ class OutboundOrdersController extends BaseController
         }
         $boxIds = $order->boxes->pluck('id')->toArray();
         /** @var mixed $boxes */
-        $boxes = OutboundOrderDeliveryBox::query()
+        $boxes = OutboundOrderBox::query()
             ->whereIn('id', $boxIds)
             ->with([
                 'items.commodity',
@@ -1632,7 +1642,7 @@ class OutboundOrdersController extends BaseController
 
                 // 如果有boxId，说明是通过box级别的tracking_no找到的，需要更新box
                 if ($boxId) {
-                    $box = OutboundOrderDeliveryBox::query()
+                    $box = OutboundOrderBox::query()
                         ->where('id', $boxId)
                         ->first();
                     if ($box->order->state !== OutboundOrder::STATE_DRAFT) {
@@ -1646,6 +1656,12 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 对于box级别的label，更新box的label_image_url
+                    // label 转存 client 端，草稿状态批量上传  label, 从 label 中提取 tracking_no 前端上传文件提交文件名
+
+                    if ('label_image' === $parseResult['fileType']) {
+                        $filename = $box->renameLabelImageUrl($filename);
+                    }
+
                     $box->$urlField = $filename;
                     $box->save();
 
@@ -1686,6 +1702,11 @@ class OutboundOrdersController extends BaseController
                     }
 
                     // 成功匹配，保存文件名到对应字段
+                    // label 转存 client 端，草稿状态批量上传  label, 从 label 中提取 tracking_no 前端上传文件提交文件名
+                    if ('label_image' === $parseResult['fileType']) {
+                        $filename = $matchedOrder->renameLabelImageUrl($filename);
+                    }
+
                     $matchedOrder->$urlField = $filename;
                     $matchedOrder->save();
 
@@ -1782,7 +1803,7 @@ class OutboundOrdersController extends BaseController
             }
 
             // 如果订单级别找不到，再查找box级别的tracking_no（批量中转订单）
-            $box = OutboundOrderDeliveryBox::query()
+            $box = OutboundOrderBox::query()
                 ->where('tracking_no', $trackingNo)
                 ->whereHas('order', function ($query) {
                     $query->where('user_id', Auth::id())

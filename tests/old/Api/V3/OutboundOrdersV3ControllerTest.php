@@ -11,7 +11,7 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
@@ -653,7 +653,7 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
                     ]
                 ],
 
-            "labelImageFileBase64" => 'https://cdn-assets.iannil.net/images/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg',
+            "labelImageFileBase64" => base64_encode(file_get_contents(base_path('tests/files/VyBfFbzjgccU4bXFpWjxqjnCnDaP3qSDCkBO8gGo.jpeg'))),
             "trackingNumber"       => "123456789",
             "packageType"          => "plastic",
             'reference1' => '987654321',
@@ -932,7 +932,12 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'warehouse_id' => 1,
             'order_type' => OutboundOrder::TYPE_TRANSFER
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id,
+        ]);
+
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
             'tracking_no' => '123456789',
         ]);
@@ -948,6 +953,15 @@ class OutboundOrdersV3ControllerTest extends FeatureTestCase
             'otherFileBase64' => $this->testPDFBase64,
         ]);
         $response->assertStatus(200);
+        Helper::deleteOssFile($box->refresh()->getRawOriginal('label_image_url'));
+
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_type' => OutboundOrderBox::class,
+            'orderable_id' => $box->id,
+            'change_type' => 'getlabel',
+            'label_image_url' => $box->getRawOriginal('label_image_url'),
+            'label_md5' => $box->label_md5,
+        ]);
 
         $response = $this->withHeaders([
             'Authorization' => 'Bearer ' . $this->user->api_token

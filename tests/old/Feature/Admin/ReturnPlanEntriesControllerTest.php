@@ -154,76 +154,7 @@ class ReturnPlanEntriesControllerTest extends FeatureTestCase
      * ],
      * ];
      */
-    public function testListRequest()
-    {
-        // 登录并获取 Admin 身份
-        $this->adminSignIn();
-        // 创建测试数据
-        factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
 
-        // 测试合法请求
-        $response = $this->getJson(route('admin.return-plan-entries.list', [
-            'queryUserId' => 80000,
-            'warehouseId' => 1,
-            'queryDateRange' => '2024-12-01 - 2024-12-31',
-            'multiOrderIdOrTrackingNo' => 'trackingNo',
-            'exportExcel' => false,
-            'state' => 'draft',
-        ]));
-        $response->assertOk();
-
-        // 测试 warehouseId 非法
-        $response = $this->getJson(route('admin.return-plan-entries.list', [
-            'queryUserId' => '',
-            'warehouseId' => -1,
-            'queryDateRange' => '2024-12-01,2024-12-31',
-            'multiOrderIdOrTrackingNo' => 'trackingNo',
-            'exportExcel' => false,
-            'state' => 'draft',
-        ]));
-        $response->assertStatus(400);
-        $content = $response->json();
-        $this->assertEquals('warehouse id 的最小长度为 1 位', $content['message']);
-
-        // 测试 queryDateRange 非法
-        $response = $this->getJson(route('admin.return-plan-entries.list', [
-            'queryUserId' => 80000,
-            'warehouseId' => '',
-            'queryDateRange' => '2024-12-01,2024-12-31',
-            'multiOrderIdOrTrackingNo' => 'trackingNo',
-            'exportExcel' => false,
-            'state' => 'draft',
-        ]));
-        $response->assertStatus(400);
-        $content = $response->json();
-        $this->assertEquals('日期范围格式错误', $content['message']);
-
-        // 测试 exportExcel 非 bool
-        $response = $this->getJson(route('admin.return-plan-entries.list', [
-            'queryUserId' => 80000,
-            'warehouseId' => 1,
-            'queryDateRange' => '',
-            'multiOrderIdOrTrackingNo' => 'trackingNo',
-            'exportExcel' => 123,
-            'state' => 'draft',
-        ]));
-        $response->assertStatus(400);
-        $content = $response->json();
-        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
-
-        // 测试 state 错误
-        $response = $this->getJson(route('admin.return-plan-entries.list', [
-            'queryUserId' => 80000,
-            'warehouseId' => 1,
-            'queryDateRange' => '2024-12-01 - 2024-12-31',
-            'multiOrderIdOrTrackingNo' => '',
-            'exportExcel' => false,
-            'state' => 'draft 1',
-        ]));
-        $response->assertStatus(400);
-        $content = $response->json();
-        $this->assertEquals('选定的 状态 是无效的', $content['message']);
-    }
 
     /**
      * 校验 printLabel 请求

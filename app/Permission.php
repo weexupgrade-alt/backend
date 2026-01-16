@@ -1,5 +1,6 @@
 <?php
 
+// phpcs:ignoreFile
 namespace App;
 
 class Permission
@@ -11,6 +12,7 @@ class Permission
 
     public static function home_permissions()
     {
+        Helper::deprecatedLog("home_permissions");
         return [
             [
                 'key' => 'bulk-service',
@@ -46,7 +48,7 @@ class Permission
                     ]
                 ]
             ],
-            static::resource_permission(BulkOutboundOrder::class, ['index', 'create']),
+            static::resource_permission(OutboundOrder::class, ['index', 'create']),
             static::resource_permission(Commodity::class),
             static::resource_permission(InboundOrder::class),
             static::resource_permission(ReturnOrder::class),

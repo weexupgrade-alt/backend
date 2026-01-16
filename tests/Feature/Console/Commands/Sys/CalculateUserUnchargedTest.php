@@ -9,8 +9,8 @@ use App\Jobs\Charge\CalculateUnchargedJob;
 use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\User;
@@ -172,7 +172,7 @@ class CalculateUserUnchargedTest extends FeatureTestCase
         // 绑定仓储渠道
         factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => $warehouse->id,
-            'channel_key' => 'UPS_GRD',
+            'channel_key' => 'FedEx_GRD',
         ]);
 
         // 整理用户
@@ -204,7 +204,7 @@ class CalculateUserUnchargedTest extends FeatureTestCase
                 "phone" => "(859) 492-7596"
             ],
             "warehouse_id" => $warehouse->id,
-            "shipping_channel_key" => 'UPS_GRD',
+            "shipping_channel_key" => 'FedEx_GRD',
             "ref_no" => "234234",
             "shop_name" => "测试店铺",
             "remark" => "出库单备注",
@@ -251,13 +251,13 @@ class CalculateUserUnchargedTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,

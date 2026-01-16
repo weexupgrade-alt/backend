@@ -49,7 +49,17 @@ class HomeMiddleware
         'home.logout',
         'home.commodities.index',
         'home.user-statements.bill.export',
-        'home.warehouse-address.set-default'
+        'home.warehouse-address.set-default',
+        'home.offline-charge.store',
+        'home.offline-charge.bank-accounts',
+        'home.offline-charge.resubmit',
+        'home.offline-charge.update',
+        'home.offline-charge.confirm',
+        'home.offline-charge.revert',
+        'home.offline-charge.destroy',
+        'home.charge-orders.index',
+        'home.charge-orders.show',
+        'home.charge-orders.apply-invoice'
     ];
 
     public function handle($request, Closure $next)

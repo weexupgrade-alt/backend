@@ -160,15 +160,6 @@ class ScanOrderController extends BaseController
         $scanOrderItems = $request->json('order_items', null);
         $order->validateScanOrderItems($scanOrderItems);
 
-        $shippingChannelTransform = null;
-        if (!$order->isThird()) { // 一件代发订单才需要转换渠道
-            $shippingChannelTransform = $order->shippingChannelTransform([
-                'weight' => $actualWeight,
-                'length' => $actualLength,
-                'width' => $actualWidth,
-                'height' => $actualHeight,
-            ]);
-        }
         $material = null;
         $materialId = $request->json('material_id', "");
 
@@ -189,7 +180,7 @@ class ScanOrderController extends BaseController
             }
         }
 
-        \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight, $shippingChannelTransform) {
+        \DB::transaction(function () use (&$order, $material, $actualWeight, $actualLength, $actualWidth, $actualHeight) {
             if ($material) {
                 $order->packing_charge = $material->charge;
                 $order->package_id = $material->id;
@@ -200,10 +191,7 @@ class ScanOrderController extends BaseController
                         $order->actual_length = $material->length;
                     }
                     // 对于 single 单，实际重量使用产品重+包材重；
-                    $order->actual_weight = $material->weight + $order->itemsWeight();
-
-                    Helper::writeLog('debug', $material->weight);
-                    Helper::writeLog('debug', $order->itemsWeight());
+                    $order->actual_weight = $order->weight;  // 这里会调用： getWeightAttribute 方法，计算产品重+包材重
                 } else {
                     // 非single单，有提交尺寸的情况下，使用提交的尺寸，没有则使用包材的尺寸
                     $order->actual_height = $actualHeight ? $actualHeight : $material->height;
@@ -220,12 +208,22 @@ class ScanOrderController extends BaseController
                 $order->actual_weight = $actualWeight; // 如果是 single 单，没有包材的情况下，实际重量应当是：产品重； 这里 $actualWeight 会是null ，所以计算实重时是会按照 产品重来计算
             }
 
+            $shippingChannelTransform = null;
+            if (!$order->isThird()) { // 一件代发订单才需要转换渠道
+                $shippingChannelTransform = $order->shippingChannelTransform([
+                    'weight' => $order->actual_weight ? $order->actual_weight : $order->weight,
+                    'length' => $actualLength,
+                    'width' => $actualWidth,
+                    'height' => $actualHeight,
+                ]);
+            }
+
             // 扫描出库，无法计算运费运费的订单，抛出提示信息
             if (!isset($order->priceTable['sum'])) {
                 throw new LogicException(Helper::trans('scan-order.update.cannot-calculate-price'));
             }
 
-            if (!$order->isThird() && $shippingChannelTransform) {
+            if ($shippingChannelTransform) {
                 $order->shipping_channel_key = $shippingChannelTransform['charge_shipping_channel'];
                 $meta = ['shipping_channel_transform' => $shippingChannelTransform];
                 $order->meta = $order->meta ? array_merge($order->meta, $meta) : $meta;

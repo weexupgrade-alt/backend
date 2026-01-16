@@ -823,7 +823,8 @@ class ChargeManager
             is_array($channelResidentialExtraTime) &&
             count($channelResidentialExtraTime) > 0
         ) {
-            $start = Carbon::parse($channelResidentialExtraTime['start_at']);
+            // @codingStandardsIgnoreLine
+            $start = Helper::generateFutureTiming($channelResidentialExtraTime['start_at'], "{$channel->key}: 住宅地址附加费");
             $end = Carbon::parse($channelResidentialExtraTime['end_at']);
 
             /**
@@ -852,7 +853,8 @@ class ChargeManager
         if (!is_null($channel)) {
             $channelBusySeason = $channel->getBusySeasonTimeSlot();
             if (!is_null($channelBusySeason)) {
-                $start = Carbon::parse($channelBusySeason['start_at']);
+                // @codingStandardsIgnoreLine
+                $start = Helper::generateFutureTiming($channelBusySeason['start_at'], "{$channel->key}: 旺季附加费");
                 $end = Carbon::parse($channelBusySeason['end_at']);
             }
         }
@@ -1024,6 +1026,15 @@ class ChargeManager
      */
     protected function getChargeManagerBusyTimeConfig()
     {
+        // 检查开始时间，符合条件时进行通知
+        $busyTime = $this->getChargeManagerConfigs('busyTime');
+        /** @psalm-suppress InvalidArgument */
+        $startBusyTime = $busyTime[0] ?? null;
+        if ($startBusyTime) {
+            // @codingStandardsIgnoreLine
+            Helper::generateFutureTiming($startBusyTime, '旺季仓储费');
+        }
+
         return $this->getChargeManagerConfigs('busyTime');
     }
 

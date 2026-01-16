@@ -37,7 +37,7 @@ trait PackingMaterialController
         if ($currency) {
             $materials->where('currency', $currency);
         }
-        $materials = $materials->paginate(50);
+        $materials = $materials->with('stock')->paginate(50);
         return $this->response($materials);
     }
 

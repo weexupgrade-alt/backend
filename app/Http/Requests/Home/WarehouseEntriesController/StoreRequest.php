@@ -32,18 +32,35 @@ class StoreRequest extends FormRequest
                 'required',
                 'array',
                 function ($attribute, $value, $fail) {
-                    $boxes = collect($value)->filter(function ($box) {
-                        if (!isset($box['items']) || count($box['items']) < 1) {
-                            return false;
-                        }
-                        if (!isset($box['count']) || $box['count'] < 1) {
-                            return false;
-                        }
-                        $firstItem = $box['items'][0];
-                        return isset($firstItem['id']) && isset($firstItem['count']);
-                    });
-                    if ($boxes->isEmpty()) {
+                    if (!is_array($value) || empty($value)) {
                         $fail(Helper::trans("exceptions.box-required"));
+                        return;
+                    }
+
+                    foreach ($value as $index => $box) {
+                        if (
+                            !is_array($box) ||
+                            !array_key_exists('items', $box) ||
+                            !is_array($box['items']) ||
+                            count($box['items']) < 1 ||
+                            !array_key_exists('count', $box) ||
+                            $box['count'] < 1
+                        ) {
+                            $fail(Helper::trans("exceptions.box-is-incomplete", ['index' => (int)$index + 1]));
+                            return;
+                        }
+
+                        foreach ($box['items'] as $item) {
+                            if (
+                                !is_array($item) ||
+                                !array_key_exists('id', $item) ||
+                                !array_key_exists('count', $item) ||
+                                $item['count'] < 1
+                            ) {
+                                $fail(Helper::trans("exceptions.box-is-incomplete", ['index' => (int)$index + 1]));
+                                return;
+                            }
+                        }
                     }
                 },
             ],

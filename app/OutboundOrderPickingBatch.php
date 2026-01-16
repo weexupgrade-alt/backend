@@ -325,38 +325,6 @@ class OutboundOrderPickingBatch extends Model implements Auditable
         ];
     }
 
-
-    /**
-     * 大宗批量打印成功时的回调
-     * @deprecated
-     */
-    public function bulkPrintSuccess($label)
-    {
-        Helper::deprecatedLog('bulkPrintSuccess');
-        $this->bulk_print_state = static::BULK_PRINT_SUCCESS;
-        $this->label_url = $label;
-        $this->save();
-    }
-
-    /**
-     * 大宗批量打印失败时的回调
-     * @deprecated
-     * @param $msg 失败时候的信息：比如xxx订单的 第x个箱子打印失败
-     */
-    public function bulkPrintError($msg)
-    {
-        Helper::deprecatedLog('bulkPrintError');
-        DB::transaction(function () use ($msg) {
-            $this->orders->each(function ($order) {
-                $order->runEvent('cancel_sort');
-            });
-            $this->bulk_print_state = static::BULK_PRINT_ERR;
-            $this->bulk_print_error = $msg;
-            $this->save();
-            $this->delete();
-        });
-    }
-
     public function createRobotOrderJob($adminId, bool $isHold)
     {
         DB::transaction(function () use ($adminId, $isHold) {

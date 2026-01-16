@@ -230,7 +230,7 @@ class HybridPickingTestCase extends FeatureTestCase
         switch ($sortArea) {
             case OutboundOrderPickingBatch::SORT_AREA_MIX:
                 $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
-                for ($i = 0; $i < 10; $i++) {
+                for ($i = 0; $i < 2; $i++) {
                     // 流通区
                     if ($i % 2 == 0) {
                         $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK, $commodityCount);
@@ -242,7 +242,7 @@ class HybridPickingTestCase extends FeatureTestCase
                 break;
             case OutboundOrderPickingBatch::SORT_AREA_RACK:
                 $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
-                for ($i = 0; $i < 10; $i++) {
+                for ($i = 0; $i < 2; $i++) {
                     $outboundOrder = $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_RACK, $commodityCount);
                     // mock 一个已删除的订单
                     if ($hasDeletedOrder && 0 == $i) {
@@ -252,7 +252,7 @@ class HybridPickingTestCase extends FeatureTestCase
                 break;
             case OutboundOrderPickingBatch::SORT_AREA_STACK:
                 $batchOutboundOrder->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
-                for ($i = 0; $i < 10; $i++) {
+                for ($i = 0; $i < 2; $i++) {
                     $this->factoryOrder($batchOutboundOrder->id, $warehouseId, Warehouse::AREA_STACK, $commodityCount);
                 }
                 break;

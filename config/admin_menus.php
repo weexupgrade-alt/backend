@@ -426,17 +426,35 @@ return [
                 'name_en' => 'User statements'
             ],
             [
+                'key' => 'offline-charge',
+                'path' => '/admin/user-statements/offline-charge/create',
+                'name' => '线下充值申请',
+                'name_en' => 'Offline Charge Create'
+            ],
+            [
                 'key' => 'order-rebilling-customer-recharge',
                 'path' => '/admin/user-statements/create',
-                'name' => '订单补扣/客户充值',
-                'name_en' => 'Order rebilling/customer recharge'
+                'name' => '充值/扣费/返款',
+                'name_en' => 'Charge/Surcharge/Refund'
+            ],
+            [
+                'key' => 'order-rebilling-customer-operation-logs',
+                'path' => '/admin/user-statements/operation-logs',
+                'name' => '操作记录',
+                'name_en' => 'Operation logs'
+            ],
+            [
+                'key' => 'order-rebilling-customer-charge-records',
+                'path' => '/admin/user-statements/charge-records',
+                'name' => '充值记录',
+                'name_en' => 'Charge records'
             ],
             [
                 'key' => 'user-statements-bill-list',
                 'path' => '/admin/user-statements/bill-list',
                 'name' => '账单列表',
                 'name_en' => 'Bill list'
-            ]
+            ],
         ],
     ],
     [

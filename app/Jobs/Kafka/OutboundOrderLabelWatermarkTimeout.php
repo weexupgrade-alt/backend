@@ -89,7 +89,7 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     );
                 }
 
-                if (!$order->isWatermarked()) {
+                if ($order->label_image_url && !$order->isWatermarked()) {
                     /** @psalm-suppress UndefinedMagicPropertyFetch */
                     if ($order->fresh()->state == OutboundOrder::STATE_DRAFT) {
                         throw new LogicException(

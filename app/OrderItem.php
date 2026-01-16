@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Jobs\UpdateOrderItemCount;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -39,7 +39,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read mixed $stocktake
  * @property-read mixed $weight
  * @property-read mixed $width
- * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderDeliveryItemNewBarcode[] $newBarcodes
+ * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderItemNewBarcode[] $newBarcodes
  * @property-read int|null $new_barcodes_count
  * @property-read \App\InboundOrderStocktake|null $stockTake
  */
@@ -185,7 +185,7 @@ class OrderItem extends CommonOrderItem implements Auditable
 
     public function newBarcodes()
     {
-        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
+        return $this->hasMany(OutboundOrderItemNewBarcode::class, 'item_id', 'id');
     }
 
     public function getKeyAttribute()

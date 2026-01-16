@@ -5,9 +5,11 @@ namespace App;
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
 use App\Services\Internal\Notify\Feishu;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Lang;
@@ -227,6 +229,85 @@ class Helper
         }
     }
 
+    /**
+     * 重命名 OSS 中的文件并返回新的文件 URL
+     *
+     * @param string $originUrl 原始文件 URL 「相对路径」
+     * @param string $newUrl 新的文件 URL 「相对路径」
+     * @return string 新的文件 URL
+     * @throws ApiV3Exception
+     */
+    public static function renameOssFile($originUrl, $newUrl)
+    {
+        if (empty($originUrl) || empty($newUrl)) {
+            return '';
+        }
+
+        // 获取 OSS 配置
+        $accessKeyId = config('filesystems.disks.oss.access_key');
+        $accessKeySecret = config('filesystems.disks.oss.secret_key');
+        $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
+        $bucket = config('filesystems.disks.oss.bucket');
+
+        try {
+            // 创建 OSS 客户端
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
+
+            // 复制文件到新路径
+            $ossClient->copyObject($bucket, $originUrl, $bucket, $newUrl);
+
+            // 删除原文件
+            $ossClient->deleteObject($bucket, $originUrl);
+
+            // 将新路径转换为 URL 并返回
+            return $newUrl;
+        } catch (\Exception $e) {
+            Helper::writeLog('oss-upload-images-error', $e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
+        }
+    }
+
+    /**
+     * 删除 OSS 中的文件
+     *
+     * @param string $url 文件 URL 「相对路径」
+     * @throws ApiV3Exception
+     */
+    public static function deleteOssFile($url)
+    {
+        if (empty($url)) {
+            return;
+        }
+
+        // 获取 OSS 配置
+        $accessKeyId = config('filesystems.disks.oss.access_key');
+        $accessKeySecret = config('filesystems.disks.oss.secret_key');
+        $endpoint = config('filesystems.disks.oss.endpoint');
+        $region = config('filesystems.disks.oss.region');
+        $bucket = config('filesystems.disks.oss.bucket');
+
+        try {
+            // 创建 OSS 客户端
+            $ossClient = new \OSS\OssClient([
+                "provider" => new StaticCredentialsProvider($accessKeyId, $accessKeySecret),
+                "endpoint" => $endpoint,
+                "signatureVersion" => OssClient::OSS_SIGNATURE_VERSION_V4,
+                "region" => $region
+            ]);
+
+            // 删除原文件
+            $ossClient->deleteObject($bucket, $url);
+        } catch (\Exception $e) {
+            Helper::writeLog('oss-upload-images-error', $e->getMessage());
+            throw new ApiV3Exception($e->getMessage());
+        }
+    }
 
     public static function getIp()
     {
@@ -1076,6 +1157,53 @@ LUA;
 
         $lang =  Lang::choice($key, $number, $replace, $locale);
         return $lang;
+    }
+
+    /**
+     * 生成未来时间点
+     * @param string $date 未来时间 Y-m-d
+     * @param string $name 名称
+     * @param array $notificationTimes 通知时间点, 单位天
+     * @param string $timeZone 时区 默认 Asia/Shanghai
+     * @return Carbon 未来时间点 carbon 实例
+     */
+    public static function generateFutureTiming(string $date, string $name, array $notificationTimes = ['30', '7', '1'], string $timeZone = 'Asia/Shanghai')
+    {
+        // 返回时间跟随系统时区
+        $futureDate = Carbon::parse($date)->startOfDay();
+
+        // 比较时间转换为相同时区
+        $now = Carbon::now()->setTimezone($timeZone);
+        $startOfDay = $now->copy()->startOfDay();
+        $futureDateForComparison = $futureDate->copy()->setTimezone($timeZone);
+
+        // 已经过去的时间，直接返回
+        if ($futureDateForComparison->lte($now)) {
+            return $futureDate;
+        }
+
+        // 检查是否在工作时间内
+        $isWorkTime = $now->hour >= 10 && $now->hour <= 20;
+
+        // 生成通知消息和缓存键
+        $notifyMessage = "{$name} 生效时间：北京时间 {$futureDate->format('Y-m-d H:i:s')}，距离生效还有";
+        $notifyLevel = Feishu::LEVEL_CRITICAL;
+        $cacheKey = self::REDIS_KEY_PREFIX . '-future_timing:' . md5("{$name}:{$date}");
+
+        // 检查当天是否已通知或不在工作时间内
+        if (Cache::has($cacheKey) || !$isWorkTime) {
+            return $futureDate;
+        }
+
+        $diff = $futureDateForComparison->diffInDays($startOfDay);
+        if (in_array($diff, $notificationTimes)) {
+            // @codingStandardsIgnoreLine
+            $notifyMessage .= " {$diff} 天，请确认生效逻辑及时间是否正确！";
+            Feishu::sendNotifyText("{$notifyMessage}", $notifyLevel);
+            Cache::put($cacheKey, 1, 86400);
+        }
+
+        return $futureDate;
     }
 
     /**

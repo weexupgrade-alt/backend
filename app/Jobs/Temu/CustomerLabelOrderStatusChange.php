@@ -47,20 +47,18 @@ class CustomerLabelOrderStatusChange implements ShouldQueue
 
     // 定义状态可以触发这个事件&状态码
     public const ORDER_STATUS = [
-        OutboundOrder::STATE_SORTED => 30,              // 分拣完成
+        OutboundOrder::STATE_SORTED   => 30,              // 分拣完成
         OutboundOrder::STATE_FINISHED => 50,            // 发货完成
     ];
 
 
-
     /**
      * 大宗出库单状态信息推送
-     * @param OutboundOrder $outboundOrder
-     * @param string $fromState
-     * @param string $toState
-     * @return void
-     * 4.4 合作仓订单状态变更接口
-     * bg.certified.warehouse.order.status.change
+     *
+     * @param  OutboundOrder  $outboundOrder
+     * @param  string         $fromState
+     * @param  string         $toState
+     * @param  array|null     $batchUuidAndUsers
      */
     public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
     {
@@ -85,12 +83,19 @@ class CustomerLabelOrderStatusChange implements ShouldQueue
         $temuQueryBulkBatchOrder = TemuQueryCustomerLabelBatchOrder::where('id', $temuBulkOrderList->bulk_batch_id)->first();
         $batchOrderNo = $temuQueryBulkBatchOrder->batch_order_no;
 
+        // 这里调整一下不再使用实时状态,避免执行job时状态已经变更导致推送错误
+        $orderStatus = match ($this->toState) {
+            OutboundOrder::STATE_SORTED => 30,  // 分拣完成状态对应Temu订单状态30
+            OutboundOrder::STATE_FINISHED => 50, // 发货完成状态对应Temu订单状态50
+            default => null,
+        };
+
         $businessData = [
-            'batchOrderNo' => $batchOrderNo,
+            'batchOrderNo'   => $batchOrderNo,
             'cwProviderCode' => config('temu.cw_provider_code'),
             'cwProviderName' => config('temu.cw_provider_name'),
-            'orderSnList' => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
-            'orderStatus' => $temuBulkOrderList->status,
+            'orderSnList'    => TemuTools::getChangedOrderSn($temuBulkOrderList->split_order_list),
+            'orderStatus'    => $orderStatus,
             'statusChangeTs' => time()
         ];
 
@@ -98,14 +103,14 @@ class CustomerLabelOrderStatusChange implements ShouldQueue
         $request = TemuTools::addRequestCommonParams($businessData, $uri);
 
         $this->sendRequest($request, [
-            'user_id' => $this->bulkOutboundOrder->user_id,
+            'user_id'                         => $this->bulkOutboundOrder->user_id,
             'temu_query_bulk_batch_orders_id' => $temuBulkOrderList->bulk_batch_id,
-            'temu_query_bulk_order_lists_id' => $temuBulkOrderList->id,
-            'bulk_outbound_orders_id' => $this->bulkOutboundOrder->id,
-            'tracking_number' => $temuQueryBulkBatchOrder->tracking_number,
-            'shipping_channel_key' => $temuQueryBulkBatchOrder->carrier_name,
-            'fromState' => $this->fromState,
-            'toState' => $this->toState,
+            'temu_query_bulk_order_lists_id'  => $temuBulkOrderList->id,
+            'bulk_outbound_orders_id'         => $this->bulkOutboundOrder->id,
+            'tracking_number'                 => $temuQueryBulkBatchOrder->tracking_number,
+            'shipping_channel_key'            => $temuQueryBulkBatchOrder->carrier_name,
+            'fromState'                       => $this->fromState,
+            'toState'                         => $this->toState,
         ], 'bulk.' . $uri);              // 日志标记区分大宗订单状态变更
     }
 }

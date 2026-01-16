@@ -1107,6 +1107,13 @@ class InboundOrder extends AppModel implements Auditable
         self::currencyBoot();
 
         self::creating(function ($model) {
+            $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+            if ($warehouseId == 3) {
+                throw new LogicException(
+                    Helper::trans('inbound-order-forbid-nc1-store-inbound')
+                );
+            }
+
             $model->entryId = self::calcEntryId($model->user_id);
             $model->state = self::initState();
         });
@@ -1137,7 +1144,7 @@ class InboundOrder extends AppModel implements Auditable
      */
     public function isSfOrder(): bool
     {
-        return $this->sfInboundOrder()->exists();
+        return $this->sfInboundOrder !== null;
     }
 
     /**

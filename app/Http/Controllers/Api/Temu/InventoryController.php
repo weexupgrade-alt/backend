@@ -126,7 +126,7 @@ class InventoryController extends TemuController
                 ->toArray();
 
             // 查询字段
-            $fields = ['id', 'commodity_id', 'meta', 'warehouse_id', 'user_id', 'change_method', 'created_at', 'remark', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity'];
+            $fields = ['id', 'commodity_id', 'meta', 'warehouse_id', 'user_id', 'change_method', 'created_at', 'remark', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity', 'order_id', 'order_type'];
 
             $totalCount = WarehouseInventoryLog::query()
                 ->where(['warehouse_id' => $warehouseId, 'user_id' => $userId])

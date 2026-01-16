@@ -549,7 +549,8 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
 
         $taskId = $responseArray['data']['id'];
         // 插入到确认出库单 ID 表
-        $response = $this->post('/async-excel-writer-task-data', [
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->post('/async-excel-writer-task-data', [
             'taskId' => $taskId,
             'exportExcel' => true,
             'ids' => $entry1->id,
@@ -562,7 +563,8 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
             ->first();
         $this->assertEquals($res->order_ids[0], $entry1->id);
         // 获取导出订单信息 - 成功
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
             ]));
@@ -573,7 +575,8 @@ class AdminWarehouseEntriesControllerTest extends UnitTestCase
         $this->assertEquals(1, count($responseArray['data']));
         $this->assertEquals('continue', $responseArray['state']);
         //获取导出订单信息 - 获取完成 应该返回 end
-        $response = $this->get('/async-excel-writer-task-get-data?' . http_build_query([
+        $response = $this->withHeader('Authorization', 'Bearer ' . config('async_api.api_token'))
+            ->get('/async-excel-writer-task-get-data?' . http_build_query([
                 'taskId' => $taskId, 'exportExcel' => true,
                 'identifying' => 'AsyncTask', 'getExportList' => true, 'AdminUserId' => 1
             ]));
