@@ -126,10 +126,10 @@ class OutboundOrderTransferReader extends ExcelReader
                     'warehouse_id'        => $orderData['warehouse_id'],
                     'user_id'             => $userId,
                     'order_type'          => OutboundOrder::TYPE_TRANSFER,
-                    'warehouse_code'      => $orderData['warehouse_code'],
-                    'third_part_order_id' => $orderData['third_part_order_id'],
                     'reference_1'         => $orderData['reference_1'],
                 ]);
+                $order->warehouse_code = $orderData['warehouse_code'];
+                $order->third_part_order_id = $orderData['third_part_order_id'];
                 $order->save();
                 $addressData = [
                     'company_name' => $orderData['shipto|company_name'],
