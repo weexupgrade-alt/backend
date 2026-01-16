@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Business\Reservation;
+namespace App\Services\Business\InboundOrder\Reservation\Logic;
 
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderReservation;
-use App\Services\Business\InboundOrder\Validator\Reservation\ReservationValidate;
+use App\Services\Business\InboundOrder\Reservation\Validator\ReservationValidate;
 use App\Services\Business\ServiceAbstract;
 
 class ReservationService extends ServiceAbstract

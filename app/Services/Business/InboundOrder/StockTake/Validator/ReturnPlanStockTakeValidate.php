@@ -1,15 +1,14 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Validator\StockTake;
+namespace App\Services\Business\InboundOrder\StockTake\Validator;
 
 use App\Helper;
-use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Illuminate\Validation\Rule;
 
 class ReturnPlanStockTakeValidate
 {
-    public function rules($data): array
+    public static function rules(): array
     {
         $weightAndLengthRule = [
             'numeric',
@@ -65,7 +64,7 @@ class ReturnPlanStockTakeValidate
         ];
     }
 
-    public function messages($data): array
+    public static function messages(): array
     {
         return [
             'commodities.*.id.required' => Helper::trans('warehouses-storage.stock-take.commodity-id-required'),

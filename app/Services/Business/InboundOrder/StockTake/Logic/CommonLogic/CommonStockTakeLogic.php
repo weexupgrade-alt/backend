@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Business\StockTake;
+namespace App\Services\Business\InboundOrder\StockTake\Logic\CommonLogic;
 
 use App\Helper;
 use App\InboundOrderStocktake;
-use App\Services\Business\InboundOrder\Validator\StockTake\CommonStockTakeValidate;
+use App\Services\Business\InboundOrder\StockTake\Validator\CommonStockTakeValidate;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
 use App\Services\Business\ServiceAbstract;
@@ -13,19 +13,13 @@ use Throwable;
 /**
  * 通用清点，参数传递进来之后完成清点工作
  */
-class CommonStockTakeService extends ServiceAbstract
+class CommonStockTakeLogic extends ServiceAbstract
 {
-    // 设置验证条件
-    public array $rules = [
-        CommonStockTakeValidate::class
-    ];
-
     /**
      * @throws Throwable
      */
-    public function run(): InboundOrderStocktake
+    public static function stockTake($data): InboundOrderStocktake
     {
-        $data = $this->data;
         $commodities = $data['commodities'] ?? null;
         $boxes = $data['boxes'] ?? null;
         $sourceId = $data['source_id'] ?? null;
@@ -59,12 +53,6 @@ class CommonStockTakeService extends ServiceAbstract
                 $loadType
             );
             return $manager->stockTake();
-        } catch (\LogicException $e) {
-            Helper::writeLog('stock-take-manager-err-log', [
-                'message' => $e->getMessage(),
-                'info' => $e->getTraceAsString()
-            ]);
-            throw $e;
         } catch (Throwable $e) {
             Helper::writeLog('stock-take-manager-err-log', [
                 'message' => $e->getMessage(),

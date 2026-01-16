@@ -9,7 +9,7 @@ use App\Http\Requests\Admin\ReservationController\DestoryRequest;
 use App\Http\Requests\Admin\ReservationController\IndexRequest;
 use App\Http\Requests\Admin\ReservationController\UpdateRequest;
 use App\InboundOrderReservation;
-use App\Services\Business\InboundOrder\Business\Reservation\ReservationService;
+use App\Services\Business\InboundOrder\Reservation\ReservationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -55,7 +55,7 @@ class ReservationController extends BaseController
         $data = $request->all();
         $data['warehouse_id'] = $warehouseId;
 
-        $service = new ReservationService($data);
+        $service = ReservationService::getService('reservation', $data);
         $warehouseEntry = $service->handle();
 
         return $this->response($warehouseEntry);

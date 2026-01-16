@@ -20,9 +20,8 @@ use App\InventoryLog;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\Services\Business\InboundOrder\Business\StockTake\CommonStockTakeService;
-use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\InboundOrder\StockTake\Logic\CommonLogic\CommonStockTakeLogic;
+use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\WarehouseStorage;
@@ -127,7 +126,8 @@ class WarehouseStorageController extends BaseController
         $data = $request->all();
         $data['isRobotJob'] = false;
 
-        $service = new CommonStockTakeService($data);
+        $sourceType = $data['source_type'];
+        $service = StockTakeService::getService($sourceType, $data);
         $res = $service->handle();
         return $this->response($res);
     }

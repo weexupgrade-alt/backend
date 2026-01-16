@@ -3,7 +3,7 @@
 namespace Services\Business\InboundOrder\Business;
 
 use App\InboundOrder;
-use App\Services\Business\InboundOrder\Business\Reservation\ReservationService;
+use App\Services\Business\InboundOrder\Reservation\Logic\ReservationService;
 use Tests\TestCase;
 
 class ReservationServiceTest extends TestCase

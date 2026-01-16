@@ -1,15 +1,14 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Validator\StockTake;
+namespace App\Services\Business\InboundOrder\StockTake\Validator;
 
 use App\Helper;
-use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Illuminate\Validation\Rule;
 
-class InboundStockTakeValidate
+class ReturnOrderStockTakeValidate
 {
-    public function rules($data): array
+    public static function rules($data): array
     {
         $weightAndLengthRule = [
             'numeric',
@@ -18,35 +17,18 @@ class InboundStockTakeValidate
         ];
 
         return [
-            // 来源类型，头程非转运填写：app/InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES
+            // 来源类型，退件订单固定来源：app/InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER
             'source_type' => [
                 'required',
                 'string',
                 Rule::in(InboundOrderStocktake::getSourceList())
             ],
-            // 头程订单id
+            // 退件订单id
             'source_id' => [
                 'required',
                 'numeric',
             ],
-            // 货箱规格，20GP，40GP，40HQ，45HQ， 没有则不填
-            'container_standard' => [
-                'string',
-            ],
-            // 是否有当场卸柜费
-            'has_live_unloading_charge' => [
-                'bool',
-            ],
-            // 整柜装载类型，分为：落地柜/地板散装，打板柜/托盘整装
-            'loadType' => [
-                'nullable',
-                'string',
-                Rule::in([
-                    InboundOrder::LOAD_TYPE_FLOOR,
-                    InboundOrder::LOAD_TYPE_PALLET
-                ]),
-            ],
-            // 清点产品相关, 非转运头程是按照商品清点的， 转运头程是按照箱子来清点的。
+            // 清点的商品数据
             'commodities' => [
                 'required',
                 'array',
@@ -56,17 +38,18 @@ class InboundStockTakeValidate
                 'required',
                 'numeric',
             ],
-            // 清点的产品数量
+            // 商品数量
             'commodities.*.count' => [
                 'integer',
                 'min:0',
                 'max:100000'
             ],
-            // 清点不合格数量
+            // 不合格数量
             'commodities.*.unqualified_count' => [
                 'integer',
                 'min:0',
             ],
+            // 清点产品尺寸
             'commodities.*.weight' => $weightAndLengthRule,
             'commodities.*.length' => $weightAndLengthRule,
             'commodities.*.width' => $weightAndLengthRule,
@@ -74,7 +57,7 @@ class InboundStockTakeValidate
         ];
     }
 
-    public function messages($data): array
+    public static function messages($data): array
     {
         return [
             'commodities.*.id.required' => Helper::trans('warehouses-storage.stock-take.commodity-id-required'),
@@ -95,7 +78,6 @@ class InboundStockTakeValidate
             'commodities.*.height.max' => Helper::trans('warehouses-storage.stock-take.height-max'),
             'commodities.required' => Helper::trans('warehouses-storage.stock-take.commodities-required'),
             'commodities.array' => Helper::trans('warehouses-storage.stock-take.commodities-array'),
-            'loadType.in' => Helper::trans('warehouses-storage.stock-take.load-type-invalid'),
         ];
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Validator\Reservation;
+namespace App\Services\Business\InboundOrder\Reservation\Validator;
 
 use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;

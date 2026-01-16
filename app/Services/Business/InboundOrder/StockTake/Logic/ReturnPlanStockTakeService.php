@@ -1,15 +1,19 @@
 <?php
 
-namespace App\Services\Business\InboundOrder\Business\StockTake;
+namespace App\Services\Business\InboundOrder\StockTake\Logic;
 
 use App\Exceptions\LogicException;
 use App\InboundOrderStocktake;
+use App\Services\Business\InboundOrder\StockTake\Logic\CommonLogic\CommonStockTakeLogic;
+use App\Services\Business\InboundOrder\StockTake\Validator\ReturnPlanStockTakeValidate;
 use App\Services\Business\ServiceAbstract;
 use Throwable;
 
 class ReturnPlanStockTakeService extends ServiceAbstract
 {
-    public array $rules = [];
+    public array $rules = [
+        ReturnPlanStockTakeValidate::class,
+    ];
 
     /**
      * @throws Throwable
@@ -19,7 +23,6 @@ class ReturnPlanStockTakeService extends ServiceAbstract
     {
         $data = $this->data;
         // 整理非转运入库单清点数据，准备进行清点
-        $service = new CommonStockTakeService($data);
-        return $service->run();
+        return CommonStockTakeLogic::stockTake($data);
     }
 }
