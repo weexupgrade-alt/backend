@@ -50,7 +50,7 @@ class NewPriceHandleOverChargeCommand extends Command
         foreach ($results as $orderData) {
             $order = OutboundOrder::query()->where('id', $orderData->chargeable_id)->first();
             if (!$order) {
-                $this->error('id:' . $orderData['chargeable_id'] . '订单不存在');
+                $this->error('id:' . $orderData->chargeable_id . '订单不存在');
                 continue;
             }
             //只处理平台自提
