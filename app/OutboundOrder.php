@@ -998,6 +998,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
         $message['labelMd5Suffix'] = $this->label_watermark_md5;
+        $message['sort_area'] = $this->sort_area;
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
