@@ -985,6 +985,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id
         ]);
 
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => 'transfer',
             'order_type' => 'transfer',
@@ -1007,6 +1011,22 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        $bulkOutboundOrder->items()->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
+        ]);
+
+        $box2 = factory(OutboundOrderBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+
+        factory(OutboundOrderBoxItem::class)->create([
+            'box_id' => $box2->id,
+            'commodity_id' => $commodity2->id,
             'count' => 1,
         ]);
 
@@ -1040,10 +1060,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
 
             $response->assertStatus(422);
-            $response->assertExactJson([
-                'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
-                'code' => 0
-            ]);
+            $responseContent = $response->json();
+            $this->assertStringContainsString('订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;', $responseContent['message']);
+            $this->assertStringContainsString('订单 item BarCode ： ' . $commodity2->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：', $responseContent['message']);
         }
     }
 
