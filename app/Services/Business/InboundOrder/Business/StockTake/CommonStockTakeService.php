@@ -23,7 +23,7 @@ class CommonStockTakeService extends ServiceAbstract
     /**
      * @throws Throwable
      */
-    public function run(): mixed
+    public function run(): InboundOrderStocktake
     {
         $data = $this->data;
         $commodities = $data['commodities'] ?? null;
