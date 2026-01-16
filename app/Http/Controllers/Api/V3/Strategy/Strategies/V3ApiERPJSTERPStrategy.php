@@ -49,14 +49,6 @@ class V3ApiERPJSTERPStrategy implements ModifyStrategy
     ];
 
     /**
-     * 指定入库单类型 只允许 散卡 类型
-     */
-    protected array $allowedOrderTypes = [
-        'api.v3.inbound-order.store' => [
-            'entryType' => InboundOrder::TYPE_PARTLY
-        ]
-    ];
-    /**
      * @throws \Exception
      */
     public function modifyRequest(array $request): array
@@ -78,18 +70,6 @@ class V3ApiERPJSTERPStrategy implements ModifyStrategy
         ) {
             foreach ($this->disabledRoutesWithFieldOrderType[$routeName] as $key => $value) {
                 if (isset($request[$key]) && $request[$key] === $value) {
-                    throw new ApiV3Exception(Helper::trans('v3.not-open'));
-                }
-            }
-        }
-        // 指定入库单类型 只允许 散卡 类型
-        if (
-            isset($this->allowedOrderTypes[$routeName])
-            &&
-            App::environment() != 'develop'
-        ) {
-            foreach ($this->allowedOrderTypes[$routeName] as $key => $value) {
-                if (isset($request[$key]) && $request[$key] != $value) {
                     throw new ApiV3Exception(Helper::trans('v3.not-open'));
                 }
             }
