@@ -286,13 +286,98 @@ class OutboundOrderManager extends ChargeManager
             // 美中IL1 $0.8/订单，其他仓$1/订单
             $handleCharge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => 1,
-                Warehouse::CURRENCY_CAD => 1,
+                Warehouse::CURRENCY_CAD => 0,
             ], $this->chargeable->currency);
 
             if ($this->chargeable->warehouse_id == 1) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => 0.8,
-                    Warehouse::CURRENCY_CAD => 0.8,
+                    Warehouse::CURRENCY_CAD => 0,
+                ], $this->chargeable->currency);
+            }
+
+            // 第二步，按订单重量，即现三方单的阶梯式计费，另外得到一个处理费总数（包含卡板计算得到的费用）；
+            $charge = 0;
+
+            $weight = $this->chargeable->weight;
+            if ($this->chargeable->packingMaterial) {
+                $weight += $this->chargeable->packingMaterial->weight;
+            }
+            // TODO: 加币费用未确认
+            if ($weight <= 500) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 0.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 500 && $weight <= 1000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 1000 && $weight <= 2000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 2000 && $weight <= 3000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 1.8,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 3000 && $weight <= 5000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 5000 && $weight <= 10000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 2.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 10000 && $weight <= 15000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } elseif ($weight > 15000 && $weight <= 20000) {
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 3.5,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+            } else {
+                // $weight > 20000 && $weight <= 25000
+                $charge += Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => 4,
+                    Warehouse::CURRENCY_CAD => 4,
+                ], $this->chargeable->currency);
+                // > 25000 部分的重量，累加金额
+                if ($weight > 25000) {
+                    $money = ceil(($weight - 25000) / 5000) * 0.5;
+                    $charge += Helper::getCurrencyData([
+                        Warehouse::CURRENCY_USD => $money,
+                        Warehouse::CURRENCY_CAD => 4,
+                    ], $this->chargeable->currency);
+                }
+            }
+
+            //卡板（托盘）的处理费
+            $perTrayCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => 5,
+                Warehouse::CURRENCY_CAD => 10,
+            ], $this->chargeable->currency);
+            $charge += $perTrayCharge * $this->getTrayCount();
+
+            // 2026年2月1日之前沿用历史处理费（加元：固定 1，美金：美中IL1 $0.8/订单，其他仓$1/订单）
+            if (Carbon::now()->lt(Carbon::parse('2026-02-01'))) {
+                $handleCharge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $handleCharge,
+                    Warehouse::CURRENCY_CAD => 1,
+                ], $this->chargeable->currency);
+            } else {
+                //2026年2月1日后 （加元：以数额较大的那个为最终处理费，美金：美中IL1 $0.8/订单，其他仓$1/订单）
+                $handleCharge = Helper::getCurrencyData([
+                    Warehouse::CURRENCY_USD => $handleCharge,
+                    Warehouse::CURRENCY_CAD => max($handleCharge, $charge),
                 ], $this->chargeable->currency);
             }
 

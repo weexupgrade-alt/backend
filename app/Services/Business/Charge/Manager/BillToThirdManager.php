@@ -82,18 +82,19 @@ class BillToThirdManager extends BulkOutboundOrderManager
     public function getHandleCharge()
     {
 
-        // 第一步，按订单内货物总数，货物总数为1的，继续收固定费用1美金，超过货物总数1的额外数量，每件0.2美金；
+        // 美金：第一步，超过货物总数1的额外数量，每件0.2美金（没有固定费用）
+        // 加元：第一步，按订单内货物总数，货物总数为1的，继续收固定费用1加元，超过货物总数1的额外数量，每件0.3加元；
         $handleCharge = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 1,
+            Warehouse::CURRENCY_USD => 0,
             Warehouse::CURRENCY_CAD => 1,
         ], $this->chargeable->currency);
 
         if ($this->chargeable->countItems() > 1) {
             $moreItems = $this->chargeable->countItems() - 1;
             $handleCharge += Helper::getCurrencyData([
-                Warehouse::CURRENCY_USD => 0.2,
-                Warehouse::CURRENCY_CAD => 0.3,
-            ], $this->chargeable->currency) * $moreItems;
+                    Warehouse::CURRENCY_USD => 0.2,
+                    Warehouse::CURRENCY_CAD => 0.3,
+                ], $this->chargeable->currency) * $moreItems;
         }
 
         // 第二步，按订单重量，即现三方单的阶梯式计费，另外得到一个处理费总数（包含卡板计算得到的费用）；
@@ -167,8 +168,19 @@ class BillToThirdManager extends BulkOutboundOrderManager
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        // 第一步计算得到的处理费和第二步计算得到的处理费，取 1、2 步费用之和为最终处理费；
-        $handleCharge = $handleCharge + $charge;
+        // 2026年2月1日之前加元沿用旧的计费逻辑（美元不管时间都使用最新价格：取 1、2 步费用之和为最终处理费，加元：只取第2步的价格）
+        if (Carbon::now()->lt(Carbon::parse('2026-02-01'))) {
+            $handleCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $handleCharge + $charge,
+                Warehouse::CURRENCY_CAD => $charge,
+            ], $this->chargeable->currency);
+        } else {
+            // 2026年2月1日之后使用新的计费逻辑（美元使用最新价格：取 1、2 步费用之和为最终处理费，加元：以数额较大的那个为最终处理费）
+            $handleCharge = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => $handleCharge + $charge,
+                Warehouse::CURRENCY_CAD => max($handleCharge, $charge),
+            ], $this->chargeable->currency);
+        }
 
         return new ChargeItem(static::getChargeName('CHARGE_NAME_HANDLE'), $handleCharge, [
             'discount' => [

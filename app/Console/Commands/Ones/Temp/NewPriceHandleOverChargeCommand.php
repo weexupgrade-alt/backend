@@ -6,14 +6,13 @@ use App\Helper;
 use App\OutboundOrder;
 use App\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Storage;
 
+// @codingStandardsIgnoreStart
 class NewPriceHandleOverChargeCommand extends Command
 {
-    protected $signature = 'ones:temp:new-price-handle-over-charge {--type=check}';
+    protected $signature = 'ones:temp:new-price-handle-over-charge {--type=check} {--save=0}';
 
     protected $description = '新价格表自提订单处理费多收处理';
 
@@ -73,7 +72,8 @@ class NewPriceHandleOverChargeCommand extends Command
             }
             //存在有异常的订单,
             $orderHandlerOvers[] = [
-                'order_id' => $order->id,
+                'id' => $order->id,
+                'order_id' => $order->orderId,
                 'amount' => $orderData->amount,
                 'handler_amount' => $handleAmount,
                 'over_amount' => $orderData->amount - $handleAmount,
@@ -100,7 +100,8 @@ class NewPriceHandleOverChargeCommand extends Command
 
     private function handleToUserPay()
     {
-        $csvFile = 'new-price-handle-over-charge_order.csv';
+        $save = (int)$this->option('save');
+        $csvFile = 'new-price-handle-over-charge_order_15.csv';
         $filePath = storage_path($csvFile);
         if (!file_exists($filePath)) {
             $this->error($filePath . '文件不存在');
@@ -111,17 +112,22 @@ class NewPriceHandleOverChargeCommand extends Command
                 continue;
             }
             $tmpData = [
-                'order_id' => $row[0],
-                'amount' => $row[1],
-                'handler_amount' => $row[2],
-                'over_amount' => $row[3], //多收金额
-                'user_id' => $row[4],
-                'created_at' => $row[5],
-                'updated_at' => $row[6],
+                'id' => $row[0],
+                'order_id' => $row['1'],
+                //'amount' => $row[1],
+                //'handler_amount' => $row[2],
+                'over_amount' => $row[4], //多收金额
+                'user_id' => $row[5],
+                'created_at' => $row[6],
+                'updated_at' => $row[7],
             ];
             $user = User::query()->where('id', $tmpData['user_id'])->first();
             if ($user) {
-                $this->addBalance($user, $tmpData);
+                if ($save == 1) {
+                    $this->addBalance($user, $tmpData);
+                } else {
+                    $this->info('order_id:' . $tmpData['order_id'] . ',user_id' . $tmpData['user_id'] . '处理费金额异常，多收金额：$' . $tmpData['over_amount']);
+                }
             }
         }
     }
@@ -131,11 +137,12 @@ class NewPriceHandleOverChargeCommand extends Command
         try {
             $amount = $data['over_amount'];
             $orderId = $data['order_id'];
+            $id = $data['id'];
             //已返款订单，不再处理
-            $processedKey = Helper::REDIS_KEY_PREFIX . 'order:temp:new-price-handle-over-charge:' . $orderId . ':is_processed';
+            $processedKey = Helper::REDIS_KEY_PREFIX . 'order:temp:new-price-handle-over-charge:' . $id . ':is_processed';
             if (!Redis::exists($processedKey)) {
                 $remark = '【' . $orderId . '】返还多收取的操作费$' . $amount;
-                $user->addBalance($amount, $remark, "USD", false, $orderId);
+                $user->addBalance($amount, $remark, "USD", false, $id);
                 $this->info('order_id:' . $orderId . ',user_id' . $data['user_id'] . '处理费金额异常，已返款金额：$' . $amount . '完成');
                 //缓存1天
                 Redis::setex($processedKey, 86400, 1);
@@ -147,3 +154,4 @@ class NewPriceHandleOverChargeCommand extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd

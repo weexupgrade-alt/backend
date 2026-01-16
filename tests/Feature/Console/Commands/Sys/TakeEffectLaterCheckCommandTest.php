@@ -44,7 +44,7 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $schedules = $schedulesProperty->getValue($command);
         $schedules = [
             [
-                "name" => "新版处理费",
+                "name" => "新版处理费（加元）",
                 "date" => "2026-02-01",
                 "status" => "unconfirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
             ]
@@ -68,7 +68,7 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $schedules = $schedulesProperty->getValue($command);
         $schedules = [
             [
-                "name" => "新版处理费",
+                "name" => "新版处理费（加元）",
                 "date" => "2026-02-01",
                 "status" => "confirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
             ]
