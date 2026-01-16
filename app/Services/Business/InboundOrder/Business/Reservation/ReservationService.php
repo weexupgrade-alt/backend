@@ -6,10 +6,10 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderReservation;
-use App\Services\Business\InboundOrder\Abstract\InboundOrderService;
 use App\Services\Business\InboundOrder\Validator\Reservation\ReservationValidate;
+use App\Services\Business\ServiceAbstract;
 
-class ReservationService extends InboundOrderService
+class ReservationService extends ServiceAbstract
 {
     // 设置数据验证规则
     public array $rules = [
@@ -20,7 +20,7 @@ class ReservationService extends InboundOrderService
      * 预约服务
      * @throws LogicException
      */
-    public function reservation(): InboundOrder|array
+    public function run(): InboundOrder|array
     {
         // 获取数据
         $data = $this->data;

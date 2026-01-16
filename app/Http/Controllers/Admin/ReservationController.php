@@ -12,6 +12,7 @@ use App\InboundOrderReservation;
 use App\Services\Business\InboundOrder\Business\Reservation\ReservationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ReservationController extends BaseController
 {
@@ -43,6 +44,7 @@ class ReservationController extends BaseController
     /**
      * @throws LogicException
      * @throws ValidationException
+     * @throws Throwable
      */
     public function store(Request $request)
     {
@@ -54,7 +56,7 @@ class ReservationController extends BaseController
         $data['warehouse_id'] = $warehouseId;
 
         $service = new ReservationService($data);
-        $warehouseEntry = $service->reservation();
+        $warehouseEntry = $service->handle();
 
         return $this->response($warehouseEntry);
     }

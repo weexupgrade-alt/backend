@@ -128,7 +128,7 @@ class WarehouseStorageController extends BaseController
         $data['isRobotJob'] = false;
 
         $service = new CommonStockTakeService($data);
-        $res = $service->stockTake();
+        $res = $service->handle();
         return $this->response($res);
     }
 

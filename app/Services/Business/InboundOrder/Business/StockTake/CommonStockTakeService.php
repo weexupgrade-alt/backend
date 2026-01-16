@@ -4,16 +4,16 @@ namespace App\Services\Business\InboundOrder\Business\StockTake;
 
 use App\Helper;
 use App\InboundOrderStocktake;
-use App\Services\Business\InboundOrder\Abstract\InboundOrderService;
 use App\Services\Business\InboundOrder\Validator\StockTake\CommonStockTakeValidate;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\ServiceAbstract;
 use Throwable;
 
 /**
  * 通用清点，参数传递进来之后完成清点工作
  */
-class CommonStockTakeService extends InboundOrderService
+class CommonStockTakeService extends ServiceAbstract
 {
     // 设置验证条件
     public array $rules = [
@@ -23,7 +23,7 @@ class CommonStockTakeService extends InboundOrderService
     /**
      * @throws Throwable
      */
-    public function stockTake()
+    public function run(): mixed
     {
         $data = $this->data;
         $commodities = $data['commodities'] ?? null;
