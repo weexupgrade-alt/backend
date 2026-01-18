@@ -59,7 +59,8 @@ class PackingMaterial extends AppModel implements Auditable
     protected $appends = [
         'full_barcode',
         'name',
-        'warehouse_stock'
+        'warehouse_stock',
+        'packing_material_stocks_id'
     ];
 
     protected $hidden = [
@@ -115,6 +116,12 @@ class PackingMaterial extends AppModel implements Auditable
     {
         $one = $this->getRelationValue('stock');
         return (int)($one->quantity ?? 0);
+    }
+
+    public function getPackingMaterialStocksIdAttribute()
+    {
+        $one = $this->getRelationValue('stock');
+        return (int)($one->id ?? 0);
     }
 
     protected static function booted()

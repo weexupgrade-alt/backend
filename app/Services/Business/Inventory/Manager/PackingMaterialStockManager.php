@@ -31,12 +31,12 @@ class PackingMaterialStockManager
         //@codingStandardsIgnoreStart
         $operator = request()->user()->username ?? 'console';
         Feishu::sendNotifyText("
-        📦 **[包材库存调整]**
-        - 🏷️ **包材 ID**：`{$stock->packing_material_id}`
-        - 🏬 **仓库 ID**：`{$stock->warehouse_id}`
-        - 📊 **调整数量**：`" . ($quantity >= 0 ? '+' : '') . "{$quantity}`
-        - 🔢 **调整后库存**：`{$stock->quantity}`
-        - 👤 **操作人**：`{$operator}`
+        [包材库存调整]
+        - 包材 ID：`{$stock->packing_material_id}`
+        - 仓库 ID：`{$stock->warehouse_id}`
+        - 调整数量：`" . ($quantity >= 0 ? '+' : '') . "{$quantity}`
+        - 调整后库存：`{$stock->quantity}`
+        - 操作人：`{$operator}`
         ", Feishu::LEVEL_INFO);
         //@codingStandardsIgnoreEnd
         return $stock;
@@ -65,10 +65,10 @@ class PackingMaterialStockManager
             // 飞书警告
             //@codingStandardsIgnoreStart
             Feishu::sendNotifyText("
-                ⚠️ **[包材库存异常]**
-                - 🏷️ **包材 ID**：`{$packingMaterialId}`
-                - 🏬 **仓库 ID**：`{$warehouseId}`
-                - ❗ **原因**：`未找到包材库存记录，已自动创建，数量为0，请及时检查！`
+                [包材库存异常]
+                - 包材 ID：`{$packingMaterialId}`
+                - 仓库 ID：`{$warehouseId}`
+                - 原因：`未找到包材库存记录，已自动创建，数量为0，请及时检查！`
             ", Feishu::LEVEL_ERROR);
             //@codingStandardsIgnoreEnd
         }
