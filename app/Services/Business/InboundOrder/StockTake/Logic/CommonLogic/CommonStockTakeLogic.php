@@ -4,16 +4,14 @@ namespace App\Services\Business\InboundOrder\StockTake\Logic\CommonLogic;
 
 use App\Helper;
 use App\InboundOrderStocktake;
-use App\Services\Business\InboundOrder\StockTake\Validator\CommonStockTakeValidate;
 use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
-use App\Services\Business\ServiceAbstract;
 use Throwable;
 
 /**
  * 通用清点，参数传递进来之后完成清点工作
  */
-class CommonStockTakeLogic extends ServiceAbstract
+class CommonStockTakeLogic
 {
     /**
      * @throws Throwable

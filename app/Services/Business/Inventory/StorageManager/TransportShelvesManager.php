@@ -16,9 +16,9 @@ class TransportShelvesManager extends ShelvesManager
      * @param int $commodityId 产品ID
      * @param int $warehouseId 仓库ID
      * @param int $count 上架的箱子数
-     * @param $sourceType       清点来源
-     * @param $sourceId         清点来源ID
-     * @param $isTransport      是否转运
+     * @param string|mixed $sourceType       清点来源
+     * @param string|mixed $sourceId         清点来源ID
+     * @param bool|mixed $isTransport      是否转运
      * @throws LogicException
      */
     public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $sourceUserId, $isTransport = false)
