@@ -50,7 +50,7 @@ class ReservationServiceTest extends TestCase
 
         $data['warehouse_id'] = 1;
         $service = new ReservationService($data);
-        $inboundOrder = $service->reservation();
+        $inboundOrder = $service->handle();
         $this->assertNotNull($inboundOrder);
     }
 }

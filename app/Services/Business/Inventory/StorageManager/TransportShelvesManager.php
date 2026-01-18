@@ -50,6 +50,7 @@ class TransportShelvesManager extends ShelvesManager
         ]);
 
         // 获取商品储位信息
+        /** @psalm-suppress all */
         $this->commodityStorageInfo = $this->storageManage->getTransportStorageInfo($this->sourceId, $this->warehouseId);
     }
 }

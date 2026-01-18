@@ -22,18 +22,18 @@ abstract class ServiceAbstract
      */
     public function __construct($data)
     {
+        $this->data = $data;
         // 针对数据进行验证
         if ($this->isValidate) {
             try {
                 foreach ($this->rules as $rule) {
-                    $data = validator($data, $rule::rules($this->data), $rule::messages($this->data))->validate();
+                    validator($data, $rule::rules($data), $rule::messages($data))->validate();
                 }
             } catch (ValidationException $e) {
                 /** @psalm-suppress InvalidArgument */
                 throw new LogicException($e->validator->errors()->first());
             }
         }
-        $this->data = $data;
     }
 
     // 统一入口
@@ -57,10 +57,19 @@ abstract class ServiceAbstract
     }
 
     // 加锁、 某些 特殊校验、
-    protected function beforeHandle(): void {}
+    protected function beforeHandle(): void
+    {
+        /* 空方法 - 子类有需要进行实现 */
+    }
 
-    protected function afterHandle($result): void {}
+    protected function afterHandle($result): void
+    {
+        /* 空方法 - 子类有需要进行实现 */
+    }
 
     // 释放资源（锁）、 日志记录、
-    protected function onFailed(Throwable $e): void {}
+    protected function onFailed(Throwable $e): void
+    {
+        /* 空方法 - 子类有需要进行实现 */
+    }
 }

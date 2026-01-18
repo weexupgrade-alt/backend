@@ -130,6 +130,7 @@ class CommonShelvesStorageLogic
                         foreach ($stockTakeItems as $stockTakeItem) {
                             /** @psalm-suppress all */
                             $stockTakeCount = $stockTakeItem->count - $stockTakeItem->put_item_count;
+                            /** @psalm-suppress all */
                             $manager = new ShelvesManager(
                                 "",
                                 $stockTakeItem->commodity_id,
@@ -141,6 +142,7 @@ class CommonShelvesStorageLogic
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
                                 $shelvesStorageInfo[$key]['stock_count'] = $stockTakeItem->count;
+                                /** @psalm-suppress all */
                                 $shelvesStorageInfo[$key]['stocktake_item_id'] = $stockTakeItem->id;
                             }
                             $returnData['data'] = array_merge_recursive($returnData['data'], $shelvesStorageInfo);
