@@ -87,6 +87,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
             'labelMd5Suffix' => '',
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -135,6 +136,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
             'labelMd5Suffix' => '',
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -171,6 +173,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'orderId' => $outboundOrder->orderId,
             'boxCount' => 1,
             'labelMd5Suffix' => '',
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -286,6 +289,7 @@ class AdminBulkOutboundOrderMarkBarcodesTest extends FeatureTestCase
             'backendTaskId' => $backendTaskDetails['id'],
             'boxCount' => 1,
             'labelMd5Suffix' => '',
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $job->handle();

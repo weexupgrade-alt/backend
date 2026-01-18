@@ -78,6 +78,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ],
             'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -108,6 +109,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ],
             'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -188,6 +190,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ],
             'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $code = $job->handle();
@@ -209,6 +212,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
                 ],
             ],
             'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
 
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
@@ -248,6 +252,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
             'orderId' => $order->orderId,
             'scene' => 'confirm',
             'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
         ];
         $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
         $return = $job->handle();
