@@ -132,6 +132,15 @@ class OutboundOrderBillToThirdReader extends ExcelReader
                     'bill_third_party_account'     => $data['bill_third_party_account'],
                     'bill_third_party_postal_code' => $data['bill_third_party_postal_code'],
                 ]);
+
+                $shipFrom = [];
+                if (isset($data['shipfrom|contact_man']) || isset($data['shipfrom|phone'])) {
+                    $shipFrom = [
+                        'contact_name' => $data['shipfrom|contact_man'] ?? null,
+                        'phone'        => $data['shipfrom|phone'] ?? null,
+                    ];
+                }
+                $this->order->ship_from = $shipFrom;
                 $this->order->save();
                 $this->createAddress($data);
                 // 把该订单改为导入中状态（列表查询不可看） - 订单导入成功之后导入中状态修正为导入完成

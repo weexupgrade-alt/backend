@@ -173,7 +173,8 @@ class ExcelReader
                     'id'      => $backendId,
                     'user_id' => $user->id,
                     'fileUrl' => $fileUrl,
-                    'language' => App::getLocale()
+                    'language' => App::getLocale(),
+                    'request_id' => request()->header('z-request-id') ?? '',
                 ]
             );
         return [
