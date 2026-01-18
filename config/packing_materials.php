@@ -13,7 +13,7 @@ return [
         Warehouse::CURRENCY_USD => [
             OutboundOrder::PACKAGE_TYPE_CUSTOM => 'PAK_PAD', // M泡沫袋149
             OutboundOrder::PACKAGE_TYPE_BUBBLE => 'PAK_PAD', // M泡沫袋149
-            OutboundOrder::PACKAGE_TYPE_PLASTIC => 'PAK_MD', // M塑封袋149
+            OutboundOrder::PACKAGE_TYPE_PLASTIC => 'MAILER_SM', // S塑封袋149
             OutboundOrder::PACKAGE_TYPE_BOX => 'BOX_XS', // XS包装箱1266
         ],
         Warehouse::CURRENCY_CAD => [

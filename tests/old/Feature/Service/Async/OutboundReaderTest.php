@@ -316,7 +316,7 @@ class OutboundReaderTest extends FeatureTestCase
         // 创建包材
         factory(PackingMaterial::class)->create(
             [
-                'barcode' => 'PAK_MD'
+                'barcode' => 'MAILER_SM'
             ]
         );
 
