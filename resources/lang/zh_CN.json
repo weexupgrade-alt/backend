@@ -909,6 +909,7 @@
   "batch-outbound-orders.store.label-watermarking": "批次创建失败，订单 :order_id 正在打水印，请稍后再试",
   "batch-outbound-orders.store.insufficient-stock": "订单：:order_id，SKU：:sku 库存不足,无法创建批次",
   "batch-outbound-orders.store.different-warehouse": "批次只能从同一个仓库的订单中来创建。仓库ID :warehouse1 | :warehouse2",
+  "batch-outbound-orders.store.transfer-not-allowed": "订单：:order_id 为批量中转订单，不能创建分拣批次",
   "batch-outbound-orders.store.exclusive-channel": ":channels 渠道不能和其它渠道订单一起分拣",
   "batch-outbound-orders.bulk-print-labels-by-kafka.no-id-found": "未找到ID",
   "batch-outbound-orders.bulk-print-labels-by-kafka.no-orders-found": "未找到订单",

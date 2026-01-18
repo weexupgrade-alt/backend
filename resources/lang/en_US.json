@@ -1007,6 +1007,7 @@
   "batch-outbound-orders.store.label-watermarking": "Batch creation failed, order :order_id is being watermarked, please try again later",
   "batch-outbound-orders.store.insufficient-stock": "Insufficient stock for order :order_id, SKU :sku, cannot create batch",
   "batch-outbound-orders.store.different-warehouse": "Batch can only be created from orders in the same warehouse. Warehouse ID :warehouse1 | :warehouse2",
+  "batch-outbound-orders.store.transfer-not-allowed": "Order :order_id is a transfer order and cannot create a picking batch",
   "batch-outbound-orders.store.exclusive-channel": "Channel :channels cannot be picked together with orders from other channels",
   "batch-outbound-orders.bulk-print-labels-by-kafka.no-id-found": "No ID found",
   "batch-outbound-orders.bulk-print-labels-by-kafka.no-orders-found": "No orders found",
