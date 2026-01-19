@@ -11,13 +11,10 @@ class ReturnPlanPutAwayValidate
     public static function rules(): array
     {
         return array_merge(
+            // 退仓上架主体参数
             StorageManager::validateShelvesArray(),
             [
-                'shelves_data' => [
-                    'required',
-                    'bail',
-                    'array',
-                ],
+                // 退仓上架对应的清点单id
                 'stocktake_id' => [
                     'required',
                     'bail',

@@ -11,19 +11,16 @@ class ReturnOrderPutAwayValidate
     public static function rules(): array
     {
         return array_merge(
-        // 退件订单上架 主要参数
+            // 退件订单上架 主要参数
             StorageManager::validateShelvesArray(),
             [
-                'shelves_data' => [
-                    'required',
-                    'bail',
-                    'array',
-                ],
+                // 上架对应的请点单id
                 'stocktake_id' => [
                     'required',
                     'bail',
                     new SnowflakeId('stocktakeId'),
                 ],
+                // 退件上架 特有的需要传递 order_item 内的数据id
                 'item_id' => [
                     'required',
                     'bail',

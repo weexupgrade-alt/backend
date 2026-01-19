@@ -178,6 +178,7 @@ class ReturnPlanPutAwayService extends ServiceAbstract
         if ($e instanceof \Exception) {
             Helper::writeLog(
                 'warehouse_3_0_error_info',
+                // @codingStandardsIgnoreLine
                 json_encode(['大宗退仓入库上架异常', $e->getMessage(), $e->getTraceAsString()])
             );
         }
