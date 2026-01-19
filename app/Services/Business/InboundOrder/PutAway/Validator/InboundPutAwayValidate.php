@@ -35,7 +35,7 @@ class InboundPutAwayValidate
         );
     }
 
-    public static function messages()
+    public static function messages(): array
     {
         return array_merge(
             StorageManager::validateShelvesErrorMessageArray(),

@@ -16,6 +16,7 @@ use App\Services\Business\ServiceAbstract;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class ReturnOrderPutAwayService extends ServiceAbstract
@@ -66,7 +67,7 @@ class ReturnOrderPutAwayService extends ServiceAbstract
         // 查看 是否有其他管理员正在执行上架操作
         $storageManager->batchStorageIsLock($storageNumberList, $order->warehouse_id);
 
-        \DB::transaction(function () use (
+        DB::transaction(function () use (
             $item,
             $order,
             $shelvesData,

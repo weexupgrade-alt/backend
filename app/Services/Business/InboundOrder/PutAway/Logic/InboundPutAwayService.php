@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
 use App\Services\Business\InboundOrder\PutAway\Logic\CommonLogic\CommonPutAwayLogic;
+use App\Services\Business\InboundOrder\PutAway\Validator\InboundPutAwayValidate;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Business\ServiceAbstract;
 use App\WarehouseStorage;
@@ -15,7 +16,7 @@ use Throwable;
 class InboundPutAwayService extends ServiceAbstract
 {
     public array $rules = [
-        InboundPutAwayService::class
+        InboundPutAwayValidate::class
     ];
 
     public mixed $storageNumberList;
