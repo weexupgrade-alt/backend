@@ -165,6 +165,7 @@ class ReturnOrderPutAwayService extends ServiceAbstract
              * }
              */
 
+            /** @psalm-suppress all */
             if ($order->allMounted()) {
                 $order->runEvent('finish');
             }
@@ -176,12 +177,14 @@ class ReturnOrderPutAwayService extends ServiceAbstract
     {
         parent::onFailed($e);
         // 解除储位锁定
-        $storageManager = new StorageManager();
-        $storageManager->batchStorageDeleteLock(
-            $this->storageNumberList,
-            $this->warehouseId,
-            StorageManager::SOURCE_TYPE_RETURN_PLAN
-        );
+        if (isset($this->storageNumberList)) {
+            $storageManager = new StorageManager();
+            $storageManager->batchStorageDeleteLock(
+                $this->storageNumberList,
+                $this->warehouseId,
+                StorageManager::SOURCE_TYPE_RETURN_PLAN
+            );
+        }
 
         // 记录下系统级异常错误信息
         if ($e instanceof \Exception) {

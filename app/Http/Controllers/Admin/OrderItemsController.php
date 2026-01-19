@@ -28,7 +28,7 @@ class OrderItemsController extends Controller
         $requestData = $request->all();
         $requestData['item_id'] = $id;
 
-        $service = PutAwayService::getService('return_order', $requestData);
+        $service = PutAwayService::getService('return_order_put_away', $requestData);
         $res = $service->handle();
 
         return $this->response($res);
