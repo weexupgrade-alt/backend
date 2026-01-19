@@ -1,4 +1,4 @@
-FROM ghcr.io/zipto/php80-node14:base_with_kafka
+FROM ghcr.io/zipto/php82-node14:base_with_kafka
 
 ADD ./package.json ./yarn.lock /tmp/yarn-install/
 RUN cd /tmp/yarn-install && yarn
