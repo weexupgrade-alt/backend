@@ -664,6 +664,7 @@ class OutboundOrdersController extends BaseController
             ) {
                 $hybridOrderJob->state = HybridPickingOrderJob::STATE_DESTROYED;
                 $hybridOrderJob->save();
+                $hybridOrderJob->releaseWallCell();
 
                 // 检查对应混合拣货批次的完成情况
                 $hybridOrderJob->batchOutboundOrder->checkIsHybridCompleted();
@@ -722,6 +723,7 @@ class OutboundOrdersController extends BaseController
                     ->first()
             ) {
                 $hybridOrderJob->state = HybridPickingOrderJob::STATE_MANUAL_SORTED;
+                $hybridOrderJob->releaseWallCell();
                 $hybridOrderJob->save();
 
                 // 检查对应混合拣货批次的完成情况

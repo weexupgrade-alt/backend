@@ -1713,6 +1713,40 @@ return [
                 'values' => [
                     'admin.hybrid-picking.resort-finish'
                 ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-job-resort-finish',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-scan-tote',
+                'name' => '混合拣货-二次分拣-扫描料箱',
+                'name_en' => 'Hybrid Picking - Resort Scan Tote',
+                'values' => [
+                    'admin.hybrid-picking.resort-scan-tote'
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-job-resort',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-scan-wall',
+                'name' => '混合拣货-二次分拣-扫描分拣墙',
+                'name_en' => 'Hybrid Picking - Resort Scan Wall',
+                'values' => [
+                    'admin.hybrid-picking.resort-scan-wall'
+                ],
+            ],
+            [
+                'key' => 'hybrid-picking-resort-scan-barcode',
+                'name' => '混合拣货-二次分拣-扫描产品',
+                'name_en' => 'Hybrid Picking - Resort Scan Barcode',
+                'values' => [
+                    'admin.hybrid-picking.resort-scan-barcode'
+                ],
             ],
         ]
     ],

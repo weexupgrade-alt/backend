@@ -76,6 +76,7 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddMoreHybridPickingResortPermissionsToAdminRole20260120;
 use App\Console\Commands\Ones\Acl\AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201;
 use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
@@ -191,6 +192,7 @@ use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermissions;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
+use App\Console\Commands\Ones\HybridPicking\AddWalls;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
@@ -257,6 +259,7 @@ class Kernel extends ConsoleKernel
         InitPackingMaterialStocks::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
+        AddWalls::class,
         InitShippingZoneAndPriceTable::class,
 
         // 同步
@@ -357,6 +360,7 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 二次分拣权限
         AddHybridPickingResortPermissionsToAdminRole20250923::class,
+        AddMoreHybridPickingResortPermissionsToAdminRole20260120::class,
         AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,

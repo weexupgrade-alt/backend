@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
+use App\Models\HybridPickingWallCell;
 use App\Services\HybridPicking\OrderJobService;
 use App\Services\Internal\Notify\Feishu;
 use App\Traits\HasSnowflakePrimary;
@@ -619,15 +620,18 @@ class HybridPickingOrderJob extends Model implements Auditable
                             {
                                 // 更新 jobTask
                                 // 拣货数量一致， 标记为已拣货
-                                if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
+                                $hybridPickingOrderJobTask->resort_qty += $task['ResortQty'];
+                                if ($hybridPickingOrderJobTask->resort_qty == $hybridPickingOrderJobTask->exec_qty) {
                                     $hybridPickingOrderJobTask->resorted_at = Carbon::now();
-                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
-                                    $hybridPickingOrderJobTask->save();
-                                } else {
-                                    // 拣货数量不一致， 标记为失败
-                                    $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
-                                    $hybridPickingOrderJobTask->save();
+                                    if ($hybridPickingOrderJobTask->task_qty == $hybridPickingOrderJobTask->exec_qty) {
+
+                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_SORTED;
+                                    } else {
+                                        $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
+                                    }
                                 }
+                                
+                                $hybridPickingOrderJobTask->save();
                             }
                         }
                     }
@@ -910,6 +914,15 @@ class HybridPickingOrderJob extends Model implements Auditable
             $this->bin->save();
         }
     }
+
+    /**
+     * 释放分拣墙
+     * @return void
+     */
+    public function releaseWallCell()
+    {
+        HybridPickingWallCell::where('current_job_id', $this->id)->first()?->release();
+    }
     /**
      * 检查作业所属批次的拣货任务是否全部符合状态，并切换作业自身状态
      */
@@ -933,6 +946,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     public function checkTaskOutbounded()
     {
         $this->checkTaskStateAndSave(HybridPickingOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
+        HybridPickingWallCell::where('current_job_id', $this->id)->first()?->release();
     }
     /**
      * 检查作业所属批次的拣货任务是否全部完成

@@ -160,6 +160,7 @@ class HybridPickingOrderJobTask extends Model implements Auditable
         'capture_serial_no',
         'capture_serial_no_qty',
         'exec_barcode',
+        'resort_qty'
     ];
     protected $appends = [
         'scan_user_name', // 显示扫描管理员名字
