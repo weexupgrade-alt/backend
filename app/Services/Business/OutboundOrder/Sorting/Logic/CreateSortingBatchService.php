@@ -104,6 +104,9 @@ class CreateSortingBatchService extends ServiceAbstract
                 if ($order->isTransfer()) {
                     throw new LogicException(Helper::trans('batch-outbound-orders.store.transfer-not-allowed', ['order_id' => $order->orderId]));
                 }
+                if (!$order->isState(OutboundOrder::STATE_WAITING_FOR_SORT)) {
+                    throw new LogicException(Helper::trans('batch-outbound-orders.store.invalid-state', ['order_id' => $order->orderId]));
+                }
                 // 校验：如果订单有 label ，但是未打水印，不能创建批次
                 if ($order->label_image_url && !$order->isWatermarked()) {
                     $order->labelImageWatermarkByKafka();
@@ -174,11 +177,12 @@ class CreateSortingBatchService extends ServiceAbstract
         /** @var OutboundOrderPickingBatch $batch */
         $batch = $result;
         if (OutboundOrderPickingBatch::SORT_WITH_HYBRID == $batch->sort_with) {
+            $adminId = $this->data['admin_id'] ?? null;
             // 给该批次上锁，状态更新完成以后解锁
             Cache::put('batch_create_hybrid_job_' . $batch->id, 1);
 
             HybridPickingCreateOrderJob::dispatch([
-                'admin_id' => auth('admin')->id(),
+                'admin_id' => $adminId,
                 'outbound_order_picking_batch_id' => $batch->id,
             ]);
         }
