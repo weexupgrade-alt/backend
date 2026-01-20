@@ -229,6 +229,9 @@ class ReturnPlanEntriesController extends BaseController
 
     public function putAwayBatchShelves(PutAwayShelvesRequest $request)
     {
+        $requestData = $request->all();
+        $service = PutAwayService::getService('return_plan_batch_put_away', $requestData);
+        $res = $service->handle();
 
         return $this->response($res);
     }

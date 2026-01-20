@@ -9,8 +9,6 @@ use App\Services\Business\InboundOrder\PutAway\Logic\CommonLogic\CommonPutAwayLo
 use App\Services\Business\InboundOrder\PutAway\Validator\InboundPutAwayValidate;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Business\ServiceAbstract;
-use App\WarehouseStorage;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class InboundPutAwayService extends ServiceAbstract

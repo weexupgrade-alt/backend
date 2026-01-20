@@ -17,8 +17,6 @@ class ReturnPlanBatchPutAwayValidate
                 // 批量退仓上架对应的清点单id，此id 可以使用逗号分割
                 'stocktake_id' => [
                     'required',
-                    'bail',
-                    new SnowflakeId('stocktakeId'),
                 ],
             ]
         );

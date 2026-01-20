@@ -5,6 +5,7 @@ namespace App\Services\Business\InboundOrder\PutAway;
 use App\Services\Business\InboundOrder\PutAway\Logic\InboundPutAwayService;
 use App\Services\Business\InboundOrder\PutAway\Logic\InboundTransportPutAwayService;
 use App\Services\Business\InboundOrder\PutAway\Logic\ReturnOrderPutAwayService;
+use App\Services\Business\InboundOrder\PutAway\Logic\ReturnPlanBatchPutAwayService;
 use App\Services\Business\InboundOrder\PutAway\Logic\ReturnPlanPutAwayService;
 
 class PutAwayService
@@ -14,6 +15,7 @@ class PutAwayService
         'inbound_transport_put_away' => InboundTransportPutAwayService::class,
         'return_order_put_away' => ReturnOrderPutAwayService::class,
         'return_plan_put_away' => ReturnPlanPutAwayService::class,
+        'return_plan_batch_put_away' => ReturnPlanBatchPutAwayService::class,
     ];
 
     public static function getService($type, $data)

@@ -30,11 +30,12 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
         $shelvesData = $data['shelves_data'];
         $stockTakeId = $data['stocktake_id'];
 
-        $res = null;
+        $res = [];
         /** @var string $now */
         $now = Carbon::now();
 
         Helper::writeLog('return-plan-batch-putaway', '------------------------------------');
+        // @codingStandardsIgnoreLine
         Helper::writeLog(
             'return-plan-batch-putaway',
             // @codingStandardsIgnoreLine
@@ -51,6 +52,7 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
             ->where('status', InboundOrderStocktake::STATUS_FINISHED)
             ->first();
         if ($finishedExitis) {
+            // @codingStandardsIgnoreLine
             Helper::writeLog(
                 'return-plan-batch-putaway',
                 // @codingStandardsIgnoreLine
@@ -104,13 +106,16 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
         $index = 0;
         foreach ($shelvesData as $data) {
             $index++;
+            // @codingStandardsIgnoreLine
             Helper::writeLog('return-plan-batch-putaway', '第' . $index . '轮上架数据循环，上架data数据：' . json_encode($data));
             // 查看下要上架哪个产品
             $commodityId = $data['commodity_id'];
             // 要上架的数量
             $putCount = $data['count'];
+            // @codingStandardsIgnoreLine
             Helper::writeLog(
                 'return-plan-batch-putaway',
+                // @codingStandardsIgnoreLine
                 '产品ID：' . $commodityId . '；需要上架的数量：' . $putCount . '；开始进行储位分配'
             );
             // 去清点池子里面找到对应的产品，这里分两种情况，清点池子里面的产品数量够上，那么就整理数据进行上架
@@ -118,6 +123,7 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
             $index2 = 0;
             while (true) {
                 $index2++;
+                // @codingStandardsIgnoreLine
                 Helper::writeLog('return-plan-batch-putaway', "--|储位分配第{$index2}轮：剩余需要分配的产品数量：{$putCount}");
                 // 给需要上架的产品数量上架完，则跳出循环，继续上架下一个产品
                 if ($putCount == 0) {
@@ -131,8 +137,10 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
                     }
                     if ($commodityId == $stockTakeItem['commodity_id'] && $stockTakeItem['count'] > 0) {
                         $index3++;
+                        // @codingStandardsIgnoreLine
                         Helper::writeLog(
                             'return-plan-batch-putaway',
+                            // @codingStandardsIgnoreLine
                             "----|清点详情分配第{$index3}轮：，清点详情可分配数量：{$stockTakeItem['count']}，清点详情详细数据：" .
                             json_encode($stockTakeItem)
                         );
@@ -155,6 +163,7 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
                             $stockTakeItemsArray[$key]['count'] -= $putCount;
                             // 这个上架数据的数量清零。
                             $putCount = 0;
+                            // @codingStandardsIgnoreLine
                             Helper::writeLog(
                                 'return-plan-batch-putaway',
                                 // @codingStandardsIgnoreLine
@@ -171,6 +180,7 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
                             $putCount -= $stockTakeItem['count'];
                             // 这个清点数据的数量清零。
                             $stockTakeItemsArray[$key]['count'] = 0;
+                            // @codingStandardsIgnoreLine
                             Helper::writeLog(
                                 'return-plan-batch-putaway',
                                 // @codingStandardsIgnoreLine
@@ -281,8 +291,10 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
                                 );
                                 // 记录下系统级异常错误信息
                                 if ($e instanceof \Exception) {
+                                    // @codingStandardsIgnoreLine
                                     Helper::writeLog(
                                         'warehouse_3_0_error_info',
+                                        // @codingStandardsIgnoreLine
                                         json_encode(['大宗退仓入库批量上架异常', $e->getMessage(), $e->getTraceAsString()])
                                     );
                                 }
@@ -293,6 +305,7 @@ class ReturnPlanBatchPutAwayService extends ServiceAbstract
                 }
             }
         }
+
         return $res;
     }
 }
