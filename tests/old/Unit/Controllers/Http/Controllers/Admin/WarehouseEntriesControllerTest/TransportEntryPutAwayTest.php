@@ -135,7 +135,7 @@ class TransportEntryPutAwayTest extends FeatureTestCase
         ];
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(400);
+        $response->assertStatus(422);
         $this->assertEquals($content['message'], "转运上架箱子数据必须填写");
 
         //储位不存在

@@ -3,6 +3,7 @@
 namespace App\Services\Business\InboundOrder\StockTake\Validator;
 
 use App\Helper;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,23 @@ class InboundTransportStockTakeValidate
             'source_id' => [
                 'required',
                 'numeric',
+            ],
+            // 货箱规格，20GP，40GP，40HQ，45HQ， 没有则不填
+            'container_standard' => [
+                'string',
+            ],
+            // 是否有当场卸柜费
+            'has_live_unloading_charge' => [
+                'bool',
+            ],
+            // 整柜装载类型，分为：落地柜/地板散装，打板柜/托盘整装
+            'loadType' => [
+                'nullable',
+                'string',
+                Rule::in([
+                    InboundOrder::LOAD_TYPE_FLOOR,
+                    InboundOrder::LOAD_TYPE_PALLET
+                ]),
             ],
             // 转运是按照箱子清点的，所以不需要传递商品信息
             'boxes' => [

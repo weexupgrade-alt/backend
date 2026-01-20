@@ -65,6 +65,10 @@ class GeneralParameterValidationParams
             'rule' => [
                 'warehouse_id' => 'nullable|integer|min:1',
             ],
+            'message' => [
+                'warehouse_id.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+                'warehouse_id.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+            ]
         ];
     }
     public static function validateWarehouseIdRequired(): array

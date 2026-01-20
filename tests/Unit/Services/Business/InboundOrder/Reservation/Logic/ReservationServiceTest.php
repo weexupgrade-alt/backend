@@ -1,6 +1,6 @@
 <?php
 
-namespace Services\Business\InboundOrder\Business;
+namespace Services\Business\InboundOrder\Reservation\Logic;
 
 use App\InboundOrder;
 use App\Services\Business\InboundOrder\Reservation\Logic\ReservationService;
@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class ReservationServiceTest extends TestCase
 {
-    public function testReservationWithValidateError()
+    public function testRunSuccess()
     {
         $data = [];
         try {
@@ -50,7 +50,7 @@ class ReservationServiceTest extends TestCase
 
         $data['warehouse_id'] = 1;
         $service = new ReservationService($data);
-        $inboundOrder = $service->reservation();
+        $inboundOrder = $service->handle();
         $this->assertNotNull($inboundOrder);
     }
 }

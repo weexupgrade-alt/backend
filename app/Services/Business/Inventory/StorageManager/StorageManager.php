@@ -56,24 +56,34 @@ class StorageManager
     public static function validateShelvesArray()
     {
         return [
+            // commodity_id 为 需要上架的产品id
+            'shelves_data' => [
+                'required',
+                'array',
+                'bail',
+            ],
             'shelves_data.*.commodity_id' => [
                 'required',
             ],
+            // 头程上架上架的产品数量
             'shelves_data.*.count' => [
                 'required',
                 'numeric',
                 'min:1',
                 'max:100000',
             ],
+            // 头程上架上架存放的储位区域，分为密集区(AREA_STACK)，流通区(Warehouse::AREA_RACK)
             'shelves_data.*.storage_area' => [
                 'required',
             ],
+            // 储位最大容纳数量
             'shelves_data.*.maxcount' => [
                 'required',
                 'numeric',
                 'min:1',
                 'max:100000',
             ],
+            // 需要上架的储位编号
             'shelves_data.*.container_id' => [
                 'required'
             ],
@@ -83,15 +93,19 @@ class StorageManager
     public static function validateTransportShelvesArray(): array
     {
         return [
+            // 需要上架的箱子id
             'shelves_data.*.box_id' => [
                 'required',
             ],
+            // 需要上架的储位编号
             'shelves_data.*.container_id' => [
                 'required',
             ],
+            // 头程上架上架存放的储位区域，分为密集区(AREA_STACK)，流通区(Warehouse::AREA_RACK)
             'shelves_data.*.storage_area' => [
                 'required',
             ],
+            // 此参数表示 储位是否放满
             'shelves_data.*.is_full' => [
                 Rule::in(GeneralParameterValidationParams::$validateBoolean),
             ],
@@ -112,6 +126,8 @@ class StorageManager
             'shelves_data.*.maxcount.min' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-min'),
             'shelves_data.*.maxcount.max' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-max'),
             'shelves_data.*.container_id.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.container-id-required'),
+            'shelves.data.required' => Helper::trans('admin-warehouse-entries.do-put-away.data-error'),
+            'shelves.data.array' => Helper::trans('admin-warehouse-entries.do-put-away.data-error'),
             //'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
     }

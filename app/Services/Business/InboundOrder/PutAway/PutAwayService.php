@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Services\Business\InboundOrder\PutAway;
+
+use App\Services\Business\InboundOrder\PutAway\Logic\InboundPutAwayService;
+use App\Services\Business\InboundOrder\PutAway\Logic\InboundTransportPutAwayService;
+use App\Services\Business\InboundOrder\PutAway\Logic\ReturnOrderPutAwayService;
+use App\Services\Business\InboundOrder\PutAway\Logic\ReturnPlanPutAwayService;
+
+class PutAwayService
+{
+    public static array $serviceMap = [
+        'inbound_put_away' => InboundPutAwayService::class,
+        'inbound_transport_put_away' => InboundTransportPutAwayService::class,
+        'return_order_put_away' => ReturnOrderPutAwayService::class,
+        'return_plan_put_away' => ReturnPlanPutAwayService::class,
+    ];
+
+    public static function getService($type, $data)
+    {
+        return new self::$serviceMap[$type]($data);
+    }
+}

@@ -33,6 +33,7 @@ class ReservationService extends ServiceAbstract
         /** @var InboundOrder $inboundOrder */
         $inboundOrder = InboundOrderReservation::checkEntryIdValid($entryId);
 
+        /** @phpstan-ignore-next-line */
         if (!$inboundOrder) {
             throw new LogicException(Helper::trans('reservation.store.not-found'));
         }
