@@ -3,10 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Warehouse;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class PackingMaterialsRequest extends FormRequest
+class PackingMaterialsRequest extends Request
 {
     /**
      * Determine if the user is authorized to make this request.

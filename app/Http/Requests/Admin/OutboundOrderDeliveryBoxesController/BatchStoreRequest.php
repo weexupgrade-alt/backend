@@ -6,9 +6,9 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use App\User;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BatchStoreRequest extends FormRequest
+class BatchStoreRequest extends Request
 {
     public function rules(): array
     {

@@ -5,10 +5,10 @@ namespace App\Http\Requests\Api\V3;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class OutboundOrderIndexRequest extends FormRequest
+class OutboundOrderIndexRequest extends Request
 {
     protected array $state = [
         OutboundOrder::STATE_DRAFT,

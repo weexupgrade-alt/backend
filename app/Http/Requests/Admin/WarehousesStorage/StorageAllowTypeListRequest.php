@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\WarehousesStorage;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
 use App\WarehouseStorage;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class StorageAllowTypeListRequest extends FormRequest
+class StorageAllowTypeListRequest extends Request
 {
     public function rules()
     {

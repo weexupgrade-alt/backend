@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\InventoryController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class InventoryListRequest extends FormRequest
+class InventoryListRequest extends Request
 {
     use CommonRequest;
 

@@ -4,10 +4,10 @@ namespace App\Http\Requests\Home\ReturnOrdersController;
 
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class UpdateOrderPackageTypeRequest extends FormRequest
+class UpdateOrderPackageTypeRequest extends Request
 {
     public function rules(): array
     {

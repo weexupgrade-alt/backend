@@ -6,9 +6,9 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OutboundOrderCustomerLabelRequest extends FormRequest
+class OutboundOrderCustomerLabelRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

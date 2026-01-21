@@ -6,10 +6,10 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Rules\ValidBase64;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class OutboundOrderUpdateRequest extends FormRequest
+class OutboundOrderUpdateRequest extends Request
 {
     public function rules(): array
     {

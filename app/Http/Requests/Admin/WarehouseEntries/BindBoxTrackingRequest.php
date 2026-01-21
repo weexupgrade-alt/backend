@@ -6,9 +6,9 @@ use App\Helper;
 use App\InboundOrderBox;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BindBoxTrackingRequest extends FormRequest
+class BindBoxTrackingRequest extends Request
 {
     public function rules(): array
     {

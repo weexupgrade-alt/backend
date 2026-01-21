@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\Robot;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RobotToteRequest extends FormRequest
+class RobotToteRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

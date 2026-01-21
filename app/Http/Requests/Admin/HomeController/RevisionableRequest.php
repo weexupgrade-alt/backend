@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\HomeController;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RevisionableRequest extends FormRequest
+class RevisionableRequest extends Request
 {
     public function rules(): array
     {

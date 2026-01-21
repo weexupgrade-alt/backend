@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\OutboundOrdersController;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use App\Helper;
 
-class UpdateRequest extends FormRequest
+class UpdateRequest extends Request
 {
     public function rules(): array
     {

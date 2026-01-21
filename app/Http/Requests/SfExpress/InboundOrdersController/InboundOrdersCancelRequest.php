@@ -3,9 +3,9 @@
 namespace App\Http\Requests\SfExpress\InboundOrdersController;
 
 use App\Http\Requests\SfExpress\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class InboundOrdersCancelRequest extends FormRequest
+class InboundOrdersCancelRequest extends Request
 {
     use CommonRequest;
 

@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use App\Models\RobotPutawayJobTask;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class RobotPutawayJobTaskRequest extends FormRequest
+class RobotPutawayJobTaskRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

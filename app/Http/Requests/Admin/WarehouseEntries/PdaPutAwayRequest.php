@@ -6,9 +6,9 @@ use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PdaPutAwayRequest extends FormRequest
+class PdaPutAwayRequest extends Request
 {
     public function rules(): array
     {

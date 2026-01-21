@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\OutboundOrders;
 use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PrintPickListRequest extends FormRequest
+class PrintPickListRequest extends Request
 {
     public function rules(): array
     {

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\CooperationController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CooperationCreateRequest extends FormRequest
+class CooperationCreateRequest extends Request
 {
     use CommonRequest;
 

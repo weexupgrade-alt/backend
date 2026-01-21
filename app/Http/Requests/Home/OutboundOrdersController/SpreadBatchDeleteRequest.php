@@ -5,9 +5,9 @@ namespace App\Http\Requests\Home\OutboundOrdersController;
 use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class SpreadBatchDeleteRequest extends FormRequest
+class SpreadBatchDeleteRequest extends Request
 {
     public function rules(): array
     {

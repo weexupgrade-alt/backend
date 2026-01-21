@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class SearchRequest extends FormRequest
+class SearchRequest extends Request
 {
     public function rules()
     {

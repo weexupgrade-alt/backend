@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class HybridPickingScanOrderReqeust extends FormRequest
+class HybridPickingScanOrderReqeust extends Request
 {
     /**
      * Get the validation rules that apply to the request.

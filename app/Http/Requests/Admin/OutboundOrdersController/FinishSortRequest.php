@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FinishSortRequest extends FormRequest
+class FinishSortRequest extends Request
 {
     public function rules(): array
     {

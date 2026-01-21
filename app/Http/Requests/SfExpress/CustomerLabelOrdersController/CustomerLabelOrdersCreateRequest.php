@@ -3,9 +3,9 @@
 namespace App\Http\Requests\SfExpress\CustomerLabelOrdersController;
 
 use App\Http\Requests\SfExpress\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CustomerLabelOrdersCreateRequest extends FormRequest
+class CustomerLabelOrdersCreateRequest extends Request
 {
     use CommonRequest;
 

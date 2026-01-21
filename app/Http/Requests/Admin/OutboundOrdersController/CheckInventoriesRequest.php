@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CheckInventoriesRequest extends FormRequest
+class CheckInventoriesRequest extends Request
 {
     public function rules(): array
     {

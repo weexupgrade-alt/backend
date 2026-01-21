@@ -6,9 +6,9 @@ use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
 use App\Services\Business\Charge\Manager\ChargeManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class DestroyAddtionPriceRequest extends FormRequest
+class DestroyAddtionPriceRequest extends Request
 {
     public function rules()
     {

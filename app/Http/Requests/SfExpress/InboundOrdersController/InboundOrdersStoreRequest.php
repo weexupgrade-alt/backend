@@ -4,10 +4,10 @@ namespace App\Http\Requests\SfExpress\InboundOrdersController;
 
 use App\Http\Requests\SfExpress\CommonRequest;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class InboundOrdersStoreRequest extends FormRequest
+class InboundOrdersStoreRequest extends Request
 {
     use CommonRequest;
 

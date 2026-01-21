@@ -19,6 +19,11 @@ class GeometryExternallyController extends ApiController
      */
     public function __construct($token = null)
     {
+        // 避免路由扫描失败
+        if (app()->runningInConsole()) {
+            return;
+        }
+
         $authHeader = request()->header('token') ?? $token;
         $token = $authHeader ?? '';
         if (!$token) {

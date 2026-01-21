@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\WarehouseBindChannel;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class SaveRequest extends FormRequest
+class SaveRequest extends Request
 {
     public function rules()
     {

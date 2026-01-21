@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\WarehouseEntries;
 use App\Helper;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class ShelvesStorageInfoRequest extends FormRequest
+class ShelvesStorageInfoRequest extends Request
 {
     public function rules(): array
     {

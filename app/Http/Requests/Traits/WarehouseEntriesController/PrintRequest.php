@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Traits\WarehouseEntriesController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PrintRequest extends FormRequest
+class PrintRequest extends Request
 {
     public function rules(): array
     {

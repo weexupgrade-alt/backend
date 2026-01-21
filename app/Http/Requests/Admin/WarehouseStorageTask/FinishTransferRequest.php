@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\WarehouseStorageTask;
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class FinishTransferRequest extends FormRequest
+class FinishTransferRequest extends Request
 {
     public function rules()
     {

@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class ConfirmDiscountsTransferRequest extends FormRequest
+class ConfirmDiscountsTransferRequest extends Request
 {
     public function rules(): array
     {

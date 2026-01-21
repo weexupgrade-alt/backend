@@ -4,10 +4,10 @@ namespace App\Http\Requests\Traits\AdminCommoditiesController;
 
 use App\Rules\IntegerArraySnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class IndexRequest extends FormRequest
+class IndexRequest extends Request
 {
     public function rules(): array
     {

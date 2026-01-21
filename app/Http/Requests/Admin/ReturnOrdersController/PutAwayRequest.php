@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\ReturnOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PutAwayRequest extends FormRequest
+class PutAwayRequest extends Request
 {
     public function rules(): array
     {

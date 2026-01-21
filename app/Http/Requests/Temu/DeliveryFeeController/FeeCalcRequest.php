@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\DeliveryFeeController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FeeCalcRequest extends FormRequest
+class FeeCalcRequest extends Request
 {
     use CommonRequest;
 

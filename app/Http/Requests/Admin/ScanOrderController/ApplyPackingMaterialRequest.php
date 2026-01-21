@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ScanOrderController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ApplyPackingMaterialRequest extends FormRequest
+class ApplyPackingMaterialRequest extends Request
 {
     public function rules(): array
     {

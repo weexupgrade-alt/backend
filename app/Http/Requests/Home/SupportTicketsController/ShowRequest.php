@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Home\SupportTicketsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ShowRequest extends FormRequest
+class ShowRequest extends Request
 {
     public function rules(): array
     {

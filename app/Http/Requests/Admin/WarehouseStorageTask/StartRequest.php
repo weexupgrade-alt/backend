@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class StartRequest extends FormRequest
+class StartRequest extends Request
 {
     public function rules()
     {

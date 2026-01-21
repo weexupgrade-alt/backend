@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\FinancialTransactionsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     /**
      * Determine if the user is authorized to make this request.

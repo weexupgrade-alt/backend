@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\SfExpress\UsersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UsersControllerRequest extends FormRequest
+class UsersControllerRequest extends Request
 {
     public function rules(): array
     {
