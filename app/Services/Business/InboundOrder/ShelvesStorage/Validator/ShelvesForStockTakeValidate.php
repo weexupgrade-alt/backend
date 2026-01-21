@@ -31,7 +31,7 @@ class ShelvesForStockTakeValidate
         return array_merge(
             $rules,
             // warehouse_id 需要推荐储位的仓库ID
-            GeneralParameterValidationParams::validateWarehouseId()['rules'],
+            GeneralParameterValidationParams::validateWarehouseId()['rule'],
         );
     }
 
@@ -42,7 +42,7 @@ class ShelvesForStockTakeValidate
         ];
         return array_merge(
             $message,
-            GeneralParameterValidationParams::validateWarehouseId()['messages'],
+            GeneralParameterValidationParams::validateWarehouseId()['message'],
         );
     }
 }

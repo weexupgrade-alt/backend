@@ -7,20 +7,26 @@ use App\Services\Business\InboundOrder\StockTake\Logic\InboundOrderStockTakeServ
 use App\Services\Business\InboundOrder\StockTake\Logic\InboundTransportStockTakeService;
 use App\Services\Business\InboundOrder\StockTake\Logic\ReturnOrderStockTakeService;
 use App\Services\Business\InboundOrder\StockTake\Logic\ReturnPlanStockTakeService;
+use App\Services\Business\InboundOrder\StockTake\Logic\RobotInboundStockTakeService;
 
 class StockTakeService
 {
     public static array $serviceMap = [
+        // 头程非转运清点
         InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES => InboundOrderStockTakeService::class,
         InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT => InboundOrderStockTakeService::class,
+        // 头程转运清点
         InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_TRANSPORT => InboundTransportStockTakeService::class,
+        // 退件清点
         InboundOrderStocktake::SOURCE_TYPE_RETURN_ORDER => ReturnOrderStockTakeService::class,
-        InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN => ReturnPlanStockTakeService::class
+        // 退仓清点
+        InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN => ReturnPlanStockTakeService::class,
+        // 机器人入库清点
+        'robot_inbound_stock_take' => RobotInboundStockTakeService::class,
     ];
 
     public static function getService($type, $data)
     {
-        $type = $data['source_type'];
         return new self::$serviceMap[$type]($data);
     }
 }

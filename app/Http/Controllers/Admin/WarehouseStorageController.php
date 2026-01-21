@@ -70,11 +70,10 @@ class WarehouseStorageController extends BaseController
     public function stockTake(StockTakeRequest $request)
     {
         $data = $request->all();
-        $data['isRobotJob'] = false;
 
-        $sourceType = $data['source_type'];
-        $service = StockTakeService::getService($sourceType, $data);
+        $service = StockTakeService::getService($data['source_type'], $data);
         $res = $service->handle();
+
         return $this->response($res);
     }
 

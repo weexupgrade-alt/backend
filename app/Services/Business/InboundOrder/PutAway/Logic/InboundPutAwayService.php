@@ -11,6 +11,10 @@ use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\Business\ServiceAbstract;
 use Throwable;
 
+/**
+ * 头程非转运上架
+ * 根据提供的清点单，以及需要上架的产品数据来进行上架
+ */
 class InboundPutAwayService extends ServiceAbstract
 {
     public array $rules = [

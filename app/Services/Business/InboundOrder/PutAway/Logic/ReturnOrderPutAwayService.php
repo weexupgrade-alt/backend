@@ -19,6 +19,10 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/**
+ * 退件订单上架，
+ * 根据清点单数据，以及对应的退件订单对应的itemOrder，和需要上架的产品数据来进行上架。
+ */
 class ReturnOrderPutAwayService extends ServiceAbstract
 {
     public array $rules = [

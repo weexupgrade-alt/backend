@@ -22,6 +22,7 @@ class ReturnOrderStockTakeService extends ServiceAbstract
     public function run(): InboundOrderStocktake
     {
         $data = $this->data;
+        $data['isRobotJob'] = false;
         // 整理非转运入库单清点数据，准备进行清点
         return CommonStockTakeLogic::stockTake($data);
     }

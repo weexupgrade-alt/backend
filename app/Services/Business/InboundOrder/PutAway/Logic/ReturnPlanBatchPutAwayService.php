@@ -18,6 +18,10 @@ use App\WarehouseStorage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * 退仓计划批量上架
+ * 根据提供的多个退仓计划的清点数据，以及需要上架的产品数据来进行上架
+ */
 class ReturnPlanBatchPutAwayService extends ServiceAbstract
 {
     public array $rules = [

@@ -13,6 +13,10 @@ use App\WarehouseStorage;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+/**
+ * 头程转运上架，
+ * 针对提供的清点数据，以及需要上架的箱子数据来进行上架。
+ */
 class InboundTransportPutAwayService extends ServiceAbstract
 {
     public array $rules = [
