@@ -476,7 +476,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::resource('daily-orders', 'DailyOrdersController', ['as' => 'admin', 'only' => 'index']);
 
     // 大宗商品
-    Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
+    // 控制器已废弃
+    // Route::resource('bulk-commodities', 'BulkCommoditiesController', ['as' => 'admin']);
 
     // 一件代发弃置
     Route::get('commodity-discard', 'CommodityDiscardController@index')->name('admin.commodity-discard.index');

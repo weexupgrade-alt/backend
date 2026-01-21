@@ -118,8 +118,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
 
 
         // 库存信息查询
-        Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v2.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
-        Route::get('bulk-commodity-stock-infos', ['as' => 'api.v2.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
+        // 控制器已废弃
+        // Route::get('bulk-commodities/{key}/stockInfo', ['as' => 'api.v2.bulk-commodities.stockInfo', 'uses' => 'BulkCommoditiesController@stockInfo']);
+        // Route::get('bulk-commodity-stock-infos', ['as' => 'api.v2.bulk-commodities.stockInfoList', 'uses' => 'BulkCommoditiesController@stockInfoList']);
 
         // 出库单
         Route::get('bulk-outbound-orders', ['as' => 'api.v2.bulk-outboundOrders.index', 'uses' => 'BulkOutboundOrdersController@index']);
@@ -138,7 +139,8 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V2', 'prefix' => 'v2'], f
         Route::delete('bulk-outbound-orders/{orderId}', ['as' => 'api.v2.bulk-outboundOrders.destroy', 'uses' => 'BulkOutboundOrdersController@destroy']);
 
         // 文件上传
-        Route::post('upload-file', ['as' => 'api.v2.uploadFile', 'uses' => 'FileUploadController@upload']);
+        // 控制器已废弃
+        // Route::post('upload-file', ['as' => 'api.v2.uploadFile', 'uses' => 'FileUploadController@upload']);
     });
 });
 /**

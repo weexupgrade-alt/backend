@@ -169,7 +169,7 @@ return [
         Maatwebsite\Excel\ExcelServiceProvider::class,
         Milon\Barcode\BarcodeServiceProvider::class,
 //        MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
-        Felixkiss\UniqueWithValidator\ServiceProvider::class,
+        // Felixkiss\UniqueWithValidator\ServiceProvider::class,
         Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
         /*
