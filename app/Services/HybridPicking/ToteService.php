@@ -22,7 +22,7 @@ class ToteService
     private ?RobotTote $tote;
     private ?string $toteType = null;
 
-    public const FIXED_JOB_NUM = 80; // 单单固定获取80个任务
+    public const FIXED_JOB_NUM = 200; // 单单固定获取80个任务
 
     public function __construct(private OrderJobService $orderJobService)
     {
