@@ -8,6 +8,9 @@ use App\OutboundOrder;
 use App\Services\Business\OutboundOrder\Tracking\Validator\ConfirmTrackingValidate;
 use App\Services\Business\ServiceAbstract;
 
+/**
+ * 批量中转订单：确认发货的 service 
+ */
 class ConfirmTrackingService extends ServiceAbstract
 {
     public array $rules = [
