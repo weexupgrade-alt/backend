@@ -254,16 +254,27 @@ class AdminRole extends AppModel implements RoleContract, Auditable
                                         ->eachById(function (AdminRolePermission $rolePermission) {
                                             // 如果是实际权限，删除对应的策略
                                             if (!$rolePermission->ismenu) {
-                                                $res = Enforcer::deletePermissionForUser(
-                                                    'r_' . $rolePermission->role_id,
-                                                    (string)$rolePermission->warehouse_id,
-                                                    $rolePermission->permission,
-                                                    $rolePermission->admin_attributes,
-                                                    $rolePermission->effect
-                                                );
+                                                // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                                if (
+                                                    !$this->rolePermissions()
+                                                        ->where('warehouse_id', $rolePermission->warehouse_id)
+                                                        ->where('id', '<>', $rolePermission->id)
+                                                        ->where('permission', $rolePermission->permission)
+                                                        ->where('ismenu', false)
+                                                        ->where('effect', $rolePermission->effect)
+                                                        ->exists()
+                                                ) {
+                                                    $res = Enforcer::deletePermissionForUser(
+                                                        'r_' . $rolePermission->role_id,
+                                                        (string)$rolePermission->warehouse_id,
+                                                        $rolePermission->permission,
+                                                        $rolePermission->admin_attributes,
+                                                        $rolePermission->effect
+                                                    );
 
-                                                Helper::writeLog('admin-role-sync-permissions', '更新二级权限-策略-' . $rolePermission->permission . '-是否删除成功');
-                                                Helper::writeLog('admin-role-sync-permissions', (string)$res);
+                                                    Helper::writeLog('admin-role-sync-permissions', '更新二级权限-策略-' . $rolePermission->permission . '-是否删除成功');
+                                                    Helper::writeLog('admin-role-sync-permissions', (string)$res);
+                                                }
                                             }
                                         });
                                     $subGroupPermission->children()->delete();
