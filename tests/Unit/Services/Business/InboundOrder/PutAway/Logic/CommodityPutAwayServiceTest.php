@@ -2,6 +2,7 @@
 
 namespace Services\Business\InboundOrder\PutAway\Logic;
 
+use App\AdminUser;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
@@ -24,6 +25,13 @@ class CommodityPutAwayServiceTest extends TestCase
      */
     public function testRunSuccess()
     {
+        // 模拟登陆， 拿取管理员id
+        $adminUser = AdminUser::find(1);
+        $token = auth()->login($adminUser);
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token
+        ]);
+
         $warehouse = factory(Warehouse::class)->create();
         $warehouseId = $warehouse->id;
 

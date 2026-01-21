@@ -33,7 +33,7 @@ class CommodityPutAwayService extends ServiceAbstract
      * @throws \Throwable
      * @throws LogicException
      */
-    public function handle(): array
+    public function run(): array
     {
         $data = $this->data;
         $res = [];

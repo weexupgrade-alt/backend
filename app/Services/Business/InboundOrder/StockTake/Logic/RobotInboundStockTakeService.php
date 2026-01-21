@@ -39,6 +39,7 @@ class RobotInboundStockTakeService extends ServiceAbstract
         }
 
         $data['isRobotJob'] = true;
+        $data['toteId'] = $data['tote_id'];
         return CommonStockTakeLogic::stockTake($data);
     }
 }

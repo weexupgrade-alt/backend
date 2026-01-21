@@ -18,7 +18,7 @@ class CommonStockTakeLogic
     /**
      * @throws Throwable
      */
-    public static function stockTake($data): InboundOrderStocktake
+    public static function stockTake($data): InboundOrderStocktake|null
     {
         $commodities = $data['commodities'] ?? null;
         $boxes = $data['boxes'] ?? null;
@@ -40,8 +40,8 @@ class CommonStockTakeLogic
 
         try {
             // 如果是机器人清点， 则使用机器人的清点manager
-            if ($isRobotJob ==  true) {
-                    /** @var StockTakeManager $managerClass */
+            if ($isRobotJob == true) {
+                /** @var StockTakeManager $managerClass */
                 $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
                 /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
                 $manager = new $managerClass(

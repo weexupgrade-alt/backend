@@ -22,7 +22,7 @@ class InboundOrderStockTakeService extends ServiceAbstract
      * @throws Throwable
      * @throws LogicException
      */
-    public function run(): InboundOrderStocktake
+    public function run(): InboundOrderStocktake|null
     {
         $data = $this->data;
         $data['isRobotJob'] = false;
