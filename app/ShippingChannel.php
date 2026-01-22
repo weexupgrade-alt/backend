@@ -1682,13 +1682,22 @@ class ShippingChannel
             $errorMsg = "<br>**错误信息**: " . json_encode($errors, JSON_UNESCAPED_UNICODE);
             $packageType = $order->package_type;
             $packingMaterialsConfig = config('packing_materials');
-            $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
-            if ($packingMaterialBarcode) {
+            $packageMap = $packingMaterialsConfig['package_map'][$warehouse->currency] ?? [];
+            $materialType = $packageMap[$packageType] ?? null;
+            if ($materialType) {
                 $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
                     return PackingMaterial::all(); // 从数据库中获取所有包材
                 });
-                $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
-                $errorMsg .= "<br>**包材**：" . $packingMaterial->chinese_name . "<br>**包材重量**: " . $packingMaterial->weight;
+                $packingMaterial = $allPackingMaterials
+                    ->where('currency', $warehouse->currency)
+                    ->where('type', $materialType)
+                    ->sortBy('weight')
+                    ->first();
+                if ($packingMaterial) {
+                    $errorMsg .= "<br>**包材**：" . $packingMaterial->chinese_name . "<br>**包材重量**: " . $packingMaterial->weight;
+                } else {
+                    $errorMsg .= "<br>**包材**：无";
+                }
             } else {
                 $errorMsg .= "<br>**包材**：无";
             }
