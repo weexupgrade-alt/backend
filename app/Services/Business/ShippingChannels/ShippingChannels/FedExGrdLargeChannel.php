@@ -153,7 +153,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         $overlength2 = $calcLength >= 266;
         // 90lb = 40500g
         // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243 && $lengthArr[0] < 272) ? $this->OVER_LARGE_WEIGHT : 0;
+        $overlengthWeight = ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($weight > 49500 && $weight <= 67500) || $calcVolume > 260000) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         // 50lb = 22500g
@@ -193,13 +193,20 @@ class FedExGrdLargeChannel extends ShippingChannel
         // 超大件附加费；
         // 或 243CM<最长边<272CM
         // 超大件附加费：新增包裹实重＞49500G≤67500G；或 长宽高＞260000CM³（立方厘米）
-        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($calcWeight > 49500 && $calcWeight <= 67500) || $calcVolume > 260000) {
+        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($weight > 49500 && $weight <= 67500) || $calcVolume > 260000) {
             foreach ($this->OVER_LARGE_PRICE as $range => $overLargePrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
                     $priceList['over_large_price'] = $overLargePrice;
                     break;
                 }
+            }
+
+            // 触发超大附加费的包裹，计费重不足40500G，按照 40500G 计算
+            $minimumWeight = $this->OVER_LARGE_WEIGHT;
+            if ($calcWeight < $minimumWeight) {
+                $calcWeight         = $minimumWeight;
+                $overlengthWeight   = $minimumWeight;
             }
         }
 
