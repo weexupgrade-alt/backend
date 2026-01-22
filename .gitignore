@@ -40,3 +40,6 @@ backend-app.iml
 .phpunit.result.cache
 .env.testing
 .history
+.claude
+.ai
+CLAUDE.md

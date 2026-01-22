@@ -136,7 +136,7 @@ class AsyncTaskService
             $now = time();
             // 添加当前语言环境到任务数据中，确保任务执行时使用正确的语言
             $data['language'] = App::getLocale();
-
+            $data['request_id'] = request()->header('z-request-id') ?? '';
             // 构建标准的队列任务数据包
             $package_str = json_encode([
                 'id'       => rand(),           // 任务唯一标识

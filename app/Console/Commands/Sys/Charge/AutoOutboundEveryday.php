@@ -528,11 +528,12 @@ class AutoOutboundEveryday extends Command
             return;
         }
 
-        $shippingChannelTransform = $order->shippingChannelTransform([
+        $weight = $order->actual_weight;
+        $shippingChannelTransform = $order->shippingChannelTransform(scanParams: [
             'width' => $condition['actual_width'],
             'length' => $condition['actual_length'],
             'height' => $condition['actual_height'],
-            'weight' => $condition['actual_weight'],
+            'weight' => $weight,
         ]);
 
         if ($shippingChannelTransform && $shippingChannelTransform['transformed']) {

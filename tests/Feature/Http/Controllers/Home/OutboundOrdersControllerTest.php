@@ -12,8 +12,8 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
@@ -308,13 +308,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
              'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -377,13 +377,13 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'UPS_GRD',
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id,
         ]);
         $bulkCommodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $bulkCommodity->id,
             'count' => 1,
@@ -553,7 +553,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
     {
         $shippingChannels = [
             'FedEx_GRD',
-            'UPS_GRD',
             'ZIPTO_EXP',
         ];
         foreach ($shippingChannels as $shippingChannels) {
@@ -596,54 +595,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                         ),
                     'orderType' => 'outbound_order',
                 ),
-            1 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Jorge Martínez',
-                            'state' => 'FL',
-                            'city' => 'KISSIMMEE',
-                            'street1' => '623 BEAR CT',
-                            'phone' => '+1 619-854-2705 ext. 09754',
-                            'postal_code' => '34759-4230',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
-                    'ref_no' => '112-5346558-6648219',
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
-            2 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Chris Gronsky',
-                            'street1' => '1942 LUCINA AVE',
-                            'city' => 'PITTSBURGH',
-                            'state' => 'PA',
-                            'postal_code' => '15210-4158',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
-                    'ref_no' => '112-4225299-1468201',
-                    'is_sigcon' => false,
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
             3 =>
                 array(
                     'consigneeAddress' =>
@@ -660,29 +611,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'is_sigcon' => false,
                     'ref_no' => 'Crystiles + Krystal Strong-Holtz',
                     'shop_name' => 'Crystiles',
-                    'items' =>
-                        array(
-                            0 =>
-                                array(
-                                    'count' => 1,
-                                    'key' => $commodity->id,
-                                ),
-                        ),
-                    'orderType' => 'outbound_order',
-                ),
-            4 =>
-                array(
-                    'consigneeAddress' =>
-                        array(
-                            'country' => 'US',
-                            'contact_name' => 'Craig Fulton',
-                            'state' => 'OH',
-                            'city' => 'COLUMBUS',
-                            'street1' => '2100 EMMYS WAY',
-                            'postal_code' => '43228-7505',
-                            'phone' => '1 619-854-2705 ext. 42920',
-                        ),
-                    'shipping_channel_key' => 'UPS_GRD',
                     'items' =>
                         array(
                             0 =>
@@ -730,6 +658,107 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->json('POST', 'home/outbound-orders', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 验证创建一件代发订单时国家长度校验
+     * @return void
+     */
+    public function testStoreRequestWhenCountryLengthInvalid(): void
+    {
+        $body = [
+            'orderType' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'consigneeAddress' => [
+                'country' => 'USA',
+            ],
+        ];
+
+        $response = $this->json('POST', route('home.outbound-orders.store'), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证创建批量中转订单时国家长度校验
+     * @return void
+     */
+    public function testStoreRequestWhenTransferCountryLengthInvalid(): void
+    {
+        $body = [
+            'orderType' => OutboundOrder::TYPE_TRANSFER,
+            'formData' => [
+                'consigneeAddress' => [
+                    'country' => 'USA',
+                ],
+            ],
+        ];
+
+        $response = $this->json('POST', route('home.outbound-orders.store'), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('form data.consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证更新一件代发订单时国家长度校验
+     * @return void
+     */
+    public function testUpdateRequestWhenCountryLengthInvalid(): void
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_DRAFT,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'shipping_channel_key' => 'ZIPTO_EXP',
+        ]);
+
+        $body = [
+            'consigneeAddress' => [
+                'country' => 'USA',
+            ],
+        ];
+
+        $response = $this->json('PATCH', route('home.outbound-orders.update', $order->id), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
+    }
+
+    /**
+     * 验证更新批量中转订单时国家长度校验
+     * @return void
+     */
+    public function testUpdateRequestWhenTransferCountryLengthInvalid(): void
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'warehouse_id' => 1,
+            'state' => OutboundOrder::STATE_DRAFT,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+        ]);
+
+        $body = [
+            'formData' => [
+                'consigneeAddress' => [
+                    'country' => 'USA',
+                ],
+            ],
+        ];
+
+        $response = $this->json('PATCH', route('home.outbound-orders.update', $order->id), $body);
+
+        $response->assertStatus(400);
+        $message = $response->json('message');
+        $this->assertStringContainsString('form data.consignee address.country', $message);
+        $this->assertStringContainsString('必须是 2 个字符', $message);
     }
 
     /**

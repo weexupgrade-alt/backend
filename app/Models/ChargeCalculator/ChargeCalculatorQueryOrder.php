@@ -9,7 +9,7 @@ use App\Helper;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Business\Charge\Manager\ChargeCalculator\ChargeCalculatorOrderManager;
 use App\ShippingChannel;
 use App\StateMachineLog;
@@ -113,7 +113,7 @@ use Illuminate\Support\Collection;
  * @property int                                                                      $custom_channel      是否自提 0=不是  1=是
  * @property-read \Illuminate\Database\Eloquent\Collection|Audit[]                    $audits
  * @property-read int|null                                                            $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderDeliveryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderBox[] $boxes
  * @property-read int|null                                                            $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|ChargeDetail[]             $chargeDetails
  * @property-read int|null                                                            $charge_details_count

@@ -22,7 +22,7 @@ class ToteService
     private ?RobotTote $tote;
     private ?string $toteType = null;
 
-    public const FIXED_JOB_NUM = 200; // 固定获取200个任务
+    public const FIXED_JOB_NUM = 80; // 单单固定获取80个任务
 
     public function __construct(private OrderJobService $orderJobService)
     {
@@ -310,7 +310,7 @@ class ToteService
             return 'X1';
         } else {
             // 如果是 STANDARD 任务，直接返回 W9X 料箱
-            return 'W9X';
+            return 'M1';
         }
 //        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
 //        $orderJobToteType = null;

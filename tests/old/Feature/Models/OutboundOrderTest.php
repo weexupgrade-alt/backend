@@ -11,7 +11,7 @@ use App\Models\RobotOrderJobTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\OutboundOrderPickingBatch;
 use App\PackingMaterial;
 use App\User;
@@ -308,7 +308,7 @@ class OutboundOrderTest extends FeatureTestCase
         $order->subBoxes();
 
         // 分箱之后的 box 的 weight字段，应当等于商品的 weight + 包材的 weight
-        $box = OutboundOrderDeliveryBox::latest()->first();
+        $box = OutboundOrderBox::latest()->first();
         if ($box->packing_material_id) {
             $this->assertEquals($commodity->weight + $packageWeight, $box->getAttributes()['weight']);
         } else {

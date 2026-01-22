@@ -19,7 +19,7 @@ class UsersControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-       
+
         $this->mock('user_panel', function ($mock) {
             $mock->shouldReceive('getUsers')->withAnyArgs()->andReturn([
                 'balance' => 10,
@@ -33,7 +33,6 @@ class UsersControllerTest extends FeatureTestCase
             ]);
             $mock->shouldReceive('pushUser')->withAnyArgs();
         });
-
     }
 
     /**

@@ -329,6 +329,11 @@ class FinancialTransaction extends Model implements Auditable
                 return false;
             }
 
+            if ($admin->role_id == 1) {
+                // 超级管理员直接放行
+                return true;
+            }
+
             $reviewerRoles = $this->reviewer_roles ?: [];
             $reviewerUsers = $this->reviewer_users ?: [];
 
@@ -559,7 +564,7 @@ class FinancialTransaction extends Model implements Auditable
         }
 
         $totalRefund = collect($this->statements)->sum('refund');
-        if ($totalRefund != $this->amount) {
+        if (bccomp((string)$totalRefund, (string)$this->amount, 2) !== 0) {
             throw new LogicException(trans('financial-transactions.statement.refund-neq-amount'), 422);
         }
 

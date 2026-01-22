@@ -4,8 +4,8 @@ namespace OutboundOrdersControllerTest;
 
 use App\Commodity;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\OutboundOrderDeliveryBox;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBox;
+use App\OutboundOrderBoxItem;
 use App\OutboundOrder;
 use App\WarehouseStorage;
 use Tests\old\Unit\UnitTestCase;
@@ -43,10 +43,10 @@ class SubBoxTest extends UnitTestCase
             'count' => 1,
         ]);
 
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $order->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,

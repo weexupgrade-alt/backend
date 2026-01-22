@@ -6,7 +6,7 @@ use App\Commodity;
 use App\Http\Controllers\Admin\BaseController;
 use App\Http\Requests\Home\WarehouseStorageTaskController\IndexRequest;
 use App\Models\WarehouseStorageTask;
-use Carbon\Carbon;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Support\Facades\DB;
 
 class WarehouseStorageTaskController extends BaseController
@@ -17,7 +17,6 @@ class WarehouseStorageTaskController extends BaseController
         $status = $request->input('status', null);
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
-        $queryDateRange = $request->input('queryDateRange');
 
         $query = WarehouseStorageTask::query()
             ->where('user_id', \auth()->id()); // 只读取这个用户创建的任务
@@ -64,12 +63,11 @@ class WarehouseStorageTaskController extends BaseController
                 });
             });
         }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['barCode']);
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $query->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));

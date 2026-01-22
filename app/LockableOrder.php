@@ -240,6 +240,7 @@ class LockableOrder extends AppModel
      */
     public function isAllItemsHasBackLog()
     {
+        $errors = [];
         // 验证 item 是否库存充足
         foreach ($this->items as $item) {
             // 有不充足的就停止
@@ -270,7 +271,7 @@ class LockableOrder extends AppModel
                         }
                     }
 
-                    throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                    $errors[] = Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
                         'availableCount' => $availableCount,
                         'total' => $total,
                         'lockCount' => $lockCount,
@@ -278,9 +279,14 @@ class LockableOrder extends AppModel
                         'barcode' => $item->commodity->barCode,
                         'count' => $item->count,
                         'lockedInfo' => $lockedBackLogsStr
-                    ]));
+                    ]);
                 }
             }
+        }
+
+        if (!empty($errors)) {
+            $errorMsg = implode(PHP_EOL, $errors);
+            throw new LogicException($errorMsg);
         }
     }
 

@@ -15,7 +15,7 @@ class OutboundOrderRequest extends FormRequest
     public function rules()
     {
         // @whj-notice: 之后需要处理接口校验
-        return [
+        $rules = [
             // 'shipping_channel_key' => 'required',
             // 'consigneeAddress.postal_code' => 'required|alpha_dash',
             // 'consigneeAddress.country' => 'required|string',
@@ -31,6 +31,11 @@ class OutboundOrderRequest extends FormRequest
             'invoice_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
             'other_url' => 'nullable|string|max:255|regex:/\.pdf$/i',
         ];
+
+        $rules['consigneeAddress.country'] = 'required_with:consigneeAddress|string|size:2';
+        $rules['formData.consigneeAddress.country'] = 'required_with:formData.consigneeAddress|string|size:2';
+
+        return $rules;
     }
     public function messages()
     {

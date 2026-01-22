@@ -6,6 +6,7 @@ namespace Tests\Feature\Http\Controllers\Admin;
 use App\Models\FinancialTransaction;
 use Tests\FeatureTestCase;
 use App\User;
+use App\AdminUser;
 use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
 
@@ -726,8 +727,8 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         ]);
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $transaction->save();
-
-        $response = $this->adminSignIn()->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/approve');
+        $adminUser = factory(AdminUser::class)->create();
+        $response = $this->adminSignIn($adminUser)->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/approve');
         $response->assertStatus(422);
         $response->assertJson([
             'message' => '没有审核权限',

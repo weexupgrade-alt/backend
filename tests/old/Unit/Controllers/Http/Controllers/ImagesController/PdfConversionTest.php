@@ -2,7 +2,7 @@
 
 namespace Tests\old\Unit\Http\Controllers\ImagesController;
 
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -33,11 +33,11 @@ class PdfConversionTest extends FeatureTestCase
         $labelPdf =  'https://zipto-stage.oss-cn-hongkong.aliyuncs.com/label-of-pdfs/2023/11/5f2baa62-0a03-41ed-a7fe-893d536e5ae1';
 
         // 批量中转出库单箱子
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'label_image_url' => $labelImage,
         ]);
         $this->assertStringContainsString('images-to-pdf', $box->label_image_url);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'label_image_url' => $labelPdf,
         ]);
         $this->assertStringNotContainsString('images-to-pdf', $box->label_image_url);

@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Unit\Http\Controllers\Admin;
+namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\AdminUser;
 use App\OrderAddress;
@@ -12,7 +12,6 @@ use App\OrderItem;
 use Tests\Traits\SignIn;
 use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
 use Tests\FeatureTestCase;
-
 
 class ReturnOrdersControllerTest extends FeatureTestCase
 {
@@ -71,6 +70,72 @@ class ReturnOrdersControllerTest extends FeatureTestCase
         $response->assertOk();
         $content = json_decode($response->content(), true);
         $this->assertEquals(2, $content['data']['total']);
+    }
+
+    /**
+     * host 端退货单列表默认只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3Months()
+    {
+        $recent = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $ago = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.return-orders.index', [
+            'warehouseId' => 1,
+        ]));
+
+        $response->assertSee((string)$recent->id)
+            ->assertDontSee((string)$ago->id);
+    }
+
+    /**
+     * host 端退货单 SKU 筛选不受三个月限制
+     */
+    public function testIndexWhenSkuFilterNotLimited3Months()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'SKU' => 'SKU-TIMELESS-001',
+            'user_id' => $this->user->id,
+        ]);
+
+        $recent = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $ago = factory(ReturnOrder::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $recent->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity->id,
+        ]);
+
+        factory(OrderItem::class)->create([
+            'orderable_id' => $ago->id,
+            'orderable_type' => ReturnOrder::class,
+            'commodity_id' => $commodity->id,
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.return-orders.index', [
+            'warehouseId' => 1,
+            'SKU' => $commodity->SKU,
+        ]));
+
+        $response->assertSee((string)$recent->id)
+            ->assertSee((string)$ago->id);
     }
 
     /**

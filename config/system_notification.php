@@ -3,10 +3,82 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'a0544ef7-8c00-4171-aa66-50710ae32592',
+        'title' => [
+            'cn' => '2026至美通报价更新',
+            'en' => '2026 Zipto Price Update',
+        ],
+        'content' => [
+            'cn' => '尊敬的客户：<br>
+您好！<br><br>
+
+至美通2026年报价已更新，并将于2026年1月15日起正式生效。请您留意新的报价表，如有疑问或需进一步了解，请随时联系销售。<br><br>
+
+其中变动请贵司查收：<br>
+1.整体仓储费略微上升。<br>
+2.平台自提操作费不变，仅增加续件费。<br>
+3.FEDEX代发运费不变，有效期至上半年。<br>
+4.小包代发的运费略微上涨。<br>
+5.包材费种类和费用有所变动。<br><br>
+
+感谢您一直以来对至美通的信任与支持',
+            'en' => 'Dear Valued Customer,<br>
+Greetings!<br><br>
+
+The 2026 pricing for Zipto has been updated and will officially take effect from January 15, 2026. Please take note of the new price list. If you have any questions or require further clarification, please feel free to contact our sales team.<br><br>
+
+Please review the following changes:<br>
+1. Overall storage fees have increased slightly.<br>
+2. Platform self-pickup handling fees remain unchanged, with only an additional charge for extra pieces.<br>
+3. FEDEX drop shipping rates remain unchanged, valid until the first half of the year.<br>
+4. Parcel drop shipping rates have increased slightly.<br>
+5. There have been changes in the types and costs of packaging materials.<br><br>
+
+Thank you for your continued trust and support in Zipto.',
+        ],
+        'end_at' => '2026-03-01',
+    ],
+    [
+        'uuid' => 'a84cdbf8-6883-426b-9b99-46d81700f2c6',
+        'title' => [
+            'cn' => '美国马丁·路德·金纪念日放假通知',
+            'en' => 'U.S. Martin Luther King Jr. Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国马丁·路德·金纪念日至美通美国海外仓放假安排为：当地时间1月19日周一（北京时间1月20日周二）放假一天，与周末连休。<br><br>
+
+放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年01月06日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse on Martin Luther King Jr. Day is as follows: Closed for one day on Monday, January 19 (local time) / Tuesday, January 20 (Beijing time), forming a long weekend with the adjacent weekend.<br><br>
+
+During the holiday, Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations. Zipto\'s domestic office will operate as usual, and other regional overseas warehouses will maintain normal receiving and shipping. Pickup schedules for various channels are subject to the actual arrangements of the respective channel providers.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+January 6, 2026',
+        ],
+        'end_at' => '2026-01-21',
+    ],
+    [
         'uuid' => 'ac024f61-492d-428b-9d91-4bef3fc24bd9',
         'title' => [
             'cn' => '关于WMS系统财务功能板块更新的公告',
-            'en' => '',
+            'en' => 'Announcement Regarding the Update of the Financial Function Module in the WMS System',
         ],
         'content' => [
             'cn' => '尊敬的至美通客户：<br><br>

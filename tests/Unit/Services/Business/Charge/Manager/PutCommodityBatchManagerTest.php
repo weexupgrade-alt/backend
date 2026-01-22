@@ -370,8 +370,7 @@ class PutCommodityBatchManagerTest extends UnitTestCase
     {
         // @codingStandardsIgnoreStart
         $this->mockUserPanel([],['getChargePackages' => ['return' => [
-            new ChargeItem("仓储旺季附加费",0),
-            new ChargeItem("仓储费",0),
+            new ChargeItem("仓储费",1,[],[],['message'=>'仓储费','eng_message'=>'Storage Charge']),
         ]]]);
         // @codingStandardsIgnoreEnd
         $putCommodityBatch = Mockery::mock(PutawayWarehouseCommodityBatch::class)->makePartial();
@@ -412,6 +411,8 @@ class PutCommodityBatchManagerTest extends UnitTestCase
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
 
         $charge = $manager->chargeItemsPeriodically();
-        $this->assertEmpty($charge);
+        $this->assertNotEmpty($charge);
+        $this->assertEquals('仓储费', $manager->newMessage[0]);
+        $this->assertEquals('Storage Charge', $manager->engMessage[0]);
     }
 }

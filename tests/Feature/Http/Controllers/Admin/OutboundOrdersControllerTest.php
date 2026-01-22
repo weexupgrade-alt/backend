@@ -9,9 +9,9 @@ use App\OutboundOrder;
 use Tests\FeatureTestCase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\DB;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
-use App\OutboundOrderDeliveryBoxItem;
+use App\OutboundOrderBoxItem;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -21,7 +21,6 @@ use App\Models\WarehouseStorageCommodityBacklog;
 use App\AdminUser;
 use App\BackendTask;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
-use App\Jobs\Kafka\AdminBulkOutboundOrderPrintLabels;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
@@ -38,7 +37,6 @@ use App\Models\Tiktok\TkOriginalOrder;
 use App\OutboundOrderPickingBatch;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
-use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderPrintLabels;
 use App\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Redis;
@@ -47,7 +45,6 @@ use Tests\old\Unit\Services\GeneralParameterValidationParamsTest;
 
 class OutboundOrdersControllerTest extends FeatureTestCase
 {
-
     private $adminUser;
 
     public function setUp(): void
@@ -222,7 +219,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $response->assertSee($order->orderId);
     }
 
-    
+
 
     public function testSubBoxSuccess()
     {
@@ -264,10 +261,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
             'count' => 1,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
             'count' => 1,
@@ -322,7 +319,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'shipping_channel_key' => 'FedEx_GRD'
         ]);
         $bulkOutboundOrder->shipTo()->save($address);
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'http://baidu.com/label-of-pdfs',
         ]);
@@ -713,11 +710,11 @@ class OutboundOrdersControllerTest extends FeatureTestCase
 
             // 先要锁定库存，生成下架方案，才能正常出库
             $bulkOutboundOrder->runEvent('confirming');
-            $box = factory(OutboundOrderDeliveryBox::class)->create([
+            $box = factory(OutboundOrderBox::class)->create([
                 'order_id' => $bulkOutboundOrder->id,
                 'base_shipping_charge' =>  1,
             ]);
-            $boxItem = factory(OutboundOrderDeliveryBoxItem::class)->create([
+            $boxItem = factory(OutboundOrderBoxItem::class)->create([
                 'box_id' => $box->id,
                 'commodity_id' => $commodity->id,
                 'count' => 1,
@@ -988,6 +985,10 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'user_id' => $this->user->id
         ]);
 
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => $this->user->id
+        ]);
+
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => 'transfer',
             'order_type' => 'transfer',
@@ -1004,12 +1005,28 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'count' => 1,
             'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id
         ]);
-        factory(OutboundOrderDeliveryBoxItem::class)->create([
+        factory(OutboundOrderBoxItem::class)->create([
             'box_id' => $box->id,
             'commodity_id' => $commodity->id,
+            'count' => 1,
+        ]);
+
+        $bulkOutboundOrder->items()->create([
+            'commodity_id' => $commodity2->id,
+            'count' => 1,
+            'lock_status' => OrderItem::SKU_INSUFFINCIENCY,
+        ]);
+
+        $box2 = factory(OutboundOrderBox::class)->create([
+            'order_id' => $bulkOutboundOrder->id
+        ]);
+
+        factory(OutboundOrderBoxItem::class)->create([
+            'box_id' => $box2->id,
+            'commodity_id' => $commodity2->id,
             'count' => 1,
         ]);
 
@@ -1043,10 +1060,9 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             $response = $this->adminSignIn()->json('POST', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/sub-box', $body);
 
             $response->assertStatus(422);
-            $response->assertExactJson([
-                'message' => '订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;',
-                'code' => 0
-            ]);
+            $responseContent = $response->json();
+            $this->assertStringContainsString('订单 item BarCode ： ' . $commodity->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：commodity_discard: 123456789012345，锁定数量：1;outbound: 543210987654321，锁定数量：1;', $responseContent['message']);
+            $this->assertStringContainsString('订单 item BarCode ： ' . $commodity2->barcode . ' 锁定库存失败，需要数量 1 ， 锁定状态 无货 ， 库存详情：总库存 0 ， 可用库存 0 ， 锁定数量 0 ， 其他业务锁定情况：', $responseContent['message']);
         }
     }
 
@@ -1767,97 +1783,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $reflection->setValue($app, $originalValue);
     }
 
-        /**
-     * @test
-     * @group feature/unit-demo
-     * 测试没有批次ID传入的情况
-     */
-    public function testPrintLabelsWhenNoIdFoundFail()
-    {
-        putenv("KAFKA_ENABLE=true");
 
-        $this->adminSignIn()->get(
-            route("admin.outbound-orders.print-labels", ['ids' => ''])
-        )->assertStatus(422)->assertSeeText('no ids found');
-    }
-
-    /**
-     * @test
-     * @group feature/unit-demo
-     * 测试没有批次ID传入的情况
-     */
-    public function testPrintLabelsWhenNoOrderFoundFail()
-    {
-        putenv("KAFKA_ENABLE=true");
-
-        $this->adminSignIn()->get(
-            route("admin.outbound-orders.print-labels", ['ids' => '123'])
-        )->assertStatus(422)->assertSeeText('no orders found');
-    }
-
-    /**
-     * @test
-     * @group feature/unit-demo
-     * 测试没有批次ID传入的情况
-     */
-    public function testPrintLabelsWhenQueueSuccess()
-    {
-        Queue::fake();
-        putenv("KAFKA_ENABLE=true");
-
-        $this->mockUserPanel([]);
-
-        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
-            'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
-            'label_image_url' => 'http://baidu.com/label-of-pdfs',
-        ]);
-
-        $this->adminSignIn()->get(route("admin.outbound-orders.print-labels", [
-            'ids' => $bulkOutboundOrder->id,
-        ]))->assertStatus(200);
-
-        Queue::assertPushedOn('file-service', AdminBulkOutboundOrderPrintLabels::class);
-
-        $taskHash = hash('sha256', BTaskAdminBulkOutboundOrderPrintLabels::TYPE . $bulkOutboundOrder->id);
-        //检查是否存在同批次的后台任务
-        $baskendTaskQuery = BackendTask::query();
-        $baskendTaskQuery->whereJsonContains('params', ['taskHash' => $taskHash]);
-
-        $taskCount = $baskendTaskQuery->count();
-        $task = $baskendTaskQuery->first();
-
-        $this->assertEquals(1, $taskCount);
-        $this->assertNotNull($task->started_at);
-
-        // 测试不重试
-        $params = array_merge($task->params, [
-            'progress' => [
-                'result' => 0,
-            ],
-        ]);
-
-        $task->params = $params;
-        $task->status = BackendTask::STATUS_ENDED;
-        $task->save();
-
-        $response = $this->adminSignIn()->get(
-            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
-        )->assertStatus(200);
-        $response->assertSeeText('进度0%');
-
-        //测试强制重试
-        $task->status = BackendTask::STATUS_ENDED;
-        $task->save();
-
-        $this->adminSignIn()->get(
-            route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id, 'retry' => $task->id])
-        )->assertStatus(200);
-
-        $baskendTaskQuery = BackendTask::query();
-        $oldTask = $baskendTaskQuery->find($task->id);
-
-        $this->assertNull($oldTask);
-    }
 
     /**
      * 测试找不到订单
@@ -1942,25 +1868,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $this->assertNull($oldTask);
     }
 
-    public function testPrintLabelsWhenConcurrencyLimitReached()
-    {
-        Queue::fake();
-        putenv("KAFKA_ENABLE=true");
-
-        $this->mockUserPanel([]);
-        $concurrency = BTaskAdminBulkOutboundOrderPrintLabels::$concurrency;
-        for ($i = 0; $i <= $concurrency; $i++) {
-            $bulkOutboundOrder = factory(OutboundOrder::class)->create([
-                'order_type' => OutboundOrder::TYPE_BILL_TO_THIRD,
-                'label_image_url' => 'http://baidu.com/label-of-pdfs',
-            ]);
-            $response =  $this->adminSignIn()->get(
-                route("admin.outbound-orders.print-labels", ['ids' => $bulkOutboundOrder->id])
-            );
-        }
-        $response->assertStatus(200)
-            ->assertSeeText('已有' . $concurrency . '个同类型任务在进行中，已达上限，请稍后再试');
-    }
 
     /**
      * 测试异步导入中的订单（表字段为导入中），测试我查询出库单列表

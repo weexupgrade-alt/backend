@@ -19,7 +19,7 @@ use App\Models\WarehouseStorageTask;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
@@ -44,6 +44,8 @@ class OutboundOrderTest extends FeatureTestCase
 {
     use DatabaseTransactions;
     use WithFaker;
+
+    private $user;
 
     public function setUp(): void
     {
@@ -1549,7 +1551,7 @@ class OutboundOrderTest extends FeatureTestCase
         $bulkOutboundOrder->state = OutboundOrder::STATE_UNCHARGED;
         $bulkOutboundOrder->save();
 
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
@@ -1615,7 +1617,7 @@ class OutboundOrderTest extends FeatureTestCase
         });
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'type' => OutboundOrder::TYPE_TRANSFER,
-            'shipping_channel_key' => 'UPS_GRD'
+            'shipping_channel_key' => 'FedEx_GRD_LARGE'
         ]);
 
         $channel = $bulkOutboundOrder->getShippingChannel();
@@ -1666,7 +1668,7 @@ class OutboundOrderTest extends FeatureTestCase
         $bulkOutboundOrder->state = OutboundOrder::STATE_WAITING_FOR_TRACKING;
         $bulkOutboundOrder->save();
 
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
             'label_image_url' => 'dsfdsfd'
         ]);
@@ -1698,7 +1700,7 @@ class OutboundOrderTest extends FeatureTestCase
         ]);
         $bulkOutboundOrder->state = OutboundOrder::STATE_CHARGING;
         $bulkOutboundOrder->save();
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutboundOrder->id,
         ]);
 
@@ -1706,6 +1708,42 @@ class OutboundOrderTest extends FeatureTestCase
         // 自提渠道
         $this->assertStringContainsString('\u81ea\u63d0\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 自提费
         $this->assertStringContainsString('\u5904\u7406\u8d39', $bulkOutboundOrder->getRawOriginal('price_table')); // 处理费
+    }
+
+    /**
+     * 测试 isWatermarked 方法
+     * @test
+     * @group Unit/Models
+     * @return void
+     */
+    public function testIsWatermarkedSuccess()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 自定义物流渠道，返回 true
+        $order->shipping_channel_key = 'PAC_SS';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
+
+        // 其他渠道
+        $order->shipping_channel_key = 'FedEx_GRD_LARGE';
+
+        // 1. label_image_url 为空，返回 false
+        $order->label_image_url = '';
+        $order->save();
+        $this->assertFalse($order->isWatermarked());
+
+        // 2. label_image_url 包含 watermark，返回 true
+        $order->label_image_url = 'watermark-label-of-' . $order->order_id . '.pdf';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
+
+        // 3. label_image_url 不包含 watermark，不包含 orderId, pdf 结尾，返回 true
+        $order->label_image_url = 'label-of-sdfsdkjlk32432.pdf';
+        $order->save();
+        $this->assertTrue($order->isWatermarked());
     }
 
     /**
@@ -1884,6 +1922,100 @@ class OutboundOrderTest extends FeatureTestCase
         $outboundOrder->label_image_url = $url5;
         $outboundOrder->save();
         $this->assertStringContainsString($url5, $outboundOrder->label_image_url);
+    }
+
+    /**
+     * 测试重命名标签图片 URL 成功
+     *
+     * @return void
+     */
+    public function testRenameLabelImageUrlSuccess()
+    {
+        $outboundOrder = factory(OutboundOrder::class)->create();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => OutboundOrder::class,
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $labelInfo = [
+                'shipFrom' => [
+                    'name' => 'SZSYFSYYXGS-81028',
+                    'address1' => '1111 W 35th St',
+                    'address2' => 'Unit 101 / Dock 21',
+                    'city' => 'Chicago',
+                    'state' => 'IL',
+                    'country' => 'US',
+                    'postalCode' => '60609',
+                    'meta' => [
+                        'companyName' => 'ZIPTO'
+                    ]
+                ],
+                'shipTo' => [
+                    'name' => 'Noah Daniel',
+                    'companyName' => '',
+                    'address1' => '14028 lemon valley AVE',
+                    'address2' => '',
+                    'country' => 'US',
+                    'city' => 'Eastvale',
+                    'state' => 'CA',
+                    'postalCode' => '92880',
+                    'meta' => []
+                ],
+                'package' => [
+                    'packageId' => 'O8102825110500010',
+                    'packageDescription' => 'YF-D071C-075',
+                    'packageCount' => 1,
+                    'items' => [
+                        [
+                            'sku' => 'YF-D071C-075',
+                            'itemDescription' => 'toy',
+                            'unitPrice' => '4.80',
+                            'count' => 1
+                        ]
+                    ],
+                    'weight' => [
+                        'units' => 'lb',
+                        'value' => 1.1
+                    ],
+                    'dimensions' => [
+                        'length' => '9.1',
+                        'width' => '4.3',
+                        'height' => '3.1',
+                        'units' => 'in'
+                    ],
+                    'meta' => [
+                        'reference1' => 'XM33G4N84613'
+                    ]
+                ],
+                'payment' => []
+            ];
+            $mock->shouldReceive('getLabelInfoForMd5')->andReturn($labelInfo);
+        });
+        $this->setPrivateValue($outboundOrder, 'api', $shippingChannel);
+
+        // 获取 label
+        // 构造 label_md5 信息并保存
+        $labelInfo = $outboundOrder->getLabelInfoForMd5();
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $outboundOrder->orderId);
+
+        $originUrl = Helper::uploadOss(base_path('tests/Unit/testFile.png'), 'tests/Unit/testFile.png');
+        $res = $outboundOrder->renameLabelImageUrl($originUrl);
+
+        // 检查是否包含 labelMd5Suffix
+        $this->assertStringContainsString($labelMd5Suffix, $res);
+
+        // 删重新命名后的文件
+        Helper::deleteOssFile($res);
+
+        // 检查是否保存了 label_change_logs
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_type' => OutboundOrder::class,
+            'orderable_id' => $outboundOrder->id,
+            'change_type' => 'getlabel',
+            'label_md5' => $outboundOrder->label_md5,
+            'label_image_url' => $res,
+        ]);
     }
 }
 // @codingStandardsIgnoreEnd

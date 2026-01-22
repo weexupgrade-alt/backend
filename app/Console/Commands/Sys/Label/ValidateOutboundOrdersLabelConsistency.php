@@ -5,7 +5,7 @@ namespace App\Console\Commands\Sys\Label;
 use App\Helper;
 use App\Jobs\Label\ValidateLabelConsistencyJob;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\ReturnOrder;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -88,15 +88,15 @@ class ValidateOutboundOrdersLabelConsistency extends Command
         // 2. 批量中转出库单
         $this->infoAndLog('start transfer outboundorder:');
 
-        OutboundOrderDeliveryBox::query()
+        OutboundOrderBox::query()
             ->whereNotNull('label_md5')
             ->whereNotNull('label_image_url')
             ->whereBetween('created_at', $createdAtBetween)
             ->whereHas('order', function (Builder $query) use ($excludeStates) {
                 $query->whereNotIn('state', $excludeStates);
             })
-            ->chunkById(500, function ($outboundOrderDeliveryBoxs) {
-                foreach ($outboundOrderDeliveryBoxs as $outboundOrderDeliveryBox) {
+            ->chunkById(500, function ($outboundOrderBox) {
+                foreach ($outboundOrderBox as $outboundOrderDeliveryBox) {
                     // 分发任务到队列
                     $this->infoAndLog('dispatch transfer outboundorder id: ' . $outboundOrderDeliveryBox->order->orderId . ' box id: ' . $outboundOrderDeliveryBox->id);
                     ValidateLabelConsistencyJob::dispatch($outboundOrderDeliveryBox)->onQueue('validate_label_consistency');

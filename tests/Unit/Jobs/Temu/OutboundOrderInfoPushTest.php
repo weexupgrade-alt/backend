@@ -71,7 +71,11 @@ class OutboundOrderInfoPushTest extends TestCase
     public function testOrderShippingInfoPushSuccess()
     {
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
+
+        // 去除 测试渠道 数组中的 UPS_GRD
+        $shippingChannel = array_keys(config('temu.carrier_map'));
+        $shippingChannel = array_values(array_diff($shippingChannel, ['UPS_GRD']));
+        $shippingChannel = $this->faker->randomElement($shippingChannel);
         $outboundOrder = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'shipping_channel_key' => $shippingChannel

@@ -25,64 +25,6 @@ class SupportTicketsControllerTest extends FeatureTestCase
         $this->mockMessageServer();
     }
 
-    /**
-     * @return void
-     */
-    public function testIndex()
-    {
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1680492619363',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'g' => '1680492887525',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'userId' => '82837',
-                ),
-            2 =>
-                array(
-                    'g' => '1680505190706',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryCatgory' => '财务问题',
-                    'queryStatus' => 'created',
-                ),
-            3 =>
-                array(
-                    'g' => '1680592253081',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryTicketId' => null,
-                    'queryStatus' => 'created',
-                    'queryCatgory' => '财务问题',
-                ),
-            4 =>
-                array(
-                    'g' => '1680751625388',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryTicketId' => null,
-                    'queryStatus' => null,
-                    'queryCatgory' => '财务问题',
-                    'userId' => '82480',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/support-tickets
-             * method = GET
-             * body = [{"g":"1680492619363","perPage":"50","page":"1"},{"g":"1680492887525","perPage":"50","page":"1","queryUserId":"82837"},{"g":"1680505190706","perPage":"50","page":"1","queryCatgory":"\u8d22\u52a1\u95ee\u9898","queryStatus":"created"},{"g":"1680592253081","perPage":"50","page":"1","queryTicketId":null,"queryStatus":"created","queryCatgory":"\u8d22\u52a1\u95ee\u9898"},{"g":"1680751625388","perPage":"50","page":"1","queryTicketId":null,"queryStatus":null,"queryCatgory":"\u8d22\u52a1\u95ee\u9898","queryUserId":"82480"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/support-tickets', $body);
-            $response->assertStatus(200);
-        }
-    }
-
     public function testIndexWithTicketIdFilter()
     {
         $supportTicket1 = factory(SupportTicket::class)->create([

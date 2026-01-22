@@ -4,7 +4,7 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -81,7 +81,7 @@ class OutboundOrderDeliveryTest extends FeatureTestCase
             'user_id' => 80000,
             'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_UPS,
         ]);
-        $box = factory(OutboundOrderDeliveryBox::class)->create([
+        $box = factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOrder->id,
             'type' => 'box',
         ]);

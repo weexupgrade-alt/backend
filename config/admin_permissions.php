@@ -945,7 +945,6 @@ return [
                 'name' => '出库订单批量打印',
                 'name_en' => 'Batch Print Outbound Labels',
                 'values' => [
-                    'admin.outbound-orders.print-labels',
                     'admin.outbound-orders.check-inventories'
                 ],
             ],
@@ -2357,6 +2356,28 @@ return [
                 'name_en' => 'Delete Packing Material',
                 'values' => [
                     'admin.packing-materials.destroy',
+                ],
+            ],
+            [
+                'key' => 'packing-material-stocks-index',
+                'name' => '包材库存列表',
+                'name_en' => 'Packing Material Stocks List',
+                'values' => [
+                    'admin.packing-material-stocks.index'
+                ],
+                'depend_permissions' => [
+                    'packing-materials-index',
+                ],
+            ],
+            [
+                'key' => 'packing-material-stocks-change',
+                'name' => '调整包材库存',
+                'name_en' => 'Change Packing Material Stock',
+                'values' => [
+                    'admin.packing-material-stocks.change',
+                ],
+                'depend_permissions' => [
+                    'packing-material-stocks-index',
                 ],
             ],
             [

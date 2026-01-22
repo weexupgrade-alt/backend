@@ -11,11 +11,13 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Label\LabelService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
@@ -49,17 +51,12 @@ class OutboundOrdersService
         $multiBarCodeOrSKU = array_filter(explode(',', $request->input('multiBarCodeOrSKU', '')));
         $orderType = $request->input('orderType');
         $queryChannel = $request->input('shippingChannelKey');
-        $queryDateRange = $request->input('createdAtDateRange');
         $currentState = $request->input('currentState');
         $queryTrackingStatus = $request->input('trackingStatus');
         $queryIsMultiOrder = $request->input('isMultiOrder') == 'true' || $request->input('isMultiOrder') == '1';
         $isOutOfStock = $request->input('isOutOfStock') == 'true' || $request->input('isOutOfStock') == '1';
         $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
         $customChannel = $request->input('custom_channel', null);
-
-        $removeTime = false;
-        $startDate = Carbon::now()->subMonths(3)->toDateString();
-        $endDate = Carbon::now()->toDateString();
 
         /** @psalm-suppress UndefinedClass */
         $ordersQuery = OutboundOrder::query()
@@ -99,7 +96,7 @@ class OutboundOrdersService
 
         // 多条件组合查询
         if (!empty($queryOrderIds)) {
-            $ids = OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
+            $ids = OutboundOrderBox::query()->whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
                 ->toArray();
             $ordersQuery->where(function ($query) use ($queryOrderIds, $ids) {
@@ -110,12 +107,10 @@ class OutboundOrdersService
                     $query->orWhereIn('id', $ids);
                 }
             });
-            $removeTime = true;
         }
 
         if (!empty($queryErpOrderIds)) {
             $ordersQuery->whereIn('erp_order_id', $queryErpOrderIds);
-            $removeTime = true;
         }
 
         if (!empty($queryRefNos)) {
@@ -124,14 +119,12 @@ class OutboundOrdersService
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos);
             });
-            $removeTime = true;
         }
 
         if ($queryContactName) {
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             });
-            $removeTime = true;
         }
 
         if (!empty($multiBarCodeOrSKU)) {
@@ -154,19 +147,20 @@ class OutboundOrdersService
             }
         }
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            }
+        $timeRangeRequest = new Request($request->all());
+        $timeRangeRequest->merge([
+            'queryDateRange' => $request->input('createdAtDateRange'),
+        ]);
 
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+        try {
+            [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+                ->resolve($timeRangeRequest, ['multiOrderIds', 'multiErpOrderIds', 'refNo', 'contactName'], ['multiBarCodeOrSKU']);
+        } catch (LogicException $e) {
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
+        }
 
-            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
-            }
-
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         // 删除状态筛选
@@ -188,11 +182,6 @@ class OutboundOrdersService
 
         return [
             $ordersQuery,
-            [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-            ],
-            $removeTime
         ];
     }
 
@@ -273,7 +262,7 @@ class OutboundOrdersService
             if ($order->order_type == OutboundOrder::TYPE_TRANSFER) {
                 $boxIds = $order->boxes->pluck('id')->toArray();
                 /** @var mixed $boxes */
-                $boxes = OutboundOrderDeliveryBox::query()
+                $boxes = OutboundOrderBox::query()
                     ->whereIn('id', $boxIds)
                     ->with([
                         'items.commodity',
@@ -607,25 +596,66 @@ class OutboundOrdersService
             $imageExtension = Helper::getBase64Extension($params['labelImageFileBase64']);  // 改名避免冲突
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
 
+            $labelMd5Suffix = '';
+            if ($order->isTransfer()) {
+                $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
+                if ($matchedBox) {
+                    // 获取 label_md5 后缀
+                    $labelInfo = $matchedBox->getLabelInfoForMd5();
+                    $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId . '-' . $matchedBox->id);
+                    $matchedBox->label_md5 = $labelMd5Suffix;
+                    $matchedBox->save();
+                }
+            } else {
+                if (OutboundOrder::TYPE_CUSTOMER_LABEL == $order->order_type || $order->isUserDefinedChannelOrder()) {
+                    $labelInfo = [
+                        'tracking_no' => $order->tracking_no,             // 追踪号
+                        'reference_1' => $order->reference_1,             // 参考号1
+                        'reference_2' => $order->reference_2,             // 参考号2
+                        'ref_no'      => $order->ref_no,                  // 只有 temu 创建的时候有值
+                        'items'       => $order->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+                    ];
+                } else {
+                    // 构造 label_md5
+                    $labelInfo = $order->getLabelInfoForMd5();
+                }
+                $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId);
+                $order->label_md5 = $labelMd5Suffix;
+                $order->save();
+            }
+
             if ($imageExtension == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
                 $type = 'application/pdf';
             } elseif (in_array($imageExtension, $filetype)) {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $imageExtension;
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
                 $type = 'image/' . $imageExtension;
             } else {
                 throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
 
+            // label 转存 Apiv3 v3接口上传 base64 格式的 label
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type, true);
 
             if ($order->isTransfer()) {
                 $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
                 if ($matchedBox) {
+                    $matchedBox->labelChangeLogs()->create([
+                        'change_type'     => 'getlabel',
+                        'label_image_url' => $labelImageUrl,
+                        'label_md5'       => $matchedBox->label_md5,
+                    ]);
+
                     $matchedBox->label_image_url = $labelImageUrl;
                     $matchedBox->save();
                 }
             } else {
+                $order->labelChangeLogs()->create([
+                    'change_type'     => 'getlabel',
+                    'label_image_url' => $labelImageUrl,
+                    'label_md5'       => $order->label_md5,
+                ]);
+
                 $order->label_image_url = $labelImageUrl;
                 $orderNeedsSave = true;  // 标记需要保存
             }
@@ -692,7 +722,7 @@ class OutboundOrdersService
             $preCheck = $request->input('preCheck', true);
             // 跨页批量确认时按创建时间从早到晚的顺序处理
             $createAtOrder = 'asc';
-            list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
+            list($query) = $this->dealCommonQueries($request, $createAtOrder);
             // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
             $query->limit($serviceClass::$maxTargetsNum);
             $query->setEagerLoads([]);

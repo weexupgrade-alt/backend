@@ -38,7 +38,7 @@ class ShippingChannelTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => $this->user->id,
             'state' => 'draft',
-            'shipping_channel_key' => 'UPS_GRD',
+            'shipping_channel_key' => 'UPS_2_DAY_AIR',
             'warehouse_id' => 1,
             'label_image_url' => ''
         ]);

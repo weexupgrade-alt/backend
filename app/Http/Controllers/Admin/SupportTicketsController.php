@@ -9,10 +9,10 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\MessageHelper;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\SupportTicket;
 use App\User;
 use App\Warehouse;
@@ -31,30 +31,11 @@ class SupportTicketsController extends BaseController
         $userId = $request->input('userId');
         $queryStatus = $request->input('queryStatus');
         $queryTicketIds = $request->input('queryTicketIds');
-        $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
         $perPage = (int) $request->input('perPage', 20);
 
-        // 精确查询移除时间限制
-        $removeTime = false;
-
-        // 默认时间查询范围：最近三个月
-        $fromDate = Carbon::now()->subMonths(3)->startOfDay();
-        $toDate = Carbon::now()->endOfDay();
-
         $query  = SupportTicket::query()
             ->where('main_ticket', true);
-
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $fromDate = Carbon::parse($startDate)->startOfDay();
-            $toDate = Carbon::parse($endDate)->endOfDay();
-
-            // 限制最大查询范围为3个月
-            if ($fromDate->copy()->endOfDay()->diffInMonths($toDate) > 3) {
-                throw new LogicException(Helper::trans('support-tickets.index.time-range-exceeded'));
-            }
-        }
 
         if ($userId && is_numeric($userId)) {
             $query->where('user_id', $userId);
@@ -66,13 +47,13 @@ class SupportTicketsController extends BaseController
 
         if ($queryTicketIds) {
             $query->whereIn('ticket_id', explode(',', $queryTicketIds));
-            // 根据工单ID查询，属于精确查询，不用限制时间了
-            $removeTime = true;
         }
 
-        // 应用时间过滤：如果不是精准查询，则应用时间范围限制
-        if (!$removeTime) {
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryTicketIds'], []);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($queryCatgory) {

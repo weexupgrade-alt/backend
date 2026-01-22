@@ -325,7 +325,8 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     {
         return in_array($this->state, [
             self::STATE_PROCESSING,
-            self::STATE_PICKED
+            self::STATE_PICKED,
+            self::STATE_FAILED
         ]);
     }
 

@@ -135,8 +135,8 @@ class SyncOrderLogisticsStatusJobTest extends UnitTestCase
         $mock = Mockery::mock('overload:App\Services\Internal\Logistics\LogisticsService');
         $mock->shouldReceive('getTrackingStatusV2')->andReturn($curlReturn);
 
-        //测试 ups 处理
-        $outboundOrder = $factoryOutboundOrder("UPS_GRD", Carbon::now()->format("Y-m-d H:i:s"));
+        //测试 处理
+        $outboundOrder = $factoryOutboundOrder("FedEx_GRD_LARGE", Carbon::now()->format("Y-m-d H:i:s"));
 
         $job = new SyncOrderLogisticsStatusJob($outboundOrder, 'ups', 'ups');
         $code = $job->handle();
@@ -167,7 +167,7 @@ class SyncOrderLogisticsStatusJobTest extends UnitTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             "tracking_no" => rand(1, 10000),
-            "shipping_channel_key" => "UPS_GRD",
+            "shipping_channel_key" => "FedEx_GRD_LARGE",
             "created_at" => now(),
         ]);
         $outboundOrder->state = 'finished';
@@ -211,7 +211,7 @@ class SyncOrderLogisticsStatusJobTest extends UnitTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             "tracking_no" => rand(1, 10000),
-            "shipping_channel_key" => "UPS_GRD",
+            "shipping_channel_key" => "FedEx_GRD_LARGE",
             "created_at" => now(),
         ]);
         $outboundOrder->state = 'finished';
@@ -240,7 +240,7 @@ class SyncOrderLogisticsStatusJobTest extends UnitTestCase
         $outboundOrder = factory(OutboundOrder::class)->create([
             'warehouse_id' => 1,
             "tracking_no" => rand(1, 10000),
-            "shipping_channel_key" => "UPS_GRD",
+            "shipping_channel_key" => "FedEx_GRD_LARGE",
             "created_at" => now()->subDays(61),
         ]);
         $outboundOrder->state = 'finished';

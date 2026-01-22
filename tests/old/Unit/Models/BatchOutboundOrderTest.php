@@ -7,7 +7,7 @@ use App\Models\RobotOrderJob;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\OutboundOrderPickingBatch;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -115,7 +115,7 @@ class BatchOutboundOrderTest extends TestCase
             'batch_id' => $batchOutboundOrder->id
         ]);
         $bulkOutbound->changeState(OutboundOrder::STATE_SORTING);
-        factory(OutboundOrderDeliveryBox::class)->create([
+        factory(OutboundOrderBox::class)->create([
             'order_id' => $bulkOutbound->id,
             'label_image_url' => "label-image-url",
         ]);

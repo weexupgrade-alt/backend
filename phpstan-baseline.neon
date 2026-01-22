@@ -208,11 +208,6 @@ parameters:
 		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
-			path: app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php
-
-		-
-			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
-			count: 1
 			path: app/Console/Commands/Sys/Charge/CheckSchedulesMakingSituation.php
 
 		-
@@ -399,11 +394,6 @@ parameters:
 			message: "#^Relation 'warehouses' is not found in App\\\\Commodity model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/ScatteredPutAwayController.php
-
-		-
-			message: "#^Relation 'order' is not found in App\\\\DeprecatedUserStatement model\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/UserStatementsController.php
 
 		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
@@ -636,11 +626,6 @@ parameters:
 			path: app/Http/Controllers/Home/InventoryLogsController.php
 
 		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/Home/OutboundOrderDeliveryBoxesController.php
-
-		-
 			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$trackings\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/OutboundOrdersController.php
@@ -694,11 +679,6 @@ parameters:
 			message: "#^Anonymous function has an unused use \\$warehouseId\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/ShippingChannelsController.php
-
-		-
-			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
-			count: 2
-			path: app/Http/Controllers/Home/ShippingOrdersController.php
 
 		-
 			message: "#^Method App\\\\Http\\\\Controllers\\\\Home\\\\SupportTicketsController\\:\\:chooseCategory\\(\\) should return Illuminate\\\\Http\\\\JsonResponse but return statement is missing\\.$#"
@@ -816,11 +796,6 @@ parameters:
 			path: app/Jobs/ChargeScheduleDoChargeJob.php
 
 		-
-			message: "#^Access to an undefined property object\\:\\:\\$result\\.$#"
-			count: 1
-			path: app/Jobs/Kafka/AdminBatchOutboundOrderBulkPrintLabels.php
-
-		-
 			message: "#^Property App\\\\Jobs\\\\Temu\\\\CooperationChangePush\\:\\:\\$form is never read, only written\\.$#"
 			count: 1
 			path: app/Jobs/Temu/CooperationChangePush.php
@@ -908,7 +883,7 @@ parameters:
 		-
 			message: "#^Negated boolean expression is always false\\.$#"
 			count: 1
-			path: app/OutboundOrderDeliveryBox.php
+			path: app/OutboundOrderBox.php
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrderPickingBatch\\:\\:\\$commodity_count\\.$#"
@@ -954,16 +929,6 @@ parameters:
 			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable\\.$#"
 			count: 1
 			path: app/ReturnPlanEntryError.php
-
-		-
-			message: "#^Expression \"null\" on a separate line does not do anything\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BTaskAdminBulkOutboundOrdersDelete.php
-
-		-
-			message: "#^If condition is always true\\.$#"
-			count: 1
-			path: app/Services/Business/BackendTask/BTaskAdminBulkOutboundOrdersDelete.php
 
 		-
 			message: "#^Expression \"null\" on a separate line does not do anything\\.$#"

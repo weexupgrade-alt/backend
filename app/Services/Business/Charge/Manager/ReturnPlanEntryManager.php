@@ -9,6 +9,9 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
+/**
+ * @deprecated 使用 ReturnPlanEntryBoxManager
+ */
 class ReturnPlanEntryManager extends ChargeManager
 {
     public const PACKAGE_NAME_RETURN_PLAN = 'return_plan';
@@ -18,8 +21,9 @@ class ReturnPlanEntryManager extends ChargeManager
         $this->chargeable = $entry;
     }
 
-    public function chargeItemsAtOnceParallel()
+    public function chargeItemsAtOnce()
     {
+        Helper::deprecatedLog("ReturnPlanEntryManager::chargeItemsAtOnce");
         return collect([
             $this->getInboundFirstCharge(),
             $this->getCheckCharge(),
@@ -29,49 +33,9 @@ class ReturnPlanEntryManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnce()
-    {
-        $service = app('user_panel');
-
-        $itemsCount = 0; // 清点和优先入库都使用 itemsCount 计算
-        $inboundFirst = $this->chargeable->is_inbound_first ?? false;
-        $boxesWithSkusCount = [];
-
-        // note: 如果不 refresh ，后面则无法获取 item，原因未知。
-        $this->chargeable->refresh();
-        foreach ($this->chargeable->items as $item) {
-            $itemsCount += $item->count;
-        }
-        foreach ($this->chargeable->boxes as $box) {
-            $boxesWithSkusCount[] = $box->items()->get()->mapWithKeys(function ($item) {
-                return [$item->commodity_id => $item->count];
-            })->toArray();
-        }
-        // 计费需要计算的额外参数
-        $extraParam = [
-            'is_inbound_first' => $inboundFirst,
-            'items_count' => $itemsCount,
-            'boxes_with_skus_count' => $boxesWithSkusCount,
-            'chargeable_id' => (string)$this->chargeable->id,
-            'chargeable_class' => get_class($this->chargeable),
-        ];
-        return $service->getChargePackages(
-            self::PACKAGE_NAME_RETURN_PLAN,
-            UserPanelService::PACKAGE_TYPE_RETURN_PLAN,
-            UserPanelService::CHARGE_TYPE_AT_ONCE,
-            $this->chargeable->currency,
-            $this->chargeable->user_id,
-            $this->chargeable->warehouse_id,
-            $extraParam
-        );
-    }
-    public function doChargeSuccess()
-    {
-        CompareChargeJob::dispatch($this->chargeable, $this->totalPrice())->onQueue('compare-charge');
-    }
-
     public function executeChargeAtOnce($force = false)
     {
+        Helper::deprecatedLog("ReturnPlanEntryManager::executeChargeAtOnce");
         $meta = $this->priceTable();
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
@@ -84,6 +48,7 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getInboundFirstCharge()
     {
+        Helper::deprecatedLog("ReturnPlanEntryManager::getInboundFirstCharge");
         // note: 原先的写法是从 $this->meta 中获得 is_inbound_first，
         // 但是当前函数也会在 $entry->savePriceTable() 时调用到，此时并未给 meta 设置 is_inbound_first 属性
         // 所以在获得价格表写入到数据库时，当前函数总是返回 null
@@ -111,6 +76,7 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCheckCharge()
     {
+        Helper::deprecatedLog("ReturnPlanEntryManager::getCheckCharge");
         $pricePerItem = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.3,
             Warehouse::CURRENCY_CAD => 0.3,
@@ -129,6 +95,7 @@ class ReturnPlanEntryManager extends ChargeManager
 
     public function getCategoryCharge()
     {
+        Helper::deprecatedLog("ReturnPlanEntryManager::getCategoryCharge");
         $perSKUCharge = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.05,
             Warehouse::CURRENCY_CAD => 0.05,

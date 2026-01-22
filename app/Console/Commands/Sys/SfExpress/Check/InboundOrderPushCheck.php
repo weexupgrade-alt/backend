@@ -21,7 +21,7 @@ class InboundOrderPushCheck extends Command
     // 120秒内变更状态的订单，推送通知可能还在队列中，不检查
     public int $gapTime = 120;
     // 检查100天内的订单
-    public int $checkDay = 100;
+    public int $checkDay = 60;
 
     public function handle(): void
     {
