@@ -111,7 +111,7 @@ jobs:
       - name: Install Composer dependencies
         run: |
           composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader
-          composer require --dev --ignore-platform-reqs fzaninotto/faker:1.9.2
+          composer require --dev --ignore-platform-reqs fakerphp/faker:1.9.2
 
       # Prepare Data
       - name: Prepare the application

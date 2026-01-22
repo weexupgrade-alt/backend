@@ -75,7 +75,12 @@
         "psr-4": {
             "App\\": "app/",
             "Lauthz\\Models\\": "app/"
-        }
+        },
+        "exclude-from-classmap": [
+            "vendor/alibabacloud/openapi-core/src/OpenApiClient.php",
+            "vendor/alibabacloud/openapi-core/src/Models/",
+            "vendor/casbin/laravel-authz/src/Models/Rule.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {

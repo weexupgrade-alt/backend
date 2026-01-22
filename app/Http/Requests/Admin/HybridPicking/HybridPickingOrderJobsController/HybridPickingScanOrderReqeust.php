@@ -20,9 +20,11 @@ class HybridPickingScanOrderReqeust extends Request
 
     public function messages()
     {
+        // @codingStandardsIgnoreStart
         return [
             'query.required' => '请输入查询条码或料箱格编号',
             'query.alpha_dash' => '输入的查询字符格式不正确',
         ];
+        // @codingStandardsIgnoreEnd
     }
 }
