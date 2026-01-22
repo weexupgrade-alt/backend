@@ -68,7 +68,7 @@ class StorageManager
             // 头程上架上架的产品数量
             'shelves_data.*.count' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
                 'max:100000',
             ],
@@ -79,7 +79,7 @@ class StorageManager
             // 储位最大容纳数量
             'shelves_data.*.maxcount' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
                 'max:100000',
             ],

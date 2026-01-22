@@ -5,6 +5,7 @@ namespace App\Services\Business\InboundOrder\StockTake\Validator\CommonValidator
 use App\Helper;
 use App\InboundOrder;
 use App\InboundOrderStocktake;
+use App\Rules\SnowflakeId;
 use Illuminate\Validation\Rule;
 
 class CommonStockTakeValidate
@@ -33,7 +34,7 @@ class CommonStockTakeValidate
                 // 来源id， 如果是头程的话，填写头程订单id， 退件相对于的就是退件单id，退仓同理
                 'source_id' => [
                     'required',
-                    'numeric',
+                    'integer',
                 ],
             ],
             'message' => [
@@ -92,7 +93,9 @@ class CommonStockTakeValidate
                 // 商品id
                 'commodities.*.id' => [
                     'required',
-                    'numeric',
+                    'integer',
+                    'bail',
+                    new SnowflakeId('commodityId')
                 ],
                 // 清点的产品数量
                 'commodities.*.count' => [
@@ -112,7 +115,7 @@ class CommonStockTakeValidate
             ],
             'message' => [
                 'commodities.*.id.required' => Helper::trans('warehouses-storage.stock-take.commodity-id-required'),
-                'commodities.*.id.numeric' => Helper::trans('warehouses-storage.stock-take.commodity-id-numeric'),
+                'commodities.*.id.integer' => Helper::trans('warehouses-storage.stock-take.commodity-id-integer'),
                 'commodities.*.count.required' => Helper::trans('warehouses-storage.stock-take.commodity-count-required'),
                 'commodities.*.count.integer' => Helper::trans('warehouses-storage.stock-take.commodity-count-numeric'),
                 'commodities.*.unqualified_count.integer' => Helper::trans('warehouses-storage.stock-take.unqualified-count-numeric'),
