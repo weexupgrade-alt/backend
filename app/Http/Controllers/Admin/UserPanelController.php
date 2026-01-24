@@ -1251,10 +1251,14 @@ class UserPanelController extends BaseController
             }
 
             $startTime = date('Y-m-d H:i:s', time());
-            $res = $this->userPanel->postExportStatementsForTransfer($query);
+            // 获取请求用户面板的加工参数，用于异步服务使用
+            $queryUser = ['query' => $query];
+            $this->userPanel->beforeRequestParamsHandle('POST', $queryUser, "CLIENT", false);
+
             $user = Auth::guard('admin')->user();
+
             try {
-                $dataRedis['list'] = $res;
+                $dataRedis['query'] = $queryUser;
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,

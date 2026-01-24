@@ -805,6 +805,7 @@ class UserPanelService
      */
     public function postExportStatementsForTransfer(array $postData): mixed
     {
+        Helper::deprecatedLog("postExportStatementsForTransfer");
         $jsonData = [
             'json' => $postData
         ];
@@ -1215,6 +1216,7 @@ class UserPanelService
 
     public function statementsExport($query)
     {
+        Helper::deprecatedLog("statementsExport");
         $data = ['query' => $query];
         $this->beforeRequestParamsHandle('POST', $data, 'CLIENT', false);
         return $this->request('statements', 'POST', '/statements/export', $data, 'file', 'throw');
