@@ -263,7 +263,8 @@ class Warehouse extends Model implements Auditable
             'CA1',
             'IL1',
             'NC1',
-            'TX1'
+            'TX1',
+            'CA3',
         ])->get()->pluck('id')->toArray();
     }
 }
