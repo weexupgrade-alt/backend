@@ -10,10 +10,10 @@
     "require": {
         "php": "^8.2",
         "ext-curl": "*",
-        "ext-json": "*",
-        "ext-simplexml": "*",
-        "ext-libxml": "*",
         "ext-imagick": "*",
+        "ext-json": "*",
+        "ext-libxml": "*",
+        "ext-simplexml": "*",
         "alibabacloud/aliyun-log-php-sdk": "^0.6.7",
         "alibabacloud/client": "^1.5.31",
         "alibabacloud/darabonba-openapi": "^0.2.9",
@@ -106,6 +106,9 @@
         ]
     },
     "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
         "preferred-install": "dist",
         "sort-packages": true,
         "audit": {

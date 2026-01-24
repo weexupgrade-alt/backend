@@ -20,7 +20,7 @@ class GeometryExternallyController extends ApiController
     public function __construct($token = null)
     {
         // 避免路由扫描失败
-        if (app()->runningInConsole()) {
+        if (app()->runningInConsole() && $this->isRunningRouteList()) {
             return;
         }
 
@@ -35,6 +35,14 @@ class GeometryExternallyController extends ApiController
             throw new LogicException(Helper::trans('geometry-externally.construct.token-invalid'));
         }
         $this->geometryService = new GeometryService();
+    }
+
+    /**
+     * 判断当前是否正在执行 route:list 命令
+     */
+    protected function isRunningRouteList(): bool
+    {
+        return isset($_SERVER['argv']) && in_array('route:list', $_SERVER['argv']);
     }
 
 

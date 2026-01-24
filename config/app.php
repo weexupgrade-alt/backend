@@ -11,6 +11,7 @@ return [
     | any other location as required by the application or its packages.
     */
 
+    // @codingStandardsIgnoreLine
     'name' => '至美通',
 
     /*
