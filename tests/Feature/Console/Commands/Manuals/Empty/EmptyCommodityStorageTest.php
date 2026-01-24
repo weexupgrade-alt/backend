@@ -16,8 +16,18 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
+use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\Temu\TemuQueryBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
+use App\Models\Tiktok\TkOrderOutboundOrderMap;
+use App\Models\Tiktok\TkOriginalOrder;
 use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Queue;
 use Symfony\Component\Console\Tester\CommandTester;
 use Tests\FeatureTestCase;
 
@@ -26,6 +36,7 @@ class EmptyCommodityStorageTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        $this->seed(TestingSeeder::class);
     }
 
     /**
@@ -206,5 +217,107 @@ class EmptyCommodityStorageTest extends FeatureTestCase
         $this->assertNotNull($order->deleted_at);
         //锁定任务已被取消
         $this->assertEquals($orderLogs->status, WarehouseStorageCommodityBacklog::STATUS_CANCEL);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     */
+    public function testHandleWithPlatformOrders()
+    {
+        Queue::fake();
+        $userId = 80000;
+
+        // 1. Temu Bulk Order (Customer Label)
+        $temuBulkOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        factory(TemuQueryCustomerLabelBatchOrderList::class)->create([
+            'user_id' => $userId,
+            'bulk_outbound_order_id' => $temuBulkOrder->id
+        ]);
+
+        // 2. Temu Small Order
+        $temuSmallOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        factory(TemuQueryBatchOrderList::class)->create([
+            'user_id' => $userId,
+            'outbound_order_id' => $temuSmallOrder->id
+        ]);
+
+        // 3. Tiktok Bulk Order
+        $tiktokBulkOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        $tkOrderBulk = factory(TkOriginalOrder::class)->create(['user_id' => $userId]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id' => $userId,
+            'tk_original_order_id' => $tkOrderBulk->id,
+            'tk_order_id' => $tkOrderBulk->tk_order_id,
+            'outbound_order_id' => $tiktokBulkOrder->id,
+        ]);
+
+        // 4. Tiktok Small Order
+        $tiktokSmallOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+        ]);
+        $tkOrderSmall = factory(TkOriginalOrder::class)->create(['user_id' => $userId]);
+        factory(TkOrderOutboundOrderMap::class)->create([
+            'user_id' => $userId,
+            'tk_original_order_id' => $tkOrderSmall->id,
+            'tk_order_id' => $tkOrderSmall->tk_order_id,
+            'outbound_order_id' => $tiktokSmallOrder->id,
+        ]);
+
+        // 5. Sf Bulk Order
+        $sfBulkOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+        SfCustomerLabelOrder::create([
+            'user_id' => $userId,
+            'outbound_order_id' => $sfBulkOrder->id,
+            'sf_user_id'        => 1,
+            'state'             => SfCustomerLabelOrder::STATE_ACCEPTED,
+            'transaction_id'    => 'TEST_TX_' . uniqid(),
+            'company_code'      => 'ZMT',
+            'warehouse_code'    => 'IL1',
+            'erp_order'         => 'ERP' . rand(100000, 999999),
+            'shipment_id'       => 'SHIP' . rand(100000, 999999),
+            'receiver_company'  => 'ACME LTD',
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // Assert Queues
+        Queue::assertPushedOn('temu:bulk-order-admin-delete-status', CustomerLabelOrderDeleteStatus::class);
+        Queue::assertPushedOn('temu:order-admin-delete-status', OrderDeleteStatus::class);
+        Queue::assertPushedOn('tiktok:bulk-order-request-cancel', CustomerLabelOrderRequestCancel::class);
+        Queue::assertPushedOn('tiktok:order-request-cancel', OrderRequestCancel::class);
+        Queue::assertPushedOn('sf-express:customer-label-order-admin-delete-status', SfCustomerLabelOrderDeleteStatus::class);
+
+        // Assert orders are still there (since they are dispatched to jobs and not deleted immediately by the command for these types)
+        // Actually, the command only dispatches the job and DOES NOT call $order->delete() for these types.
+        $this->assertDatabaseHas('outbound_orders', ['id' => $temuBulkOrder->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('outbound_orders', ['id' => $tiktokBulkOrder->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('outbound_orders', ['id' => $sfBulkOrder->id, 'deleted_at' => null]);
     }
 }
