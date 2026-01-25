@@ -103,7 +103,7 @@ class CustomerLabelManagerTest extends UnitTestCase
             $this->assertEquals($item['charge_base'], $charge->price(), "TestData:" . json_encode($item)); // @codingStandardsIgnoreLine
         }
 
-        Carbon::setTestNow('2026-02-01');
+        Carbon::setTestNow('2026-03-01');
         $testList = [
             ['charge_base' => 0.8, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 1],
             ['charge_base' => 1, 'currency' => 'USD', 'discount' => 1, 'deliveries_count' => 1, 'boxes_count' => 1, 'box_weight' => 250, 'material_weight' => 250, 'tray_count' => 0, 'items_count' => 2],

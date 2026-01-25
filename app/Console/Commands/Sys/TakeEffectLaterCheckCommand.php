@@ -27,7 +27,7 @@ class TakeEffectLaterCheckCommand extends Command
     private $takeEffectLaterSchedules = [
         [
             "name" => "新版处理费（加元）",
-            "date" => "2026-02-01",
+            "date" => "2026-03-01",
             "status" => "unconfirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
         ]
         // 可以添加更多计划，例如：
