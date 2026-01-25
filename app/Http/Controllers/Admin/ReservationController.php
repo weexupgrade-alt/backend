@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ReservationController\DestoryRequest;
 use App\Http\Requests\Admin\ReservationController\IndexRequest;
 use App\Http\Requests\Admin\ReservationController\UpdateRequest;
 use App\InboundOrderReservation;
+use App\Services\Business\InboundOrder\Reservation\ReservationService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ReservationController extends BaseController
 {
@@ -37,32 +41,22 @@ class ReservationController extends BaseController
         return $this->response($reservations);
     }
 
+    /**
+     * @throws LogicException
+     * @throws ValidationException
+     * @throws Throwable
+     */
     public function store(Request $request)
     {
         $this->validate($request, InboundOrderReservation::$rules);
 
+        // 整理数据
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $data = $request->all();
+        $data['warehouse_id'] = $warehouseId;
 
-        $warehouseEntry = InboundOrderReservation::checkEntryIdValid($data['entryId']);
-
-        if (!$warehouseEntry) {
-            return $this->response([], Helper::trans('reservation.store.not-found'), 404);
-        }
-
-        if ($warehouseEntry->reservation) {
-            return $this->response([], Helper::trans('reservation.store.already-reserved'), 404);
-        }
-
-        $exist = InboundOrderReservation::checkTimeRange($warehouseId, $data['location'], $data['start_at'], $data['end_at']);
-
-        if ($exist) {
-            return $this->response(['status' => 0], Helper::trans('reservation.store.time-slot-taken'), '400');
-        }
-
-        $reservation = new InboundOrderReservation($data);
-        $reservation->is_bulk = $data['entryId'][0] == 'B';
-        $warehouseEntry->reservation()->save($reservation);
+        $service = ReservationService::getService('reservation', $data);
+        $warehouseEntry = $service->handle();
 
         return $this->response($warehouseEntry);
     }

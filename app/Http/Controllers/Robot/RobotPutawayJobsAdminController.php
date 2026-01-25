@@ -29,6 +29,7 @@ use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
+use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Business\Inventory\StockTakeManager\RobotBulkWarehouseEntriesNonTransportStockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\RobotTransferStockTakeManager;
 use App\Services\Business\Inventory\StockTakeManager\RobotWarehouseEntriesStockTakeManager;
@@ -234,35 +235,11 @@ class RobotPutawayJobsAdminController extends Controller
      */
     public function warehouseEntryStocktake(RobotWarehouseEntryStocktakeRequest $request)
     {
-        $commodities = $request->input('commodities');
-        $sourceId = $request->input('source_id');
-        $sourceType = $request->input('source_type');
-        $containerStandard = $request->input('container_standard');
-        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge');
-        $loadType = $request->input('loadType', null);
-        if (
-            !in_array(
-                $sourceType,
-                [
-                    InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-                    InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT
-                ]
-            )
-        ) {
-            throw new LogicException(Helper::trans('robot-putaway-jobs.warehouse-entry-stocktake.invalid-source-type'));
-        }
+        $requestData = $request->all();
 
-        /** @var StockTakeManager $managerClass */
-        $managerClass = InboundOrderStocktake::getRobotStockTakeManager($sourceType);
+        $service = StockTakeService::getService('robot_inbound_stock_take', $requestData);
+        $service->handle();
 
-        // $commodities, $sourceType, $sourceId, $toteId, $containerStandard = null, $hasLiveUnloadingCharge = false, $loadType = null
-
-        // 机器人部分参数
-        $toteId = $request->input('tote_id');
-        /** @var RobotWarehouseEntriesStockTakeManager|RobotBulkWarehouseEntriesNonTransportStockTakeManager $manager */
-        $manager = new $managerClass($commodities, $sourceType, $sourceId, $toteId, $containerStandard, $hasLiveUnloadingCharge, $loadType);
-        // 存储数据
-        $manager->stockTake();
         return $this->response();
     }
     /**
