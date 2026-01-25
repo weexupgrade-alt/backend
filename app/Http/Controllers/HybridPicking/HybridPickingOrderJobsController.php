@@ -16,6 +16,10 @@ use App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController\Hybri
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotToteBin;
+use App\Models\RobotTote;
+use App\Models\HybridPickingWall;
+use App\Models\HybridPickingWallCell;
+use App\Warehouse;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Business\Notify\NotifyServer;
@@ -26,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use App\Services\Global\SnowflakeService;
 use Milon\Barcode\Facades\DNS1DFacade;
+use PDO;
 
 class HybridPickingOrderJobsController extends Controller
 {
@@ -394,7 +399,7 @@ class HybridPickingOrderJobsController extends Controller
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn']
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
@@ -416,6 +421,261 @@ class HybridPickingOrderJobsController extends Controller
         $data = [
             'resort_batch_id' => $resortBatchId,
             'tasks' => $tasks
+        ];
+        return $this->response($data);
+        // 输入二次分拣批次编号，查询分拣任务
+    }
+
+
+    public function resortScanTote(Request $request)
+    {
+        // 料箱编号
+        $toteSn = $request->input('tote_sn');
+        if (!$toteSn) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入料箱编号");
+        }
+
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
+
+        $tote = RobotTote::where('tote_sn', $toteSn)->where('warehouse_id', $warehouseId)->first();
+        if (!$tote) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("料箱编号不存在");
+        }
+
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+
+        $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell','task.resort_qty']
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
+            ->where('job.tote_sn', $toteSn)
+            ->orderByDesc('task.exec_qty');
+
+        $tasks = $tasksQuery->get();
+
+        if ($tasks->isEmpty()) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("该料箱没有二次分拣的任务");
+        }
+
+        $resortBatchId = $tasks->first()->resort_batch_id;
+
+        $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
+            ->where('current_tote_id', $tote->id)
+            ->first();
+
+        $data = [
+            'total_amount' => $tasks->sum('exec_qty'),
+            'resort_amount' => $tasks->sum('resort_qty'),
+            'wall' => $wall,
+            'resort_batch_id' => $resortBatchId,
+            'resort_batch_id_dns1' => DNS1DFacade::getBarcodePNG((string)$resortBatchId, "C128B", 1, 50),
+            'tasks' => $tasks,
+        ];
+        return $this->response($data);
+        // 输入二次分拣批次编号，查询分拣任务
+    }
+
+    public function resortScanWall(Request $request)
+    {
+        // 料箱编号
+        $toteSn = $request->input('tote_sn');
+        if (!$toteSn) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入料箱编号");
+        }
+
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
+
+        $tote = RobotTote::where('tote_sn', $toteSn)->where('warehouse_id', $warehouseId)->first();
+        if (!$tote) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("料箱编号不存在");
+        }
+
+        // 分拣墙编号
+        $wallSn = $request->input('wall_sn');
+        if (!$wallSn) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入分拣墙编号");
+        }
+
+
+        $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
+            ->where('name', $wallSn)
+            ->first();
+        if (!$wall) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("分拣墙不存在");
+        }
+
+        $alreadyBindWall = false;
+        $bindWall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
+            ->where('current_tote_id', $tote->id)
+            ->first();
+        if ($bindWall) {
+            if ($bindWall->name != $wallSn) {
+                // @codingStandardsIgnoreLine
+                throw new LogicException("该料箱已绑定其它分拣墙，请勿重复绑定");
+            } else {
+                // 已绑定过该分拣墙
+                $alreadyBindWall = true;
+            }
+        }
+
+        if ($wall->current_tote_id && $wall->current_tote_id != $tote->id) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("当前分拣墙已绑定其他料箱");
+        }
+
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+
+        $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
+            ->where('job.tote_sn', $toteSn)
+            ->orderByDesc('task.exec_qty');
+
+        $tasks = $tasksQuery->get();
+
+        if ($tasks->isEmpty()) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("该料箱没有二次分拣的任务");
+        }
+
+        if ($alreadyBindWall) {
+            $resortBatchId = $tasks->first()->resort_batch_id;
+        } else {
+            $resortBatchId = SnowflakeService::getInstance()->snowflake->id();
+
+            DB::transaction(function () use (&$wall, $tote, &$tasks, $resortBatchId) {
+                $wall = HybridPickingWall::lockForUpdate()->find($wall->id);
+
+                $jobIds = $tasks->pluck('job_id')->unique();
+
+                // 获取并锁定可用的单元格
+                $availableCells = HybridPickingWallCell::where('wall_id', $wall->id)
+                    ->lockForUpdate()
+                    ->orderBy('id')
+                    ->get();
+                // 分配任务
+                foreach ($availableCells as $index => $cell) {
+                    if (!isset($jobIds[$index])) {
+                        break;
+                    }
+                    $cell->current_job_id = $jobIds[$index];
+                    $cell->save();
+                    foreach ($tasks as $task) {
+                        if ($task->job_id == $jobIds[$index]) {
+                            $task->resort_wall_cell = $cell->name;
+                            $job = HybridPickingOrderJob::lockForUpdate()->find($task->job_id);
+                            $job->resort_wall_cell = $cell->name;
+                            $job->save();
+                        }
+                    }
+                }
+                $wall->current_tote_id = $tote->id;
+                $wall->save();
+
+                $ids = $tasks->pluck('id');
+                // 更新二次分拣批次ID
+                HybridPickingOrderJobTask::whereIn('id', $ids)->update(
+                    [
+                        'resort_batch_id' => $resortBatchId,
+                        'resort_user_id' => auth()->user()->id
+                    ]
+                );
+            });
+        }
+
+        $data = [
+            'total_amount' => $tasks->sum('exec_qty'),
+            'resort_amount' => $tasks->sum('resort_qty'),
+            'wall' => $wall,
+            'alreadyBindWall' => $alreadyBindWall,
+            'resort_batch_id' => $resortBatchId,
+            'resort_batch_id_dns1' => DNS1DFacade::getBarcodePNG((string)$resortBatchId, "C128B", 1, 50),
+            'tasks' => $tasks,
+        ];
+        return $this->response($data);
+        // 输入二次分拣批次编号，查询分拣任务
+    }
+
+
+
+    public function resortScanBarcode(Request $request)
+    {
+        // 料箱编号
+        $toteSn = $request->input('tote_sn');
+        if (!$toteSn) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入料箱编号");
+        }
+
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
+
+        $tote = RobotTote::where('tote_sn', $toteSn)->where('warehouse_id', $warehouseId)->first();
+        if (!$tote) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("料箱编号不存在");
+        }
+
+        // 产品条码
+        $barcode = $request->input('barcode');
+        if (!$barcode) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("请输入产品条码");
+        }
+
+        $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
+        ->where('current_tote_id', $tote->id)
+        ->first();
+
+        if (!$wall) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("该料箱未绑定分拣墙，请先绑定分拣墙");
+        }
+
+        $orderJobTableName = (new HybridPickingOrderJob())->getTable();
+        $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+
+        $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
+            ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->select(
+                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
+            )
+            ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
+            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
+            ->where('job.tote_sn', $toteSn)
+            ->where('task.item_upc', $barcode)
+            ->orderByDesc('task.exec_qty');
+
+        $task = $tasksQuery->first();
+        if (!$task) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("该条码没有二次分拣任务");
+        }
+
+        $data = [
+            'wall' => $wall,
+            'task' => $task,
         ];
         return $this->response($data);
         // 输入二次分拣批次编号，查询分拣任务

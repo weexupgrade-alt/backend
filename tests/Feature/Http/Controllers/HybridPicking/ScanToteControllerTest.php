@@ -339,7 +339,7 @@ class ScanToteControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $response->assertJsonFragment(['message' => '料箱编号格式错误']);
+        $response->assertJsonFragment(['message' => '料箱编号不存在']);
     }
 
     /**
@@ -353,7 +353,7 @@ class ScanToteControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $response->assertJsonFragment(['message' => '料箱不存在']);
+        $response->assertJsonFragment(['message' => '料箱编号不存在']);
     }
 
     /**
