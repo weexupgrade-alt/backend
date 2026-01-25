@@ -381,9 +381,9 @@ class OutboundOrderManager extends ChargeManager
             ], $this->chargeable->currency);
             $charge += $perTrayCharge * $this->getTrayCount();
 
-            // 2026年2月1日之前沿用历史处理费（加元：固定 1，美金：美中IL1 $0.8/订单，其他仓$1/订单）
+            // 2026年3月1日之前沿用历史处理费（加元：固定 1，美金：美中IL1 $0.8/订单，其他仓$1/订单）
             // @codingStandardsIgnoreLine
-            if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取（加元）'))) {
+            if (Carbon::now()->lt(Helper::generateFutureTiming('2026-03-01', '新版处理费收取（加元）'))) {
                 $handleCharge = Helper::getCurrencyData([
                     Warehouse::CURRENCY_USD => $handleCharge,
                     Warehouse::CURRENCY_CAD => 1,
