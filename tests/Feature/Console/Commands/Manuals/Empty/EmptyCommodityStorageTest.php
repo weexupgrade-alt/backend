@@ -28,6 +28,25 @@ class EmptyCommodityStorageTest extends FeatureTestCase
         parent::setUp();
     }
 
+    public function testHandleWillPersistLogsToFile(): void
+    {
+        $logPath = storage_path('logs/empty-commodity-storage.log');
+        if (file_exists($logPath)) {
+            unlink($logPath);
+        }
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 0]);
+
+        $this->assertFileExists($logPath);
+        $logContent = file_get_contents($logPath) ?: '';
+        $this->assertStringContainsString('80000 Found return plan entry errors', $logContent);
+    }
+
     /**
      * @group testEmptyBacklogAndTask
      * @return void
