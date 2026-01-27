@@ -96,6 +96,7 @@ return [
             'YANWEN Express Standard',
             'SwiftX Standard',
             'USPS Ground Advantage Available via Logistics Provider',
+            'Speedx Standard',
         ],
         'CA1' => [
             'UPS Ground',
@@ -119,6 +120,7 @@ return [
             'OnTrac Ground',
             'SwiftX Standard',
             'USPS Ground Advantage Available via Logistics Provider',
+            'Speedx Standard',
         ],
         'NC1' => [
             'UPS Ground',
@@ -141,6 +143,7 @@ return [
             'YANWEN Express Standard',
             'SwiftX Standard',
             'USPS Ground Advantage Available via Logistics Provider',
+            'Speedx Standard',
         ],
         'TX1' => [
             'UPS Ground',
@@ -163,6 +166,7 @@ return [
             'YANWEN Express Standard',
             'SwiftX Standard',
             'USPS Ground Advantage Available via Logistics Provider',
+            'Speedx Standard',
         ],
     ],
     'supported_warehouses' => [
