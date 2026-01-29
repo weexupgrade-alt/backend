@@ -1103,4 +1103,66 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         $response->assertStatus(422)->assertJsonFragment(['message' => '该条码没有二次分拣任务']);
     }
+
+    /**
+     * 通过分拣墙格位编码获取对应出库单 - 成功
+     * @group HybridPicking
+     */
+    public function testScanOrderWhenWallCellProvided()
+    {
+        $cell = factory(HybridPickingWallCell::class)->create([
+            'name' => $this->faker->lexify('W-??????????')
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'resort_wall_cell' => $cell->name,
+            'state' => HybridPickingOrderJob::STATE_SORTED,
+        ]);
+        $cell->current_job_id = $job->id;
+        $cell->save();
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_SORTED,
+        ]);
+
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+
+        $this->adminSignIn()->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $cell->name]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId);
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $job->refresh()->state);
+    }
+
+    /**
+     * 通过分拣墙格位编码获取对应出库单 - 失败，工作状态不正确
+     * @group HybridPicking
+     */
+    public function testScanOrderWhenWallCellProvidedButJobNotSorted()
+    {
+        $cell = factory(HybridPickingWallCell::class)->create([
+            'name' => $this->faker->lexify('W-??????????')
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'resort_wall_cell' => $cell->name,
+            'state' => HybridPickingOrderJob::STATE_PROCESSING, // an incorrect state
+        ]);
+        $cell->current_job_id = $job->id;
+        $cell->save();
+
+        factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_SORTED,
+        ]);
+
+
+        $this->adminSignIn()->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $cell->name]),
+        )->assertStatus(422)
+        ->assertJsonFragment(['message' => '该分拣墙格子的订单尚未完成二次分拣']);
+    }
 }
