@@ -4,8 +4,10 @@ namespace App\Services\Business\ShippingChannels\ShippingChannels;
 
 use App\Helper;
 use App\Exceptions\LogicException;
+use App\Models\ChannelsPriceTable;
 use App\OutboundOrder;
 use App\RangeMatcher;
+use App\ReturnOrder;
 use App\ShippingChannel;
 use App\ShippingOrderInterface;
 
@@ -44,6 +46,9 @@ class FedExGrdLargeChannel extends ShippingChannel
 
     protected $OVER_LARGE_WEIGHT = 40500;
     protected $OVER_LONG_WEIGHT = 18450;
+
+    //退件价格表后缀
+    const RETURN_ORDER_PRICE_TABLE_SUFFIX = '-return_order';
 
     /**
      * @param $trackingNo
@@ -104,6 +109,100 @@ class FedExGrdLargeChannel extends ShippingChannel
     {
         return $this->attributes['residential_extra_price'];
     }
+
+    /**
+     * find witch price table data will be use
+     *
+     * if use save it's custom price table using it
+     * other wist using pre config price table
+     * @return array|null
+     */
+    public function getPriceTable(ShippingOrderInterface|null $order = null, $tableType = 'price_table')
+    {
+        $isReturnOrder = false;
+        if (!is_null($order)) {
+            $isReturnOrder = $order instanceof ReturnOrder;
+        }
+        //有配置价格表
+        if (isset($this->attributes[$tableType])) {
+            if (is_array($this->attributes[$tableType])) {
+                //价格表数组
+                return $this->attributes[$tableType];
+            } else {
+                // 从数据库 or 缓存拿取价格表
+                $key = $this->getAttribute('key');
+                $warehouseId = null;
+                $priceTableAttribute = $this->attributes['price_table'] ?? null;
+                //fedex_large 退件价格表和出库单使用不一样，退件在原价格表名称加上-RETURN_ORDER 后缀来区分
+                if ($isReturnOrder) {
+                    $key = $key . strtoupper(self::RETURN_ORDER_PRICE_TABLE_SUFFIX);
+                    $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . strtolower(self::RETURN_ORDER_PRICE_TABLE_SUFFIX) : $priceTableAttribute;
+                }
+                $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $priceTableAttribute);
+                return $priceTable;
+            }
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * 获取退件价格表
+     * @return string|array
+     */
+    public function getReturnOrderPriceTableJson()
+    {
+        // 从数据库or缓存拿取价格表
+        $key = $this->getAttribute('key');
+        $warehouseId = null;
+        $priceTableKey = $key;
+        $priceTableAttribute = $this->attributes['price_table'] ?? null;
+        //fedex_large 退件价格表和出库单使用不一样，退件在原价格表名称加上-RETURN_ORDER 后缀来区分
+        $priceTableKey = $priceTableKey . strtoupper(self::RETURN_ORDER_PRICE_TABLE_SUFFIX);
+        $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . strtolower(self::RETURN_ORDER_PRICE_TABLE_SUFFIX) : $priceTableAttribute;
+        // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
+        if (ChannelsPriceTable::$isUserPanelGetDataForFile) {
+            $priceTableFilePath = config_path() . '/shipping/price_tables/' . $priceTableAttribute . '.csv';
+            if (!file_exists($priceTableFilePath)) {
+                return [];
+            }
+            return file_get_contents($priceTableFilePath);
+        }
+        $priceTable = ChannelsPriceTable::getData($priceTableKey, $warehouseId, $priceTableAttribute);
+        if (!$priceTable) {
+            return [];
+        }
+
+        $strTitle = '';
+        $str = '';
+        foreach ($priceTable as $row) {
+            if (strlen($strTitle) == 0) {
+                foreach ($row as $key => $value) {
+                    $strTitle .= $key . ',';
+                }
+                $strTitle = rtrim($strTitle, ',');
+            }
+            $str .= implode(',', $row) . PHP_EOL;
+        }
+        // 按照之前的数据格式返回。
+        return $strTitle . PHP_EOL . $str;
+    }
+
+    /**
+     * 获取体积参数
+     * 默认 获取文件数据，子类可根据具体渠道需求重写
+     * vol_weight_parameter
+     */
+    public function getVolWeightParameter($isReturnOrder = false)
+    {
+        //fedex_large 退件 体积重不一致，要从extra_params.return_order_vol_weight_parameter 里获取体积重。
+        if ($isReturnOrder) {
+            $extraParams = $this->getExtraParamsJson();
+            return $extraParams['return_order_vol_weight_parameter'] ?? null;
+        }
+        return $this->getAttribute('vol_weight_parameter') ?? null;
+    }
+
 
     /**
      * 获取附加费，渠道配置文件中的 extra_price_func 方法，迁移到此处执行
@@ -174,8 +273,8 @@ class FedExGrdLargeChannel extends ShippingChannel
             // 触发超长附加费的包裹，计费重不足18450G,按照18450G计算
             $minimumWeight = $this->OVER_LONG_WEIGHT;
             if ($calcWeight < $minimumWeight) {
-                $calcWeight         = $minimumWeight;
-                $overlengthWeight   = $minimumWeight;
+                $calcWeight = $minimumWeight;
+                $overlengthWeight = $minimumWeight;
             }
         }
 

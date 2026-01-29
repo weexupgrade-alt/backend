@@ -66,6 +66,7 @@ class ShippingChannelsController extends BaseController
         $orderType = $request->json('orderType');
         $packageType = $request->json('packageType');
         $warehouseId = $request->json('warehouseId', Commodity::currentWarehouse());
+        $isReturnForm = $request->json('isReturnForm', false);
         /** @var Warehouse $warehouse */
         $warehouse = Warehouse::query()->find($warehouseId);
         $warehouseCountry = $warehouse->country;
@@ -126,7 +127,7 @@ class ShippingChannelsController extends BaseController
         }
 
         //筛选退件渠道
-        if ($request->json('isReturnForm', false)) {
+        if ($isReturnForm) {
             $channels = $channels->filter(function (ShippingChannel $channel) {
                 $return = $channel->getAttribute('return_channel', false);
 
@@ -170,8 +171,8 @@ class ShippingChannelsController extends BaseController
         $channels = $this->filterCanUseChannels($channels, $warehouseId);
 
         $tips = config('shipping.tips');
-        $channels = $channels->map(function (ShippingChannel $channel) use ($weight, $length, $width, $height, $tips) {
-            $weight = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
+        $channels = $channels->map(function (ShippingChannel $channel) use ($weight, $length, $width, $height, $tips, $isReturnForm) {
+            $weight = $channel->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height, $isReturnForm);
 
             $errors = $channel->available($weight, $length, $width, $height);
 

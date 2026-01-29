@@ -63,7 +63,6 @@ class ReturnOrderManagerTest extends UnitTestCase
     {
         foreach ($this->getChargeTestData('CHARGE_NAME_SHIPPING') as $item) {
             $address = Mockery::mock(OrderAddress::class)->makePartial();
-            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
             $order = Mockery::mock(ReturnOrder::class)->makePartial();
             $manager = Mockery::mock(ReturnOrderManager::class)->makePartial();
             // 重新创建 ShippingChannel 20250522 从数据库获取渠道
@@ -76,7 +75,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
-            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
+            $order->shouldReceive('shipFromAddress')->andReturn($address);
             $order->shouldReceive('getShippingChannel')->andReturn($shippingChannel);
             $order->shouldReceive('getShippingChargeDiscount')->andReturn($item['discount']);
             $order->shouldReceive('getMutatedAttributes')->andReturn([]); // 写 log 时 json_encode 对象
@@ -130,8 +129,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
-            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
-            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
+            $order->shouldReceive('shipFromAddress')->andReturn($address);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -158,8 +156,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
-            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
-            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
+            $order->shouldReceive('shipFromAddress')->andReturn($address);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -186,8 +183,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
-            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
-            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
+            $order->shouldReceive('shipFromAddress')->andReturn($address);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actual_weight = $item['weight'];
             $order->actualLength = $item['length'];
@@ -215,8 +211,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             $address->postal_code = $item['postal_code'];
             $address->country = $item['country'];
             $address->shouldReceive('getMutatedAttributes')->andReturn([]);
-            // 后续逻辑中的 Class 判断有误，MOCK 的 Class 不是原 ReturnOrder::class
-            $order->shouldReceive('shipToAddress')->andReturn($address); // 退件单原本获取shipFromAddress
+            $order->shouldReceive('shipFromAddress')->andReturn($address);
             $order->shipping_channel_key = $item['channel_key'];
             $order->actualWeight = $item['weight'];
             $order->actual_weight = $item['weight'];
@@ -279,7 +274,7 @@ class ReturnOrderManagerTest extends UnitTestCase
 
     /**
      * 订单在确认时就应当扣费
-     *
+     * @group return_order_test1
      * @return void
      */
     public function testChargeItemsAtOnceWhenConfirm()
@@ -313,6 +308,7 @@ class ReturnOrderManagerTest extends UnitTestCase
             'country' => 'US',
             'postal_code' => '10011',
         ]);
+
 
         $order->runEvent('confirm');
         $order->refresh();

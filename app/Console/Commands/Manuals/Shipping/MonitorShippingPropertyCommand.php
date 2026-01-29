@@ -10,6 +10,7 @@ use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
 use App\Models\WarehouseShippingChannel;
 use App\Services\Business\ShippingChannels\Factories\ShippingChannelFactory;
+use App\Services\Business\ShippingChannels\ShippingChannels\FedExGrdLargeChannel;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use Illuminate\Console\Command;
@@ -298,49 +299,92 @@ class MonitorShippingPropertyCommand extends Command
             if (!isset($config['price_table']) || $config['disabled']) {
                 continue;
             }
-            $priceTableFilePath = config_path() . '/shipping/price_tables/' . $config['price_table'] . '.csv';
-            if (!file_exists($priceTableFilePath)) {
-                $result[] = [
-                    'status' => 'error',
-                    'log' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在系统内找到对应文件，请检查',
-                    'msg' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在系统内找到对应文件，请检查'
-                ];
-                continue;
+            $priceTableSqlKey = $key;
+            $checkResult = self::checkPriceTableShippingChannel($key, $config['price_table'], $priceTableSqlKey, $priceTableSqlData, $isRepair);
+            if (!empty($checkResult)) {
+                $result = array_merge($result, $checkResult);
             }
-            $priceFileData = ShippingChannel::readCsv($priceTableFilePath);
-            if (!isset($priceTableSqlData[$key]->price_table)) {
-                $result[] = [
-                    'status' => 'error',
-                    'log' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在数据库内找到对应数据，请检查',
-                    'msg' => $key . ' 渠道设置的有价格表属性 ' . $config['price_table'] . '，但是没有在数据库内找到对应数据，请检查'
-                ];
-                continue;
-            }
-            $priceSqlData = $priceTableSqlData[$key]->price_table;
 
-            if (Arr::sortRecursive($priceFileData) !== Arr::sortRecursive($priceSqlData)) {
-                // 记录相关日志
-                $result[] = [
-                    'status' => 'error',
-                    'log' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
-                    'msg' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，请进行检查'
-                ];
-
-                if ($isRepair) {
-                    // 执行修复
-                    $repairSqlData = ChannelsPriceTable::query()->where('key', $key)->first();
-                    $repairSqlData->price_table = $priceFileData;
-                    $repairSqlData->save();
-                    // 记录相关日志
-                    $result[] = [
-                        'status' => 'error',
-                        'log' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
-                        'msg' => $key . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据'
-                    ];
+            //FedEx_GRD_LARGE 退件价格表
+            if ($key == (new FedExGrdLargeChannel())->key) {
+                $priceTableSqlKey = $key . strtoupper(FedExGrdLargeChannel::RETURN_ORDER_PRICE_TABLE_SUFFIX);
+                $priceTable = $config['price_table'] . strtolower(FedExGrdLargeChannel::RETURN_ORDER_PRICE_TABLE_SUFFIX);
+                $checkResult = self::checkPriceTableShippingChannel($key, $priceTable, $priceTableSqlKey, $priceTableSqlData, $isRepair);
+                if (!empty($checkResult)) {
+                    $result = array_merge($result, $checkResult);
                 }
             }
         }
 
+        return $result;
+    }
+
+
+    /**
+     * @param $key string 渠道 key
+     * @param $priceTable string 渠道里定义price_table字段值
+     * @param $priceTableSqlKey string ChannelsPriceTable 的KEY
+     * @param $priceTableSqlData array ChannelsPriceTable 以KEY分组的所有数据
+     * @param $isRepair bool 是否修复
+     * @return array
+     */
+    private static function checkPriceTableShippingChannel($key, $priceTable, $priceTableSqlKey, $priceTableSqlData, $isRepair)
+    {
+        $result = [];
+        $priceTableFilePath = config_path() . '/shipping/price_tables/' . $priceTable . '.csv';
+        if (!file_exists($priceTableFilePath)) {
+            $resul[] = [
+                'status' => 'error',
+                'log' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在系统内找到对应文件，请检查',
+                'msg' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在系统内找到对应文件，请检查'
+            ];
+            return $resul;
+        }
+        $priceFileData = ShippingChannel::readCsv($priceTableFilePath);
+        if (!isset($priceTableSqlData[$priceTableSqlKey]->price_table)) {
+            $result[] = [
+                'status' => 'error',
+                'log' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在数据库内找到对应数据，请检查',
+                'msg' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在数据库内找到对应数据，请检查'
+            ];
+            if ($isRepair) {
+                $repairSqlData = new ChannelsPriceTable();
+                $repairSqlData->key = $priceTableSqlKey;
+                $repairSqlData->price_table = $priceFileData;
+                $repairSqlData->save();
+                //记录日志
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $priceTableSqlKey . ' 渠道设置的有价格表属性，但是没有在数据库内找到对应数据，修复完毕，新增了数据库数据，文件数据为：' . json_encode($priceFileData),
+                    'msg' => $priceTableSqlKey . ' 渠道设置的有价格表属性，但是没有在数据库内找到对应数据，修复完毕，新增了数据库数据'
+                ];
+            }
+            return $result;
+        }
+        $priceSqlData = $priceTableSqlData[$priceTableSqlKey]->price_table;
+
+        if (Arr::sortRecursive($priceFileData) !== Arr::sortRecursive($priceSqlData)) {
+            // 记录相关日志
+            $result[] = [
+                'status' => 'error',
+                'log' => $priceTableSqlKey . ' 渠道价格表数据有变动，文件和数据库内数据不一致，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
+                'msg' => $priceTableSqlKey . ' 渠道价格表数据有变动，文件和数据库内数据不一致，请进行检查'
+            ];
+
+            if ($isRepair) {
+                // 执行修复
+                $repairSqlData = ChannelsPriceTable::query()->where('key', $priceTableSqlKey)->first();
+                $repairSqlData->price_table = $priceFileData;
+                $repairSqlData->save();
+                // 记录相关日志
+                $result[] = [
+                    'status' => 'error',
+                    'log' => $priceTableSqlKey . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据，文件数据为：' . json_encode($priceFileData) . '， 数据库数据为：' . json_encode($priceSqlData),
+                    'msg' => $priceTableSqlKey . ' 渠道价格表数据有变动，文件和数据库内数据不一致，修复完毕，以文件数据为主，已经更新了数据库数据'
+                ];
+            }
+            return $result;
+        }
         return $result;
     }
 
