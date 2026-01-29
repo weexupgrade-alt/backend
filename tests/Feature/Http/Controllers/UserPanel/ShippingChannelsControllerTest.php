@@ -12,7 +12,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
     /**
      * 测试用户面板查询渠道JSON
      */
-    public function testShippingChannelsController()
+    public function testWhenShippingChannelsController()
     {
         $header = ['Authorization' => 'Bearer ' . config('user_panel_api.api_token')];
         $this->postJson(route('shipping-channels.query'), ['shipping_channel_key' => 'UPS_GRD', 'warehouse_id' => 1, 'user_id' => 80000], $header)

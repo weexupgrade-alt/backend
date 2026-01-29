@@ -2452,6 +2452,7 @@ class ShippingChannel
             'residential_extra_time'       => $this->getResidentialExtraTime(),
             'zone_table'                   => $this->getZoneTableJson(),
             'price_table'                  => $this->getPriceTableJson(),
+            'return_order_price_table'     => $this->getReturnOrderPriceTableJson(),
             'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
             'default_block_area'           => $this->getBlockAreaTableJson(),
         ];

@@ -70,7 +70,7 @@ class ShippingChannelsControllerTest extends FeatureTestCase
     }
 
 
-    public function testFedexLargeIndex()
+    public function testWhenFedexLargeIndex()
     {
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $commodity = factory(Commodity::class)->create([

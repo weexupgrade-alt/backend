@@ -136,7 +136,7 @@ class FedExGrdLargeChannel extends ShippingChannel
                 //fedex_large 退件价格表和出库单使用不一样，退件在原价格表名称加上-RETURN_ORDER 后缀来区分
                 if ($isReturnOrder) {
                     $key = $key . strtoupper(self::RETURN_ORDER_PRICE_TABLE_SUFFIX);
-                    $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . strtolower(self::RETURN_ORDER_PRICE_TABLE_SUFFIX) : $priceTableAttribute;
+                    $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . self::RETURN_ORDER_PRICE_TABLE_SUFFIX : $priceTableAttribute;
                 }
                 $priceTable = ChannelsPriceTable::getData($key, $warehouseId, $priceTableAttribute);
                 return $priceTable;
@@ -159,7 +159,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         $priceTableAttribute = $this->attributes['price_table'] ?? null;
         //fedex_large 退件价格表和出库单使用不一样，退件在原价格表名称加上-RETURN_ORDER 后缀来区分
         $priceTableKey = $priceTableKey . strtoupper(self::RETURN_ORDER_PRICE_TABLE_SUFFIX);
-        $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . strtolower(self::RETURN_ORDER_PRICE_TABLE_SUFFIX) : $priceTableAttribute;
+        $priceTableAttribute = $priceTableAttribute ? $priceTableAttribute . self::RETURN_ORDER_PRICE_TABLE_SUFFIX : $priceTableAttribute;
         // 根据配置，选择用户面板是从文件获取数据还是从缓存和数据库获取数据
         if (ChannelsPriceTable::$isUserPanelGetDataForFile) {
             $priceTableFilePath = config_path() . '/shipping/price_tables/' . $priceTableAttribute . '.csv';

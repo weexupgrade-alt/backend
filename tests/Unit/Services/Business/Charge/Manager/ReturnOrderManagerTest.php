@@ -274,7 +274,6 @@ class ReturnOrderManagerTest extends UnitTestCase
 
     /**
      * 订单在确认时就应当扣费
-     * @group return_order_test1
      * @return void
      */
     public function testChargeItemsAtOnceWhenConfirm()
@@ -308,7 +307,6 @@ class ReturnOrderManagerTest extends UnitTestCase
             'country' => 'US',
             'postal_code' => '10011',
         ]);
-
 
         $order->runEvent('confirm');
         $order->refresh();

@@ -294,6 +294,7 @@ class MonitorShippingPropertyCommand extends Command
         $priceTableSqlData = ChannelsPriceTable::query()->get()->keyBy('key');
 
         // 检查价格表
+        $fedexGrdLargeChannelKey = (new FedExGrdLargeChannel())->key;
         foreach ($rawConfig as $config) {
             $key = $config['key'];
             if (!isset($config['price_table']) || $config['disabled']) {
@@ -306,9 +307,9 @@ class MonitorShippingPropertyCommand extends Command
             }
 
             //FedEx_GRD_LARGE 退件价格表
-            if ($key == (new FedExGrdLargeChannel())->key) {
+            if ($key == $fedexGrdLargeChannelKey) {
                 $priceTableSqlKey = $key . strtoupper(FedExGrdLargeChannel::RETURN_ORDER_PRICE_TABLE_SUFFIX);
-                $priceTable = $config['price_table'] . strtolower(FedExGrdLargeChannel::RETURN_ORDER_PRICE_TABLE_SUFFIX);
+                $priceTable = $config['price_table'] .FedExGrdLargeChannel::RETURN_ORDER_PRICE_TABLE_SUFFIX;
                 $checkResult = self::checkPriceTableShippingChannel($key, $priceTable, $priceTableSqlKey, $priceTableSqlData, $isRepair);
                 if (!empty($checkResult)) {
                     $result = array_merge($result, $checkResult);
@@ -333,12 +334,12 @@ class MonitorShippingPropertyCommand extends Command
         $result = [];
         $priceTableFilePath = config_path() . '/shipping/price_tables/' . $priceTable . '.csv';
         if (!file_exists($priceTableFilePath)) {
-            $resul[] = [
+            $result[] = [
                 'status' => 'error',
                 'log' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在系统内找到对应文件，请检查',
                 'msg' => $key . ' 渠道设置的有价格表属性 ' . $priceTable . '，但是没有在系统内找到对应文件，请检查'
             ];
-            return $resul;
+            return $result;
         }
         $priceFileData = ShippingChannel::readCsv($priceTableFilePath);
         if (!isset($priceTableSqlData[$priceTableSqlKey]->price_table)) {
