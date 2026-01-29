@@ -54,7 +54,7 @@ class MessageHelper
         );
     }
 
-    public static function createBulkOutboundOrderSubBoxMessage($userId, $orderId, $warehouseId)
+    public static function createOutboundOrderSubBoxMessage($userId, $orderId, $warehouseId)
     {
         static::sendMessageToUser(
             'bulk_order_sub_box_processed',
@@ -74,7 +74,7 @@ class MessageHelper
         );
     }
 
-    public static function createBulkOutboundOrderShippedMessage($userId, $orderId, $warehouseId)
+    public static function createOutboundOrderShippedMessage($userId, $orderId, $warehouseId)
     {
         static::sendMessageToUser(
             'bulk_order_shipped',
@@ -84,7 +84,7 @@ class MessageHelper
         );
     }
 
-    public static function createBulkOutboundOrderReadyShippedMessage($userId, $orderId, $orderAmount, $userAmount, $warehouseId)
+    public static function createOutboundOrderReadyShippedMessage($userId, $orderId, $orderAmount, $userAmount, $warehouseId)
     {
         static::sendMessageToUser(
             'bulk_order_reay_to_shipping',

@@ -491,21 +491,6 @@ class WarehouseStorage extends Storage implements Auditable
             throw new InventoryException(Helper::trans('warehouse-storage.try-release.user-mismatch', ['id' => $this->currentHistory()->id]));
         }
 
-        $commodityId = $this->commodity_id;
-        $isTransport = $this->is_transport;
-
-        // 如果是流通区，且存在未释放的密集区储位，不释放
-        // 但是在转移的情况下，即使存在密集区储位，也应当释放
-        if ($this->storage_area == Warehouse::AREA_RACK && !in_array($from, [WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER, WarehouseStorageTask::SOURCE_BULK_COMMODITY_TRANSFER])) {
-            $exists = WarehouseStorage::where('warehouse_id', $this->warehouse_id)
-                ->where('storage_area', Warehouse::AREA_STACK)
-                ->where('commodity_id', $this->commodity_id)
-                ->exists();
-            if ($exists) {
-                return;
-            }
-        }
-
         // 是否可以释放，检查锁
         self::lockStorageOccupyRelease($this->id);
 
@@ -541,34 +526,6 @@ class WarehouseStorage extends Storage implements Auditable
         $this->currentHistory()->update([
             'released_at' => Carbon::now(),
         ]);
-
-        // 反过来，如果当前为释放密集区，释放完成后，要看一下，对应的流通区空了，那么释放掉
-        // 但是需要例外： 补货的情况下，也许流通区是空的了，然后补货可能会把密集区库存释放掉，从而释放密集区储位。
-        // 如果这时候再释放流通区储位，则库存无法安放，抛出异常。 所以下面需要排除补货的情况
-        // 从密集区跨区域转移到流通区，也不能释放，否则库存无法安放
-        if (
-            $isTransport == false && $commodityId && $this->storage_area == Warehouse::AREA_STACK && !in_array($from, [
-                WarehouseStorageTask::SOURCE_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_ROBOT_RACK_COMMODITIES_TRANSFER,
-                WarehouseStorageTask::SOURCE_COMMODITY_CROSS_AREA_TRANSFER,
-            ])
-        ) {
-            $containerRack = WarehouseStorage::where('warehouse_id', $this->warehouse_id)
-                ->where('storage_area', Warehouse::AREA_RACK)
-                ->where('commodity_id', $commodityId)
-                ->first();
-            Helper::writeLog('storage_release', [
-                'is_transport' => $this->is_transport,
-                'containerRack' => $containerRack,
-                'commodityId' => $commodityId,
-                'warehouseId' => $this->warehouse_id,
-            ]);
-            if ($containerRack && $containerRack->getTotalMountedCountAttribute() == 0) {
-                $containerRack->tryRelease();
-            }
-        }
     }
 
     /**
@@ -634,7 +591,7 @@ class WarehouseStorage extends Storage implements Auditable
     {
         $backlogBySource = $this->backlogs->groupBy(['source', 'source_id']);
         $messageArr = [];
-        $orderSources = [WarehouseStorageCommodityBacklog::SOURCE_ORDER, WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER];
+        $orderSources = [WarehouseStorageCommodityBacklog::SOURCE_ORDER];
         foreach ($orderSources as $val) {
             if (isset($backlogBySource[$val])) {
                 $orders = $backlogBySource[$val];

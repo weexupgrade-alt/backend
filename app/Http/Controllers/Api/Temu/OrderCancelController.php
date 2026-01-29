@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Api\Temu;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Temu\OrderCancelController\OrderCancelRequest;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OutboundOrder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -36,7 +35,7 @@ class OrderCancelController extends TemuController
         $batchOrderNo = $request->json('batchOrderNo');                           // 批次单号
         // 幂等性校验
         $temuQueryBatchOrder = TemuQueryBatchOrder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
-        $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
+        $temuQueryBulkBatchOrder = TemuQueryCustomerLabelBatchOrder::onlyTrashed()->where('batch_order_no', $batchOrderNo)->exists();
 
         if ($temuQueryBatchOrder || $temuQueryBulkBatchOrder) {
             return [
@@ -88,7 +87,7 @@ class OrderCancelController extends TemuController
 //        $orders = collect();
         // 根据批次单号查询订单
         $temuQueryBatchOrder = TemuQueryBatchOrder::where('batch_order_no', $batchOrderNo)->first();
-        $temuQueryBulkBatchOrder = TemuQueryBulkBatchOrder::where('batch_order_no', $batchOrderNo)->first();
+        $temuQueryBulkBatchOrder = TemuQueryCustomerLabelBatchOrder::where('batch_order_no', $batchOrderNo)->first();
         $userId = auth()->id();
 
         if (!$temuQueryBatchOrder && !$temuQueryBulkBatchOrder) {
@@ -111,15 +110,15 @@ class OrderCancelController extends TemuController
         if ($temuQueryBulkBatchOrder) {
             // 大宗单
             $outboundOrderIds = $temuQueryBulkBatchOrder->bulkOrderList()->pluck('bulk_outbound_order_id')->toArray();
-            $orders = BulkOutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
-            $canDeleteCount = $orders->sum(function (BulkOutboundOrder $order) {
+            $orders = OutboundOrder::where('user_id', $userId)->whereIn('id', $outboundOrderIds)->get();
+            $canDeleteCount = $orders->sum(function (OutboundOrder $order) {
                 return $order->canDelete() ? 1 : 0;
             });
             // 检查是否可以全部删除
             if ($canDeleteCount != count($outboundOrderIds)) {
                 throw new LogicException(Helper::trans('temu.order-cancel.failed-check-order'), self::CANCEL_FAIL);
             }
-            $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryBulkBatchOrderList::DELETE_REASON_TEMU_OPERATION);
+            $temuQueryBulkBatchOrder->setDeleteReason(TemuQueryCustomerLabelBatchOrderList::DELETE_REASON_TEMU_OPERATION);
             $temuQueryBulkBatchOrder->runEvent('cancel');
         }
     }

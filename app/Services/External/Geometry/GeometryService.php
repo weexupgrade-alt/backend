@@ -2,7 +2,6 @@
 
 namespace App\Services\External\Geometry;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -45,7 +44,7 @@ class GeometryService
         // 重量$params['weight'] 单位 kg 转换为 g
         $params['weight'] = $params['weight'] * 1000;
         /** @var Commodity $commodityInfo */
-        $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight']);
+        $commodityInfo->updateSizeAndWeight($params['length'], $params['height'], $params['width'], $params['weight'], Commodity::SOURCE_DEVICE);
         return true;
     }
 
@@ -86,10 +85,6 @@ class GeometryService
         // 非待测量的状态不允许扫描
         if ($orderInfo->state != OutboundOrder::STATE_WAITING_FOR_MEASUREMENT) {
             throw new LogicException(Helper::trans('geometry.scan-outbound-order.order-state-error'));
-        }
-
-        if ($orderInfo->isBulkOrder()) {
-            $orderInfo = BulkOutboundOrder::query()->find($orderInfo->id);
         }
 
         /** @var OutboundOrder $orderInfo */

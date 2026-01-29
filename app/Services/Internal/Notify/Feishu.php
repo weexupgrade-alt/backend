@@ -28,6 +28,10 @@ class Feishu
     public const TAG_EXCEPTION = "exception";
     public const TAG_CHARGE = 'charge';
     // @codingStandardsIgnoreLine
+    public const TAG_TEMU_SCAN_FORM_APPLY_WARN = 'TEMU-zipto-ScanForm申请异常';
+    // @codingStandardsIgnoreLine
+    public const TAG_TEMU_SCAN_FORM_QUERY_WARN = 'TEMU-zipto-ScanForm下载异常';
+    // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_RESPONSE = 'TEMU-temu请求zipto响应异常';
     // @codingStandardsIgnoreLine
     public const TAG_TEMU_ZIPTO_PUSH = 'TEMU-zipto推送temu错误';
@@ -40,6 +44,15 @@ class Feishu
     // @codingStandardsIgnoreLine
     public const TAG_TEMU_STATISTICS = 'TEMU-统计推送';
     public const TAG_TIKTOK = 'TIKTOK';
+    public const TAG_SF = 'SF';
+    // @codingStandardsIgnoreLine
+    public const TAG_SF_ZIPTO_PUSH = 'SF-zipto推送顺丰错误';
+    // @codingStandardsIgnoreLine
+    public const TAG_SF_ZIPTO_PUSH_TIME_OUT = 'SF-zipto推送顺丰错误-网络超时';
+    // @codingStandardsIgnoreLine
+    public const TAG_SF_ZIPTO_PUT_AWAY = 'SF-zipto推送上架单错误';
+    // @codingStandardsIgnoreLine
+    public const TAG_SF_CONFIRM_WARN = 'SF-zipto异步确认订单失败';
     public const TAG_USER = 'user';
     public const TAG_OUTBOUND_ORDER = 'outbound_order';
     public const TAG_WATERMARK = 'watermark';

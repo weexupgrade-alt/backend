@@ -398,6 +398,13 @@ return [
                 ],
             ],
             [
+                'name' => '装箱单批量导入',
+                'name_en' => 'Box Batch Import',
+                'values' => [
+                    'home.warehouse-entries.batch-store-boxes',
+                ],
+            ],
+            [
                 'name' => '查看',
                 'name_en' => 'View',
                 'values' => [
@@ -505,24 +512,10 @@ return [
                 ],
             ],
             [
-                'name' => '批量上传匹配Label',
-                'name_en' => 'Batch Upload Labels',
-                'values' => [
-                    'home.outbound-order-delivery-boxes.batch-labels'
-                ],
-            ],
-            [
                 'name' => '批量上传文件',
                 'name_en' => 'Batch Upload Files',
                 'values' => [
-                    'home.outbound-order-delivery-boxes.batch-upload-files'
-                ],
-            ],
-            [
-                'name' => '批量上传匹配箱唛',
-                'name_en' => 'Batch Upload Box Marks',
-                'values' => [
-                    'home.outbound-orders.batch-picking-slips'
+                    'home.outbound-orders.batch-upload-files'
                 ],
             ],
             [
@@ -664,6 +657,13 @@ return [
                     'home.outbound-order-deliveries.batch-upload-tracking',
                 ],
             ],
+            [
+                'name' => '批量修改订单包材',
+                'name_en' => 'Batch Edit Package Type',
+                'values' => [
+                    'home.outbound-orders.update-order-package-type',
+                ],
+            ]
         ]
     ],
     [

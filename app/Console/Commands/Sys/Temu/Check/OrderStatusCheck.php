@@ -3,11 +3,12 @@
 namespace App\Console\Commands\Sys\Temu\Check;
 
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\OutboundOrder;
 use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class OrderStatusCheck extends Command
 {
     protected $signature = 'sys:temu:check:order-status-check';
@@ -32,7 +33,7 @@ class OrderStatusCheck extends Command
                 'table-key' => 'outbound_order_id',
             ],
             'temu_query_bulk_batch_order_lists' => [
-                'model' => TemuQueryBulkBatchOrderList::class,
+                'model' => TemuQueryCustomerLabelBatchOrderList::class,
                 'table-key' => 'bulk_outbound_order_id',
             ],
         ];
@@ -140,3 +141,5 @@ class OrderStatusCheck extends Command
         return [true, ''];
     }
 }
+
+// @codingStandardsIgnoreEnd

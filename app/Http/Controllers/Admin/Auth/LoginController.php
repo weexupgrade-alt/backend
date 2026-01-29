@@ -3,11 +3,13 @@
 namespace App\Http\Controllers\Admin\Auth;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Http\Controllers\Controller;
 use App\Models\AdminLogin;
 use App\User;
 use App\Helper;
 use App\Http\Requests\Admin\Auth\LoginController\LoginAsOtherAdminRequest;
+use App\Warehouse;
 use Auth;
 use Illuminate\Http\Request;
 
@@ -18,6 +20,7 @@ class LoginController extends Controller
         $credentials = request(['username', 'password']);
         $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
 
+        /** @psalm-suppress UndefinedInterfaceMethod */
         $token = auth('admin')->attempt($credentials);
 
         if (!$token) {
@@ -86,7 +89,34 @@ class LoginController extends Controller
 
     public function me()
     {
-        return response()->json(auth('admin')->user());
+        /** @var AdminUser $userInfo */
+        $userInfo = auth('admin')->user();
+
+        // 获取可用菜单
+        /** @var Warehouse $currentWarehouse */
+        $currentWarehouse =  Warehouse::query()->find(Commodity::currentWarehouse());
+        $menuData = $userInfo->getWarehouseMenus($currentWarehouse->id);
+
+        // 多语言，当前语言为中文时返回 name，英文时返回 name_en
+        if (app()->getLocale() == 'en_US') {
+            $menuData = array_map(function ($item) {
+                $item['children'] = array_map(function ($child) {
+                    $child['name'] = $child['name_en'];
+                    return $child;
+                }, $item['children']);
+
+                $item['name'] = $item['name_en'];
+                return $item;
+            }, $menuData);
+        }
+
+        // 重置数组索引
+        $menuData = array_values($menuData);
+
+        /** @psalm-suppress UndefinedInterfaceMethod */
+        $userInfo->menuData = $menuData;
+
+        return response()->json($userInfo);
     }
 
     public function logout()

@@ -21,8 +21,8 @@ abstract class ScheduleServer
 
     protected static $typesMap = [
         self::TYPE_COMMODITY_STORAGE => ScheduleCommodityStorage::class,
-        self::TYPE_RETURN_BULK_STORAGE_HISTORY => ScheduleReturnBulkStorageHistory::class,
-        self::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => ScheduleBulkTransportStorageHistory::class,
+        self::TYPE_RETURN_BULK_STORAGE_HISTORY => ScheduleReturnStorageHistory::class,
+        self::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => ScheduleTransportStorageHistory::class,
     ];
 
     public static $type = null;

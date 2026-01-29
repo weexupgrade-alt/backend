@@ -89,7 +89,6 @@ use Tymon\JWTAuth\Contracts\JWTSubject;
  * @property-read int|null $audits_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $bulkCommodities
  * @property-read int|null $bulk_commodities_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\BulkOutboundOrder[] $bulkOutboundOrders
  * @property-read int|null $bulk_outbound_orders_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Commodity[] $commodities
  * @property-read int|null $commodities_count
@@ -149,6 +148,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public const ERP_MIAOSHOW = 'Miaoshou';// 妙手
     public const ERP_JACKYUN = 'JACKYUN';// 吉客云
     public const ERP_HTYWMS = 'HTYWMS';// 海豚云
+    public const ERP_DATACACIQUES = 'DataCaciques';// 数字酋长
+
+    public const ERP_STCTERP = 'STCT-Erp';// 街猫ERP
 
 
     public const REVIEW_STATE_IN_REVIEW = 'in_review';
@@ -182,6 +184,9 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
             self::ERP_NETSUITE,
             self::ERP_HTYWMS,
             self::ERP_JIJIA,
+            self::ERP_DATACACIQUES,// 数字酋长
+            self::ERP_STCTERP,// 街猫ERP
+            self::ERP_MIAOSHOW,// 妙手
         ];
     }
 
@@ -562,7 +567,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
     public function addBalance($amount, $remark, $currency, $isOnline = true, $orderId = null, $meta = null)
     {
         $panel = app('user_panel');
-        $panel->charge($this, $amount, $currency, $isOnline, $orderId, $remark, $meta);
+        $result = $panel->charge($this, $amount, $currency, $isOnline, $orderId, $remark, $meta);
 
         try {
             $wxUser = WxUser::where('user_id', $this->id)->first();
@@ -583,6 +588,7 @@ class User extends AuthenticatableUser implements RoleUserContract, Auditable, J
         } catch (\Exception $exception) {
             Helper::WriteLog('send_error', 'rp:' . $exception->getMessage());
         }
+        return $result;
     }
 
 

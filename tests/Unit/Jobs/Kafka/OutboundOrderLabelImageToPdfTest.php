@@ -3,17 +3,16 @@
 namespace Tests\Unit\Jobs\Kafka;
 
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\OrderAddress;
+use App\Warehouse;
 use Tests\TestCase;
 
 class OutboundOrderLabelImageToPdfTest extends TestCase
 {
-    use DatabaseTransactions;
-
     /**
      * 测试队列
      */
-    public function testQueue()
+    public function testHandleWithQueueSuccess()
     {
         \Queue::fake();
 
@@ -38,30 +37,19 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
     /**
      * 测试正常
      */
-    public function testHandle()
+    public function testHandleSuccess()
     {
-
-        $this->mock("user_panel", function ($mock) {
-            $mock->shouldReceive('pushUser')->withAnyArgs();
-            $mock->shouldReceive('getVendorConfig')->withAnyArgs();
-            $mock->shouldReceive('getChargeNames')->withAnyArgs()->andReturn([
-                [
-                    'key' => 'CHARGE_NAME_SHIPPING',
-                    'chinese_name' => '测试费用',
-                ]
-            ]);
-            $mock->shouldReceive('getUser')->withAnyArgs()->andReturn([
-                'balance' => 10,
-                'credit' => 10,
-                'wallets' => [],
-            ]);
-        });
-
         \App\OutboundOrder::unsetEventDispatcher();
 
         $outboundOrder = factory(\App\OutboundOrder::class)->create([
             'id' => 1,
             'warehouse_id' => 1,
+            'label_md5' => '123456',
+        ]);
+        factory(OrderAddress::class)->create([
+            'id' => 1,
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => \App\OutboundOrder::class,
         ]);
 
         $data = [
@@ -72,20 +60,31 @@ class OutboundOrderLabelImageToPdfTest extends TestCase
                         'oss' => 'http://www.baidu.com',
                     ]
                 ],
-            ]
+            ],
+            'labelMd5Suffix' => $outboundOrder->label_md5,
         ];
 
         $job = new OutboundOrderLabelImageToPdf(json_decode(json_encode($data)));
         $job->handle();
 
         $this->assertStringContains($data['result']['files'][0]['oss'], $outboundOrder->fresh()->getAttribute('label_image_url'));
+
+        // 检查 label_change_logs 是否保存
+        $outboundOrder->refresh();
+        $this->assertDatabaseHas('label_change_logs', [
+            'orderable_id' => $outboundOrder->id,
+            'orderable_type' => \App\OutboundOrder::class,
+            'change_type' => 'getlabel',
+            'label_image_url' => $outboundOrder->getRawOriginal('label_image_url'),
+            'label_md5' => $outboundOrder->label_md5,
+        ]);
     }
 
 
     /**
      * 测试订单不存在
      */
-    public function testOrderNotExists()
+    public function testHandleWithOrderNotExists()
     {
         $this->expectException(\Exception::class);
         $this->expectExceptionCode(400);

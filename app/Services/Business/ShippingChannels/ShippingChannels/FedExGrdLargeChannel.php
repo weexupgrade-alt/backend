@@ -2,7 +2,6 @@
 
 namespace App\Services\Business\ShippingChannels\ShippingChannels;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Exceptions\LogicException;
 use App\OutboundOrder;
@@ -59,11 +58,6 @@ class FedExGrdLargeChannel extends ShippingChannel
     public function applyConfig(array $attributes): void
     {
         // 自定义特殊配置
-
-
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         $attributes['tracking_url'] = $this->tracking_url;
         // 将配置应用到渠道
         $this->attributes = $attributes;
@@ -73,9 +67,9 @@ class FedExGrdLargeChannel extends ShippingChannel
      * 验证第三方账号
      * @return true|null
      */
-    public function validateThirdPartyAccount(OutboundOrder|BulkOutboundOrder $order): bool|null
+    public function validateThirdPartyAccount(OutboundOrder $order): bool|null
     {
-        if ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+        if ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
             if (!$order->bill_third_party_account || !$order->bill_third_party_postal_code) {
                 throw new LogicException(Helper::trans('shipping-channel.common.bill-third-party-account-required'));
             }
@@ -151,19 +145,25 @@ class FedExGrdLargeChannel extends ShippingChannel
         rsort($lengthArr);
 
         $calcLength = $length + ($width + $height) * 2;
+        $calcVolume = $length * $width * $height;
 
-        $overlength = $calcLength > 330 && $calcLength <= 407;
-        $overlength2 = $calcLength >= 266 && $calcLength <= 330;
+        // 330CM<【长+（宽+高）*2】＜407CM
+        $overlength = $calcLength > 330 && $calcLength < 407;
+        //【长+2*（宽+高)】≥266CM
+        $overlength2 = $calcLength >= 266;
         // 90lb = 40500g
         // 加收超大件附加费的包裹，计费重不足 40500G，按照 40500G 计算
-        $overlengthWeight = ($overlength || $lengthArr[0] > 243) ? $this->OVER_LARGE_WEIGHT : 0;
+        $overlengthWeight = ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($weight > 49500 && $weight <= 67500) || $calcVolume > 260000) ? $this->OVER_LARGE_WEIGHT : 0;
 
         $calcWeight = max($weight, $overlengthWeight);
         // 50lb = 22500g
-        $overWeight = $calcWeight > 22500;
+        // 超重附加费：包裹实重＞22500G， 新增 && 实重≤49500G
+        $overWeight = $calcWeight > 22500 && $calcWeight <= 49500;
 
         // 超长附加费
-        if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2) {
+        // 包裹最长边≥121CM且≤243CM || 或第二长边＞76CM || 或【长+2*（宽+高)】≥266CM
+        // 超长附加费：长宽高＞156000CM³（立方厘米）
+        if (($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $overlength2 || $calcVolume > 156000) {
             foreach ($this->OVER_LONG_PRICE as $range => $overLongPrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
@@ -191,13 +191,22 @@ class FedExGrdLargeChannel extends ShippingChannel
         }
 
         // 超大件附加费；
-        if ($overlength || $lengthArr[0] > 243) {
+        // 或 243CM<最长边<272CM
+        // 超大件附加费：新增包裹实重＞49500G≤67500G；或 长宽高＞260000CM³（立方厘米）
+        if ($overlength || ($lengthArr[0] > 243 && $lengthArr[0] < 272) || ($weight > 49500 && $weight <= 67500) || $calcVolume > 260000) {
             foreach ($this->OVER_LARGE_PRICE as $range => $overLargePrice) {
                 $mather = new RangeMatcher($range);
                 if ($mather->matching($shippingZone)) {
                     $priceList['over_large_price'] = $overLargePrice;
                     break;
                 }
+            }
+
+            // 触发超大附加费的包裹，计费重不足40500G，按照 40500G 计算
+            $minimumWeight = $this->OVER_LARGE_WEIGHT;
+            if ($calcWeight < $minimumWeight) {
+                $calcWeight         = $minimumWeight;
+                $overlengthWeight   = $minimumWeight;
             }
         }
 
@@ -212,7 +221,7 @@ class FedExGrdLargeChannel extends ShippingChannel
         if ($withOverResults) {
             return array_merge([
                 "extra_price" => $price,
-                "over_long" => ($overlength || $overlength2 || $lengthArr[0] > 121 || $lengthArr[1] > 76),
+                "over_long" => ($overlength2 || ($lengthArr[0] >= 121 && $lengthArr[0] <= 243) || $lengthArr[1] > 76 || $calcVolume > 156000),
                 "over_long_weight" => $overlengthWeight,
                 "over_weight" => $overWeight,
                 "meta" => [
@@ -227,85 +236,5 @@ class FedExGrdLargeChannel extends ShippingChannel
         }
 
         return $price;
-    }
-
-    /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => '2024-01-01',
-            'end_at'   => '2025-01-19', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            // 时间必须完全衔接，注意 >= 和 <
-            'stages' => [
-                [
-                    // 2024-09-30 ~ 2024-11-24
-                    '>=' => '2024-09-30 00:00:00',
-                    '<' => '2024-11-25 00:00:00',
-                    'large' => 50,  //超大旺季附加费
-                    'long_weight' => 4.6, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-11-25 ~ 2024-12-29
-                    '>=' => '2024-11-25 00:00:00',
-                    '<' => '2024-12-30 00:00:00',
-                    'large' => 59,  //超大旺季附加费
-                    'long_weight' => 5.9, //超长超重旺季附加费
-                ],
-                [
-                    // 2024-12-29 ~ 2025-01-19
-                    '>=' => '2024-12-30 00:00:00',
-                    '<' => '2025-01-20 00:00:00',
-                    'large' => 50,  //超大旺季附加费
-                    'long_weight' => 4.6, //超长超重旺季附加费
-                ],
-            ],
-            // 如stages的时间皆未命中，则取此处的金额
-            'large' => 50,  //超大旺季附加费
-            'long_weight' => 4.6, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at'   => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-
-    /**
-     * 将超长、超重、超大附加费的数据以 Array 格式返回
-     * @return array
-     */
-    public function getOverExtraPriceJson()
-    {
-        return [
-            'over_long_price'   => ['range' => $this->OVER_LONG_PRICE, 'params' => 'shipping_zone'],
-            'over_weight_price' => ['range' => $this->OVER_WEIGHT_PRICE, 'params' => 'shipping_zone'],
-            'over_large_price'  => ['range' => $this->OVER_LARGE_PRICE, 'params' => 'shipping_zone'],
-            'over_long_rule'    => ['or' => [['and' => ['Length >= 121','Length <= 243']], 'Width > 76',['and' => ['Length+(Width+Height)*2 >= 266','Length+(Width+Height)*2 <= 330']]]],
-            'over_weight_rule'  => ['or' => ['Length > 243', 'Weight > 22500',['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
-            'over_large_rule'   => ['or' => ['Length > 243', ['and' => ['Length+(Width+Height)*2 > 330','Length+(Width+Height)*2 <= 407']]]],
-            'over_large_weight' => $this->OVER_LARGE_WEIGHT,
-            'over_long_weight' => $this->OVER_LONG_WEIGHT,
-        ];
     }
 }

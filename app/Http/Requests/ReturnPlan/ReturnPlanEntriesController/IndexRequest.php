@@ -31,6 +31,10 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 },
             ],
+            'SKU' => [
+                'nullable',
+                'string',
+            ],
             'exportExcel' => Rule::in(GeneralParameterValidationParams::$validateBoolean)
         ];
     }

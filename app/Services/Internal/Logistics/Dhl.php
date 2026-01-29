@@ -83,7 +83,7 @@ class Dhl extends LogisticsService
         return 'kg';
     }
 
-    protected function getPackageWeight()
+    protected function getPackageWeight(bool $saveOrder = true)
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
         //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
@@ -92,14 +92,17 @@ class Dhl extends LogisticsService
             $labelWeight = $this->order->weight;
         }
         $weight = $this->getWeightConverter($labelWeight, 'g')->getWeightInUnit($this->getPackageWeightUnits());
-        $this->saveLabelWeight($labelWeight);
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
+            $this->saveLabelWeight($labelWeight);
+        }
         return [
             "units" => $this->getPackageWeightUnits(),
             "value" => $weight,
         ];
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         $packingId = $this->order->dhl_packing_id;
         $requestId = 'R' . rand(100, 999);
@@ -113,9 +116,12 @@ class Dhl extends LogisticsService
             $this->order->dhl_packing_id = $packingId;
         }
 
-        $this->order->dhl_packing_request_id = $requestId;
-        $this->order->dhl_packing_is_closeout = false;
-        $this->order->save();
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
+            $this->order->dhl_packing_request_id = $requestId;
+            $this->order->dhl_packing_is_closeout = false;
+            $this->order->save();
+        }
 
         return $packingId . $requestId;
     }

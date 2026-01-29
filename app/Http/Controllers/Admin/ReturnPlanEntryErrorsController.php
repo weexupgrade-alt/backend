@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\ChangeBarcodePutAwayRequest;
 use App\Http\Requests\Admin\ReturnPlanEntryErrorsController\IndexRequest;
@@ -13,8 +14,9 @@ use App\PutawayWarehouseStorageBatch;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryError;
 use App\Services\Business\Charge\Manager\ChargeManager;
-use App\Services\Business\Inventory\Manager\BulkReturnErrorMatchedManager;
+use App\Services\Business\Inventory\Manager\ReturnErrorMatchedManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Warehouse;
 use App\WarehouseStorage;
 use Carbon\Carbon;
@@ -26,7 +28,6 @@ class ReturnPlanEntryErrorsController extends BaseController
     {
         $queryUserId = $request->input('queryUserId');
         $queryTrackingNo = $request->input('queryTrackingNo');
-        $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
 
         $errorsQuery = ReturnPlanEntryError::query();
@@ -47,14 +48,11 @@ class ReturnPlanEntryErrorsController extends BaseController
             $errorsQuery->where('return_plan_entry_errors.user_id', $queryUserId);
         }
 
-        $startDate = null;
-        $endDate = null;
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryTrackingNo'], []);
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $errorsQuery->whereBetween('return_plan_entry_errors.created_at', [$indexFrom, $indexTo]);
         }
 
         $errors = $errorsQuery->select('return_plan_entry_errors.*')->orderBy('return_plan_entry_errors.created_at', 'desc')
@@ -71,7 +69,7 @@ class ReturnPlanEntryErrorsController extends BaseController
     /**
      * 大宗异常货物换标上架
      * @param ChangeBarcodePutAwayRequest $request
-     * @throws \App\Exceptions\LogicException
+     * @throws LogicException
      * @throws \Illuminate\Validation\ValidationException
      */
     public function changeBarcodePutAway(ChangeBarcodePutAwayRequest $request)
@@ -285,7 +283,7 @@ class ReturnPlanEntryErrorsController extends BaseController
                     // 库存变更
                     /** @psalm-suppress UndefinedPropertyAssignment */
                     $commodity->transferCount = $shelves['count'];
-                    $inventoryManager = new BulkReturnErrorMatchedManager($commodity);
+                    $inventoryManager = new ReturnErrorMatchedManager($commodity);
                     $inventoryManager->setExternalData(array_merge($shelves, [
                         'source_id' => $entryError->id,
                         'container_type' => $shelves['container_type'] ?? Warehouse::CONTAINER_AREA_TYPE_DEFAULT,

@@ -2,177 +2,240 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\BackendTask;
+use App\Commodity;
 use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryBoxItem;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Admin/ReturnPlanEntriesController.php
- */
 class ReturnPlanEntriesControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
-    public function setUp(): void
+    public function testListRequest()
     {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        // 登录并获取 Admin 身份
+        $this->adminSignIn();
+        // 创建测试数据
+        factory(ReturnPlanEntry::class)->create(['user_id' => 80000]);
+
+        // 测试合法请求
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'queryDateRange' => '2024-12-01 - 2024-12-31',
+            'multiOrderIdOrTrackingNo' => 'trackingNo',
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+        $response->assertOk();
+
+        // 测试 warehouseId 非法
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => '',
+            'warehouseId' => -1,
+            'queryDateRange' => '2024-12-01,2024-12-31',
+            'multiOrderIdOrTrackingNo' => 'trackingNo',
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+        $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('warehouse id 的最小长度为 1 位', $content['message']);
+
+        // 测试 queryDateRange 非法
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => '',
+            'queryDateRange' => '2024-12-01,2024-12-31',
+            'multiOrderIdOrTrackingNo' => 'trackingNo',
+            'exportExcel' => false,
+            'state' => 'draft',
+        ]));
+        $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('日期范围格式错误', $content['message']);
+
+        // 测试 exportExcel 非 bool
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'queryDateRange' => '',
+            'multiOrderIdOrTrackingNo' => 'trackingNo',
+            'exportExcel' => 123,
+            'state' => 'draft',
+        ]));
+        $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('选定的 export excel 是无效的', $content['message']);
+
+        // 测试 state 错误
+        $response = $this->getJson(route('admin.return-plan-entries.list', [
+            'queryUserId' => 80000,
+            'warehouseId' => 1,
+            'queryDateRange' => '2024-12-01 - 2024-12-31',
+            'multiOrderIdOrTrackingNo' => '',
+            'exportExcel' => false,
+            'state' => 'draft 1',
+        ]));
+        $response->assertStatus(400);
+        $content = $response->json();
+        $this->assertEquals('选定的 状态 是无效的', $content['message']);
     }
 
     /**
-     * @return void
+     * 各种筛选项测试
      */
-    public function testShowBox()
+    public function testListWhenFilter()
     {
-        $returnPlanEntryBox = factory(ReturnPlanEntryBox::class)->create();
-        factory(ReturnPlanEntryBoxItem::class)->create([
-            'box_id' => $returnPlanEntryBox->id,
-        ]);
-        $bodyList = array(
-            0 =>
-                array(),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entries/box/485197200037646336
-             * method = GET
-             * body = [[]]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/box/' . $returnPlanEntryBox->id, $body);
-            $response->assertStatus(200);
-        }
-
-        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/box/' . 12343);
-        $response->assertStatus(422);
-    }
-
-    /**
-     * @return void
-     */
-    public function testSearch()
-    {
-        $bodyList = array(
-            0 =>
-                array(
-                    'query1' => '244006028600',
-                    'query2' => '2440060286',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entries/search
-             * method = GET
-             * body = [{"query1":"2440060286","query2":"2440060286"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', $body);
-            $response->assertStatus(200);
-        }
-    }
-
-    /**
-     * @return void
-     */
-    public function testList()
-    {
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1680438516185',
-                    'perPage' => '50',
-                    'page' => '1',
-                ),
-            1 =>
-                array(
-                    'g' => '1680590803514',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryUserId' => '82285',
-                ),
-            2 =>
-                array(
-                    'g' => '1680602601019',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'multiOrderIdOrTrackingNo' => null,
-                    'queryUserId' => '82644',
-                ),
-            3 =>
-                array(
-                    'g' => '1681373256608',
-                    'perPage' => '50',
-                    'page' => '1',
-                    'queryUserId' => 81001,
-                    'multiOrderIdOrTrackingNo' => '1Z04W6749032038798,1Z04W6749032038799',
-                    'warehouseId' => '11',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entries/list
-             * method = GET
-             * body = [{"g":"1680438516185","perPage":"50","page":"1"},{"g":"1680590803514","perPage":"50","page":"1","queryUserId":"82285"},{"g":"1680602601019","perPage":"50","page":"1","queryTrackingNo":null,"queryUserId":"82644"},{"g":"1681373256608","perPage":"50","page":"1","queryUserId":null,"queryTrackingNo":"1Z04W6749032038798","warehouseId":"11"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/list', $body);
-            $response->assertStatus(200);
-        }
-    }
-
-    /**
-     * @return void
-     */
-    public function testSearchSuccess()
-    {
-        $entry = factory(ReturnPlanEntry::class)->create([
+        // 创建一个草稿单
+        $returnPlan1 = factory(ReturnPlanEntry::class)->create([
             'warehouse_id' => 1,
         ]);
-        $entry->state = ReturnPlanEntry::STATE_CHECKING;
-        $entry->save();
+        $returnPlan1->state = ReturnPlanEntry::STATE_DRAFT;
+        $returnPlan1->save();
 
-        $box = factory(ReturnPlanEntryBox::class)->create([
-            'entry_id' => $entry->id
+        // 创建一个已删除的订单
+        $returnPlan2 = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
         ]);
+        $returnPlan2->state = ReturnPlanEntry::STATE_DRAFT;
+        $returnPlan2->deleted_at = now();
+        $returnPlan2->save();
 
-        $box->trackingNumber = 'RP811762501230006';
-        $box->save();
+        // 不带查询条件 查询一下
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entries.list'));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
 
-        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
-            'query1' => $box->trackingNumber,
+        // 不带查询条件的应该只能查到一个没有删除的单
+        $this->assertEquals(1, $content['data']['total']);
+        $order = $content['data']['data'][0];
+        $this->assertEquals(ReturnPlanEntry::STATE_DRAFT, $order['show_state']);
+        $this->assertTrue(empty($order['deleted_at']));
+
+        // 接下来查询下 已删除的订单
+        $requestData = [
+            'state' => 'deleted',
+        ];
+
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entries.list') . '?' . http_build_query($requestData));
+        $content = json_decode($response->content(), true);
+        $response->assertOk();
+        // 应该是正常查询，查到了一个已删除的订单， 验证下 show_state 返回的是否正确
+        $this->assertEquals(1, $content['data']['total']);
+        $order = $content['data']['data'][0];
+        $this->assertEquals(ReturnPlanEntry::SHOW_STATE_DELETED, $order['show_state']);
+        $this->assertTrue(!empty($order['deleted_at']));
+    }
+
+    public function testListSuccess()
+    {
+        $returnPlan = factory(ReturnPlanEntry::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+        ]);
+        $box = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlan->id,
+            'trackingNumber' => 'tracking-002',
+        ]);
+        $response = $this->adminSignIn()->json('GET', route('admin.return-plan-entries.list'), [
+            'queryUserId' => $returnPlan->user_id,
+            'multiOrderIdOrTrackingNo' => $box->trackingNumber,
+            'warehouseId' => $returnPlan->warehouse_id,
         ]);
         $response->assertStatus(200);
-        $response->assertSee($box->trackingNumber);
+        $response->assertSee($returnPlan->id);
+    }
+
+
+    /**
+     * 退仓入库清单 - 导出 - 成功
+     * @group ReturnPlanEntries
+     * @group ExcelExport
+     */
+    public function testListSuccessWhenExport()
+    {
+        // 创建一个草稿单
+        $returnPlan = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $returnPlan->state = ReturnPlanEntry::STATE_DRAFT;
+        $returnPlan->save();
+        factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $returnPlan->id
+        ]);
+        $response = $this->adminSignIn()->get(
+            route('admin.return-plan-entries.list', ['exportExcel' => true])
+        );
+        $response->assertStatus(200);//异步导出只会返回状态码200，无法断言具体内容
+        $responseContent = $response->getContent();
+        $responseArray = json_decode($responseContent, true);
+        $res = BackendTask::query()->where(['id' => $responseArray['data']['id']])->exists();
+        $this->assertTrue($res);
     }
 
     /**
-     * @return void
+     * host 端退仓计划默认只能看到近三个月的数据
      */
-    public function testSearchWarehouseNotMatch()
+    public function testListWhenNoFilterLimited3Months()
     {
-        $entry = factory(ReturnPlanEntry::class)->create([
-            // 退仓入库单仓库设置为 2，管理员默认仓库为 1
-            'warehouse_id' => 2
+        $recent = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
         ]);
 
-        $box = factory(ReturnPlanEntryBox::class)->create([
-            'entry_id' => $entry->id
+        $ago = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
         ]);
 
-        $box->trackingNumber = 'RP811762501230006';
-        $box->save();
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entries.list', [
+            'warehouseId' => 1,
+        ]));
 
-        $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entries/search', [
-            'query1' => $box->trackingNumber,
-            'query2' => $box->trackingNumber,
+        $response->assertSee((string)$recent->id)
+            ->assertDontSee((string)$ago->id);
+    }
+
+    /**
+     * host 端退仓计划 SKU 筛选不受三个月限制
+     */
+    public function testListWhenSkuFilterNotLimited3Months()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'SKU' => 'SKU-RETURN-001',
         ]);
-        $response->assertStatus(422)
-            ->assertExactJson([
-                // @codingStandardsIgnoreLine
-                'message' => '订单所属仓库与当前登录管理员的仓库不一致，禁止操作',
-                'code' => 422,
-            ]);
+
+        $recentEntry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+        ]);
+        $recentBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $recentEntry->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $recentBox->id,
+            'commodity_id' => $commodity->id,
+        ]);
+
+        $agoEntry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
+        ]);
+        $agoBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $agoEntry->id,
+        ]);
+        factory(ReturnPlanEntryBoxItem::class)->create([
+            'box_id' => $agoBox->id,
+            'commodity_id' => $commodity->id,
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entries.list', [
+            'warehouseId' => 1,
+            'SKU' => $commodity->SKU,
+        ]));
+
+        $response->assertSee((string)$recentEntry->id)
+            ->assertSee((string)$agoEntry->id);
     }
 }

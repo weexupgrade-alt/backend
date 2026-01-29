@@ -22,7 +22,7 @@ class ToteService
     private ?RobotTote $tote;
     private ?string $toteType = null;
 
-    public const FIXED_JOB_NUM = 200; // 固定获取200个任务
+    public const FIXED_JOB_NUM = 200; // 单单固定获取80个任务
 
     public function __construct(private OrderJobService $orderJobService)
     {
@@ -175,11 +175,14 @@ class ToteService
         $toteSn = $this->getTote()->tote_sn;
         $warehouseId = $this->getTote()->warehouse_id;
         // 获取当前仓库的所有拣货任务
+        /** @psalm-suppress TooManyArguments */
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
             ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
             ->with('tasks', function ($query) {
-                $query->with('picks');
+                $query->with('picks')
+                    // 只查询未提交的任务
+                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKED]);
             })
             ->get();
     }
@@ -306,8 +309,8 @@ class ToteService
             // 如果是 SINGLE 任务，直接返回 X1 料箱
             return 'X1';
         } else {
-            // 如果是 STANDARD 任务，直接返回 X9 料箱
-            return 'X9';
+            // 如果是 STANDARD 任务，直接返回 W9X 料箱
+            return 'M1';
         }
 //        $toteTypes = $this->getToteTypesByJobMethod($orderJob->job_method);
 //        $orderJobToteType = null;

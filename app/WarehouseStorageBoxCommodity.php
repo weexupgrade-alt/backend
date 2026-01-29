@@ -6,11 +6,12 @@ use App\Helper;
 use App\Exceptions\InventoryException;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\Charge\Manager\CommodityStorageManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\CurrencyStorage;
 use App\Traits\HasSnowflakePrimary;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -83,7 +84,6 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
         'commodity_type',
     ];
 
-    public const FREE_DAYS = 31;
     protected $chargeManager = null;
 
     public static function getFilters()
@@ -210,7 +210,23 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
             Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity.csv',
             Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
         ], null, $warehouseId);
-        $priceTableFilePath = $filePath;
+        // 检测是否有仓储配置文件
+        /** @var string $warehousePath */
+        $warehousePath = Helper::getCurrencyData([
+            Warehouse::CURRENCY_USD => config_path() . "/storage/price_table/commodity_{$warehouseId}.csv",
+            Warehouse::CURRENCY_CAD => config_path() . "/storage/price_table/commodity_cad_{$warehouseId}.csv",
+        ], null, $warehouseId);
+
+        $priceTableFilePath = file_exists($warehousePath) ? $warehousePath : $filePath;
+
+        // 9月1日前使用旧的仓储费
+        if (Carbon::now()->lt(Carbon::parse('2025-09-01'))) {
+            $priceTableFilePath = Helper::getCurrencyData([
+                Warehouse::CURRENCY_USD => config_path() . '/storage/price_table/commodity_old.csv',
+                Warehouse::CURRENCY_CAD => config_path() . '/storage/price_table/commodity_cad.csv'
+            ], null, $warehouseId);
+        }
+
         $priceTable = ["price_table" => Helper::readCsv($priceTableFilePath)];
         // 存在自定义价格表则覆盖
         if (!empty($panelConfig)) {
@@ -234,7 +250,7 @@ class WarehouseStorageBoxCommodity extends BoxItem implements Auditable
     {
         if (!$this->chargeManager) {
             if ($this->source == WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY) {
-                $this->chargeManager = new ReturnBulkStorageHistoryManager($this);
+                $this->chargeManager = new ReturnStorageHistoryManager($this);
             } else {
                 $this->chargeManager = new CommodityStorageManager($this);
             }

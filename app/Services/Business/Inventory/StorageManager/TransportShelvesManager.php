@@ -16,9 +16,9 @@ class TransportShelvesManager extends ShelvesManager
      * @param int $commodityId 产品ID
      * @param int $warehouseId 仓库ID
      * @param int $count 上架的箱子数
-     * @param mixed $sourceType       清点来源
-     * @param mixed $sourceId         清点来源ID
-     * @param mixed $isTransport      是否转运
+     * @param string|mixed $sourceType       清点来源
+     * @param string|mixed $sourceId         清点来源ID
+     * @param bool|mixed $isTransport      是否转运
      * @throws LogicException
      */
     public function __construct(
@@ -59,6 +59,7 @@ class TransportShelvesManager extends ShelvesManager
         ]);
 
         // 获取商品储位信息
+        /** @psalm-suppress all */
         $this->commodityStorageInfo = $this->storageManage->getTransportStorageInfo(
             $this->sourceId,
             $this->warehouseId

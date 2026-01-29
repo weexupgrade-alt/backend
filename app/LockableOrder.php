@@ -4,15 +4,13 @@ namespace App;
 
 use App\Exceptions\LogicException;
 use App\Models\WarehouseStorageCommodityBacklog;
-use App\Models\WarehouseStorageTask;
 use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
 use Cache;
-use App\Commodity;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Redis;
 
 /**
  * LockableOrder: 可锁定订单，把订单锁定的相关逻辑抽象到这个类中
@@ -28,11 +26,11 @@ use Illuminate\Support\Facades\Redis;
  * @property string $state
  * @property string $sort_area
  * @property array|null $meta
- * @property string $order_type
  * @method trashed()
  * @method bool isThird()
- * @method bool labelImageWatermarkByKafka()
+ * @method bool labelImageWatermarkByKafka(string $scene = '')
  * @method bool checkRobotPickable()
+ * @property string $order_type
  */
 class LockableOrder extends AppModel
 {
@@ -72,10 +70,7 @@ class LockableOrder extends AppModel
      */
     public function getOrder($orderId)
     {
-        if ($this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-            return OutboundOrder::find($orderId);
-        }
-        return BulkOutboundOrder::find($orderId);
+        return OutboundOrder::find($orderId);
     }
 
     /**
@@ -139,29 +134,45 @@ class LockableOrder extends AppModel
             }
             $commodityNeeds[$item->commodity_id] += $item->count;
         }
+
         $canLockSufficiency = true;
         $lockedResult = []; // 如果锁库存成功，则返回所有商品的剩余可用库存
-        foreach ($commodityNeeds as $_cId => $_needCount) {
-            $commodity = Commodity::find($_cId);
-            if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
-                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
-                $canLockSufficiency = false;
-                break;
+
+        // 必须在事务中进行检查和锁定，并使用悲观锁防止并发超卖
+        DB::transaction(function () use ($commodityNeeds, $orderItems, &$canLockSufficiency, &$lockedResult) {
+            // 1. 对涉及的 CommodityWarehouse 库存记录加锁、按 ID 排序
+            $commodityIds = array_keys($commodityNeeds);
+            sort($commodityIds);
+
+            if (!empty($commodityIds)) {
+                CommodityWarehouse::query()
+                    ->whereIn('commodity_id', $commodityIds)
+                    ->where('warehouse_id', $this->warehouse_id)
+                    ->lockForUpdate()
+                    ->get();
             }
 
-            $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
-            Helper::WriteLog('inventory', "orderId:{$this->orderId}  availableCount:" . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
-            if ($availableCount < $_needCount) {
-                Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足, 锁库失败");
-                $canLockSufficiency = false;
-                break;
+            foreach ($commodityNeeds as $_cId => $_needCount) {
+                $commodity = Commodity::find($_cId);
+                if (!$commodity->canDeduceCount($_needCount, $this->warehouse_id, false)) {
+                    Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足，锁库失败");
+                    $canLockSufficiency = false;
+                    break;
+                }
+
+                $availableCount = $this->getAvaiableCount($_cId, $this->warehouse_id);
+                Helper::WriteLog('inventory', "orderId:{$this->orderId}  availableCount:" . $availableCount . 'needCount:' . $_needCount . 'commodity_id:' . $_cId . 'warehouse_id:' . $this->warehouse_id);
+                if ($availableCount < $_needCount) {
+                    Helper::WriteLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 可用库存不足, 锁库失败");
+                    $canLockSufficiency = false;
+                    break;
+                }
+                $lockedResult[$_cId] = [
+                    'leftAvailableCount' => $availableCount - $_needCount,
+                ];
+                Helper::writeLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 库存充足，锁库后剩余可用库存 {$lockedResult[$_cId]['leftAvailableCount']}");
             }
-            $lockedResult[$_cId] = [
-                'leftAvailableCount' => $availableCount - $_needCount,
-            ];
-            Helper::writeLog('inventory', "订单 {$this->orderId} 商品 {$_cId} 库存充足，锁库后剩余可用库存 {$lockedResult[$_cId]['leftAvailableCount']}");
-        }
-        \DB::transaction(function () use ($orderItems, $canLockSufficiency) {
+
             if ($canLockSufficiency) {
                 foreach ($orderItems as $item) {
                     $item->commodity->addSortingCount(
@@ -229,6 +240,7 @@ class LockableOrder extends AppModel
      */
     public function isAllItemsHasBackLog()
     {
+        $errors = [];
         // 验证 item 是否库存充足
         foreach ($this->items as $item) {
             // 有不充足的就停止
@@ -236,38 +248,45 @@ class LockableOrder extends AppModel
                 // 库存详情
                 list($availableCount, $total, $lockCount) = $item->commodity->getAvailableCount($this->warehouse_id);
 
-                // 查询商品被哪些业务锁定
-                $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
-                    ->where('commodity_id', $item->commodity_id)
-                    ->where('warehouse_id', $this->warehouse_id)
-                    ->where('source_id', '<>', $this->id)
-                    ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
-                    ->get();
+                if ($item->count > $availableCount) {
+                    // 查询商品被哪些业务锁定
+                    $lockedBackLogs = WarehouseStorageCommodityBacklog::query()
+                        ->where('commodity_id', $item->commodity_id)
+                        ->where('warehouse_id', $this->warehouse_id)
+                        ->where('source_id', '<>', $this->id)
+                        ->where('status', WarehouseStorageCommodityBacklog::STATUS_DRAFT)
+                        ->get();
 
-                $lockedBackLogsStr = '';
-                if ($lockedBackLogs->count() > 0) {
-                    // 拼接锁定的业务类型、业务单号、锁定数量
                     $lockedBackLogsStr = '';
-                    /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
-                    foreach ($lockedBackLogs as $lockedBackLog) {
-                        $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
-                            'source' => $lockedBackLog->source,
-                            'source_id' => $lockedBackLog->source_id,
-                            'count' => $lockedBackLog->count
-                        ]);
+                    if ($lockedBackLogs->count() > 0) {
+                        // 拼接锁定的业务类型、业务单号、锁定数量
+                        $lockedBackLogsStr = '';
+                        /** @var WarehouseStorageCommodityBacklog $lockedBackLog */
+                        foreach ($lockedBackLogs as $lockedBackLog) {
+                            $lockedBackLogsStr .= Helper::trans('lockable-order.locked-backlog.info', [
+                                'source' => $lockedBackLog->source,
+                                'source_id' => $lockedBackLog->source_id,
+                                'count' => $lockedBackLog->count
+                            ]);
+                        }
                     }
-                }
 
-                throw new LogicException(Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
-                    'availableCount' => $availableCount,
-                    'total' => $total,
-                    'lockCount' => $lockCount,
-                    'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
-                    'barcode' => $item->commodity->barCode,
-                    'count' => $item->count,
-                    'lockedInfo' => $lockedBackLogsStr
-                ]));
+                    $errors[] = Helper::trans("lockable-order.is-all-items-has-back-log.lock-failed", [
+                        'availableCount' => $availableCount,
+                        'total' => $total,
+                        'lockCount' => $lockCount,
+                        'lockStatus' => $item->lock_status ? Helper::trans("lockable-order.lock-status.{$item->lock_status}") : '',
+                        'barcode' => $item->commodity->barCode,
+                        'count' => $item->count,
+                        'lockedInfo' => $lockedBackLogsStr
+                    ]);
+                }
             }
+        }
+
+        if (!empty($errors)) {
+            $errorMsg = implode(PHP_EOL, $errors);
+            throw new LogicException($errorMsg);
         }
     }
 
@@ -352,13 +371,7 @@ class LockableOrder extends AppModel
                     Helper::writeLog('item_lock', $item);
                     $outboundArea = $item->commodity->getOutboundArea($this->warehouse_id);
                     Helper::writeLog('item_lock', $outboundArea);
-                    // sku 为流通区发货的情况
-                    if ($outboundArea == Warehouse::AREA_RACK) {
-                        $this->backlogByRack($item);
-                    } else {
-                        // 走到这里是密集区发货，且订单整体来说是有货( stock_suffiency = true )的情况，那么密集区是够发的，可以直接生成下架方案
-                        $this->backlogByStack($item);
-                    }
+                    $this->backlogByArea($item, $outboundArea);
                 }
 
                 // 流通区拣货
@@ -386,10 +399,6 @@ class LockableOrder extends AppModel
             Helper::writeLog('item_lock', 'before call label image watermark');
             Helper::writeLog('item_lock', $allSufficiency);
             Helper::writeLog('item_lock', $this->state);
-
-            if ($allSufficiency) {  // 如果订单充足了，取消掉补货任务 https://github.com/zipto/backend-app/issues/3015
-                $this->cancelSupply();
-            }
 
             if (
                 $this->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($this->state, [ //已分拣之前的状态，需要打水印
@@ -440,127 +449,99 @@ class LockableOrder extends AppModel
         });
     }
 
-    /**
-     * 流通区生成下架方案
-     * @param mixed $item
-     * @throws Exceptions\InventoryException
-     * @throws LogicException
+
+    /*
+     * 1. 如果发货区域的库存够发，就按照发货区域来生成下架方案
+     * 2. 如果发货区域不够发，但另一个区域够发，就转由另一个区域来生成下架方案
+     * 3. 如果两个区域加起来才够发，则按照 批次先后顺序来生成下架方案
      */
-    public function backlogByRack(mixed $item)
+    public function backlogByArea($item, $area)
     {
         // @codingStandardsIgnoreLine
-        Helper::writeLog('item_lock', 'sku 为流通区发货的情况');
-        $containerRack = $this->getContainerRack($item->commodity_id);
-        Helper::writeLog('item_lock', $containerRack);
-        if (empty($containerRack)) {
-            // @codingStandardsIgnoreLine
-            $message = "订单：{$this->orderId}, {$this->id} sku: {$item->commodity->barCode} 为流通区发货，未找到流通区储位";
-            Helper::writeLog('item_lock', $message);
-            throw new LogicException(Helper::trans("exceptions.common.message", [
-                'message' => $message
-            ]));
-        }
-        $countRackFree = $containerRack->countFree(); // 流通区未锁定数量
-        Helper::writeLog('item_lock', $countRackFree);
+        Helper::writeLog('item_lock', '发货区域为：' . $area);
 
-        $containerStacks = $this->getContainerStacks($item->commodity_id);
-        $containerStacksFree = 0; // 统计密集区可用数量
-        foreach ($containerStacks as $containerStack) {
-            $containerStacksFree += $containerStack->countFree();
-        }
+        // 先找这个区域的储位
+        $containerByArea = $this->getContainerByArea($item->commodity_id, $area);
+        // 另一个区域的储位
+        $containerByOtherArea = $this->getContainerByArea(
+            $item->commodity_id,
+            $area == Warehouse::AREA_RACK ? Warehouse::AREA_STACK : Warehouse::AREA_RACK
+        );
+        Helper::writeLog('item_lock', $containerByArea);
 
-        // 如果流通区不够，密集区够，转由密集区发货：https://github.com/zipto/backend-app/issues/2826
-        if ($countRackFree < $item['count'] && $containerStacksFree >= $item['count']) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('item_lock', "订单{$this->orderId} 的商品：{$item->commodity_id}，订单需要库存:{$item['count']} 流通区可用库存为：{$countRackFree}，密集区可用库存为：{$containerStacksFree}，转由密集区发货");
+        // 发货区域的可用数量
+        $countFreeByArea = $containerByArea->reduce(function ($count, $item) {
+            return $count + $item->countFree();
+        }, 0);
+        Helper::writeLog('item_lock', "{$area}: count free by area:" . $countFreeByArea);
 
-            $field = "{$item->commodity_id}-{$this->warehouse_id}";
-            if (!Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
-                Redis::hset(Commodity::CONTAINER_SUPPLY_KEY, $field, now()->timestamp); // 记录第一次转密集区补货的时间
-            }
-            $this->backlogByStack($item);
-        } elseif ($containerRack->maxcount < $item['count']) { // 超过储位上线
-            $item->lock_status = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-            $item->save();
-            Helper::writeLog('item_lock', $item->lock_status);
-        } elseif ($countRackFree < $item['count'] && $containerStacksFree + $countRackFree >= $item['count']) { // 流通区 和 密集区各自都不够，但是加起来是够的，那么为 等待补货
-            // 4. 流通区未锁定库存不足，但是流通区+密集区满足需求，状态置为：等待补货
-            $item->lock_status = OrderItem::SKU_WAIT_SUPPLY;
-            $item->save();
-            Helper::writeLog('item_lock', $item->lock_status);
-        } else {
-            // 5. 逻辑走到这里，应当是库存充足，生成下架方案
-            $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
-            Helper::writeLog('item_lock', $item->lock_status);
-            $item->save();
-            $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockRack');
+        $countFreeByOtherArea = $containerByOtherArea->reduce(function ($count, $item) {
+            return $count + $item->countFree();
+        }, 0);
+        Helper::writeLog('item_lock', "{$area}: count free by another area:" . $countFreeByArea);
+
+        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
+        Helper::writeLog('item_lock', $item->lock_status);
+        $item->save();
+        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'backlogByOrder');
+        if ($countFreeByArea >= $item['count']) {
             WarehouseStorageCommodityBacklog::generate(
                 $item->commodity->id,
                 $this->warehouse_id,
                 $item->count,
                 $this->id,
-                $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+                $containerByArea->pluck('id')->toArray(),
             );
-            Commodity::releaseLock($lock, $item->commodity->id, 'tryLockRack');
+            if ($area == Warehouse::AREA_RACK) {
+                $this->areaRack++; // 统计发货区域
+            } else {
+                $this->areaStack++; // 统计发货区域
+            }
+        } elseif ($countFreeByOtherArea >= $item['count']) {
+            WarehouseStorageCommodityBacklog::generate(
+                $item->commodity->id,
+                $this->warehouse_id,
+                $item->count,
+                $this->id,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+                $containerByOtherArea->pluck('id')->toArray(),
+            );
+            if ($area == Warehouse::AREA_RACK) {
+                $this->areaStack++; // 统计发货区域
+            } else {
+                $this->areaRack++; // 统计发货区域
+            }
+        } elseif ($countFreeByArea + $countFreeByOtherArea >= $item['count']) {
+            WarehouseStorageCommodityBacklog::generate(
+                $item->commodity->id,
+                $this->warehouse_id,
+                $item->count,
+                $this->id,
+                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
+            );
+            $this->areaStack++; // 统计发货区域
             $this->areaRack++; // 统计发货区域
+        } else {
+            // 正常来说不会进入这里，如果进入了，发出告警：
+            Helper::writeLog('item_lock', "订单{$item->orderable_id} 中的商品:{$item->commodity_id} 总库存充足，但流通区+密集区库存不足以发货，需要排查");
+            Feishu::sendNotifyText(
+                "订单{$item->orderable_id} 中的商品:{$item->commodity_id} 总库存充足，但流通区+密集区库存不足以发货，需要排查",
+                Feishu::LEVEL_ERROR
+            );
         }
+        Commodity::releaseLock($lock, $item->commodity->id, 'backlogByOrder');
     }
 
     /**
-     * 密集区生成下架方案
-     * @param mixed $item
-     * @throws Exceptions\InventoryException
-     * @throws LogicException
+     * 获得某一个区域的储位
      */
-    public function backlogByStack(mixed $item)
-    {
-        $item->lock_status = OrderItem::SKU_SUFFINCIENCY;
-        Helper::writeLog('item_lock', $item->lock_status);
-        $item->save();
-        $lock = Commodity::banByConcurrency($item->commodity->id, $this->warehouse_id, 'tryLockStack');
-        WarehouseStorageCommodityBacklog::generate(
-            $item->commodity->id,
-            $this->warehouse_id,
-            $item->count,
-            $this->id,
-            $this->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER ? WarehouseStorageCommodityBacklog::SOURCE_ORDER :
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-            [],
-            Warehouse::AREA_STACK
-        );
-        Commodity::releaseLock($lock, $item->commodity->id, 'tryLockStack');
-        $this->areaStack++; // 统计发货区域
-    }
-
-    /**
-     * 获得某个商品的流通区储位
-     * 返回单个储位
-     */
-    public function getContainerRack($commodityId)
+    public function getContainerByArea($commodityId, $area)
     {
         return WarehouseStorage::query()->where([
             'warehouse_id' => $this->warehouse_id,
             'commodity_id' => $commodityId,
-            'storage_area' => Warehouse::AREA_RACK,
-        ])->where(function ($query) {
-            $query->whereNull('type')
-                ->orWhereNotIn('type', [
-                    WarehouseStorage::TYPE_TRANSPORT_BOX,
-                    WarehouseStorage::TYPE_TRANSPORT_TRUCK,
-                ]);
-        })->first();
-    }
-
-    /**
-     * 获得某个商品的 密集区储位，返回集合
-     */
-    public function getContainerStacks($commodityId)
-    {
-        return WarehouseStorage::query()->where([
-            'warehouse_id' => $this->warehouse_id,
-            'commodity_id' => $commodityId,
-            'storage_area' => Warehouse::AREA_STACK,
+            'storage_area' => $area,
         ])->where(function ($query) {
             $query->whereNull('type')
                 ->orWhereNotIn('type', [
@@ -568,20 +549,5 @@ class LockableOrder extends AppModel
                     WarehouseStorage::TYPE_TRANSPORT_TRUCK,
                 ]);
         })->get();
-    }
-
-    /**
-     * 取消该订单的补货
-     * @return void
-     */
-    public function cancelSupply(): void
-    {
-        WarehouseStorageTask::where([
-            'source_id' => $this->id,
-            'status' => WarehouseStorageTask::STATUS_DRAFT
-        ])->each(function ($task) {
-            Helper::writeLog('inventory', 'cancel supply task: ' . $task->id);
-            $task->runEvent('cancel');
-        });
     }
 }

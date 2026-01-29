@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Http\Controllers\Home;
 
-use App\BackendTask;
 use App\Commodity;
 use App\CommodityDiscard;
+use App\BackendTask;
 use App\CommodityWarehouse;
 use App\Jobs\BackendTaskProcessJob;
 use App\Models\WarehouseStorageCommodityBacklog;
@@ -14,17 +14,13 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Database\Eloquent\InvalidCastException;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Tests\FeatureTestCase;
 
 class CommodityDiscardControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
     protected $commodity;
     protected $userId;
     protected $warehouseId;
@@ -33,7 +29,6 @@ class CommodityDiscardControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);
@@ -146,7 +141,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 创建 - 库存不足 - 失败
      * @group commodity-discards
      */
-    public function testCreateStockLackFail()
+    public function testStoreWhenCreateStockLackFail()
     {
         $response = $this->json('POST', 'home/commodity-discard', [
             'total_mounted_count' => 1,
@@ -200,7 +195,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置确认失败 - 状态不正确
      * @group commodity-discards
      */
-    public function testConfirmCommodityDiscardsStateErrorFail()
+    public function testConfirmWhenCommodityDiscardsStateErrorFail()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -227,7 +222,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置确认失败 - 库存不足
      * @group commodity-discards
      */
-    public function testConfirmCommodityDiscardsFail()
+    public function testConfirmWhenCommodityDiscardsFail()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -276,7 +271,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 更新 - 状态不支持修改 - 失败
      * @group commodity-discards
      */
-    public function testUpdateStateCantSupport()
+    public function testUpdateWhenStateCantSupport()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -302,7 +297,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 更新 - 库存不足 - 失败
      * @group commodity-discards
      */
-    public function testUpdateStockLack()
+    public function testUpdateWhenStockLack()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -327,7 +322,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置 - 取消 - 成功
      * @group commodity-discards
      */
-    public function testDelteCommodityDiscardsSuccess()
+    public function testCancelSuccess()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -346,7 +341,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 取消小包商品弃置列表 - 失败 - 当前状态不能作废
      * @group commodity-discards
      */
-    public function testDelteCommodityDiscardsFail()
+    public function testCancelWhenDeleteCommodityDiscardsFail()
     {
         $commodity = factory(Commodity::class)->create();
         $commodityDiscard = factory(CommodityDiscard::class)->create([
@@ -366,7 +361,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置批量确认 - 成功
      * @group commodity-discards
      */
-    public function testBatchConfirmCommodityDiscardsSuccess()
+    public function testConfirmWhenBatchConfirmCommodityDiscardsSuccess()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -396,7 +391,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置批量确认 - 数目过大 - 失败
      * @group commodity-discards
      */
-    public function testBatchConfirmCommodityDiscardsTaskTooMany()
+    public function testBatchConfirmWhenBatchConfirmCommodityDiscardsTaskTooMany()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -422,7 +417,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包弃置批量确认参数不正确
      * @group commodity-discards2
      */
-    public function testDiscardBatchConfirmFail()
+    public function testBatchConfirmWhenDiscardBatchConfirmFail()
     {
         $response = $this->putJson(
             route('home.commodity-discard.batch-confirm'),
@@ -441,7 +436,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包弃置批量确认参数不正确
      * @group commodity-discards
      */
-    public function testDiscardBatchConfirmNullParamFail()
+    public function testBatchConfirmWhenDiscardBatchConfirmNullParamFail()
     {
         $this->putJson(
             route('home.commodity-discard.batch-confirm'),
@@ -453,7 +448,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置批量取消 - 非草稿状态 - 失败
      * @group commodity-discards
      */
-    public function testBatchCancelCommodityDiscardsNotDraft()
+    public function testBatchCancelWhenCommodityDiscardsNotDraft()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -480,7 +475,7 @@ class CommodityDiscardControllerTest extends FeatureTestCase
      * 小包商品弃置批量取消 - 成功
      * @group commodity-discards
      */
-    public function testBatchCancelCommodityDiscardsDraft()
+    public function testBatchCancelWhenCommodityDiscardsDraft()
     {
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->userId,
@@ -500,5 +495,66 @@ class CommodityDiscardControllerTest extends FeatureTestCase
                 'state' => CommodityDiscard::STATE_DRAFT
             ]
         )->assertStatus(200);
+    }
+
+    public function testIndexWhenNoFilterLimited3Months(): void
+    {
+        $recentCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $recentDiscard = $this->createCommodityDiscard($recentCommodity);
+
+        $oldCommodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+        $oldDiscard = $this->createCommodityDiscard($oldCommodity, [
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->signIn($this->user)->get(route('home.commodity-discard.index', [
+            'warehouseId' => 1,
+        ]));
+
+        $response->assertOk();
+        $ids = collect($response->json('data.data'))
+            ->pluck('id')
+            ->map(fn($id) => (string)$id)
+            ->all();
+        $this->assertContains((string)$recentDiscard->id, $ids);
+        $this->assertNotContains((string)$oldDiscard->id, $ids);
+    }
+
+    public function testIndexWhenSkuFilterNotLimited3Months(): void
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+            'SKU' => 'DISCARD-SKU-001',
+        ]);
+        $oldDiscard = $this->createCommodityDiscard($commodity, [
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->signIn($this->user)->get(route('home.commodity-discard.index', [
+            'warehouseId' => 1,
+            'multiSkuOrBarCode' => $commodity->SKU,
+        ]));
+
+        $response->assertOk();
+        $ids = collect($response->json('data.data'))
+            ->pluck('id')
+            ->map(fn($id) => (string)$id)
+            ->all();
+        $this->assertContains((string)$oldDiscard->id, $ids);
+    }
+
+    private function createCommodityDiscard(Commodity $commodity, array $overrides = []): CommodityDiscard
+    {
+        return factory(CommodityDiscard::class)->create(array_merge([
+            'commodity_id' => $commodity->id,
+            'user_id' => $commodity->user_id,
+            'warehouse_id' => 1,
+        ], $overrides));
     }
 }

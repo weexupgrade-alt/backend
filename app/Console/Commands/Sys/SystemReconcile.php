@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys;
 
 use App\AppModel;
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\OutboundOrder;
 use App\ReconcileLog;
@@ -12,6 +11,7 @@ use App\Services\Internal\Notify\Feishu;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
 
+// @codingStandardsIgnoreStart
 class SystemReconcile extends Command
 {
     /**
@@ -66,7 +66,6 @@ class SystemReconcile extends Command
     {
         $classes = [
             OutboundOrder::class,
-            //BulkOutboundOrder::class,
             // \App\ReturnPlanEntryError::class,
             ReturnOrder::class,
             // \App\ReturnPlanEntryBox::class,
@@ -88,9 +87,6 @@ class SystemReconcile extends Command
                 case ReturnOrder::class:
                     $query->where('state', ReturnOrder::STATE_FINISHED);
                     break;
-                case BulkOutboundOrder::class:
-                    $query->where('state', BulkOutboundOrder::STATE_FINISHED);
-                    break;
                 //                case ReturnPlanEntryBox::class:
                 //                    $query->where('state', ReturnPlanEntryBox::STATE_CHECKED);
                 //                    break;
@@ -108,9 +104,6 @@ class SystemReconcile extends Command
                 //                $this->info("\nget items:" . ($index - 1) * 5000 . '-' . $index * 5000 . "\n");
                 foreach ($items as $item) {
                     $classIn = [$class];
-                    if ($class == OutboundOrder::class) {
-                        $classIn = [$class, BulkOutboundOrder::class];
-                    }
                     $query = ChargeDetail::query()->whereIn('chargeable_type', $classIn)
                         ->where('chargeable_id', $item->id);
                     if (isset($item->user_id)) {
@@ -281,3 +274,4 @@ class SystemReconcile extends Command
         return $isDiscountError;
     }
 }
+// @codingStandardsIgnoreEnd

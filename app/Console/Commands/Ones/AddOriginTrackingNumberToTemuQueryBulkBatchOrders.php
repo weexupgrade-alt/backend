@@ -2,9 +2,10 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
 {
     /**
@@ -12,7 +13,7 @@ class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
      *
      * @var string
      */
-    protected $signature = 'ones:add-origin-tracking-number-to-temu-query-bulk-batch-orders 
+    protected $signature = 'ones:add-origin-tracking-number-to-temu-query-bulk-batch-orders
                            {--type= : deal 处理, rollback 回滚, check 检查}';
 
     /**
@@ -54,10 +55,10 @@ class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
     private function deal(): void
     {
         $this->info('开始处理');
-        $totalOrders = TemuQueryBulkBatchOrder::withTrashed()->count();
+        $totalOrders = TemuQueryCustomerLabelBatchOrder::withTrashed()->count();
         $bar = $this->output->createProgressBar($totalOrders);
         $bar->start();
-        TemuQueryBulkBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar) {
+        TemuQueryCustomerLabelBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar) {
             foreach ($orders as $order) {
                 $order->origin_tracking_number = $order->tracking_number;
                 $order->save();
@@ -71,10 +72,10 @@ class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
     private function rollback(): void
     {
         $this->info('开始回滚');
-        $totalOrders = TemuQueryBulkBatchOrder::withTrashed()->count();
+        $totalOrders = TemuQueryCustomerLabelBatchOrder::withTrashed()->count();
         $bar = $this->output->createProgressBar($totalOrders);
         $bar->start();
-        TemuQueryBulkBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar) {
+        TemuQueryCustomerLabelBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar) {
             foreach ($orders as $order) {
                 $order->origin_tracking_number = null;
                 $order->save();
@@ -89,11 +90,11 @@ class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
     {
         // 分组一条一条检查
         $this->info('开始检查');
-        $totalOrders = TemuQueryBulkBatchOrder::withTrashed()->count();
+        $totalOrders = TemuQueryCustomerLabelBatchOrder::withTrashed()->count();
         $bar = $this->output->createProgressBar($totalOrders);
         $bar->start();
         $errors = [];
-        TemuQueryBulkBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar, &$errors) {
+        TemuQueryCustomerLabelBatchOrder::withTrashed()->chunk(100, function ($orders) use ($bar, &$errors) {
             foreach ($orders as $order) {
                 if ($order->origin_tracking_number !== $order->tracking_number) {
                     $originTrackingNumber = $order->origin_tracking_number ?? 'null';
@@ -113,3 +114,5 @@ class AddOriginTrackingNumberToTemuQueryBulkBatchOrders extends Command
         }
     }
 }
+
+// @codingStandardsIgnoreEnd

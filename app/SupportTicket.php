@@ -206,7 +206,7 @@ class SupportTicket extends AppModel implements Auditable
             return isset($priceTable['sum']) ? $priceTable['sum'] : 0;
         }
 
-        $order = BulkOutboundOrder::where('orderId', $this->order_number)->first();
+        $order = OutboundOrder::where('orderId', $this->order_number)->first();
 
         if ($order) {
             $priceTable = $order->price_table;

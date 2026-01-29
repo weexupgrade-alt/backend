@@ -6,6 +6,7 @@ use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Return\ReturnPlanEntryExcelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
@@ -14,6 +15,8 @@ use App\User;
 use App\Warehouse;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+use Throwable;
 
 class ReturnPlanEntryReader extends ExcelReader
 {
@@ -48,12 +51,6 @@ class ReturnPlanEntryReader extends ExcelReader
         return ReturnPlanEntryExcelReader::class;
     }
 
-
-    public function newEntry()
-    {
-        return ReturnPlanEntry::class;
-    }
-
     public function commodityQuery()
     {
         return Commodity::query();
@@ -69,6 +66,7 @@ class ReturnPlanEntryReader extends ExcelReader
     {
         $barCodes = [];
         $warehouseList = [];
+        $trackingNumberList = [];
         if (!empty($data['warehouses'])) {
             $warehouseList = Warehouse::query()
                 ->whereIn('code', $data['warehouses'])
@@ -84,9 +82,16 @@ class ReturnPlanEntryReader extends ExcelReader
                 ->select(['id', 'barCode', 'image'])
                 ->get();
             // key 为 barCode，value 为 ['id', 'image']
-            $barCodes   = collect($barCodes)->keyBy('barCode')->map(function ($item) {
+            $barCodes = collect($barCodes)->keyBy('barCode')->map(function ($item) {
                 return ['id' => $item['id'], 'image' => $item['image']];
             })->toArray();
+        }
+        if (!empty($data['trackingNumbers'])) {
+            // 运单号唯一性检查
+            $trackingNumberList = ReturnPlanEntryBox::query()
+                ->whereIn('trackingNumber', $data['trackingNumbers'])
+                ->pluck('trackingNumber')
+                ->toArray();
         }
         // 获取用户can_use_check_repair
         $canUseCheckRepair =
@@ -95,7 +100,8 @@ class ReturnPlanEntryReader extends ExcelReader
         $result = [
             'barCodes' => $barCodes,
             'warehouseList' => $warehouseList,
-            'canUseCheckRepair' => $canUseCheckRepair
+            'canUseCheckRepair' => $canUseCheckRepair,
+            'trackingNumberList' => $trackingNumberList
         ];
         $hashInput = array_merge($barCodes, $warehouseList, (array)$canUseCheckRepair);
         sort($hashInput); // 保证顺序一致
@@ -116,13 +122,38 @@ class ReturnPlanEntryReader extends ExcelReader
     {
         $service = BackendTaskService::makeFromExisted($id);
         $service->trySaveTaskStarted();// 任务开始
+        $redisKey = Helper::REDIS_KEY_PREFIX . "import:return-plan:{$id}:" . $orderData['identifier'];
+        $orderId = Redis::get($redisKey);
+        if (isset($orderData['delete']) && $orderData['delete'] === true) {
+            $this->errorDelOrder($orderId, $redisKey);
+            return true;
+        }
         try {
             DB::beginTransaction();
             $orderData['user_id'] = $userId;
-            $modelName = $this->newEntry();
-            $this->returnPlanEntry = new $modelName($orderData);
-            $this->returnPlanEntry->save();
+            if (!empty($orderData['identifier']) && !$orderId) {
+                $this->returnPlanEntry = new ReturnPlanEntry($orderData);
+                $this->returnPlanEntry->save();
 
+                // 把该订单改为导入中状态（列表查询不可看） - 订单导入成功之后导入中状态修正为导入完成
+                $this->returnPlanEntry->import_status = self::$importStatusIng;
+                $this->returnPlanEntry->import_start_time = now()->toDateTimeString();
+                $this->returnPlanEntry->save();
+                Redis::set($redisKey, $this->returnPlanEntry->id);
+                // 新增在导入中状态的 Key list
+                Redis::lpush($this->returnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY, $this->returnPlanEntry->id);
+            } else {
+                // 既然创建过订单了，则直接取出订单
+                $this->returnPlanEntry = ReturnPlanEntry::withTrashed()
+                    ->where('id', $orderId)
+                    ->first();
+                if (!$this->returnPlanEntry) {
+                    DB::rollBack();
+                    throw new LogicException(__('return-plan-entries.entry-not-found'));
+                }
+            }
+
+            // 填充商品数据
             foreach ($orderData['commodities'] as $row) {
                 $boxData = [
                     'boxId' => $orderData['identifier'],
@@ -140,28 +171,93 @@ class ReturnPlanEntryReader extends ExcelReader
                 return false;
             }
             DB::commit();
+            // 如果end为true，则表示这一个单结束
+            if (isset($orderData['end']) && $orderData['end'] === true) {
+                // 订单导出成功 修正状态为导入完成
+                $this->returnPlanEntry->import_status = self::$importStatusEd;
+                $this->returnPlanEntry->import_end_time = now();
+                $this->returnPlanEntry->save();
+                Redis::del($redisKey);
+                // 从正在进行导入的订单ID列表中移除当前订单ID
+                Redis::lrem(
+                    $this->returnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY,
+                    0,
+                    $this->returnPlanEntry->id
+                );
+            }
             return true;
         } catch (LogicException $e) {
             DB::rollBack();
+            $this->errorDelOrder($orderId, $redisKey);
             $service->dealFailedJobs($orderData['identifier'], $e);
             throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $message = $e->getMessage();
             $traceText = $e->getTraceAsString();
             Feishu::sendNotifyText(
+            // @codingStandardsIgnoreLine
                 "异步导入异常信息 {$message}",
                 Feishu::LEVEL_WARN
             );
             Helper::writeLog(
                 'async_excel_writer_log',
+                // @codingStandardsIgnoreLine
                 "异步导入异常信息 {$message}，trace：" . str_limit($traceText, 1000)
             );
             DB::rollBack();
-            throw new Exception(Helper::trans("exceptions.common.message", [
+            $this->errorDelOrder($orderId, $redisKey);
+            throw new LogicException(Helper::trans("exceptions.common.message", [
                 'message' => $e->getMessage()
             ]));
         }
+    }
+
+    /**
+     * @param $orderId
+     * @param string $redisKey
+     * @return bool
+     * 清理脏数据方法
+     */
+    public function errorDelOrder($orderId, string $redisKey): bool
+    {
+        if (!$orderId) {
+            Helper::writeLog('async_excel_writer_log', [
+                // @codingStandardsIgnoreLine
+                'msg' => '退货计划单-回滚失败：Redis 无记录 ' . $redisKey
+            ]);
+            return false;
+        }
+        $this->returnPlanEntry = ReturnPlanEntry::find($orderId);
+        $returnPlanEntry = $this->returnPlanEntry;
+        DB::transaction(function () use ($returnPlanEntry) {
+            if ($returnPlanEntry) {
+                $entryId = $returnPlanEntry->id;
+
+                $returnPlanEntry->boxes->each(function ($box) use ($entryId) {
+                    $box->items->each(function ($item) use ($entryId) {
+                        try {
+                            $item->delete();
+                        } catch (Throwable $e) {
+                            Helper::writeLog('async_excel_writer_log', [
+                                'msg'   => "删除 ReturnPlanEntryItem 失败: {$entryId}-{$item->id}",
+                                'error' => $e->getMessage(),
+                            ]);
+                        }
+                    });
+                    $box->delete();
+                });
+
+                $returnPlanEntry->delete();
+            }
+        });
+        Redis::del($redisKey);
+        Redis::lrem(
+            ReturnPlanEntry::IMPORT_ING_ID_LIST_REDIS_KEY,
+            0,
+            $orderId
+        );
+        return true;
     }
 }

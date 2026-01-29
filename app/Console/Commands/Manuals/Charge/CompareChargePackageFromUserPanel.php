@@ -5,7 +5,7 @@ namespace App\Console\Commands\Manuals\Charge;
 use App\InboundOrder;
 use App\OutboundOrder;
 use App\ReturnOrder;
-use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
 use Illuminate\Console\Command;
 
@@ -25,7 +25,7 @@ class CompareChargePackageFromUserPanel extends Command
      *
      * @var string
      */
-    protected $description = '比较用户面板中的计费套餐';
+    protected $description = 'compare charge package between backend-app and user-panel';
 
     /**
      * Create a new command instance.
@@ -65,7 +65,7 @@ class CompareChargePackageFromUserPanel extends Command
         $map = [
             'inbound_order' => InboundOrder::class,
             'outbound_order' => OutboundOrder::class,
-            'return_plan' => ReturnPlanEntry::class,
+            'return_plan' => ReturnPlanEntryBox::class,
             'return_plan_error' => ReturnPlanEntryError::class,
             'return_order' => ReturnOrder::class
         ];
@@ -77,7 +77,7 @@ class CompareChargePackageFromUserPanel extends Command
         $map = [
             'inbound_order' => InboundOrder::STATE_ON_SHELVES,
             'outbound_order' => OutboundOrder::STATE_FINISHED,
-            'return_plan' => ReturnPlanEntry::STATE_CONFIRMED,
+            'return_plan' => ReturnPlanEntryBox::STATE_CHECKED,
             'return_plan_error' => ReturnPlanEntryError::STATE_DISCARDED,
             'return_order' => ReturnOrder::STATE_FINISHED
         ];

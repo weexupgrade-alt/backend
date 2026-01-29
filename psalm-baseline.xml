@@ -41,12 +41,15 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/BulkOutboundOrderDeliveryBoxShippingAdapter.php">
+  <file src="app/TransferOrderDeliveryBoxShippingAdapter.php">
     <UndefinedThisPropertyAssignment occurrences="1">
       <code>$this-&gt;tracking_no</code>
     </UndefinedThisPropertyAssignment>
   </file>
   <file src="app/ChargeOrder.php">
+    <UndefinedClass occurrences="1">
+      <code>\Route</code>
+    </UndefinedClass>
     <InvalidScalarArgument occurrences="2">
       <code>$amount</code>
       <code>$this-&gt;getServiceFeeAmount($amount, $serviceFeeRate)</code>
@@ -72,7 +75,7 @@
       <code>\Route</code>
     </UndefinedClass>
   </file>
-  <file src="app/Console/Commands/BulkScatterImportCommand.php">
+  <file src="app/Console/Commands/ScatterImportCommand.php">
     <UndefinedClass occurrences="1">
       <code>\DB</code>
     </UndefinedClass>
@@ -370,12 +373,7 @@
       <code>\DB</code>
     </UndefinedClass>
   </file>
-  <file src="app/Console/Commands/Sys/Charge/BulkPutCommodityBatchMakeSchedules.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
-  <file src="app/Console/Commands/Sys/Charge/BulkTransportStorageHistoryMakeSchedules.php">
+  <file src="app/Console/Commands/Sys/Charge/TransportStorageHistoryMakeSchedules.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
     </MissingDocblockType>
@@ -406,7 +404,7 @@
       <code>public function handle()</code>
     </MissingDocblockType>
   </file>
-  <file src="app/Console/Commands/Sys/Charge/ReturnBulkStorageHistoryMakeSchedules.php">
+  <file src="app/Console/Commands/Sys/Charge/ReturnStorageHistoryMakeSchedules.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
     </MissingDocblockType>
@@ -1783,7 +1781,7 @@
       <code>RobotEventLog::query()-&gt;find($this-&gt;recipients['robotEventLogId'])</code>
     </InvalidArgument>
   </file>
-  <file src="app/Jobs/Temu/BulkOrderConfirmStatus.php">
+  <file src="app/Jobs/Temu/CustomerLabelOrderConfirmStatus.php">
     <TooFewArguments occurrences="2">
       <code>get</code>
       <code>get</code>
@@ -1880,7 +1878,7 @@
       <code>$this-&gt;logistics_product_list</code>
     </InvalidArgument>
   </file>
-  <file src="app/Models/Temu/TemuQueryBulkBatchOrder.php">
+  <file src="app/Models/Temu/TemuQueryCustomerLabelBatchOrder.php">
     <TooManyTemplateParams occurrences="2"/>
   </file>
   <file src="app/Models/Temu/TemuQueryEntries.php">
@@ -2001,11 +1999,6 @@
       <code>$this-&gt;shipping_channel_detail</code>
       <code>$this-&gt;trackUrl</code>
     </UndefinedThisPropertyAssignment>
-  </file>
-  <file src="app/OutboundOrderDeliveryItem.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
   </file>
   <file src="app/OutboundOrderPickingBatch.php">
     <UndefinedMagicPropertyFetch occurrences="7">
@@ -2162,7 +2155,7 @@
       <code>static::$name</code>
     </UndefinedPropertyFetch>
   </file>
-  <file src="app/Services/Business/Charge/Manager/BulkTransportStorageHistoryManager.php">
+  <file src="app/Services/Business/Charge/Manager/TransportStorageHistoryManager.php">
     <InvalidArgument occurrences="2">
       <code>0</code>
       <code>1</code>
@@ -2194,7 +2187,7 @@
       <code>1</code>
     </InvalidArgument>
   </file>
-  <file src="app/Services/Business/Charge/Manager/ReturnBulkStorageHistoryManager.php">
+  <file src="app/Services/Business/Charge/Manager/ReturnStorageHistoryManager.php">
     <UndefinedMagicPropertyFetch occurrences="3">
       <code>$v-&gt;id</code>
       <code>$v-&gt;id</code>
@@ -2534,7 +2527,7 @@
       <code>now()</code>
     </ImplicitToStringCast>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryBulkBatchOrderListService.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryCustomerLabelBatchOrderListService.php">
     <InvalidArgument occurrences="1">
       <code>TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['code']</code>
     </InvalidArgument>
@@ -2802,5 +2795,33 @@
     <RedundantCondition occurrences="1">
       <code>$originPrice == 0</code>
     </RedundantCondition>
+  </file>
+  <file src="app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php">
+   <TooManyArguments occurrences="1">
+      <code>select</code>
+    </TooManyArguments>
+    <UndefinedMagicMethod occurrences="3">
+      <code>inputValueEmptyDefault</code>
+    </UndefinedMagicMethod>
+  </file>
+  <file src="app/Models/FinancialTransaction.php">
+    <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
+   <ImplicitToStringCast occurrences="1">
+      <code>Builder::from()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
+    <InvalidArgument occurrences="1">
+      <code>request('perPage', 50)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
+    <UndefinedClass occurrences="1">
+      <code>\Auth</code>
+    </UndefinedClass>
   </file>
 </files>

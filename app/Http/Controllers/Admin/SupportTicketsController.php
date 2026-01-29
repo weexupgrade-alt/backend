@@ -12,6 +12,7 @@ namespace App\Http\Controllers\Admin;
 use App\Helper;
 use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\MessageHelper;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\SupportTicket;
 use App\User;
 use App\Warehouse;
@@ -30,24 +31,11 @@ class SupportTicketsController extends BaseController
         $userId = $request->input('userId');
         $queryStatus = $request->input('queryStatus');
         $queryTicketIds = $request->input('queryTicketIds');
-        $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
         $perPage = (int) $request->input('perPage', 20);
 
-
         $query  = SupportTicket::query()
             ->where('main_ticket', true);
-
-        $startDate = null;
-        $endDate = null;
-
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
-            $query->whereBetween('created_at', [$from, $to]);
-        }
 
         if ($userId && is_numeric($userId)) {
             $query->where('user_id', $userId);
@@ -59,6 +47,13 @@ class SupportTicketsController extends BaseController
 
         if ($queryTicketIds) {
             $query->whereIn('ticket_id', explode(',', $queryTicketIds));
+        }
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryTicketIds'], []);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($queryCatgory) {

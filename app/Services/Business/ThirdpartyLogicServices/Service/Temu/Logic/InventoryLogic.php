@@ -2,14 +2,12 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\CommodityWarehouse;
 use App\InventoryLog;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
-use App\OutboundOrder;
-use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
+use App\ShippingOrder;
 use App\WarehouseInventoryLog;
 use Illuminate\Support\Collection;
 
@@ -37,11 +35,13 @@ class InventoryLogic
         InventoryLog::CHANGE_METHOD_RETURN_ORDER => 110,                                //  小包退件上架 +
         InventoryLog::CHANGE_METHOD_RETURN_PLAN_ENTRY => 110,                           //  大宗退仓入库 +
         InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => 130,                              //  小包出库 -   140       根据temu的订单号判读是 130 还是 140
-        InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => 130,                         //  大宗出库 -   140       根据temu的订单号判读是 130 还是 140
+        InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => 130,                         //  大宗出库 -   140       根据temu的订单号判读是 130 还是 140 这个2025.8月以后基本没有了
         InventoryLog::CHANGE_METHOD_RETURN_PLAN_ERROR => 190,                           //  大宗异常货物入库 + 190
+        INventoryLog::CHANGE_METHOD_BULK_RETURN_ERROR_MATCHED => 190,                   //  异常货物认领 +
         InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY => ['+' => 190, '-' => 200],     //  零星上架 + -
         InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD => 200,                           //  一件代发弃置 -
         InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD => 200,                      //  大宗弃置 -
+        InventoryLog::CHANGE_EMPTY_COMMODITY_STORAGE => 200,                            //  清空用户所有产品库存 -
         //InventoryLog::CHANGE_METHOD_RETURN_CLAIM => 190,                              //  小包退件认领 +          这个操作数据库里没有
         //InventoryLog::CHANGE_METHOD_INVENTORY_CHECK => ['+' => 120, '-' => 150],      //  盘点 + -               这个操作数据库里没有
         //InventoryLog::CHANGE_METHOD_RETURN_PLAN_DELETE => 200,                        //  退仓计划删除 -          最早这个是用来把一些退仓上架的时候清点错的计划删除的一个操作 后来衍生出来的用法就是直接来清除大宗库存.现在有了零星上下架 使用频率降低了很多 但是仍有一些特殊情况的时候会用这个功能 因为这个功能是直接在储位层面进行操作 可以直接删除储位/箱子
@@ -105,13 +105,11 @@ class InventoryLogic
         // 处理出库单号
         $batchOrderNo = '';
         if (in_array($changeMethod, [InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER, InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER])) {
-            $orderId = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                ? OutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id')
-                : BulkOutboundOrder::where('orderId', TemuTools::convertOrderNumber($warehouseInventoryLog->remark))->value('id');
-            // TODO 这里找第一条后面的退单会不会对这里有影响需要确认下
-            $batchOrderNo = $changeMethod == InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
+            // WarehouseInventoryLog数据修复截止到24年底，之后的数据就不会有问题了 保证这里不会报错 只是查询不到
+            $orderId = $warehouseInventoryLog->order_id;
+            $batchOrderNo = $warehouseInventoryLog->order_type == ShippingOrder::TYPE_OUTBOUND_ORDER
                 ? TemuQueryBatchOrderList::where('outbound_order_id', $orderId)->first()?->batch_order_no
-                : TemuQueryBulkBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()?->batch_order_no;
+                : TemuQueryCustomerLabelBatchOrderList::where('bulk_outbound_order_id', $orderId)->first()?->batch_order_no;
             $batchOrderNo = empty($batchOrderNo) ? '' : $batchOrderNo;
         }
         // 零星上架 零星下架 有加减操作

@@ -26,49 +26,8 @@ class UniUniChannel extends ShippingChannel
 
     public function applyConfig(array $attributes): void
     {
-        // 自定义特殊配置
-        $attributes['busy_season_time_slot'] = $this->getBusySeasonTimeSlot();
-        $attributes['busy_season_price'] = $this->getBusySeasonPrice();
-        $attributes['residential_extra_time'] = $this->getResidentialExtraTime();
         // 将配置应用到渠道
         $this->attributes = $attributes;
-    }
-
-
-    /**
-     * @return array
-     * 旺季时间段
-     */
-    public function getBusySeasonTimeSlot(): array
-    {
-        return [
-            'start_at' => date('Y') . '-01-01',
-            'end_at' => date('Y') . '-12-31', // 截止日期是计算到了当天最后一毫秒
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季附加费的配置
-     */
-    public function getBusySeasonPrice(): array
-    {
-        return [
-            'large' => 0,  //超大旺季附加费
-            'long_weight' => 0, //超长超重旺季附加费
-        ];
-    }
-
-    /**
-     * @return array
-     * 旺季住宅地址收费时间段
-     */
-    public function getResidentialExtraTime(): array
-    {
-        return [
-            'start_at' => '2022-10-31',
-            'end_at' => '2023-01-15', // 截止日期是计算到了当天最后一毫秒
-        ];
     }
 
     /**
@@ -159,23 +118,5 @@ class UniUniChannel extends ShippingChannel
         }
         // 调用父类getZoneOfPostalCode
         return parent::getZoneOfPostalCode($shipToPostalCode, $warehouseId);
-    }
-
-    /**
-     * 将超长、超重、超大附加费的数据以 Array 格式返回
-     * @return array
-     */
-    public function getOverExtraPriceJson()
-    {
-        return [
-            'over_long_price'           => $this->OVER_LONG_PRICE,
-            'over_weight_price'         => $this->OVER_WEIGHT_PRICE,
-            'over_large_price'          => $this->OVER_LARGE_PRICE,
-            'over_long_rule'            => ['Length > 50'],
-            'over_long_overlay_charge'  => true,
-            'over_weight_rule'          => [],
-            'over_large_rule'           => ['Length * Width * Height > 27000'],
-            'over_large_overlay_charge' => true,
-        ];
     }
 }

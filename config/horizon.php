@@ -181,8 +181,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -192,8 +192,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -230,7 +230,7 @@ return [
                 'queue' => ['robot'],
                 'balance' => 'false',
                 'processes' => 1,
-                'tries' => 1,
+                'tries' => 3,
                 'backoff' => 10,
                 'timeout' => env('QUEUE_TIMEOUT', 70),
             ],
@@ -264,6 +264,8 @@ return [
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
                     'temu:time-out-retry',
+                    'temu:scan-form-apply',
+                    'temu:scan-form-query',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -358,9 +360,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -475,7 +480,37 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
         'grey' => [
             'supervisor-1' => [
@@ -519,8 +554,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -530,8 +565,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -602,6 +637,8 @@ return [
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
                     'temu:time-out-retry',
+                    'temu:scan-form-apply',
+                    'temu:scan-form-query',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -696,9 +733,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -813,7 +853,37 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
         'develop' => [
             'supervisor-1' => [
@@ -857,8 +927,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -868,8 +938,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => env('QUEUE_TIMEOUT', 70),
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -940,6 +1010,8 @@ return [
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
                     'temu:time-out-retry',
+                    'temu:scan-form-apply',
+                    'temu:scan-form-query',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -1034,9 +1106,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -1151,7 +1226,37 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
 
         'local' => [
@@ -1196,8 +1301,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-6' => [
@@ -1207,8 +1312,8 @@ return [
                 'processes' => 1,   //注意！一定只能是单一线程。不能是复数线程。并发有风险。
                 'tries' => 1,   //注意！不重试,因为有危险,而且目前进度也是按成功数+失败数来计算的。
                 'backoff' => 30,
-                'timeout' => 60,
-                'retry_after' => 90,
+                'timeout' => 120,
+                'retry_after' => 130,
                 'sleep' => 3,
             ],
             'supervisor-7' => [
@@ -1279,6 +1384,8 @@ return [
                     'temu:outbound-order-info-push',
                     'temu:bulk-outbound-order-info-push',
                     'temu:time-out-retry',
+                    'temu:scan-form-apply',
+                    'temu:scan-form-query',
                 ],
                 'balance' => 'false',
                 'processes' => 1,
@@ -1373,9 +1480,12 @@ return [
             'supervisor-21' => [
                 'connection' => 'redis',
                 'queue' => ['sync_order_logistics_status'],
-                'balance' => 'false',
-                'processes' => 10, // 为了提高效率 10个进程
+                'balance' => 'auto',
+                'processes' => 15, // 为了提高效率 15个进程
                 'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
             ],
             'supervisor-22' => [
                 'connection' => 'redis',
@@ -1490,7 +1600,37 @@ return [
                 'timeout' => 60,
                 'retry_after' => 90,
                 'sleep' => 3,
-            ]
+            ],
+            'supervisor-32' => [
+                'connection' => 'redis',
+                'queue' => [
+                    'sf-express:sku-info-change',
+                    'sf-express:bulk-order-confirm-status',
+                    'sf-express:customer-label-order-cancel-status',
+                    'sf-express:customer-label-order-status-change',
+                    'sf-express:customer-label-order-detail-push',
+                    'sf-express:inventory-change',
+                    'sf-express:inbound-order-confirm-status',
+                    'sf-express:customer-inbound-order-detail-push',
+                    'sf-express:inbound-order-status-change',
+                    'sf-express:customer-label-order-admin-delete-status',
+                ],
+                'balance' => 'false',
+                'processes' => 1,
+                'tries' => 1,
+                'backoff' => 10,
+                'timeout' => env('QUEUE_TIMEOUT', 70),
+            ],
+            'supervisor-33' => [
+                'connection' => 'redis',
+                'queue' => ['validate_label_consistency'],
+                'balance' => 'auto',
+                'processes' => 15,
+                'tries' => 1,
+                'backoff' => 30,
+                'timeout' => 60,
+                'sleep' => 1,
+            ],
         ],
     ],
 ];

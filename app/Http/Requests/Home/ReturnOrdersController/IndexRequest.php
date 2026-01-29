@@ -29,6 +29,10 @@ class IndexRequest extends FormRequest
                     return GeneralParameterValidationParams::validateDateRange($attribute, $value, $fail);
                 }
             ],
+            'SKU' => [
+                'nullable',
+                'string',
+            ],
         ];
         return array_merge($rule, GeneralParameterValidationParams::validateWarehouseIdBig()['rule']);
     }

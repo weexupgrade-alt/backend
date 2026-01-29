@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers\Traits;
 
-use App\Helper;
 use App\Http\Requests\Traits\MessageController\IndexRequest;
 use App\InventoryLog;
 use App\Message;
 use App\Commodity;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
-use Carbon\Carbon;
+use App\Helper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +27,6 @@ trait MessagesController
         $filterPosition = $request->input('filter_position');
         $warehouseId = $request->input('warehouseId');
         $status = $request->input('status');
-        $queryDateRange = $request->input("queryDateRange");
         $orderId = $request->input('orderId');
 
         $query = Message::query();
@@ -48,12 +47,6 @@ trait MessagesController
             ->when($namespace, function ($query) use ($namespace) {
                 $query->where('namespace', $namespace);
             })
-            ->when($queryDateRange, function ($query) use ($queryDateRange) {
-                list($startDate, $endDate) = explode(' - ', $queryDateRange);
-                $from = Carbon::parse($startDate)->startOfDay();
-                $to = Carbon::parse($endDate)->endOfDay();
-                $query->whereBetween('created_at', [$from, $to]);
-            })
             ->when($orderId, function ($query) use ($orderId) {
                 $query->where('order_no', $orderId)
                     ->orWhere('tracking_no', $orderId);
@@ -61,11 +54,17 @@ trait MessagesController
             ->when($multiSkuOrBarCode, function ($query) use ($multiSkuOrBarCode) {
                 $skuOrBarcodeArray = explode(',', $multiSkuOrBarCode);
                 $skuOrBarcodeArray = array_map('strval', $skuOrBarcodeArray);
-
                 $query->whereIn('SKU', $skuOrBarcodeArray)
                     ->orWhereIn('barcode', $skuOrBarcodeArray)
                     ->orWhereIn('original_barcode', $skuOrBarcodeArray);
             });
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['orderId'], ['multiSkuOrBarCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
+        }
         if ($status) {
             $query->where('status', $status);
         } else {

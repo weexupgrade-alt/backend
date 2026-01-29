@@ -8,7 +8,9 @@ use App\Exceptions\LogicException;
 use App\Exceptions\TransferException;
 use App\Helper;
 use App\Interfaces\PrintAble;
+use App\Jobs\SfExpress\SfSkuInfoChangePush;
 use App\Models\Acl\WarehouseCommodity;
+use App\Models\SfExpress\SfCommodity;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
@@ -17,13 +19,16 @@ use App\Services\Business\Inventory\CurrentWarehouse;
 use App\Services\Business\Inventory\Manager\ScatteredShelvesManager;
 use App\Services\Business\Inventory\WarehouseManager;
 use App\Services\Business\Notify\NotifyServer;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
+use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -108,6 +113,8 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     use SequinModelGlobalCacheable;
 
+    public const SOURCE_DEVICE = 'device';       // 几何测量设备
+    public const SOURCE_MANUAL = 'manual';       // Host 更新
     /**
      * 配置全局缓存查询支持的字段。默认已有主键
      * @var array|string[]|null
@@ -123,6 +130,7 @@ class Commodity extends AppModel implements PrintAble, Auditable
 
     public $transferCount = 0;
     public $currency = null;
+
     public const CONTAINER_SUPPLY_KEY = Helper::REDIS_KEY_PREFIX . 'container_supply';
     public const PROPERTY_WATCH_LOCK_KEY = Helper::REDIS_KEY_PREFIX . 'PROPERTY_CHANGE_LOCK_%s_%s_%d_%d'; // 产品ID，产品属性，原值，变动值
 
@@ -940,10 +948,19 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $model->fillWarehouse();
             }
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            HybridPickingTrait::checkBarcodeIsReserve($model->barCode);
         });
         self::updating(function ($model) {
             RobotTrait::checkBarcodeIsReserve($model->barCode);
+            HybridPickingTrait::checkBarcodeIsReserve($model->barCode);
             self::watchPropertyChange($model);
+        });
+        self::updated(function ($model) {
+            // 顺丰商品信息变更推送-管理端
+            if (SfTools::getSfUserId() == $model->user_id) {
+                /** @psalm-suppress UndefinedMagicPropertyFetch */
+                SfSkuInfoChangePush::dispatch($model->id, $model->user_id, $model->toArray(), $model->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:sku-info-change')->afterCommit();
+            }
         });
 
         Commodity::observe(UserDisableObserver::class);
@@ -1118,7 +1135,6 @@ class Commodity extends AppModel implements PrintAble, Auditable
                     WarehouseStorageTask::SOURCE_BULK_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_RACK_COMMODITIES_TRANSFER,
                     WarehouseStorageTask::SOURCE_BULK_ROBOT_OUTBOUND_RACK_COMMODITIES_TRANSFER,
-                    WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
                 ])
                 ->sum('count');
         }
@@ -1209,12 +1225,13 @@ class Commodity extends AppModel implements PrintAble, Auditable
     /**
      * 更新产品的尺寸重量，比较传入的值和原始值，取大的保留
      */
-    public function updateSizeAndWeight($length, $height, $width, $weight)
+    public function updateSizeAndWeight($length, $width, $height, $weight, string $source = self::SOURCE_MANUAL)
     {
         $lengthArr = [$length, $width, $height];
         rsort($lengthArr);
-        if ($this->need_measure) {
+        if ($this->need_measure || $source == self::SOURCE_DEVICE) {
             // 全仓库首次上架，以传入的值为准  https://github.com/zipto/backend-app/issues/3271
+            // 或者，几何设备测量的结果，以设备测量结果为准 self::SOURCE_DEVICE 为几何设备标识 - https://github.com/zipto/backend-app/issues/5198
             list($updateLength, $updateWidth, $updateHeight) = $lengthArr;
             $updateWeight = $weight;
         } else {
@@ -1340,5 +1357,10 @@ class Commodity extends AppModel implements PrintAble, Auditable
             WarehouseCommodity::class,
             'commodity_id',
         );
+    }
+
+    public function sfCommodity(): HasOne
+    {
+        return $this->hasOne(SfCommodity::class, 'commodity_id', 'id');
     }
 }

@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Helper;
-use App\BulkOutboundOrder;
-use App\BulkOutboundOrderBatch;
 use App\Commodity;
 use App\CommodityDiscard;
 use App\CommodityWarehouse;
@@ -37,12 +35,10 @@ class FiltersController extends BaseController
             'outbound-orders:3' => OutboundOrder::class, // 出库订单列表
             'outbound-orders:7' => ScanOutboundOrder::class, // 未扣费订单列表
             'outbound-orders-scan:0' => OutboundOrderBatch::class, // 产品拣货出库
-            'bulk-order-batch:1' => BulkOutboundOrderBatch::class, // 大宗拣货出库
             'return-orders:3' => ReturnOrder::class, // 退件订单列表
             //'bulk-warehouse-storages:1' => BulkWarehouseStorage::class, // 大宗储位管理
             'bulk-warehouse-entries:3' => InboundOrder::class, // 大宗头程入库管理
             'bulk-warehouse-storages:3' => CommodityWarehouse::class, // 大宗库存列表
-            'bulk-outbound-orders:3' => BulkOutboundOrder::class, // 大宗订单列表
             'support-tickets:1' => SupportTicket::class, // 工单列表
             'messages:0' => Message::class, // 站内消息列表
             'user-statements:1' => DeprecatedUserStatement::class, // 金额流水列表

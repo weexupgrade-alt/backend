@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V3\Services;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\ApiV3Exception;
 use App\Exceptions\LogicException;
@@ -12,12 +11,13 @@ use App\Models\WarehouseShippingChannel;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\PackingMaterial;
-use App\Scopes\OutboundOrderTypeScope;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SysLock\SimpleRoughLock;
+use App\Services\Internal\Label\LabelService;
 use App\ShippingChannel;
 use App\ShippingOrder;
 use App\User;
@@ -51,7 +51,6 @@ class OutboundOrdersService
         $multiBarCodeOrSKU = array_filter(explode(',', $request->input('multiBarCodeOrSKU', '')));
         $orderType = $request->input('orderType');
         $queryChannel = $request->input('shippingChannelKey');
-        $queryDateRange = $request->input('createdAtDateRange');
         $currentState = $request->input('currentState');
         $queryTrackingStatus = $request->input('trackingStatus');
         $queryIsMultiOrder = $request->input('isMultiOrder') == 'true' || $request->input('isMultiOrder') == '1';
@@ -59,18 +58,14 @@ class OutboundOrdersService
         $isTransport = $request->input('isTransport') == 'true' || $request->input('isTransport') == '1';
         $customChannel = $request->input('custom_channel', null);
 
-        $removeTime = false;
-        $startDate = Carbon::now()->subMonths(3)->toDateString();
-        $endDate = Carbon::now()->toDateString();
-
         /** @psalm-suppress UndefinedClass */
         $ordersQuery = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->with(['items', 'shipTo', 'shipOrderAddress'])
             ->orderBy('created_at', $createdAtOrder)
             ->orderBy('id', 'desc')
             ->where('user_id', Auth::id())
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)
+            ->excludeImporting();
 
         $ordersQuery->when($isTransport, function ($query) use ($isTransport) {
             return $query->where('is_transport', $isTransport);
@@ -101,7 +96,7 @@ class OutboundOrdersService
 
         // 多条件组合查询
         if (!empty($queryOrderIds)) {
-            $ids = OutboundOrderDeliveryBox::query()->whereIn('tracking_no', $queryOrderIds)
+            $ids = OutboundOrderBox::query()->whereIn('tracking_no', $queryOrderIds)
                 ->pluck('order_id')
                 ->toArray();
             $ordersQuery->where(function ($query) use ($queryOrderIds, $ids) {
@@ -112,12 +107,10 @@ class OutboundOrdersService
                     $query->orWhereIn('id', $ids);
                 }
             });
-            $removeTime = true;
         }
 
         if (!empty($queryErpOrderIds)) {
             $ordersQuery->whereIn('erp_order_id', $queryErpOrderIds);
-            $removeTime = true;
         }
 
         if (!empty($queryRefNos)) {
@@ -126,14 +119,12 @@ class OutboundOrdersService
                     ->orWhereIn('reference_1', $queryRefNos)
                     ->orWhereIn('reference_2', $queryRefNos);
             });
-            $removeTime = true;
         }
 
         if ($queryContactName) {
             $ordersQuery->whereHas('shipTo', function ($query) use ($queryContactName) {
                 $query->where('contact_name', $queryContactName);
             });
-            $removeTime = true;
         }
 
         if (!empty($multiBarCodeOrSKU)) {
@@ -156,19 +147,20 @@ class OutboundOrdersService
             }
         }
 
-        if (!$removeTime) {
-            if ($queryDateRange) {
-                [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            }
+        $timeRangeRequest = new Request($request->all());
+        $timeRangeRequest->merge([
+            'queryDateRange' => $request->input('createdAtDateRange'),
+        ]);
 
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+        try {
+            [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+                ->resolve($timeRangeRequest, ['multiOrderIds', 'multiErpOrderIds', 'refNo', 'contactName'], ['multiBarCodeOrSKU']);
+        } catch (LogicException $e) {
+            throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
+        }
 
-            if ($from->copy()->endOfDay()->diffInMonths($to) > 3) {
-                throw new ApiV3Exception(Helper::trans('v3.outbound-orders.deal-common-queries.time-range-exceed'));
-            }
-
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         // 删除状态筛选
@@ -190,11 +182,6 @@ class OutboundOrdersService
 
         return [
             $ordersQuery,
-            [
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-            ],
-            $removeTime
         ];
     }
 
@@ -206,23 +193,26 @@ class OutboundOrdersService
     public function index($request)
     {
         list($ordersQuery) = $this->dealCommonQueries($request);
-        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes']);
+        $ordersQuery->with(['items.commodity', 'shipTo', 'shipOrderAddress', 'boxes', 'packingMaterial', 'warehouse', 'user']);
 
         $pagination = $ordersQuery->paginate($request->input('limit', 50));
+
         $orders = $pagination->getCollection();
         foreach ($orders as &$order) {
-            // 转化为前端使用的格式
+            $order->makeHidden(['user', 'actions']);
             $order->trackings = $order->trackings(true, 2);
             $order->skus = $order->getCachedSkus(true, 2);
 
             $references = [];
-            $references[] = ["reference_1" => $order->reference_1, "reference_2" => $order->reference_2];
+            $references[] = [
+                "reference_1" => $order->reference_1,
+                "reference_2" => $order->reference_2
+            ];
             $order->has_custom_channel = $order->isCustomChannel();
             $order->references = $references;
             if ($order->deleted_at) {
                 $order->state = 'deleted';
             }
-            unset($order->user);
         }
         return Helper::simplePaginateResponse($pagination->setCollection($orders));
     }
@@ -242,7 +232,6 @@ class OutboundOrdersService
         }
         /** @psalm-suppress UndefinedClass */
         $order = OutboundOrder::query()
-            ->withoutGlobalScope(OutboundOrderTypeScope::class)
             ->where('user_id', Auth::id());
         if ($erpOrderId) {
             $order = $order->where('erp_order_id', $erpOrderId);
@@ -269,11 +258,21 @@ class OutboundOrdersService
             unset($order['user']);
             return ['data' => ['order' => $order]];
         } else {
-            // 换成 BulkOutboundOrder
-            $order = BulkOutboundOrder::withTrashed()->find($order->id);
+            // 单独取出分箱数据 批量中转
+            if ($order->order_type == OutboundOrder::TYPE_TRANSFER) {
+                $boxIds = $order->boxes->pluck('id')->toArray();
+                /** @var mixed $boxes */
+                $boxes = OutboundOrderBox::query()
+                    ->whereIn('id', $boxIds)
+                    ->with([
+                        'items.commodity',
+                    ])
+                    ->orderBy('id')->get();
+                $order->setAttribute('boxes_list', $boxes);
+            }
             $order->load([
                 'items.newBarcodes',
-                'items.commodity.storageItems.box.container',
+//                'items.commodity.storageItems.box.container',
                 'boxes.packingMaterial',
                 'shipTo',
             ]);
@@ -293,7 +292,7 @@ class OutboundOrdersService
 
             $packingMaterials = PackingMaterial::query()->where('currency', $order->currency)->get();
             // 这一步将费用等的数据给计算出来，然后开始清除boxes的数据，boxes的数据在另外接口分页进行返回
-            $order = json_encode($order);
+            $order = json_encode($order); /** @phpstan-ignore-line */
             $order = json_decode($order, true);
             // 去除delivery 里面的boxes 的数据量，boxes 相关的所有数据通过另外接口分页返回给前端
             unset($order['boxes']);
@@ -465,7 +464,7 @@ class OutboundOrdersService
                 $refNo,
                 $orderType,
             ) {
-                $order = new BulkOutboundOrder();
+                $order = new OutboundOrder();
 
                 $order->setBillThirdPartyInOrder($billThirdParty);
 
@@ -481,7 +480,7 @@ class OutboundOrdersService
                 $order->ref_no = $refNo;
                 $order->save();
 
-                if ($order->order_type == BulkOutboundOrder::TYPE_CUSTOMER_LABEL) {
+                if ($order->order_type == OutboundOrder::TYPE_CUSTOMER_LABEL) {
                     $order->createCustomerLabelOrderFromData([
                         'items' => $box['items'],
                         'tracking_no' => $box['tracking_no'],
@@ -495,8 +494,7 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $this->backendTaskConfirm($order);
-                } elseif ($order->order_type == BulkOutboundOrder::TYPE_BILL_TO_THIRD) {
+                } elseif ($order->order_type == OutboundOrder::TYPE_BILL_TO_THIRD) {
                     $order->createBillToThirdOrderFromData([
                         'items' => $box['items'],
                         'packing_slip_url' => $packingSlipUrl,//箱唛
@@ -512,7 +510,6 @@ class OutboundOrdersService
                         'erp_name' => $requestParams['erp_name'] ?? null,
                         'erp_order_id' => $requestParams['erp_order_id'] ?? null,
                     ]);
-                    $this->backendTaskConfirm($order);
                 } else {
                     $commodities = $requestParams['commodities'];// 非转运 产品信息
                     $formData['packing_list_url'] = $packingListUrl;
@@ -522,6 +519,10 @@ class OutboundOrdersService
                     $formData['erp_order_id'] = $requestParams['erp_order_id'];
                     $order->createOrderFromData($commodities, $boxes, $formData, $isTransport);
                 }
+                // 创建订单成功后，事务提交之后，才执行创建确认订单异步任务
+                DB::afterCommit(function () use ($order) {
+                    $this->backendTaskConfirm($order);
+                });
                 return ['orderId' => $order->orderId];
             });
         }
@@ -540,18 +541,21 @@ class OutboundOrdersService
     {
         DB::transaction(function () use ($orderIds) {
             foreach ($orderIds as $orderId) {
-                $order = OutboundOrder::query()->where('orderId', $orderId)->first();
+                $order = OutboundOrder::query()->withTrashed()
+                    ->where('user_id', Auth::id())
+                    ->where('orderId', $orderId)
+                    ->first();
                 if (!$order) {
                     throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-not-exist', ['orderId' => $orderId]));
                 }
-
+                if ($order->deleted_at) {
+                    throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-already-deleted', ['orderId' => $orderId]));
+                }
                 if ($order->isPlatformOrder()) {
                     throw new ApiV3Exception(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
                 }
-                $orderToDelete = $order->order_type ==
-                OutboundOrder::TYPE_OUTBOUND_ORDER ? $order : BulkOutboundOrder::query()->where('orderId', $orderIds)->first();
-                if ($orderToDelete->canDelete()) {
-                    $orderToDelete->delete();
+                if ($order->canDelete()) {
+                    $order->delete();
                 } else {
                     throw new ApiV3Exception(Helper::trans('v3.outbound-orders.cancel.order-cannot-delete'));
                 }
@@ -582,80 +586,116 @@ class OutboundOrdersService
         if (!$order) {
             throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.order-not-found'));
         }
+
         $year = date('Y');
         $month = date('m');
+        $orderNeedsSave = false;  // 标记是否需要保存 order
 
+        // 处理标签图片
         if (isset($params['labelImageFileBase64'])) {
-            $extension = Helper::getBase64Extension($params['labelImageFileBase64']);
+            $imageExtension = Helper::getBase64Extension($params['labelImageFileBase64']);  // 改名避免冲突
             $filetype = ['jpg', 'jpeg', 'gif', 'bmp', 'png'];
-            $fileKey = '';
-            $type = '';
-            if ($extension == 'pdf') {
-                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
+
+            $labelMd5Suffix = '';
+            if ($order->isTransfer()) {
+                $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
+                if ($matchedBox) {
+                    // 获取 label_md5 后缀
+                    $labelInfo = $matchedBox->getLabelInfoForMd5();
+                    $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId . '-' . $matchedBox->id);
+                    $matchedBox->label_md5 = $labelMd5Suffix;
+                    $matchedBox->save();
+                }
+            } else {
+                if (OutboundOrder::TYPE_CUSTOMER_LABEL == $order->order_type || $order->isUserDefinedChannelOrder()) {
+                    $labelInfo = [
+                        'tracking_no' => $order->tracking_no,             // 追踪号
+                        'reference_1' => $order->reference_1,             // 参考号1
+                        'reference_2' => $order->reference_2,             // 参考号2
+                        'ref_no'      => $order->ref_no,                  // 只有 temu 创建的时候有值
+                        'items'       => $order->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+                    ];
+                } else {
+                    // 构造 label_md5
+                    $labelInfo = $order->getLabelInfoForMd5();
+                }
+                $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $order->orderId);
+                $order->label_md5 = $labelMd5Suffix;
+                $order->save();
+            }
+
+            if ($imageExtension == 'pdf') {
+                $fileKey = "label-of-pdfs/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
                 $type = 'application/pdf';
-            }
-            if (in_array($extension, $filetype)) {
-                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
-                $type = 'image/' . $extension;
-            }
-            if ($fileKey == '' || $type == '') {
+            } elseif (in_array($imageExtension, $filetype)) {
+                $fileKey = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '-' . $labelMd5Suffix . '.' . $imageExtension;
+                $type = 'image/' . $imageExtension;
+            } else {
                 throw new ApiV3Exception(Helper::trans('v3.outbound-orders.update-tracking.invalid-file-type'));
             }
+
+            // label 转存 Apiv3 v3接口上传 base64 格式的 label
             $labelImageUrl = Helper::uploadOss($params['labelImageFileBase64'], $fileKey, $type, true);
 
             if ($order->isTransfer()) {
                 $matchedBox = $order->boxes->where('tracking_no', $trackingNo)->first();
                 if ($matchedBox) {
+                    $matchedBox->labelChangeLogs()->create([
+                        'change_type'     => 'getlabel',
+                        'label_image_url' => $labelImageUrl,
+                        'label_md5'       => $matchedBox->label_md5,
+                    ]);
+
                     $matchedBox->label_image_url = $labelImageUrl;
                     $matchedBox->save();
                 }
             } else {
+                $order->labelChangeLogs()->create([
+                    'change_type'     => 'getlabel',
+                    'label_image_url' => $labelImageUrl,
+                    'label_md5'       => $order->label_md5,
+                ]);
+
                 $order->label_image_url = $labelImageUrl;
-                $order->save();
+                $orderNeedsSave = true;  // 标记需要保存
             }
         }
-        $packingSlipBase64 = $params['packingSlipFileBase64'] ?? null;//箱唛
-        $packingListBase64 = $params['packingListFileBase64'] ?? null;//装箱单
-        $invoiceBase64 = $params['invoiceFileBase64'] ?? null;//发票
-        $otherBase64 = $params['otherFileBase64'] ?? null;//其他
-        $packingSlipUrl = null;//箱唛 oss 地址 pdf
-        $packingListUrl = null;//装箱单 oss 地址 pdf
-        $invoiceUrl = null;//发票 oss 地址 pdf
-        $otherUrl = null;//其他 oss 地址 pdf
-        $year = date('Y');
-        $month = date('m');
+
+        // 处理文档上传
+        $packingSlipBase64 = $params['packingSlipFileBase64'] ?? null;
+        $packingListBase64 = $params['packingListFileBase64'] ?? null;
+        $invoiceBase64 = $params['invoiceFileBase64'] ?? null;
+        $otherBase64 = $params['otherFileBase64'] ?? null;
+
         $pdfType = 'application/pdf';
-        $extension = 'pdf';
+        $pdfExtension = 'pdf';  // 改名避免冲突
+
         if ($packingSlipBase64) {
-            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $packingSlipUrl = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+            $fileKey = "packing-slips/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->packing_slip_url = Helper::uploadOss($packingSlipBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($packingListBase64) {
-            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $packingListUrl = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+            $fileKey = "packing-lists/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->packing_list_url = Helper::uploadOss($packingListBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($invoiceBase64) {
-            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $invoiceUrl = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+            $fileKey = "invoices/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->invoice_url = Helper::uploadOss($invoiceBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
+
         if ($otherBase64) {
-            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $extension;
-            $otherUrl = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+            $fileKey = "others/{$year}/{$month}/" . Helper::createUuid() . $order->orderId . '.' . $pdfExtension;
+            $order->other_url = Helper::uploadOss($otherBase64, $fileKey, $pdfType, true);
+            $orderNeedsSave = true;
         }
-        if (isset($packingSlipUrl)) {//箱唛
-            $order->packing_slip_url = $packingSlipUrl;
-            $order->save();
-        }
-        if (isset($packingListUrl)) {//装箱单
-            $order->packing_list_url = $packingListUrl;
-            $order->save();
-        }
-        if (isset($invoiceUrl)) {//发票
-            $order->invoice_url = $invoiceUrl;
-            $order->save();
-        }
-        if (isset($otherUrl)) {//其他
-            $order->other_url = $otherUrl;
+
+        // 只在需要时保存一次
+        if ($orderNeedsSave) {
             $order->save();
         }
     }
@@ -682,7 +722,7 @@ class OutboundOrdersService
             $preCheck = $request->input('preCheck', true);
             // 跨页批量确认时按创建时间从早到晚的顺序处理
             $createAtOrder = 'asc';
-            list($query, $qParams) = $this->dealCommonQueries($request, $createAtOrder);
+            list($query) = $this->dealCommonQueries($request, $createAtOrder);
             // 限制批量跨页确认的最大订单数量为 $maxTargetsNum
             $query->limit($serviceClass::$maxTargetsNum);
             $query->setEagerLoads([]);
@@ -716,12 +756,7 @@ class OutboundOrdersService
                     if (SimpleRoughLock::isLockExists($typeLock)) {
                         continue;
                     }
-                    if ($order->isBulkOrder()) {
-                        $bulkOrder = BulkOutboundOrder::find($order->id);
-                        $bulkOrder->runEvent('confirm');
-                    } else {
-                        $order->runEvent('confirm');
-                    }
+                    $order->runEvent('confirm');
                     $confirmedOrderIds[] = $order->id;
                 } catch (LogicException) {
                     continue;// 投递前使用 SETNX 判断是否已处理，若存在则跳过

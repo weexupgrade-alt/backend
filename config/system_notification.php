@@ -3,6 +3,377 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => 'a0544ef7-8c00-4171-aa66-50710ae32592',
+        'title' => [
+            'cn' => '2026至美通报价更新',
+            'en' => '2026 Zipto Price Update',
+        ],
+        'content' => [
+            'cn' => '尊敬的客户：<br>
+您好！<br><br>
+
+至美通2026年报价已更新，并将于2026年1月15日起正式生效。请您留意新的报价表，如有疑问或需进一步了解，请随时联系销售。<br><br>
+
+其中变动请贵司查收：<br>
+1.整体仓储费略微上升。<br>
+2.平台自提操作费不变，仅增加续件费。<br>
+3.FEDEX代发运费不变，有效期至上半年。<br>
+4.小包代发的运费略微上涨。<br>
+5.包材费种类和费用有所变动。<br><br>
+
+感谢您一直以来对至美通的信任与支持',
+            'en' => 'Dear Valued Customer,<br>
+Greetings!<br><br>
+
+The 2026 pricing for Zipto has been updated and will officially take effect from January 15, 2026. Please take note of the new price list. If you have any questions or require further clarification, please feel free to contact our sales team.<br><br>
+
+Please review the following changes:<br>
+1. Overall storage fees have increased slightly.<br>
+2. Platform self-pickup handling fees remain unchanged, with only an additional charge for extra pieces.<br>
+3. FEDEX drop shipping rates remain unchanged, valid until the first half of the year.<br>
+4. Parcel drop shipping rates have increased slightly.<br>
+5. There have been changes in the types and costs of packaging materials.<br><br>
+
+Thank you for your continued trust and support in Zipto.',
+        ],
+        'end_at' => '2026-03-01',
+    ],
+    [
+        'uuid' => 'a84cdbf8-6883-426b-9b99-46d81700f2c6',
+        'title' => [
+            'cn' => '美国马丁·路德·金纪念日放假通知',
+            'en' => 'U.S. Martin Luther King Jr. Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国马丁·路德·金纪念日至美通美国海外仓放假安排为：当地时间1月19日周一（北京时间1月20日周二）放假一天，与周末连休。<br><br>
+
+放假期间，至美通美国海外仓暂停收发货。至美通国内办公室照常办公，其他地区海外仓正常收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年01月06日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse on Martin Luther King Jr. Day is as follows: Closed for one day on Monday, January 19 (local time) / Tuesday, January 20 (Beijing time), forming a long weekend with the adjacent weekend.<br><br>
+
+During the holiday, Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations. Zipto\'s domestic office will operate as usual, and other regional overseas warehouses will maintain normal receiving and shipping. Pickup schedules for various channels are subject to the actual arrangements of the respective channel providers.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+January 6, 2026',
+        ],
+        'end_at' => '2026-01-21',
+    ],
+    [
+        'uuid' => 'ac024f61-492d-428b-9d91-4bef3fc24bd9',
+        'title' => [
+            'cn' => '关于WMS系统财务功能板块更新的公告',
+            'en' => 'Announcement Regarding the Update of the Financial Function Module in the WMS System',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为提升您的充值体验，我司已对WMS系统财务功能板块进行优化升级。本次升级旨在为您提供更高效、便捷的服务，主要更新如下：<br><br>
+
+1.新增自助线下充值<br>
+您通过线下转账后，可自行在WMS系统内登记充值信息并上传凭证。<br>
+操作路径：【财务管理】→【在线充值】→【线下充值】。财务审核后即可直接入账，无需再经由客服人工登记。<br><br>
+
+2.优化开票申请流程<br>
+您可在【财务管理】→【充值记录】中，点击“已充值”、“待开票”状态的业务直接填写信息并申请开票，流程更加简化。<br><br>
+
+3.线上充值流程不变<br>
+您可继续按原流程操作线上充值。<br><br>
+
+如操作时遇到问题，请联系沟通群内客服。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月29日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+To enhance your recharge experience, we have optimized and upgraded the financial function module of the WMS system. This upgrade aims to provide you with more efficient and convenient services. The main updates are as follows:<br><br>
+
+1. New Self-Service Offline Recharge<br>
+After making an offline transfer, you can now independently register recharge information and upload proof within the WMS system.<br>
+Operation path: [Financial Management] → [Online Recharge] → [Offline Recharge]. After financial review, the funds will be directly credited to your account, eliminating the need for manual registration by customer service.<br><br>
+
+2. Optimized Invoice Application Process<br>
+You can now click on transactions with the status "Recharged" or "Invoice Pending" in [Financial Management] → [Recharge Records] to directly fill in information and apply for an invoice, making the process more streamlined.<br><br>
+
+3. Online Recharge Process Remains Unchanged<br>
+You may continue to follow the original process for online recharge.<br><br>
+
+If you encounter any issues during operation, please contact customer service in the communication group.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 29, 2025',
+        ],
+        'end_at' => '2026-02-28',
+    ],
+    [
+        'uuid' => '8da7b0db-53d5-4495-9692-d7846e872ee5',
+        'title' => [
+            'cn' => '至美通圣诞·元旦放假通知',
+            'en' => 'Zipto Christmas & New Year Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+岁末将至，辞旧迎新。感谢您在这一年对至美通的支持与信任，我们期待在新的一年里继续与您并肩前行，共谱新篇。<br><br>
+
+美国海外仓圣诞节 (Christmas)、元旦节 (New Year\'s Day) 放假安排：<br>
+圣诞节：美国时间12月25日周四（北京时间12月26日周五）放假1天。<br>
+元旦节：美国时间2026年1月1日周四（北京时间1月2日周五）放假1天。<br>
+放假期间，至美通美国海外仓暂停收发货。各渠道取件情况以渠道方实际安排为准。<br><br>
+
+中国公司元旦节 (New Year\'s Day) 放假安排：<br>
+北京时间2026年1月1日（周四）至3日（周六）放假调休，共3天。<br>
+1月4日（周日）上班。<br>
+放假期间，至美通深圳、长沙、宁波、上海、郑州等地的仓库暂停收货。客服团队白天正常值班（北京时间9：00-17：00）、晚班暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年12月09日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+As the year draws to a close, we bid farewell to the old and welcome the new. Thank you for your support and trust in Zipto throughout the year. We look forward to continuing our journey with you in the new year and writing new chapters together.<br><br>
+
+Holiday Schedule for US Overseas Warehouses (Christmas & New Year\'s Day):<br>
+Christmas: Closed for 1 day on Thursday, December 25th (US Time) / Friday, December 26th (Beijing Time).<br>
+New Year\'s Day: Closed for 1 day on Thursday, January 1st, 2026 (US Time) / Friday, January 2nd, 2026 (Beijing Time).<br>
+During the holidays, Zipto\'s US overseas warehouses will suspend receiving and shipping operations. Pickup schedules for various channels are subject to the actual arrangements of the respective carriers.<br><br>
+
+Holiday Schedule for Chinese Company (New Year\'s Day):<br>
+Closed for 3 days from Thursday, January 1st to Saturday, January 3rd, 2026 (Beijing Time), with adjusted working days.<br>
+Work resumes on Sunday, January 4th.<br>
+During the holidays, Zipto\'s warehouses in Shenzhen, Changsha, Ningbo, Shanghai, Zhengzhou, and other locations will suspend receiving goods. The customer service team will maintain normal daytime shifts (Beijing Time 9:00-17:00), while the night shift will be suspended.<br><br>
+
+Please plan your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+December 09, 2025',
+        ],
+        'end_at' => '2026-01-06',
+    ],
+    [
+        'uuid' => '6b9a8c50-1ae9-418d-b324-48f9d306c0c8',
+        'title' => [
+            'cn' => '美国感恩节放假通知',
+            'en' => 'U.S. Thanksgiving Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国感恩节至美通美国海外仓当地时间11月27日周四（北京时间11月28日周五）放假一天。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年11月11日',
+            'en' => 'Dear Zipto Client:<br><br>
+
+Zipto\'s U.S. overseas warehouse will be closed for one day on Thursday, November 27 (local time), which is Friday, November 28 (Beijing time), for the U.S. Thanksgiving holiday.<br><br>
+
+During the holiday:<br>
+Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations.<br>
+Zipto\'s domestic office will operate as usual, and overseas warehouses in other regions will continue normal receiving and shipping operations.<br><br>
+
+Please arrange your shipments in advance according to the holiday schedule.<br>
+If you have any questions regarding this, please contact your Zipto sales manager.<br>
+Thank you for your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+November 11, 2025',
+        ],
+        'end_at' => '2025-11-30',
+    ],
+    [
+        'uuid' => '2c12b77f-52c2-4dfa-9740-a87a3222b36e',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+         您好，FedEx渠道将于2025/9/29-2026/1/18期间加收旺季附加费。其中超长/超重/异形包裹加收$6；超大件包裹加收$65；超渠道包裹加收$550。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear Zipto Customer:  <br>
+          Greetings! FedEx will apply peak season surcharges from September 29, 2025, to January 18, 2026. The additional fees are as follows: $6 for oversized/overweight/irregular packages; $65 for oversized packages; and $550 for packages exceeding channel limits. Please be aware of these fee adjustments. For detailed pricing information, please contact your designated sales manager.  <br>
+          Wishing you success in your work and a pleasant life!',
+        ]
+    ],
+    [
+        'uuid' => '283b5d3f-c4cb-42e2-bcec-a72e6d024e50',
+        'title' => [
+            'cn' => '2025年旺季附加费通知',
+            'en' => '2025 Peak Season Surcharge Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br>
+          您好，ZIPTO-EXP/PLUS渠道将于2025/10/5-2026/1/18每单收取$0.45起的旺季附加费，DHL-EC-EXP/PLUS、DHL-EC-MAX渠道将于2025/10/1-2026/2/16每单收取$0.62起的旺季附加费。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
+         至美通祝您工作顺利、生活愉快！',
+            'en' => 'Dear ZIPTO Customer,  <br>
+          Greetings, the ZIPTO-EXP/PLUS channel will charge a peak season surcharge starting from $0.45 per order from 2025/10/5 to 2026/1/18, while the DHL-EC-EXP/PLUS and DHL-EC-MAX channels will charge a peak season surcharge starting from $0.62 per order from 2025/10/1 to 2026/2/16. Please be aware of the fee changes, and for specific charging details, you may consult the corresponding sales manager.  <br>
+          Wishing you a smooth work and a happy life!',
+        ]
+    ],
+    [
+        'uuid' => 'd7449bb4-35dc-4314-a1ab-38680e12e674',
+        'title' => [
+            'cn' => '关于优化货物出库包装方式的处理办法',
+            'en' => 'Regarding the Optimization of Outbound Packaging Methods',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+为进一步提升服务品质，优化仓库作业流程，提高整体发货效率。我司对货物出库时的包装方式做出如下优化调整，以下处理办法即日生效。<br><br>
+
+1.一单一件货物<br>
+若货物不具备密闭外包装，建议您做单选择袋子/纸箱包材。<br><br>
+
+2.一单多件货物<br>
+1）电商小包渠道发货（如USPS、DHL或UniUni等）：建议做单选择袋子包材。<br>
+2）UPS或FedEx渠道发货：建议做单选择纸箱包材。<br>
+3）大尺寸或重货物：建议您进行拆分发货。<br><br>
+
+即日起，客户未预先选择添加包材出库的订单，仓库将根据实际情况添加合适包材。建议您优先在国内出货前做好包装，如用袋子打包请记得裹紧四个角。<br><br>
+
+感谢您一直以来对我们工作的支持与理解。我们相信，通过此次包装方式的优化，可有效避免在运输途中产生的货物丢失或包装破损的情况,为您带来更加优质、高效的服务体验。<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年9月18日',
+            'en' => 'Dear Zipto Customer,<br><br>
+
+In order to further enhance service quality, optimize warehouse operations, and improve overall shipping efficiency, our company has made the following adjustments to the packaging methods for outbound goods. These measures are effective immediately.<br><br>
+
+1. Single Item per Order<br>
+If the item does not have a sealed outer package, it is recommended that you choose bag or cardboard box packaging materials when placing the order.<br><br>
+
+2. Multiple Items per Order<br>
+1) For small parcel e-commerce channels (such as USPS, DHL, or UniUni, etc.): it is recommended to choose bag packaging materials when placing the order.<br>
+2) For UPS or FedEx channels: it is recommended to choose cardboard box packaging materials when placing the order.<br>
+3) For large-sized or heavy items: it is recommended to split the shipment.<br><br>
+
+Effective immediately, for orders where customers have not pre-selected and added packaging materials, the warehouse will add appropriate packaging materials based on the actual situation. It is recommended that you prioritize packaging before domestic shipment. If using a bag for packaging, please remember to tightly wrap the four corners.<br><br>
+
+Thank you for your continued support and understanding of our work. We believe that through this optimization of packaging methods, we can effectively avoid issues such as lost items or damaged packaging during transportation, providing you with a more high-quality and efficient service experience.<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+September 18, 2025',
+        ]
+    ],
+    [
+        'uuid' => 'ddfaab1f-c5cb-47ef-a9fc-dc6fcb4ae08f',
+        'title' => [
+            'cn' => '至美通中秋国庆放假通知',
+            'en' => 'Zipto Mid-Autumn Festival and National Day Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+至美通中国公司中秋节、国庆节10月1日至10月8日放假调休，共8天。9月28日(星期日)、10月11日(星期六)上班。<br><br>
+
+放假期间：<br>
+至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br>
+客服周天放假，其他时间正常值班（北京时间9:00-17:00），晚班客服暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年09月17日',
+            'en' => 'Dear Zipto Customers,  <br><br>
+
+Zipto China will observe the Mid-Autumn Festival and National Day holiday from October 1 to October 8, with a total of 8 days off. Work will resume on September 28 (Sunday) and October 11 (Saturday).  <br><br>
+
+During the holiday:  <br>
+Zipto warehouses in Shenzhen, Changsha, Ningbo, Shanghai, and Zhengzhou will suspend receiving goods. Overseas warehouses will operate normally (local time Monday to Friday).  <br>
+Customer service will be off on Sunday, but available during other days (Beijing time 9:00-17:00). Evening shift customer service will be suspended.  <br><br>
+
+Please make necessary shipping arrangements in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br>
+Thank you for your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain <br>
+September 17, 2025',
+        ],
+        'end_at' => '2025-10-10',
+    ],
+    [
+        'uuid' => 'cd277218-eda6-4104-ad29-f8e697077e95',
+        'title' => [
+            'cn' => '美国劳动节海外仓放假通知',
+            'en' => 'Labor Day Holiday Notice for Overseas Warehouse',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+美国劳动节（Labor Day）至美通美国海外仓放假安排为：当地时间9月1日周一（北京时间9月2日周二）放假一天，与周末连休。<br><br>
+
+放假期间：<br>
+至美通美国海外仓暂停收发货。<br>
+至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2025年08月15日',
+            'en' => 'Dear Zipto Customers,  <br><br>
+
+The holiday schedule for Zipto\'s U.S. overseas warehouse during Labor Day is as follows: The warehouse will be closed for one day on Monday, September 1 (local time) / Tuesday, September 2 (Beijing time), connected with the weekend.  <br><br>
+
+During the holiday:  <br>
+- Zipto\'s U.S. overseas warehouse will suspend receiving and shipping operations.  <br>
+- Zipto\'s domestic office will operate as usual, and overseas warehouses in other regions will maintain normal receiving and shipping.  <br><br>
+
+Please plan your shipments in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br>
+We sincerely appreciate your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain <br>
+August 15, 2025',
+        ],
+        'end_at' => '2025-09-04',
+    ],
+    [
         'uuid' => '372c5789-f1e3-4b58-96ba-f859f481fc77',
         'title' => [
             'cn' => '2025年9月1日起关于仓库存储政策及入库要求调整的重要通知',
@@ -18,7 +389,7 @@ return [
 顺祝商祺！',
             'en' => 'Dear Valued Customer:<br><br>
 
-Thank you for your long-term trust and support in ZMT Overseas Warehouse Services! In preparation for the upcoming peak season and to continuously improve overall operational efficiency and service quality, we will be making adjustments to some of our fee policies to provide you with a more stable and efficient service experience. The specific changes and their effective dates are as follows for your reference:  <br><br>
+Thank you for your long-term trust and support in Zipto Overseas Warehouse Services! In preparation for the upcoming peak season and to continuously improve overall operational efficiency and service quality, we will be making adjustments to some of our fee policies to provide you with a more stable and efficient service experience. The specific changes and their effective dates are as follows for your reference:  <br><br>
 
 Effective September 1, 2025:  <br>
 - Adjustment to the free storage period. The free storage period for standard items will be 1 month for non-IL1 warehouses and 2 months for IL1 warehouses (previously 3 months).  <br>
@@ -28,7 +399,7 @@ Once again, we sincerely appreciate your understanding, support, and cooperation
 
 Best regards!',
         ],
-        'end_at' => '2025-10-02',
+        'end_at' => '2026-01-31',
     ],
     [
         'uuid' => '33ed6215-5ea4-4c5e-b9a4-2f5184a88552',
@@ -38,22 +409,22 @@ Best regards!',
         ],
         'content' => [
             'cn' => '尊敬的至美通客户： <br><br>
- 
+
 收到美国邮政通知，美国邮政渠道接口将于北京时间2025年08月11日22:00至23:00进行维护。如遇特殊情况时间有调整将另行通知。<br><br>
- 
+
 接口维护期间，将无法获取ZIPTO_EXP至美通快速小包和ZIPTO_EXP_PLUS至美通快速大包渠道单号（即无法成功确认对应渠道订单）。使用ERP做单的客户请暂停对应渠道的订单提交，直至维护结束。 <br><br>
- 
+
 请各位客户提前做好相关工作安排。如给您带来不便，敬请谅解。 <br><br>
- 
+
 若贵司对此有任何疑问，请联系您的至美通销售经理。 <br><br>
- 
+
 衷心感谢您的理解与支持！ <br><br>
- 
+
 顺颂商祺 <br><br>
- 
+
 至美通供应链 <br>
 2025年08月04日',
-            'en' => 'Dear Zipto Customer,  
+            'en' => 'Dear Zipto Customer,
 
 We have received notification from USPS that their interface will undergo maintenance from 22:00 to 23:00 (Beijing Time) on August 11, 2025. If there are any adjustments due to special circumstances, we will provide further updates accordingly.  <br><br>
 
@@ -72,76 +443,6 @@ August 4, 2025',
         ],
         'start_at' => '2025-08-04',
         'end_at' => '2025-08-12',
-    ],
-    [
-        'uuid' => '35c4437d-1a06-4a22-99fb-2ae6095fc15c',
-        'title' => [
-            'cn' => '至美通WMS系统停机更新通知',
-            'en' => 'Notification of WMS System Shutdown and Update',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-为了提升系统性能，更好地为广大客户服务，我司将于北京时间2025年07月20日21:00至2025年07月20日23:00进行WMS系统例行停机维护。<br><br>
-
-至美通WMS系统维护期间，将无法访问服务器，API数据传输将暂停。使用ERP做单的客户应暂停订单提交，直至维护结束。<br><br>
-
-请各司提前做好相关工作安排。如给您带来不便，敬请谅解。衷心感谢您的理解与支持。<br><br>
-
-至美通供应链<br>
-2025年07月15日',
-            'en' => 'Dear Zipto Customers:<br><br>
-
-In order to enhance system performance and better serve our customers, our company will conduct routine maintenance shutdown for the WMS system from 21:00 to 23:00 on July 20, 2025, Beijing time.<br><br>
-
-During the maintenance period of the Zipto WMS system, server access will be unavailable, and API data transmission will be suspended. Customers using ERP for order processing should suspend order submissions until the maintenance is completed.<br><br>
-
-Please make relevant work arrangements in advance. We apologize for any inconvenience caused and sincerely appreciate your understanding and support.<br><br>
-
-Zipto Supply Chain<br>
-July 15, 2025',
-        ],
-        'end_at' => '2025-07-22',
-    ],
-    [
-        'uuid' => 'cc0fd17c-c2f4-4ea7-a669-ebe8f50a914e',
-        'title' => [
-            'cn' => '美国独立日海外仓放假通知',
-            'en' => 'Notice of Overseas Warehouse Closure for Independence Day',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-美国独立日（Independence Day）至美通美国海外仓放假安排为：当地时间7月4日周五（北京时间7月5日周六）放假一天，与周末连休。<br><br>
-
-放假期间：<br>
-至美通美国海外仓暂停收发货。<br>
-至美通国内办公室照常办公，其他地区海外仓正常收发货。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
- 
-顺颂商祺<br>
-至美通供应链<br>
-2025年06月25日',
-            'en' => 'Dear Zipto Customer:<br><br>
-
-The holiday arrangement for Zipto US overseas warehouse on Independence Day is as follows: the warehouse will be closed for one day on Friday, July 4th local time (Saturday, July 5th Beijing time), and will be closed in conjunction with the weekend.<br><br>
-
-During the holiday:<br>
-Zipto US overseas warehouse will suspend receiving and shipping.<br>
-Zipto domestic office will operate as usual, and overseas warehouses in other regions will continue to receive and ship normally.<br><br>
-
-Please make your shipping arrangements in advance according to the holiday schedule.<br>
-If your company has any questions about this, please contact your Zipto sales manager.<br>
-We sincerely thank you for your understanding and support!<br><br>
-
-Best regards,<br>
-Zipto Supply Chain<br>
-June 25, 2025',
-        ],
-        'end_at' => '2025-07-07',
     ],
     [
         'uuid' => '83a7083e-d338-4c36-91bf-a569a2f69ff9',
@@ -170,171 +471,6 @@ June 25, 2025',
         'end_at' => '2025-07-03',
     ],
     [
-        'uuid' => 'ab6069ea-4db4-439a-887e-37ebbba444f9',
-        'title' => [
-            'cn' => '至美通端午节放假通知',
-            'en' => 'Zipto Dragon Boat Festival Holiday Notice',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-至美通中国公司端午节放假安排为：5月31日至6月2日放假，共3天。<br><br>
-
-放假期间：<br>
-至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；至美通各海外仓库将正常发货（当地时间周一至周五）。<br>
-客服周日（6月1日）放假，其他时间正常值班（北京时间9:00-17:00） ，晚班客服暂停。<br><br>
-
-请您根据放假时间提前做好发货安排。<br>
-若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
-衷心感谢您的理解与支持！<br><br>
-
-顺颂商祺<br>
-至美通供应链<br>
-2025年05月13日',
-            'en' => 'Dear Valued Customer,<br/><br/>
-Zipto Logistics China will observe the Dragon Boat Festival holiday from May 31 to June 2, 2025 (3 days in total).<br/><br/>
-During the holiday period:<br/>
-Warehouse operations (receiving) will be suspended in Shenzhen, Changsha, Ningbo, Shanghai, and Zhengzhou.<br/>
-Overseas warehouses will operate as usual (local time Mon-Fri) for outbound shipments.<br/>
-Customer service hours:<br/>
-Closed on Sunday, June 1<br/>
-Available from 9:00 AM to 5:00 PM (Beijing Time) on other days (evening shifts suspended).<br/><br/>
-Please schedule your shipments accordingly. Should you have any questions, kindly contact your Zipto Logistics sales manager.<br/><br/>
-We sincerely appreciate your understanding and support.<br/><br/>
-Best Regards,<br/>
-Zipto Supply Chain<br/>
-May 13, 2025',
-        ],
-        'end_at' => '2025-06-04',
-    ],
-    [
-        'uuid' => '5cfc09ef-35a7-45d1-a2a9-e4107b803e9c',
-        'title' => [
-            'cn' => 'UPS、FedEx旺季附加费变动通知',
-            'en' => 'UPS and FedEx Peak Season Surcharge Adjustment Notice',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br>
-         您好，2024年UPS、FedEx渠道的高峰期旺季附加费将于<b>2024.11.24、2024.12.29</b>两个时间节点再次进行更新（替代上一期旺季附加费），并于<b>2025.1.19</b>停止收取。请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
-         <i>非高峰期的旺季附加费报价请等待进一步通知。</i><br>
-         至美通祝您工作顺利、生活愉快！',
-            'en' => 'Dear Valued Customer,<br/><br/>  
-UPS and FedEx peak season surcharges will be updated on <b>November 24, 2024</b> and <b>December 29, 2024</b> (replacing the previous surcharge schedule), and will end on <b>January 19, 2025</b>. Please stay informed about these rate changes. For detailed pricing information, please consult your Zipto Logistics sales manager.<br/><br/>  
-<i>Off-peak season surcharge rates will be announced at a later date.</i><br/><br/>  
-Best wishes from Zipto Supply Chain for your work and life!'
-        ],
-    ],
-    [
-        'uuid' => 'eb2e92e2-18ba-4d11-8b56-a893af7e799c',
-        'title' => [
-            'cn' => '至美通2024年UPS、FedEx旺季附加费变更通知',
-            'en' => 'Zipto 2024 UPS and FedEx Peak Season Surcharge Update Notice'
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br>
-您好，2024年UPS、FedEx渠道开始加收旺季附加费（替代之前的附加费），请注意费用变动，具体收费详情可咨询对应的销售经理。<br>
-后续旺季附加费报价请等待进一步通知。<br>
-至美通祝您工作顺利、生活愉快！<br><br>',
-            'en' => 'Dear Valued Customer,<br/><br/>
-UPS and FedEx channels have begun implementing peak season surcharges (replacing previous surcharges). Please be aware of these rate changes. For detailed pricing information, please consult your Zipto Logistics sales manager.<br/><br/>
-Updated peak season surcharge rates will be announced in subsequent notices.<br/><br/>
-Best wishes from Zipto Supply Chain for your work and life!',
-        ],
-    ],
-    [
-        'uuid' => '2a5b82b4-2920-4b36-8664-6ac3c2e4fff4',
-        'title' => [
-            'cn' => '至美通芝加哥一号仓库收件地址更新通知',
-            'en' => 'Zipto Chicago Warehouse #1 Shipping Address Update Notice',
-        ],
-        'content' => [
-            'cn' => '至美通芝加哥一号仓库收件地址更新通知<br><br>
-
-                尊敬的至美通客户： <br><br>
-
-                感谢您长期以来对至美通海外仓的支持与信任！因仓库收货需要，芝加哥一号仓（系统代码US-IL1）的收件人和收件地址正式更新。新收件地址如下：<br><br>
-
-                收件人：ZIPTO+客户ID<br>
-                地址1：1111 W 35th St<br>
-                地址2：Dock 21<br>
-                城市：Chicago<br>
-                州：IL<br>
-                邮编：60609<br>
-                联系电话：+01（773）940-2691<br><br>
-
-                请注意：即日起请使用最新收件人和收件地址发送货物。 <br><br>
-
-                需要了解更加详细的信息请咨询您的至美通销售经理。 <br><br>
-
-                顺颂商祺 <br><br>
-
-                至美通供应链 <br>
-                2024年03月27日 ',
-            'en' => "Zipto Logistics Chicago Warehouse Address Update Notice<br><br>
-Dear Valued Customer,<br><br>
-Thank you for your continued support and trust in Zipto's overseas warehouse services! Due to operational requirements, the recipient name and address for Chicago Warehouse No.1 (System Code: US-IL1) have been officially updated. The new shipping address is as follows:<br><br>
-Recipient: ZIPTO + Customer ID<br>
-Address Line 1: 1111 W 35th St<br> 
-Address Line 2: Dock 21<br>
-City: Chicago<br>
-State: IL<br>
-ZIP Code: 60609<br>
-Contact Number: +01 (773) 940-2691<br><br>
-Please note: Please use the updated recipient and address for all shipments effective immediately.<br><br>
-For more detailed information, please consult your Zipto Supply Chain sales manager.<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br>
-March 27, 2024",
-        ],
-    ],
-    [
-        'uuid' => 'c19122c7-be45-4ae6-a39a-05cfed7ff910',
-        'title' => [
-            'cn' => 'UPS、FedEx补收异形件附加费通知',
-            'en' => 'UPS and FedEx Additional Handling Surcharge Notice for Non-Standard Packages',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br>
-                您好，2023年UPS、FedEx账单中开始对部分订单补扣异形件附加费，具体收费详情可联系对应的业务经理咨询。<br>
-                为降低异形件附加费产生的风险，请贵司在国内头程发货前注意外包装方式，避免使用圆柱形等不规则包装；同时尾程一票多件订单下单时可选择添加纸箱包装。<br>
-                至美通祝您工作顺利、生活愉快！',
-            'en' => 'Dear Valued Customer,<br><br>
-Please be informed that UPS and FedEx have begun retroactively applying non-standard package surcharges to certain shipments in 2023 billing statements. For detailed pricing information, please contact your designated Zipto account manager.<br><br>
-To minimize non-standard package surcharges, we recommend:<br>
-1. Optimizing packaging methods before domestic origin shipment - please avoid cylindrical or irregularly shaped packages<br>
-2. When shipping multiple packages under single tracking number, consider adding carton packaging services<br><br>
-Best wishes from Zipto Supply Chain for your work and life!',
-        ],
-    ],
-    [
-        'uuid' => 'e1b64e4c-7360-4f5c-961f-23f9ef1cfc30',
-        'title' => [
-            'cn' => '暂停提交CEVA订单及发货通知',
-            'en' => 'Temporary Suspension Notice for CEVA Order Submission and Shipments',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-                因CEVA物流系统出现技术故障，为确保我司客户的货物安全，请您从即日起暂停提交该渠道（渠道代码：ZIPTO_HD_LTL）订单，该渠道恢复时间另行通知。<br><br>
-
-                若贵司有CEVA发货需求，请联系您的至美通销售经理进行渠道切换。<br><br>
-
-                如给您带来不便，敬请谅解。衷心感谢您的理解与支持。<br><br>
-
-                顺颂商祺<br><br>
-
-                至美通供应链<br>
-                2023年10月27日',
-            'en' => "Dear Valued Customer,<br><br>
-Due to technical issues in the CEVA logistics system, to ensure the safety of our customers' shipments, please immediately suspend all orders for this channel (Channel Code: ZIPTO_HD_LTL) until further notice.<br><br>
-If you have urgent CEVA shipping requirements, please contact your designated Zipto sales manager to arrange alternative shipping channels.<br><br>
-We sincerely apologize for any inconvenience caused and greatly appreciate your understanding and continued support.<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br>
-October 27, 2023",
-        ],
-    ],
-    [
         'uuid' => '963bd70f-b293-4585-814a-39c535191aea',
         'title' => [
             'cn' => '纯电池产品不可使用至美通退件Label公告',
@@ -361,139 +497,6 @@ Thank you for your understanding and cooperation.<br><br>
 Best regards,<br><br>
 Zipto Supply Chain<br>
 October 26, 2023',
-        ],
-    ],
-    [
-        'uuid' => '3bd2a694-1947-4ed0-8cb8-a5df67e246c7',
-        'title' => [
-            'cn' => '至美通加拿大仓WMS系统正式上线加币计费通知',
-            'en' => 'Official Announcement: Zipto Canada Warehouse WMS System Launches CAD Billing Functionality',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-                感谢您对至美通长期以来的支持！至美通加拿大仓WMS系统正式上线加币计费，系统仓库代码为"CA-ON1"。加拿大仓采用加币计费，请贵司提供水单充值时说明入账币种。账户里美元余额和加币余额独立扣费，不同币种余额无法相互转换。请悉知。<br><br>
-
-                顺颂商祺<br><br>
-
-                至美通供应链<br>
-                2023年09月12日',
-            'en' => "Dear Valued Zipto Customer,<br><br>
-We sincerely appreciate your continued support! We're pleased to announce our Canadian warehouse (Warehouse Code: 'CA-ON1') now officially supports CAD billing in our WMS system. Important notes:<br>
-1. For CAD account top-ups, please specify currency in your payment slip<br>
-2. USD and CAD balances are maintained separately<br>
-3. Currency conversion between balances is not supported<br><br>
-Thank you for your attention to these updates.<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br>
-September 12, 2023",
-        ],
-    ],
-    [
-        'uuid' => '4141c1d6-31bc-4796-9731-a1a8977a8311',
-        'title' => [
-            'cn' => '加拿大仓头程一箱多件开箱清点费收取通知',
-            'en' => 'Notice Regarding Implementation of Unpacking & Counting Fee for Multi-Item Shipments at Canada Warehouse',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户：<br><br>
-
-                感谢您对至美通长期以来的支持！因加拿大人工成本的持续上涨，加拿大仓（ON1仓）旺季对于一件代发与平台自提业务的一箱多件的头程开箱清点操作将加收0.3加币/件的清点费。收费开始时间为北京时间2023年9月10日之后到达仓库的一箱多件的头程。结束时间为北京时间2023年12月31日。<br><br>
-
-                需要了解更加详细的收费信息请咨询您的销售经理。<br><br>
-
-                顺颂商祺<br><br>
-
-                至美通供应链<br>
-                2023年09月05日',
-            'en' => 'Dear Valued Zipto Customer,<br><br>
-We sincerely appreciate your continued partnership! Due to rising labor costs in Canada, our ON1 warehouse will implement a seasonal handling fee for multi-item consolidation shipments:<br>
-• Fee: CAD 0.30 per item for inspection/counting<br>
-• Effective: Shipments arriving after September 10, 2023 (Beijing Time)<br>
-• Through: December 31, 2023 (Beijing Time)<br><br>
-For detailed information, please contact your account manager.<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br>
-September 5, 2023',
-        ],
-    ],
-    [
-        'uuid' => '9d0a85b8-fd13-434e-9e73-13cc4d6726b4',
-        'title' => [
-            'cn' => '业务名称“三方面单”改为“平台自提”通知',
-            'en' => "Official Notice: Business Term Update - 'Tripartite Waybill' to be Renamed as 'Platform Self-Pickup",
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通客户： <br><br>感谢您对至美通长期以来的支持！为了持续提供优质稳定的服务，我司对由平台提供物流面单进行发货的业务名称（例如Wayfair、Homedepot、Overstock平台发货模式）进行了必要的调整。<br><br>从即日起业务名称“三方面单”统一改为“平台自提”。系统内创建大宗订单出库渠道“三方面单（上传）”改为“平台自提（上传）”，“三方面单（直连）”改为“平台自提（直连）”。请在创建系统订单和查询报价表报价时注意所选择的业务名称。<br><br>顺颂商祺<br><br>至美通供应链<br>2023年07月12日',
-            'en' => 'Dear Valued Zipto Customer,<br><br>
-Thank you for your continued support! To ensure consistent service quality, we' . "'" . 're standardizing the terminology for platform-labeled shipments (e.g. Wayfair, Homedepot, Overstock fulfillment models):<br><br>
-Effective immediately:<br><br>
-"Third-party Label" renamed to "Platform Self-Pickup"<br><br>
-System updates:<br><br>
-"Third-party Label (Upload)" → "Platform Self-Pickup (Upload)"<br><br>
-"Third-party Label (API)" → "Platform Self-Pickup (API)"<br><br>
-Please select the correct service name when creating orders or checking rate sheets.<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br><br>
-July 12, 2023',
-        ],
-    ],
-    [
-        'uuid' => '86baa46b-0482-4657-bcea-1ce5278daca9',
-        'title' => [
-            'cn' => '2023价格表调整通知',
-            'en' => 'Notice of 2023 Pricing Schedule Adjustment',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通海外仓用户：<br><br>感谢您对至美通长期以来的支持！为了持续提供优质稳定的服务，我们对报价表进行了必要的调整。2023年1月1日（北京时间）起，您可以联系您的专属销售经理获取最新的报价文件，新价格表将于2023年1月5日（北京时间）正式生效。<br><br>顺颂商祺<br><br>至美通供应链<br><br>2023年1月1日',
-            'en' => "Dear Valued Zipto Overseas Warehouse Customer,<br><br>
-We sincerely appreciate your continued support! To maintain our high-quality service standards, we've implemented necessary adjustments to our pricing structure.<br><br> 
-Key Updates:<br><br>
-Effective January 5, 2023 (Beijing Time)<br><br>
-Please contact your dedicated account manager for the updated rate sheet<br><br>
-New pricing will take effect on January 5, 2023 (Beijing Time)<br><br>
-Best regards,<br><br>
-Zipto Supply Chain<br><br>
-January 1, 2023",
-        ],
-    ],
-    [
-        'uuid' => '9b1a6e2b-41b3-4ae5-afab-1a6136b81bf8',
-        'title' => [
-            'cn' => '至美通海外仓 2022-2023 年旺季附加费征收通知书',
-            'en' => 'Zipto Overseas Warehouse 2022-2023 Peak Season Surcharge Notification',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通海外仓用户：<br><br>根据 UPS 和FedEx 公司的通知，UPS GROUND 和FedEx GROUND（地面服务） 渠道将继续收取旺季附加费，本次旺季附加费替代原先收取的旺季附加费，两者不叠加。旺季附加费和正常的附加费叠加收取。收费标准如下。<br><br>①UPS/FedEx 特殊包裹旺季附加费$4.10，收费开始时间2023.1.18，当包裹属于超长，超重，或者异常包装时加收。<br>超长：包裹最长边≥ 121cm且≤243CM，或第二长边＞ 76cm，或【长+2*（宽+高）】≥266cm；<br>超重：包裹实重＞22500G；<br>异形包装：使用木质或者金属包装，圆柱形、L 型等不规则形状，编织袋、木板箱等特殊包装材料以及其他被物流商判定为不符合包装要求的货物。<br><br>②UPS/FedEx 超限旺季附加费$47.00，收费开始时间2023.1.18，当包裹尺寸属于 330<（长+2*（宽+高））＜419cm时，或最长边＞243cm 时加收。<br><br>收取截止时间待定，具体由渠道方通知。至美通对给您造成的不便深表歉意。如对此次变动有任何疑问，请随时联系您专属的销售经理，至美通将为您竭诚服务。<br><br>顺颂商祺<br><br>至美通供应链<br>2023 年 1 月 1 日',
-            'en' => 'Dear Valued Zipto Overseas Warehouse Customer:<br/><br/>
-Per UPS and FedEx updates, UPS GROUND and FedEx GROUND services will continue charging peak season surcharges. These new surcharges will replace (not stack with) previous peak surcharges, but will be applied alongside regular fees. Details below.<br/><br/>
-① Special Handling Peak Surcharge: $4.10 (Effective 2023.1.18)<br/>
-Applies when packages are:<br/>
-- Oversized: Longest side ≥121cm & ≤243CM, OR second side >76cm, OR [Length+2*(Width+Height)] ≥266cm;<br/>
-- Overweight: >22.5kg;<br/>
-- Non-standard: Wooden/metal packaging, cylindrical/L-shaped items, mesh bags/crates, etc.<br/><br/>
-② Over Maximum Limits Peak Surcharge: $47.00 (Effective 2023.1.18)<br/>
-When: 330cm < (L+2*(W+H)) <419cm OR longest side >243cm<br/><br/>
-End date TBD per carrier notice. We sincerely apologize for any inconvenience.<br/><br/>
-Best regards,<br/><br/>
-Zipto Supply Chain<br/>
-January 1, 2023',
-        ],
-    ],
-    [
-        'uuid' => 'e5aeeb1c-8c3f-4dfc-8254-272b55e4f825',
-        'title' => [
-            'cn' => '卡车/货柜送仓规则',
-            'en' => 'Zipto Truck/Container Delivery Rules',
-        ],
-        'content' => [
-            'cn' => '尊敬的至美通海外仓用户：<br><br>请按照《ZIPTO海外仓预约邮件》指引文本中的注意事项进行提柜/送仓预约，以获得最佳的服务体验。预约文本可联系客户群内客服查阅。<br>如果没有遵循注意事项及时预约导致无法提/送柜（例如仓库无预约不能入仓），或者产生其他费用（例如未及时通知提柜产生滞箱费），我司将不予承担。<br><br>顺颂商祺<br><br>至美通供应链<br>2023 年 1 月 1 日',
-            'en' => 'Dear Valued Zipto Overseas Warehouse Customer:<br/><br/>
-Please schedule container pickup/delivery according to the guidelines in《ZIPTO Warehouse Appointment Email》for optimal service. Contact customer service in your dedicated chat group for the instruction template.<br/><br/>
-Failure to make timely appointments per guidelines (e.g. arriving at warehouse without appointment) or resulting charges (e.g. demurrage from unannounced pickups) will not be covered by our company.<br/><br/>
-Best regards,<br/><br/>
-Zipto Supply Chain<br/>
-January 1, 2023',
         ],
     ]
 ];

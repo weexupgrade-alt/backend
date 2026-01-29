@@ -57,8 +57,8 @@ class OutboundOrderInfoPush implements ShouldQueue
         if ($this->batchUuidAndUsers) {
             Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
         }
-        // 加强校验：大宗订单不推送
-        if ($this->outboundOrder->isBulkOrder()) {
+        // 加强校验：只有一件代发才推送
+        if (!$this->outboundOrder->isSmallOrder()) {
             return;
         }
 
@@ -88,7 +88,13 @@ class OutboundOrderInfoPush implements ShouldQueue
             'packageHeight' => $this->outboundOrder->height,
             'packageWeight' => $this->outboundOrder->weight,
             // 'orderStatus' => $temuBatchOrder->status,
-            'skuInfoList' => collect($temuOrderList->split_order_list)->flatMap(fn ($items) => $items)->toArray(),
+            // 25-11-27 改动，整理skuInfoList返回结构
+//            'skuInfoList' => collect($temuOrderList->split_order_list)->flatMap(fn ($items) => $items)->toArray(),
+            'skuInfoList' => collect($temuOrderList->split_order_list)->flatten(1)->map(fn ($item) => [
+                'orderSn' => $item['orderSn'],
+                'cwSkuCode' => $item['cwSkuCode'],
+                'quantity' => $item['qty'],
+            ])->all(),
         ];
 
         $uri = config('temu.common_uri.outbound-order-info-push');

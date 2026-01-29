@@ -8,8 +8,11 @@ use App\Http\Requests\Home\UserStatements\GetUserStatementsRequest;
 use App\Http\Requests\Home\UserStatements\UserStatementsBillRequest;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\User\ClientUserStatementsExcelWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -23,11 +26,15 @@ class UserStatementsController extends BaseController
         $statementId    = $request->input('statementId');
         $orderId        = $request->input('orderId');
         $direction      = $request->input('direction');
-        $queryDateRange = $request->input('queryDateRange');
         $exportExcel    = $request->input('exportExcel', false);
         $page           = $request->input('page', 1);
         $perPage        = $request->input('perPage', 50);
         $currency       = $request->input('currency');
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['statementId', 'orderId'], []);
+
+        $operation_type       = $request->input('operation_type');
 
         $query = [
             'user_id'   => Auth::user()->id,
@@ -39,14 +46,21 @@ class UserStatementsController extends BaseController
         $orderId        && $query['order_id']       = $orderId;
         $direction      && $query['direction']      = $direction;
         $currency       && $query['currency']       = $currency;
-        if ($queryDateRange) {
-            [$createdFrom, $createdTo] = explode(' - ', $queryDateRange);
+        $operation_type       && $query['operation_type']       = $operation_type;
 
-            $query['created_from']  = date('Y-m-d H:i:s', (int)$createdFrom);
-            $query['created_to']    = date('Y-m-d H:i:s', (int)$createdTo);
+        if ($exportExcel) {
+            if ($exportFrom && $exportTo) {
+                $query['created_from'] = $exportFrom->format('Y-m-d H:i:s');
+                $query['created_to'] = $exportTo->format('Y-m-d H:i:s');
+            }
+        } elseif ($shouldApply && $indexFrom && $indexTo) {
+            $query['created_from'] = $indexFrom->format('Y-m-d H:i:s');
+            $query['created_to'] = $indexTo->format('Y-m-d H:i:s');
         }
 
         if ($exportExcel) {
+            // 扣费期间不允许导出用户流水
+            SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
             $startTime = date('Y-m-d H:i:s', time());
             $fileName = $query['user_id'];
             foreach ($query as $k => $v) {
@@ -55,10 +69,13 @@ class UserStatementsController extends BaseController
                 }
             }
 //            $fileName .= '-statements.csv';
+            /** @var UserPanelService $service */
             $service = app('user_panel');
-            $res = $service->statementsExport($query);
+            // 获取请求用户面板的加工参数，用于异步服务使用
+            $queryUser = ['query' => $query];
+            $service->beforeRequestParamsHandle('POST', $queryUser, "CLIENT", false);
             try {
-                $dataRedis['list'] = $res;
+                $dataRedis['query'] = $queryUser;
                 $makeData = ClientUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),

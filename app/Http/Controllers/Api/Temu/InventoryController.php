@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Temu;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\Http\Requests\Temu\InventoryController\InventoryChangeListRequest;
 use App\Http\Requests\Temu\InventoryController\InventoryListRequest;
 use App\InboundOrder;
@@ -35,7 +36,7 @@ class InventoryController extends TemuController
             $inStock = Commodity::whereIn('SKU', $cwSkuCodeList)
                 ->where('user_id', $userId)
                 ->with([
-                    'warehouses' => fn (Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count']) /** @phpstan-ignore-line */
+                    'warehouses' => fn(Relation $query) => $query->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())->select(['commodity_id', 'warehouse_id', 'total_mounted_count', 'sorting_count'])/** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'SKU'])
                 ->get();
@@ -48,7 +49,7 @@ class InventoryController extends TemuController
                 ->whereIn('state', InboundOrder::userShippingState())
                 ->whereIn('warehouse_id', TemuTools::getConfigWarehouseIds())
                 ->with([
-                    'items' => fn (Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id']) /** @phpstan-ignore-line */
+                    'items' => fn(Relation $query) => $query->whereIn('commodity_id', $commodityIds)->select(['count', 'box_id', 'commodity_id'])/** @phpstan-ignore-line */
                 ])
                 ->select(['id', 'trackingNumber', 'warehouse_id'])
                 ->get();
@@ -125,7 +126,7 @@ class InventoryController extends TemuController
                 ->toArray();
 
             // 查询字段
-            $fields = ['id', 'commodity_id', 'meta', 'warehouse_id', 'user_id', 'change_method', 'created_at', 'remark', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity'];
+            $fields = ['id', 'commodity_id', 'meta', 'warehouse_id', 'user_id', 'change_method', 'created_at', 'remark', 'add_quantity', 'deduce_quantity', 'before_quantity', 'after_quantity', 'order_id', 'order_type'];
 
             $totalCount = WarehouseInventoryLog::query()
                 ->where(['warehouse_id' => $warehouseId, 'user_id' => $userId])

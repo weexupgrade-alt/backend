@@ -2,7 +2,6 @@
 
 namespace Tests\Unit\Services;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\InboundOrder;
@@ -16,28 +15,25 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
-use Tests\TestCase;
+use Tests\UnitTestCase;
 use Tests\Traits\MockData;
 
-class UserPanelServiceTest extends TestCase
+// @codingStandardsIgnoreStart
+class UserPanelServiceTest extends UnitTestCase
 {
     use WithFaker;
-    use RefreshDatabase;
     use MockData;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
     }
 
     public function mockUserServiceWithResponse($response = null)
@@ -847,13 +843,13 @@ class UserPanelServiceTest extends TestCase
         $outboundOrder = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_OUTBOUND_ORDER, UserPanelService::getDiscountTypeMap($outboundOrder));
         // 三方上传
-        $customerLabel = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
+        $customerLabel = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_CUSTOMER_LABEL, UserPanelService::getDiscountTypeMap($customerLabel));
         // 三方直连
-        $billToThird = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
+        $billToThird = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_BILL_TO_THIRD]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_BILL_TO_THIRD, UserPanelService::getDiscountTypeMap($billToThird));
         // 批量转运
-        $transfer = factory(BulkOutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
+        $transfer = factory(OutboundOrder::class)->create(['order_type' => OutboundOrder::TYPE_TRANSFER]);
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_TRANSFER, UserPanelService::getDiscountTypeMap($transfer));
         // 退件
         $returnOrder = factory(ReturnOrder::class)->create();
@@ -893,4 +889,30 @@ class UserPanelServiceTest extends TestCase
         $entry = factory(InboundOrder::class)->create();
         $this->assertEquals(UserPanelService::DISCOUNT_TYPE_DEFAULT, UserPanelService::getDiscountTypeMap($entry));
     }
+
+        /**
+     * 测试转换空数组到hash
+     * @group user-panel
+     * @test
+     * @return void
+     */
+    public function testConvertArrayToHash(): void
+    {
+        $data = ['data' => []];
+        $ret = UserPanelService::convertDataConfigArrayToHash($data);
+        $this->assertStringContainsString('{"data":[]}', json_encode($ret));
+
+        $data1 = ['data' => [['config' => [],'config_draft' => ['value' => 1]]]];
+        $ret1 = UserPanelService::convertDataConfigArrayToHash($data1);
+        $this->assertStringContainsString('{"data":[{"config":{},"config_draft":{"value":1}}]}', json_encode($ret1));
+
+        $data2 = ['data' => [['config' => ['value' => 2],'config_draft' => []]]];
+        $ret2 = UserPanelService::convertDataConfigArrayToHash($data2);
+        $this->assertStringContainsString('{"data":[{"config":{"value":2},"config_draft":{}}]}', json_encode($ret2));
+
+        $data3 = ['data' => [['config' => ['params' => [],'charge_rule' => [],'charge_price' => []]]]];
+        $ret3 = UserPanelService::convertDataConfigArrayToHash($data3);
+        $this->assertStringContainsString('{"data":[{"config":{"params":{},"charge_rule":{},"charge_price":{}}}]}', json_encode($ret3));
+    }
 }
+// @codingStandardsIgnoreEnd

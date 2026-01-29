@@ -9,12 +9,13 @@
 
 namespace App\Http\Controllers\Home;
 
+use App\Helper;
 use App\Http\Controllers\Traits\SupportTicketsController as TraitsSupportTicketsController;
 use App\Http\Requests\Home\SupportTicketsController\IndexRequest;
 use App\Http\Requests\Home\SupportTicketsController\ShowRequest;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\SupportTicket;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class SupportTicketsController extends BaseController
@@ -33,23 +34,11 @@ class SupportTicketsController extends BaseController
         $queryUserId = $request->input('queryUserId');
         $queryStatus = $request->input('queryStatus');
         $queryTicketIds = $request->input('queryTicketIds');
-        $queryDateRange = $request->input('queryDateRange');
         $queryCatgory = $request->input('queryCatgory');
 
         $query = SupportTicket::query()
             ->where('main_ticket', true)
             ->where('user_id', $user->id);
-
-        $startDate = null;
-        $endDate = null;
-
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
-            $query->whereBetween('created_at', [$from, $to]);
-        }
 
         if ($queryUserId && is_numeric($queryUserId)) {
             $query->where('user_id', $queryUserId);
@@ -61,6 +50,13 @@ class SupportTicketsController extends BaseController
 
         if ($queryTicketIds) {
             $query->whereIn('ticket_id', explode(',', $queryTicketIds));
+        }
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryTicketIds'], []);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($queryCatgory) {

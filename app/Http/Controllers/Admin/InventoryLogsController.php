@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Http\Requests\Admin\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -21,11 +20,7 @@ class InventoryLogsController extends BaseController
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
         $changeMethod = $request->input('changeMethod');
         $queryType = $request->input('queryType');
-        $queryDateRange = $request->input('queryDateRange');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-
-        $startDate = null;
-        $endDate = null;
 
         $logsQuery = WarehouseInventoryLog::query()
             ->whereIn('event', [
@@ -75,12 +70,11 @@ class InventoryLogsController extends BaseController
             });
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['multiSkuOrBarCode']);
 
-            $logsQuery->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $logsQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($queryType == 'in') {

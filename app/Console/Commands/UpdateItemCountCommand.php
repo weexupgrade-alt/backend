@@ -33,9 +33,15 @@ class UpdateItemCountCommand extends Command
             ->cursor();
 
         $orders->each(function ($order) {
-            $order->item_count = $order->getItemCount();
-            $this->infoAndLog("订单 {$order->id} {$order->orderId} 商品数量更新为：{$order->item_count}");
-            $order->save();
+            try {
+                $order->item_count = $order->getItemCount();
+                $this->infoAndLog("订单 {$order->id} {$order->orderId} 商品数量更新为：{$order->item_count}");
+                $order->save();
+            } catch (\LogicException $e) {
+                $this->infoAndLog("订单 {$order->id} {$order->orderId} 更新失败：{$e->getMessage()}");
+            } catch (\Throwable $e) {
+                $this->infoAndLog("订单 {$order->id} {$order->orderId} 更新异常：{$e->getMessage()}");
+            }
         });
     }
 }

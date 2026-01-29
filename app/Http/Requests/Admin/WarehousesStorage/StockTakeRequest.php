@@ -23,6 +23,14 @@ class StockTakeRequest extends FormRequest
                 'required',
                 'string',
             ];
+            $rules['unExistBarcodes.*.barcode'] = [
+                'required',
+                'string'
+            ];
+            $rules['unExistBarcodes.*.count'] = [
+                'required',
+                'integer',
+            ];
         } else {
             $rules['source_id'] = [
                 'required',

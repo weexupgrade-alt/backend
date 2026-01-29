@@ -103,7 +103,7 @@ use Illuminate\Support\Collection;
  * @property int $custom_channel 是否自提 0=不是  1=是
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
@@ -127,7 +127,7 @@ use Illuminate\Support\Collection;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read \App\Models\Temu\TemuQueryBatchOrderList|null $temuBatchOrder
- * @property-read \App\Models\Temu\TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
+ * @property-read \App\Models\Temu\TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
  * @property-read \App\User $user
  * @property-read \App\Warehouse|null $warehouse
  */

@@ -99,8 +99,8 @@ trait CommoditiesController
 
         if ($name) {
             $commoditiesQuery = $commoditiesQuery->where(function ($query) use ($name) {
-                $query->where('declareChineseName', $name)
-                    ->orWhere('declareEnglishName', $name);
+                $query->where('declareChineseName', 'like', '%' . $name . '%')
+                    ->orWhere('declareEnglishName', 'like', '%' . $name . '%');
             })
                 ->where('user_id', Auth::user()->id)
                 ->orderBy('id');
@@ -111,60 +111,65 @@ trait CommoditiesController
             if ($ids) {
                 $commoditiesQuery->whereIn('id', explode(',', $ids));
             }
-
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            try {
-                $dataRedis['warehouseId'] = $warehouseId;
-                $dataRedis['warehouseCode'] = $warehouse->code;
-                $dataRedis['exportName'] = CommoditiesExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $commoditiesQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
                 $list = $commoditiesQuery->get();
                 $model = new Warehouse();
                 foreach ($list as &$v) {
                     $v->getTotalCount = $model->getTotalCount($v, $warehouseId);
                     $v->category = $v->category_name;
                 }
-                $dataRedis['list'] = $list;
-                $makeData = CommoditiesExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    Auth::user(),
-                    [
-                        'taskHash' => [
-                            'barCode'     => $barCode,
-                            'full'        => $full,
-                            'categoryId'  => $categoryId,
-                            'name'        => $name,
-                            'isEnabled'   => $isEnabled,
-                            'needStorage' => $needStorage,
-                            'exportExcel' => $exportExcel,
-                            'ids'         => $ids
+                return $list;
+            } else {
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                try {
+                    $dataRedis['exportName'] = CommoditiesExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
+                    $dataRedis['warehouseId'] = $warehouseId;
+                    $dataRedis['warehouseCode'] = $warehouse->code;
+                    $params = array_merge(
+                        $request->all(),
+                        [
+                            'warehouseId' => $warehouseId,
+                            'UserId' => Auth::id(),
+                        ]
+                    );
+                    $makeData = CommoditiesExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        Auth::user(),
+                        [
+                            'taskHash' => $params,
+                            'concurrency' => CommoditiesExcelWriter::$concurrency,
                         ],
-                        'concurrency' => CommoditiesExcelWriter::$concurrency,
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $res = (new AsyncTaskService())
-                    ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    CommoditiesExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['params'] = $params;
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(CommoditiesExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res' => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id' => $makeData->getModelId()]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        // @codingStandardsIgnoreLine
+                        CommoditiesExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        // @codingStandardsIgnoreLine
+                        CommoditiesExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new LogicException($e->getMessage());
+                }
             }
         }
         if ($full) {
@@ -280,9 +285,9 @@ trait CommoditiesController
         $commodity->update($data);
         // temu商品信息变更推送-用户端
         if (TemuSkuMap::where('user_id', $commodity->user_id)->exists()) {
+            /** @psalm-suppress UndefinedMagicPropertyFetch */
             SkuInfoChangePush::dispatch($commodity->id, $commodity->user_id, $data, $commodity->toArray(), Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:sku-info-change');
         }
-
         return $this->response(['redirect' => $this->routeNameSpace() . '.index']);
     }
 

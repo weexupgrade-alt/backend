@@ -15,10 +15,10 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
 use App\Services\Global\SnowflakeService;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Auth;
 
@@ -82,8 +82,7 @@ class ReturnOrdersController extends BaseController
         $queryDateRange = $request->input('queryDateRange');
         $ids = $request->input('ids', null);
         $reference = $request->input('reference');
-        // 精准查询移除时间限制
-        $removeTime = false;
+        $sku = $request->input('SKU');
 
         $orders_query = ReturnOrder::query()->withTrashed()
             ->where('warehouse_id', $warehouseId)
@@ -107,14 +106,18 @@ class ReturnOrdersController extends BaseController
                         ->orWhere('tracking_no', $qOrderId);
                 });
             }
-            // 根据订单查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
         if ($queryUserId) {
             $orders_query->where('user_id', $queryUserId);
-            // 根据用户id查找，属于精确查找，不用限制时间了
-            $removeTime = true;
+        }
+
+        if ($sku) {
+            $orders_query->whereHas('items', function ($query) use ($sku) {
+                $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
+                    $commodityQuery->where('SKU', $sku)->orWhere('barCode', $sku);
+                });
+            });
         }
 
         if ($queryState) {
@@ -145,31 +148,24 @@ class ReturnOrdersController extends BaseController
             }
         }
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $orders_query->whereBetween('created_at', [$from, $to]);
-            $removeTime = true;
-        }
-
         if ($reference) {
             $orders_query->where('ref_no', $reference);
         }
 
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryOrderId'], ['SKU']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $orders_query->whereBetween('created_at', [$indexFrom, $indexTo]);
+        }
+
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $orders_query->whereBetween('created_at', [$exportFrom, $exportTo]);
+            }
             if ($ids) {
                 $orders_query->whereIn('id', explode(',', $ids));
-            }
-            /**
-             * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
-             * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
-             * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
-             */
-            if (!$removeTime) {
-                $orders_query->where('created_at', '<', now())
-                    ->where('created_at', '>', now()->startOfDay()->subMonths(3));
             }
             /** @var AdminUser $user */
             $user = Auth::guard('admin')->user();
@@ -190,6 +186,7 @@ class ReturnOrdersController extends BaseController
                             'state'          => $queryState,
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
+                            'SKU'            => $sku,
                             'ids' => $ids, 'reference' => $reference, 'userId' => $user->id
                         ],
                         'concurrency' => ReturnOrderExcelWriter::$concurrency
@@ -215,6 +212,7 @@ class ReturnOrdersController extends BaseController
             }
         }
         $orders = $orders_query->paginate(request('perPage', 20));
+        $orders->makeHidden(['price_table','prices_table']); /** @phpstan-ignore-line */ // 列表页不显示价格表，避免冗余请求
 
         return $this->response($orders);
     }

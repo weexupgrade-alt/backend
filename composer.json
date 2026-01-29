@@ -56,7 +56,10 @@
         "viest/php-ext-xlswriter-ide-helper": "dev-master",
         "vinkla/hashids": "9.*",
         "webit/eval-math": "^1.0",
-        "zipto/aliyun-log-php-sdk": "0.0.4"
+        "zipto/aliyun-log-php-sdk": "0.0.4",
+        "ext-simplexml": "*",
+        "ext-libxml": "*",
+        "ext-imagick": "*"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^2.6",
@@ -103,6 +106,9 @@
     "config": {
         "preferred-install": "dist",
         "sort-packages": true,
+        "audit": {
+            "block-insecure": false
+        },
         "allow-plugins": {
             "easywechat-composer/easywechat-composer": true,
             "php-http/discovery": false

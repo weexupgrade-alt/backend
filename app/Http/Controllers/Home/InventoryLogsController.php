@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\Commodity;
 use App\Helper;
 use App\Http\Requests\Home\InventoryLogsController\IndexRequest;
 use App\InventoryLog;
+use App\Models\SfExpress\SfCommodity;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Warehouse\InventoryLogExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Warehouse\InventoryLogWriter;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
 use App\WarehouseStorage;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -27,13 +28,9 @@ class InventoryLogsController extends BaseController
     {
         $queryType = $request->input('queryType');
         $changeMethod = $request->input('changeMethod', '');
-        $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel', false);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
-
-        $startDate = null;
-        $endDate = null;
 
         $logsQuery = WarehouseInventoryLog::query()
             ->with('commodity')
@@ -50,11 +47,19 @@ class InventoryLogsController extends BaseController
         if ($multiSkuOrBarCode) {
             $multiSkuOrBarCode = \explode(',', $multiSkuOrBarCode);
             $logsQuery->whereHas('commodity', function (Builder $query) use ($multiSkuOrBarCode) {
-                $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
-                    // https://github.com/zipto/backend-app/issues/4662 出入库记录，按SKU/条码批量查询，精准匹配，移除模糊查询
-                    $query->whereIn('barCode', $multiSkuOrBarCode)
-                        ->orWhereIn('SKU', $multiSkuOrBarCode);
-                });
+                if (SfTools::isSfUser() && count($multiSkuOrBarCode) == 1) {//如果是顺丰账户-支持单个 SKU 模糊查询
+                    $singleSKU = $multiSkuOrBarCode[0];
+                    $query->where(function (Builder $query) use ($singleSKU) {
+                        $query = SfCommodity::sFBySKU($query, $singleSKU);
+                        $query->orWhere('barCode', $singleSKU);
+                    });
+                } else {
+                    $query->where(function (Builder $query) use ($multiSkuOrBarCode) {
+                        // https://github.com/zipto/backend-app/issues/4662 出入库记录，按SKU/条码批量查询，精准匹配，移除模糊查询
+                        $query->whereIn('barCode', $multiSkuOrBarCode)
+                            ->orWhereIn('SKU', $multiSkuOrBarCode);
+                    });
+                }
             });
         }
 
@@ -69,17 +74,13 @@ class InventoryLogsController extends BaseController
             }
         }
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3) {
-                throw new \App\Exceptions\LogicException(Helper::trans('inventory-logs.index.export-time-range-exceeded'));
-            }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['multiSkuOrBarCode']);
 
-            $logsQuery->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $logsQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
+
 
         if ($queryType == 'in') {
             $logsQuery->where('add_quantity', '>', 0);
@@ -91,58 +92,64 @@ class InventoryLogsController extends BaseController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            if (!$queryDateRange) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $logsQuery->whereBetween('created_at', [$from, $to]);
-                $queryDateRange = $from->format('Y-m-d') . '-' . $to->format('Y-m-d');
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $logsQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
             }
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $data['list'] = (new InventoryLogWriter(
-                $logsQuery->with('warehouse')->get(),
-                InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code)
-            ))->toDataArray();
-            try {
-                $makeData = InventoryLogExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    Auth::user(),
+            $ids = $request->input('ids', null);
+            if ($ids) {
+                $logsQuery->whereIn('id', explode(',', $ids));
+            }
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $logsQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
+                // @codingStandardsIgnoreLine
+                return (new InventoryLogWriter($logsQuery->with('warehouse')->get(), '出入库记录导出'))->toDataArray();
+            } else {
+                $params = array_merge(
+                    $request->all(),
                     [
-                        'taskHash' => [
-                            'queryType' => $queryType,
-                            'changeMethod' => $changeMethod,
-                            'queryDateRange' => $queryDateRange,
-                            'exportExcel' => $exportExcel,
-                            'warehouseId' => $warehouseId,
-                            'multiSkuOrBarCode' => $multiSkuOrBarCode,
-                        ],
-                        'concurrency' => InventoryLogExcelWriter::$concurrency
-                    ],
-                    $startTime
-                );
-                $data['id'] = $makeData->getModelId();
-                $data['exportName'] = InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
-                $res = (new AsyncTaskService())
-                    ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $data['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    InventoryLogExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
+                        'warehouseId' => $warehouseId,
+                        'UserId'      => Auth::user()->id,
                     ]
                 );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    InventoryLogExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                try {
+                    $makeData = InventoryLogExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        Auth::user(),
+                        [
+                            'taskHash'    => $params,
+                            'concurrency' => InventoryLogExcelWriter::$concurrency
+                        ],
+                        $startTime
+                    );
+                    $data['id'] = $makeData->getModelId();
+                    $data['params'] = $params;
+                    $data['exportName'] = InventoryLogExcelWriter::getExcelName(Auth::user()->id, $warehouse->code);
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(InventoryLogExcelWriter::TYPE, $data);
+                    return $this->response([
+                        'res'      => $res,
+                        'taskName' => $data['exportName'],
+                        'id'       => $makeData->getModelId()
+                    ]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        InventoryLogExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        InventoryLogExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new \App\Exceptions\LogicException($e->getMessage());
+                }
             }
         }
 

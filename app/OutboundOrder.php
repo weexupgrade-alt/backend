@@ -6,30 +6,36 @@ use App\Exceptions\ChargeException;
 use App\Exceptions\InventoryException;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
+use App\Http\Controllers\Api\Temu\TemuController;
 use App\Interfaces\PrintAble;
 use App\Jobs\Kafka\OutboundOrderLabelImageToPdf;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\Jobs\Kafka\OutboundOrderLabelWatermarkTimeout;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\LabelChangeLog;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
+use App\Models\SfExpress\SfCustomerLabelOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
 use App\Models\Tiktok\TkOriginalOrder;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
+use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
+use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
 use Carbon\Carbon;
@@ -64,6 +70,7 @@ use Psr\Container\NotFoundExceptionInterface;
  *
  * @property array|null $state_table
  * @property Collection $items
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\Models\LabelChangeLog[] $labelChangeLogs
  * @protected int $item_count
  * @property string|null $scan_order_at
  * @property int $custom_channel
@@ -105,6 +112,9 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property string|null $processing_charge_discount
  * @property string|float|null $packing_charge
  * @property string|null $label_image_url
+ * @property string|null $label_md5
+ * @property string|null $label_watermark_md5
+ * @property string|null $label
  * @property array|null $price_table
  * @property string|null $cn22_form_url
  * @property string|null $shop_name
@@ -156,7 +166,7 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property int|null $sub_box_type 分箱类型
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
- * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderDeliveryBox[] $boxes
+ * @property-read \Illuminate\Database\Eloquent\Collection|\App\OutboundOrderBox[] $boxes
  * @property-read int|null $boxes_count
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\ChargeDetail[] $chargeDetails
  * @property-read int|null $charge_details_count
@@ -180,12 +190,27 @@ use Psr\Container\NotFoundExceptionInterface;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\StateMachineLog[] $stateLogs
  * @property-read int|null $state_logs_count
  * @property-read TemuQueryBatchOrderList|null $temuBatchOrder
- * @property-read TemuQueryBulkBatchOrderList|null $temuBulkBatchOrder
- * @property-read \App\User $user
+ * @property-read TemuQueryCustomerLabelBatchOrderList|null $temuBulkBatchOrder
+ * @property-read SfCustomerLabelOrder|null $sfCustomerLabelOrder
+ * @property-read \App\User|null $user
+ * @method static Builder query()
+ * @method static Builder outOfStock($isOutOfStock)
+ * @method static Builder bySku($sku, $fromDate = null, $endDate = null)
+ * @method static Builder contactName($sku, $userId = null)
+ * @method static Builder byOrderIdOrTrackingNo($queryMultiOrderId, $userId = null)
+ * @method static Builder refNo($queryRefNo, $userId = null)
+ * @property string $import_status 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
+ * @property string|null $import_start_time 订单导入开始时间
+ * @property string|null $import_end_time 订单导入结束时间
+ *
  */
 class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChargeable
 {
     protected $table = 'outbound_orders';
+
+    // 导入中 Ids 的 redis KEY
+    public const IMPORT_ING_ID_LIST_REDIS_KEY = Helper::REDIS_KEY_PREFIX . "import:outboundIds";
+
 
     public function getOrderType()
     {
@@ -421,7 +446,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $this->isAllItemsHasBackLog();
                 },
                 'after' => function () {
-                    MessageHelper::createBulkOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+                    MessageHelper::createOutboundOrderSubBoxMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
                 }
             ],
             [
@@ -468,7 +493,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 'to' => static::STATE_WAITING_FOR_SHIP,
                 'after' => function () {
                     $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
-                    MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
+                    MessageHelper::createOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $this->price_table['sum'], $balance, $this->warehouse_id);
                 }
             ],
         ];
@@ -525,7 +550,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function boxes()
     {
-        return $this->hasMany(OutboundOrderDeliveryBox::class, 'order_id')->orderBy('id');
+        return $this->hasMany(OutboundOrderBox::class, 'order_id')->orderBy('id');
     }
 
     /**
@@ -536,10 +561,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->hasMany(WarehouseStorageCommodityBacklog::class, 'source_id')
             // 所有的状态的下架方案都查询出来，在使用的时候，根据情况来筛选
-            ->whereIn('source', [
-                WarehouseStorageCommodityBacklog::SOURCE_BULK_NON_TRANSPORT_ORDER,
-                WarehouseStorageCommodityBacklog::SOURCE_ORDER,
-            ]);
+            ->where('source', WarehouseStorageCommodityBacklog::SOURCE_ORDER);
     }
 
 
@@ -599,7 +621,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function temuBulkBatchOrder(): HasOne
     {
-        return $this->hasOne(TemuQueryBulkBatchOrderList::class, 'bulk_outbound_order_id');
+        return $this->hasOne(TemuQueryCustomerLabelBatchOrderList::class, 'bulk_outbound_order_id');
+    }
+
+    public function sfCustomerLabelOrder(): HasOne
+    {
+        return $this->hasOne(SfCustomerLabelOrder::class, 'outbound_order_id');
     }
 
     public function tkOriginalOrder(): belongsToMany
@@ -620,6 +647,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
         return $this->temuBulkBatchOrder()->exists();
     }
+
     /**
      * 判断是否是 Tiktok 订单
      */
@@ -627,12 +655,26 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     {
         return $this->tkOriginalOrder()->exists();
     }
+
+    /**
+     * 判断是否是 顺丰订单
+     */
+    public function isSfOrder(): bool
+    {
+        return $this->sfCustomerLabelOrder()->exists();
+    }
+
+    public function getIsSfOrderAttribute()
+    {
+        return $this->isSfOrder();
+    }
+
     /**
      * 判断是否是 第三方合作平台订单
      */
     public function isPlatformOrder(): bool
     {
-        return $this->isTemuOrder() || $this->isTiktokOrder();
+        return $this->isTemuOrder() || $this->isTiktokOrder() || $this->isSfOrder();
     }
 
     public function canDelete()
@@ -640,26 +682,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return in_array($this->state, static::canDeleteStates())
             && is_null($this->deleted_at);
     }
-
-    /**
-     * 删除未打印的大宗订单
-     * 状态为 草稿｜等待发货
-     * 目前仅 三方面单 直连/上传
-     * @deprecated
-     * @return bool
-     */
-    public function canDeleteNoPrint()
-    {
-        Helper::deprecatedLog("OutboundOrder::canDeleteNoPrint");
-        return $this->isThird() && empty($this->last_printed_at) && in_array(
-            $this->state,
-            [
-                    static::STATE_DRAFT,
-                    static::STATE_SORTED,
-                ]
-        );
-    }
-
 
     public function canAdminDelete()
     {
@@ -695,13 +717,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actions[] = 'duplicate';
         }
 
-        if ($this->isBulkOrder()) {
+        if (!$this->isSmallOrder()) { // 除了一件代发， 其他订单都可以添加备注
             $actions = array_merge($actions, ['edit-mark']);
         }
 
         if ($this->state == static::STATE_DRAFT) {
             if ($backendTaskMark['action'] !== 'confirm') {
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         } elseif ($this->isUserConfirmedState() || in_array($this->state, [static::STATE_SORTED, static::STATE_UNCHARGED])) {
             // 小包订单
@@ -710,7 +735,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 去掉渠道显性判断 USPS_PM_FR_LB 1. 是否可以退回草稿 否
             if ($channel && $channel->canCancelConfirm() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
-            } elseif ($this->isBulkOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
+            } elseif (!$this->isSmallOrder() && $this->state == static::STATE_WAITING_FOR_SORT && !$this->isPlatformOrder()) {
                 $actions[] = 'cancel-confirm';
             }
         }
@@ -727,7 +752,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($backendTaskMark['action'] !== 'confirming') {
                 // 经查：没有 btaskmask confirming 的情况， 观察后可删掉
                 Helper::deprecatedLog("OutboundOrder::getUserActions() btaskmask confirming ");
-                $actions = array_merge($actions, ['edit', 'confirm']);
+                $actions = array_merge($actions, ['confirm']);
+                if (!$this->isSfOrder()) {
+                    $actions = array_merge($actions, ['edit']);// 顺丰单不允许草稿状态修改
+                }
             }
         }
         if ($this->state == static::STATE_WAITING_FOR_CONFIRM_SUB_BOX) {
@@ -754,7 +782,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->adminCanDelete() && $backendTaskMark['action'] !== 'delete') {
+        if ($this->adminCanDelete()) {
             $actions = array_merge($actions, ['delete']);
         }
 
@@ -779,7 +807,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
 
-        if ($this->isBulkOrder() && !in_array($this->state, static::adminCanNotDeleteStates()) && $backendTaskMark['action'] !== 'delete') {
+        if (!$this->isSmallOrder() && !in_array($this->state, static::adminCanNotDeleteStates())) {
             $actions[] = 'delete';
         }
 
@@ -788,6 +816,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function beforeConfirm()
     {
+        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
+        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
+        $key = "outbound_order:{$this->id}:confirm_at";
+        Redis::setex($key, 300, now()->toDateTimeString());
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
         foreach ($this->items as $item) {
             Commodity::banByTransfer($item->commodity_id, $this->warehouse_id);
@@ -809,10 +841,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         }
         $this->confirm_at = Carbon::now()->toDateTimeString();
-        // 创建确认开始时间热 key 只保留 5 分钟，飞书群确定 202506241800
-        // 遵循：业务实体:实体标识:实体属性 这种格式，比如 outbound_order:{id}:confirming
-        $key = "outbound_order:{$this->id}:confirm_at";
-        Redis::setex($key, 300, now()->toDateTimeString());
     }
 
     /**
@@ -832,30 +860,41 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
         } else {
             parent::getLabel();
+
+            if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
+                // 图片转 pdf
+                $this->labelImageToPdfByKafka();
+            }
         }
         return true;
     }
 
     /**
      * 判断当前的 label 是否打过水印
-     * 不管是 一件代发 还是 三方订单，如果没有打过水印， label 就没有 pdf 后缀
-     * 打过水印会有 pdf 后缀
      * @return bool
      */
     public function isWatermarked()
     {
+        // 用户自定义渠道，不用打水印直接返回 true, 避免触发打水印操作
+        if ($this->isUserDefinedChannelOrder()) {
+            return true;
+        }
+
         if (!$this->label_image_url) {
             return false;
         }
 
-        // 如果文件名包含 orderId ， 是未打水印的
-        if (str_contains($this->label_image_url, $this->orderId)) {
-            return false;
-        }
-
-        if (str_contains($this->label_image_url, '.pdf')) {
+        // 如果文件名包含 watermark ， 是打过水印的
+        if (str_contains($this->getRawOriginal('label_image_url'), 'watermark')) {
             return true;
         }
+
+        // 走到这里肯定没有 watermark, 那么就看文件名是否包含 orderId，是否 pdf 结尾
+        // 如果文件名不包含 orderId, 且 pdf 结尾，说明打过水印
+        if (!str_contains($this->getRawOriginal('label_image_url'), $this->orderId) && str_ends_with($this->getRawOriginal('label_image_url'), '.pdf')) {
+            return true;
+        }
+
         return false;
     }
 
@@ -925,6 +964,29 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $watermarkParams = $shippingChannel->getAttribute('label_watermark_params');
         }
 
+        // 平台自提（上传）
+        if (OutboundOrder::TYPE_CUSTOMER_LABEL == $this->order_type) {
+            // 构造 label_watermark_md5 信息并保存
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 其他订单
+            // 构造 label_watermark_md5 信息并保存
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+
+        // 追加水印参数
+        // 过滤掉换行符号
+        $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+        $this->label_watermark_md5 = $labelMd5Suffix;
+        $this->save();
+
         $taskHash = hash('sha256', 'outboundorder_label_watermark_' . $url);
         //生产消息提交给Kafka
         $message = array();
@@ -935,6 +997,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['orderId'] = $this->orderId;
         $message['scene'] = $scene;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_watermark_md5;
+        $message['sort_area'] = $this->sort_area;
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
@@ -975,7 +1039,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return false;
         }
 
-        $url = $this->sort_image_url;
+        $rawUrl = $this->getRawOriginal('label_image_url');
+        $url = Helper::ossUrl($rawUrl);
 
         if ($url == null) {
             Helper::WriteLog(
@@ -984,6 +1049,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             );
             return false;
         }
+
+        // 转换前增加裁剪参数 https://cdn-assets.iannil.net/label-of-images/2023/11/label-image-of-1071-R825282311060017?x-oss-process=image/rotate,90/resize,w_1200,limit_0/crop,w_1200,h_1800
+        $url .= '?' . $this->labelCropParams();
 
         $taskHash = hash('sha256', 'outboundorder_label' . $url);
 
@@ -994,6 +1062,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['apiType'] = 'image-convert';
         $message['ids'] = $this->id;
         $message['fileUrls'] = [$url];
+        $message['labelMd5Suffix'] = $this->label_md5;
 
         Helper::WriteLog(
             'kafka_outbound_label_to_pdf',
@@ -1094,23 +1163,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function validateShippingChannel($throw = true, $scanParams = null)
     {
-        // 原大宗的逻辑
-        if ($this->isBulkOrder()) {
-            // 去掉渠道显性判断 UPS_GRD 2. 平台自提（直连）三方账号是否必填
-            // 去掉渠道显性判断 FedEx_GRD 2. 平台自提（直连）三方账号是否必填
-            // 去掉渠道显性判断 FedEx_GRD_LARGE 2. 平台自提（直连）三方账号是否必填
-            /** @var ShippingChannel $shippingChannel */
-            $shippingChannel = $this->getShippingChannel();
-
-            // 验证第三方账号
-            if ($shippingChannel && true === $shippingChannel->validateThirdPartyAccount($this)) { /** @phpstan-ignore-line */
-                return true;
-            }
+        if (!$this->isSmallOrder()) {
             return true;
         }
 
-
-        // 以下为小包的逻辑
+        // 以下为一件代发的逻辑
         $width =
             $scanParams && $scanParams['width']
                 ? $scanParams['width']
@@ -1146,8 +1203,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(Helper::trans('outbound-order.channel.disabled', ['channelKey' => $this->shipping_channel_key]));
         }
 
-        // 无偏远地区价格表且命中偏远地区邮编
-        if ($shippingChannel->isRemoteZone($this->getCustomPostalCode())) {
+        // 命中不发货地区邮编
+        if ($shippingChannel->isBlockArea($this->getCustomPostalCode())) {
             throw new LogicException(Helper::trans('outbound-order.shipping.postal-code-not-supported', ['postalCode' => $this->getCustomPostalCode()]));
         }
 
@@ -1169,6 +1226,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return count($errors) > 0;
         }
     }
+
     public function shippingChannelErrorsToString($errors)
     {
         $res = '';
@@ -1184,9 +1242,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function checkRevert()
     {
-        if ($this->order_type == BulkOutboundOrder::TYPE_TRANSFER) {
+        if ($this->order_type == OutboundOrder::TYPE_TRANSFER) {
             // 批量中转的订单撤回到 等待发货
-            $this->state = BulkOutboundOrder::STATE_WAITING_FOR_SHIP;
+            $this->state = OutboundOrder::STATE_WAITING_FOR_SHIP;
         }
         // 扫描时间改为 null
         $this->scan_order_at = null;
@@ -1215,7 +1273,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException(Helper::trans('outbound-order.charge.invalid-status'));
             }
 
-            // 保存计费价目明细、保存PriceTable、减库存
+            // 保存计费价目明细、保存PriceTable、减库存、减包材库存
             $this->runEvent('deduce_success');
 
             // 计费以及扣费
@@ -1232,8 +1290,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             // 推荐奖励
             $this->user->sendRecommendRewardIfNeeded();
 
-            if ($this->isBulkOrder()) {
-                MessageHelper::createBulkOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
+            if ($this->isTransfer()) {
+                MessageHelper::createOutboundOrderShippedMessage($this->user_id, $this->getOrderId(), $this->warehouse_id);
             }
         });
     }
@@ -1241,26 +1299,56 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     //扣减库存
     public function deduceInventory()
     {
-        if ($this->isBulkOrder()) {
-            foreach ($this->items as $item) {
-                $manager = $item->getInventoryManager(InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER);
-                $manager->setMeta(['order_id' => $this->getOrderId()]);
-                $manager->setExternalData(1);
-                $manager->doInventory();
-            }
-        } else {
-            $this->items->each(function ($item) {
-                $manager = $item->getInventoryManager(
-                    InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER
-                );
-                $manager->setExternalData(['warehouse_id' => $this->warehouse_id]);
-                $manager->setMeta($this->orderId);
-                $manager->doInventory();
-            });
-        }
+
+        $this->items->each(function ($item) {
+            $manager = $item->getInventoryManager(InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER);
+            $manager->setExternalData(['warehouse_id' => $this->warehouse_id]);
+            $manager->setMeta($this->orderId);
+            $manager->doInventory();
+        });
 
         $this->stock_sufficiency = null;
         $this->save();
+        // 扣减包材库存
+        $this->deducePackingMaterialStock();
+    }
+
+    /**
+     * 扣包材库存
+     * - 2种扣包材库存的方式，
+     * - 1. 一件代发/三方面单 根据当前使用的包材 扣减
+     * - 2. 批量中转单 根据本次出库订单的箱子使用的包材，每个箱子扣减对应仓库的包材库存
+     * - packing_material_id 为 0 或 null 的箱子跳过
+     */
+    public function deducePackingMaterialStock()
+    {
+        $manager = app(PackingMaterialStockManager::class);
+        // 如果是一件代发/三方面单
+        if ($this->isTransfer()) {
+            $boxes = $this->boxes;
+            if ($boxes->isNotEmpty()) {
+                $useMap = [];
+                foreach ($boxes as $box) {
+                    $pmId = intval($box->packing_material_id);
+                    if ($pmId > 0) {
+                        $useMap[$pmId] = ($useMap[$pmId] ?? 0) + 1;
+                    }
+                }
+                if (!empty($useMap)) {
+                    foreach ($useMap as $packingMaterialId => $quantity) {
+                        /** @var PackingMaterialStockManager $manager */
+                        $manager->decrease($packingMaterialId, $this->warehouse_id, $quantity);
+                    }
+                }
+            }
+        } else {
+            // 获取这个订单的包材 id
+            $packingMaterialId = $this->package_id ?? 0;
+            if ($packingMaterialId > 0) {
+                /** @var PackingMaterialStockManager $manager */
+                $manager->decrease($packingMaterialId, $this->warehouse_id, 1);
+            }
+        }
     }
 
     public function chargeItems()
@@ -1367,8 +1455,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function voidLabel()
     {
-        if ($this->isBulkOrder()) {
-            return ;
+        if (!$this->isSmallOrder()) {
+            return;
         }
         $api = $this->getChannelApi();
         $api->voidShipping();
@@ -1397,6 +1485,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getLabelImageUrlAttribute()
     {
+        if (isset($this->attributes['label_image_url']) && $this->attributes['label_image_url']) {
+            if (str_contains($this->attributes['label_image_url'], 'images-to-pdf')) {
+                return $this->attributes['label_image_url'];
+            }
+        }
+
         $imageUrl = parent::getLabelImageUrlAttribute();
 
         if (!is_null($imageUrl) && str_contains($imageUrl, 'label-of-pdfs')) {
@@ -1466,6 +1560,15 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * label 修改记录
+     * @return MorphMany
+     */
+    public function labelChangeLogs()
+    {
+        return $this->morphMany(LabelChangeLog::class, 'orderable');
+    }
+
+    /**
      * @deprecated
      */
     public function addBarCodeToImage($imageUrl)
@@ -1497,6 +1600,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         return $url;
     }
+
 
     // 使用订单ID生成条码
     public function orderIdImageUrl()
@@ -1619,6 +1723,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     }
 
     /**
+     * 获取订单商品条码和数量描述
+     * @return string
+     */
+    public function itemsBarcodeCountDesc()
+    {
+        $itemsArray = [];
+        /** @var OrderItem $item */
+        foreach ($this->items as $item) {
+            $commodity = $item->commodity;
+            if (!$commodity) { /** @phpstan-ignore-line */
+                continue;
+            }
+            $itemsArray[] = "{$commodity->barCode} * {$item->count}";
+        }
+        $itemsString = implode('&', $itemsArray);
+        return $itemsString;
+    }
+
+    /**
      * 订单要打印的Label M5渠道包含CN22Form.
      */
     public function printLabelImages()
@@ -1717,11 +1840,21 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function getWeightAttribute()
     {
+        // 如果扫描时，有提交实重， 那么很显然就是实重
         if ($this->actual_weight) {
             return $this->actual_weight;
         }
 
-        return parent::getWeightAttribute();
+        // 否则：应该是， 产品累加重量 + 包材重量
+        $weight = $this->itemsWeight();
+        if ($this->package_id) {
+            $material = PackingMaterial::find($this->package_id);
+            if ($material) {
+                $weight += $material->weight;
+            }
+        }
+
+        return $weight;
     }
 
 
@@ -1816,7 +1949,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return '';
     }
 
-    public static function getDHLOrdersWithoutManifests()
+    /**
+     * @desc 获取需要申请 manifests 的订单
+     * @param int $warehouseId
+     *
+     * @return array
+     */
+    public static function getDHLOrdersWithoutManifests(int $warehouseId): array
     {
         $shippingList = ShippingChannel::all();
         $dhlChannels = $shippingList->filter(function ($item) {
@@ -1827,6 +1966,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->whereNotNull('tracking_no')
             ->whereNotNull('dhl_packing_id')
             ->where('is_imported', false)
+            ->where('warehouse_id', $warehouseId)
             ->where('dhl_packing_is_closeout', false)
             ->whereIn('shipping_channel_key', $dhlChannels)
 //            ->orderBy('id', 'asc')
@@ -1859,42 +1999,49 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $this->shipping_channel_detail = $this->getShippingChannel();
         $this->label = null;
         if ($this->label_image_url) {
-            $this->label = str_contains($this->label_image_url, 'label-of-pdfs') || $this->isUserDefinedChannelOrder() ? $this->getLabelImageUrlAttribute() :
-                route('images-to-pdf', ['image-urls' => $this->printLabelImages()]);
+            $this->label = $this->getLabelImageUrlAttribute();
+            if (!str_contains($this->label_image_url, 'label-of-pdfs')) {
+                $this->label_image_url = route('images-to-pdf', ['image-urls' => [$this->label_image_url]]);
+                $this->label = $this->label_image_url;
+            }
         }
         foreach ($this->items as &$item) {
             $item->commodity->totalCountByWarehouse = $item->commodity->totalCountByWarehouse($this->warehouse_id);
             $item->otherSortingCount = $item->otherSortingCount();
         }
         unset($item);
-        $this->makeHidden(['price_table', 'label_image_url']);
         return $this;
     }
 
 
     /**
      * 用于获得分拣时 sku 的库存信息：
+     * @param  $commodityWarehouses  CommodityWarehouse 以 warehouse_id-commodity_id 组装集合
+     * @param  $haveTransferStatus  bool 是否包含 transfer_status (默认为 true)
      */
-    public function getSortDetail()
+    public function getSortDetail($commodityWarehouses = [], $haveTransferStatus = true)
     {
         $skuStatus = []; //sku 的库存状态统计
-        $this->items = $this->items->map(function ($item) use (&$skuStatus) {
-            $item['area'] = $item->commodity->getOutboundArea($this->warehouse_id);
+        $this->items = $this->items->map(function ($item) use (&$skuStatus, $commodityWarehouses, $haveTransferStatus) {
+            $commodityWarehouse = $commodityWarehouses[$this->warehouse_id . '-' . $item->commodity_id] ?? null;
+            $item['area'] = $commodityWarehouse ? $commodityWarehouse->storage_area : $item->commodity->getOutboundArea($this->warehouse_id);
             if ($this->stock_sufficiency === false) {
                 // 计算一下，如果 sorting_count + 当前需要数量 > 库存数量，那么就是缺货； 不然就显示为有货;
                 // https://github.com/zipto/backend-app/issues/2426#issuecomment-2025239131
-                $totalCount = $item->commodity->totalCountByWarehouse($this->warehouse_id);
-                $sortingCount = $item->commodity->sortingCountByWarehouse($this->warehouse_id);
+                $totalCount = $commodityWarehouse ? $commodityWarehouse->total_mounted_count : $item->commodity->totalCountByWarehouse($this->warehouse_id);
+                $sortingCount = $commodityWarehouse ? $commodityWarehouse->sorting_count : $item->commodity->sortingCountByWarehouse($this->warehouse_id);
                 $item['status'] = $totalCount < $sortingCount + $item->count ? OrderItem::SKU_INSUFFINCIENCY : OrderItem::SKU_SUFFINCIENCY;
             } else {
                 $item['status'] = $item['lock_status'] ? $item['lock_status'] : OrderItem::SKU_INSUFFINCIENCY;
             }
             $skuStatus[$item['status']] = $item['status'];
-            $transferTask = WarehouseStorageTask::where([
-                'source_id' => $this->id,
-                'commodity_id' => $item->commodity->id,
-            ])->latest()->first();
-            $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
+            if ($haveTransferStatus) {
+                $transferTask = WarehouseStorageTask::where([
+                    'source_id' => $this->id,
+                    'commodity_id' => $item->commodity->id,
+                ])->latest()->first();
+                $item['transfer_status'] = $transferTask && $transferTask->count > 0 ? $transferTask->status : null;
+            }
             return $item;
         });
 
@@ -1904,9 +2051,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         } elseif (isset($skuStatus[OrderItem::SKU_CONTAINER_INSUFFINCIENCY])) {
             // 如果有 sku 储位容量不足，则订单状态置为储位容量不足
             $this->sufficiency = OrderItem::SKU_CONTAINER_INSUFFINCIENCY;
-        } elseif (isset($skuStatus[OrderItem::SKU_WAIT_SUPPLY])) {
-            // 如果有 sku 可补货，则状态置为可补货，其次才是缺货；都有货才为有货
-            $this->sufficiency = OrderItem::SKU_WAIT_SUPPLY;
         } elseif (isset($skuStatus[OrderItem::SKU_INSUFFINCIENCY])) {
             $this->sufficiency = OrderItem::SKU_INSUFFINCIENCY;
         } else {
@@ -1933,21 +2077,30 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::observe(ValidationTrackingObserver::class);
 
         self::creating(function (OutboundOrder $model) {
-
             // 不能创建 vc 订单
-            if ($model->order_type == BulkOutboundOrder::TYPE_VC) {
+            if ($model->order_type == OutboundOrder::TYPE_VC) {
                 throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
             }
 
+            // 如果是一件代发渠道，并且渠道是 UPS_GRD的话，则不能创建。
+            if ($model->shipping_channel_key == 'UPS_GRD' && $model->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
+                throw new LogicException(
+                    Helper::trans('outbound-order.forbidden-ups-grd')
+                );
+            }
+
             if ($model->erp_name) {
-                $order = OutboundOrder::where('erp_name', $model->erp_name)->where('erp_order_id', $model->erp_order_id)->first();
+                $order = OutboundOrder::where('erp_name', $model->erp_name)
+                    ->where('erp_order_id', $model->erp_order_id)
+                    ->where('user_id', $model->user_id)
+                    ->first();
                 if ($order) {
-                    throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', [ 'erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId ]));
+                    throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
                 }
             }
 
             // 大宗订单 需要填充 reference_2
-            if ($model->isBulkOrder() && !$model->reference_2) {
+            if (!$model->isSmallOrder() && !$model->reference_2) {
                 $model->reference_2 = self::calcRef2(
                     $model->user_id,
                     $model->order_type
@@ -1958,12 +2111,28 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         self::updating(
             function ($model) {
+                /** @var OutboundOrder $model */
+                // erp_order_id 去重
+                if ($model->erp_name) {
+                    $order = OutboundOrder::where('erp_name', $model->erp_name)
+                        ->where('id', '!=', $model->id)
+                        ->where('user_id', $model->user_id)
+                        ->where('erp_order_id', $model->erp_order_id)->first();
+                    if ($order) {
+                        throw new LogicException(Helper::trans('outbound-order.erp.duplicate-order', ['erpName' => $model->erp_name, 'erpOrderId' => $model->erp_order_id, 'ziptoOrderId' => $order->orderId]));
+                    }
+                }
                 $model->holdEntryBox(true);
+
+                // 更新 label_image_url 时，进行 label 一致性检查
+                // label_image_url 有值，label_md5 有值或者 label_watermark_md5 有值，label_image_url 有变动
+                if ($model->isDirty('label_image_url') && ($model->label_md5 || $model->label_watermark_md5) && $model->label_image_url) {
+                    $model->validateLabelConsistency($model->label_image_url);
+                }
             }
         );
 
         self::deleting(function (OutboundOrder $model) {
-
             SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_SMALL_ORDER_CHANGE_STATE);
 
             // 如果这里拿不到锁，说明正在操作库存，此时不能删除
@@ -2191,10 +2360,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return [
             static::TYPE_OUTBOUND_ORDER => new Services\Business\Charge\Manager\OutboundOrderManager($this),
             static::TYPE_RETURN_ORDER => new Services\Business\Charge\Manager\ReturnOrderClaimManager($this),
-            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\BulkOrderTransferManager($this),
-            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\BulkOrderCustomerLabelManager($this),
-            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BulkOrderBillToThirdManager($this),
-            static::TYPE_VC => new Services\Business\Charge\Manager\BulkVCOrderManager($this),
+            static::TYPE_TRANSFER => new Services\Business\Charge\Manager\TransferManager($this),
+            static::TYPE_CUSTOMER_LABEL => new Services\Business\Charge\Manager\CustomerLabelManager($this),
+            static::TYPE_BILL_TO_THIRD => new Services\Business\Charge\Manager\BillToThirdManager($this),
         ];
     }
 
@@ -2490,7 +2658,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             if ($this->isCustomChannel()) {
                 $orderAmount = $this->price_table['sum'];
                 $balance = $this->user->getUserForPanelForCurrency($this->currency)['balance'];
-                MessageHelper::createBulkOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
+                MessageHelper::createOutboundOrderReadyShippedMessage($this->user_id, $this->getOrderId(), $orderAmount, $balance, $this->warehouse_id);
             }
         } catch (LogicException $exception) {
             throw new LogicException(Helper::trans('outbound-order.shipping.info-error', ['errorMessage' => $exception->getMessage()]));
@@ -2532,7 +2700,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         try {
             $updateBoxes = [];
             foreach ($this->boxes as $box) {
-                $order = new BulkOutboundOrderDeliveryBoxShippingAdapter($box, $channel);
+                $order = new TransferOrderDeliveryBoxShippingAdapter($box, $channel);
 
                 $charge = $channel->getShippingPrice($order);
 
@@ -2555,7 +2723,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
             // 如果box更新的数据都一样的话，就做一个批量更新
             foreach ($updateBoxes as $updateBox) {
-                OutboundOrderDeliveryBox::whereIn('id', array_column($updateBox, 'id'))->update(
+                OutboundOrderBox::whereIn('id', array_column($updateBox, 'id'))->update(
                     [
                         'base_shipping_charge' => array_first($updateBox)->base_shipping_charge,
                     ]
@@ -2600,6 +2768,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $this->package_type = $data['package_type'];
         } elseif (isset($data['package_type']) && !OutboundOrder::isValidPackageTypes($data['package_type'])) {
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $data['package_type']]));
+        } elseif (isset($data['package_type']) && is_null($data['package_type'])) {
+            $this->package_type = $data['package_type'];
         }
 
         $this->save();
@@ -2777,7 +2947,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 ->first();
 
             if (!$commodity) {
-                throw new LogicException(Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]));
+                throw new LogicException(
+                    Helper::trans('outbound-order.product.not-exist', ['productId' => $item['id']]),
+                    TemuController::TEMU_COMMODITY_EMPTY_EXCEPTION_CODE
+                );
             }
 
             $orderItem = new OrderItem(
@@ -2802,79 +2975,59 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             throw new LogicException(Helper::trans('outbound-order.package.unsupported-type', ['packageType' => $package_type]));
         } elseif ($package_type && OutboundOrder::isValidPackageTypes($package_type)) {
             $this->package_type = $package_type;
+        } elseif (is_null($package_type)) {
+            $this->package_type = $package_type;
         }
 
         // 处理标签图片
         $processedLabelImageUrl = $label_image_url;
 
+        // 构造 label_md5 信息并保存
+        $labelInfo = [
+            'tracking_no' => $this->tracking_no,             // 追踪号
+            'reference_1' => $this->reference_1,             // 参考号1
+            'reference_2' => $this->reference_2,             // 参考号2
+            'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+            'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+        ];
+
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
         // 如果传递的 label_image_url 存在， 那么则直接使用
         if ($label_image_url) {
-            // 如果包含 label-of-pdfs 信息，则跳过不处理
-            if (!str_contains($label_image_url, 'label-of-pdfs/')) {
-                // 请求文件内容
-                $base64Data = Helper::curl($label_image_url, false, false, true);
-                if ($base64Data === false) {
-                    // @codingStandardsIgnoreLine
-                    Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
-                        Feishu::TAG_TIMEOUT
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
-                }
-                $base64Data = base64_encode($base64Data);
-                Helper::writeLog('v2-label-pdf-submit', $label_image_url);
-                Helper::writeLog('v2-label-pdf-submit', $base64Data);
-                // 查看文件类型，
-                $extension = Helper::getBase64Extension($base64Data);
-                if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
-                    throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
-                }
-
-                try {
-                    if (in_array($extension, ['png', 'jpg'])) {
-                        // 如果传递的是图片，那么则转化为pdf
-                        $pdfPath = $this->base64ToPdf($base64Data);
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    } else {
-                        // 如果是pdf 那么则直接存储
-                        $pdfPath = $base64Data;
-                        $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                        $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
-                        Helper::writeLog('debug', $processedLabelImageUrl);
-                    }
-                } catch (LogicException $e) {
-                    Services\Internal\Notify\Feishu::sendNotifyText("failed " . str_limit($e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans("exceptions.common.message", [
-                        'message' => $e->getMessage()
-                    ]));
-                } catch (\Exception $e) {
-                    // @codingStandardsIgnoreLine
-                    Log::info("图片转PDF失败:", [$e->getMessage()]);
-                    Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
-                        Feishu::TAG_EXCEPTION
-                    ]);
-                    throw new LogicException(Helper::trans('outbound-order.pdf.process-error'));
-                }
+            // 请求文件内容
+            $base64Data = Helper::curl($label_image_url, false, false, true);
+            if ($base64Data === false) {
+                // @codingStandardsIgnoreLine
+                Services\Internal\Notify\Feishu::sendNotifyText('label_image_url 下载失败，原地址' . $label_image_url, Feishu::LEVEL_INFO, [
+                    Feishu::TAG_TIMEOUT
+                ]);
+                throw new LogicException(Helper::trans('outbound-order.label.download-failed', ['imageUrl' => $label_image_url]));
             }
-        }
+            $base64Data = base64_encode($base64Data);
+            Helper::writeLog('v2-label-pdf-submit', $label_image_url);
+            Helper::writeLog('v2-label-pdf-submit', $base64Data);
+            // 查看文件类型，
+            $extension = Helper::getBase64Extension($base64Data);
+            if (!in_array($extension, ['png', 'jpg', 'pdf'])) {
+                throw new LogicException(Helper::trans('outbound-order.label.unsupported-file-type', ['extension' => $extension]));
+            }
 
-        if ($label_image_base64) {
-            $extension = Helper::getBase64Extension($label_image_base64);
-            $key = "label-of-images/{$year}/{$month}/" . Helper::createUuid() . '.' . $extension;
-            $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
             try {
-                // 指定ERP上传图片转PDF
-                if (Helper::isAPIV2ConvertImageToPDFERP($this->erp_name)) {
-                    $extension = Helper::getBase64Extension($label_image_base64);
-                    if (!in_array($extension, ['png', 'jpg'])) {
-                        throw new LogicException(Helper::trans('outbound-order.label.unsupported-format', ['extension' => $extension]));
-                    }
-                    $pdfPath = $this->base64ToPdf($label_image_base64);
-                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . rand(1000, 9999) . '-' . $this->orderId . '.pdf';
-                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf');
+                if (in_array($extension, ['png', 'jpg'])) {
+                    // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
+                    // 如果传递的是图片，那么直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-images/' . date('Y/m') . '/label-of-images-' . $labelMd5Suffix . '.png';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'image/png', true);
+                    Helper::writeLog('debug', $processedLabelImageUrl);
+                } else {
+                    // 如果是pdf 那么则直接存储
+                    $pdfPath = $base64Data;
+                    $aliPath = 'label-of-pdfs/' . date('Y/m') . '/label-of-pdfs-' . $labelMd5Suffix . '.pdf';
+                    $processedLabelImageUrl = Helper::uploadOss($pdfPath, $aliPath, 'application/pdf', true);
                     Helper::writeLog('debug', $processedLabelImageUrl);
                 }
             } catch (LogicException $e) {
@@ -2885,13 +3038,29 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     'message' => $e->getMessage()
                 ]));
             } catch (\Exception $e) {
-                Log::info("图片转PDF失败:$key", [$e->getMessage()]);
+                // @codingStandardsIgnoreLine
+                Log::info("label 处理失败:", [$e->getMessage()]);
                 Services\Internal\Notify\Feishu::sendNotifyText(str_limit("orderId:{$this->orderId}--" . $e->getMessage(), 3000), Feishu::LEVEL_ERROR, [
                     Feishu::TAG_EXCEPTION
                 ]);
+                throw new LogicException(Helper::trans('outbound-order.label.process-error'));
             }
         }
 
+        if ($label_image_base64) {
+            $extension = Helper::getBase64Extension($label_image_base64);
+            $key = "label-of-images/{$year}/{$month}/" . $labelMd5Suffix . '.' . $extension;
+            $processedLabelImageUrl = Helper::uploadBase64Image($label_image_base64, $key);
+
+            // 因为平台自提订单打水印的时候文件服务会自动转 PDF，所以创建订单时不再需要转为 PDF @wangdeer @nn6v6nn 2025-07-10 讨论
+        }
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $processedLabelImageUrl,
+            'label_md5'       => $this->label_md5,
+        ]);
 
         $this->label_image_url = $processedLabelImageUrl;
         $this->save();
@@ -3000,7 +3169,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     // 验证新条码，与系统中输入条码规则一致
                     $this->validate($newBarcode, ['new_barcode' => 'letters|min:5|max:35', 'count' => 'gte:1']);
 
-                    $orderItem->newBarcodes()->save(new OutboundOrderDeliveryItemNewBarcode([
+                    $orderItem->newBarcodes()->save(new OutboundOrderItemNewBarcode([
                         'new_barcode' => $newBarcode['new_barcode'],
                         'count' => $newBarcode['count'],
                     ]));
@@ -3011,14 +3180,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         if ($isTransport) {
             foreach ($boxes as $box) {
                 // 发货信息分箱
-                $newBox = new OutboundOrderDeliveryBox();
+                $newBox = new OutboundOrderBox();
                 $newBox->type = 'box';
                 $this->boxes()->save($newBox);
 
                 // 发货信息分箱包含的货物
                 // boxes: [{"items": [{"commodity_id": 1, "count": 1}]}]
                 foreach ($box["items"] as $item) {
-                    $boxItem = new OutboundOrderDeliveryBoxItem();
+                    $boxItem = new OutboundOrderBoxItem();
                     $boxItem->commodity_id = $item['commodity_id'];
                     $boxItem->count = $item['count'];
                     $newBox->items()->save($boxItem);
@@ -3034,7 +3203,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $bigBox = 0;
         $middleBox = 0;
 
-        if ($bigBox == 0) {/** @phpstan-ignore-line */
+        if ($bigBox == 0) { /** @phpstan-ignore-line */
             $trayCount = ceil($middleBox / 30);
         } else {
             $trayCount = ceil($middleBox / 20);
@@ -3077,8 +3246,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             DB::transaction(
                 function () use ($packages) {
                     $rows = [];
-                    OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+                    OutboundOrderTempItem::where('order_id', $this->id)->delete();
+                    OutboundOrderTempBox::where('order_id', $this->id)->delete();
                     $items = $this->items;
 
                     foreach ($items as $item) {
@@ -3094,11 +3263,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $row['id'] = SnowflakeService::getInstance()->snowflake->id();
                         $rows[] = $row;
                     }
-                    OutboundOrderDeliveryTempItem::insert($rows);  // 建立临时分箱产品数据
+                    OutboundOrderTempItem::insert($rows);  // 建立临时分箱产品数据
 
-                    $this->autoSubbox($packages, null, 'large');
+                    $this->autoSubbox($packages, 'large');
 
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->chunk(
+                    OutboundOrderTempBox::where('order_id', $this->id)->chunk(
                         100,
                         function ($boxes) {
                             $deliverBoxes = [];
@@ -3119,66 +3288,59 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $packageWeight = $weight;
                                     $packing_material_id = null;
                                 }
-
-                                $deliverBoxId = SnowflakeService::getInstance()->snowflake->id();
-                                $deliverBoxes[] = [
-                                    'id' => $deliverBoxId,
+                                $box = new OutboundOrderBox([
                                     'order_id' => $this->id,
                                     'packing_material_id' => $packing_material_id,
                                     'type' => 'box',
                                     'weight' => $packageWeight,
-                                    'created_at' => Carbon::now(),
-                                    'updated_at' => Carbon::now(),
-                                ];
+                                ]);
+                                $box->save();
                                 foreach ($meta as $val) {
-                                    $r['commodity_id'] = $val->commodity_id;
-                                    $r['box_id'] = $deliverBoxId;
-                                    $r['count'] = $val->count;
-                                    $r['created_at'] = Carbon::now();
-                                    $r['updated_at'] = Carbon::now();
-                                    $r['id'] = SnowflakeService::getInstance()->snowflake->id();
-                                    $itemsData[] = $r;
+                                    $box->items()->create([
+                                        'commodity_id' => $val->commodity_id,
+                                        'count' => $val->count,
+                                    ]);
                                 }
                             }
-                            OutboundOrderDeliveryBox::insert($deliverBoxes);
-                            OutboundOrderDeliveryBoxItem::insert($itemsData);
+                            OutboundOrderBox::insert($deliverBoxes);
+                            OutboundOrderBoxItem::insert($itemsData);
                         }
                     );
-                    OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-                    OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+                    OutboundOrderTempItem::where('order_id', $this->id)->delete();
+                    OutboundOrderTempBox::where('order_id', $this->id)->delete();
                 }
             );
-            if (in_array($this->order_type, BulkOutboundOrder::typesForScan())) {
+            if (in_array($this->order_type, OutboundOrder::typesForScan())) {
                 if ($this->boxes->count() > 0) {
                     throw new LogicException(Helper::trans('outbound-order.box.single-box-only'));
                 }
             }
         } catch (Exception $exception) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $exception->getMessage());
-            OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-            OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+            OutboundOrderTempItem::where('order_id', $this->id)->delete();
+            OutboundOrderTempBox::where('order_id', $this->id)->delete();
         } catch (\Error $error) {
             Helper::WriteLog('sub_boxes_error', "orderId:" . $this->getOrderId() . ", Message:" . $error->getMessage());
-            OutboundOrderDeliveryTempItem::where('order_id', $this->id)->delete();
-            OutboundOrderDeliveryTempBox::where('order_id', $this->id)->delete();
+            OutboundOrderTempItem::where('order_id', $this->id)->delete();
+            OutboundOrderTempBox::where('order_id', $this->id)->delete();
         }
     }
 
-    public function autoSubbox($packages, $deliveries, $type)
+    public function autoSubbox($packages, $type)
     {
-        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
             ->orderBy('volume', 'desc')
             ->count();
         if ($commodites == 0) {
             return;
         }
-        $this->fillboexes(null, $packages, $type, $this->sub_box_type);
+        $this->fillboexes($packages, $type, $this->sub_box_type);
     }
 
-    public function fillboexes($deliveryId, $packages, $type, $sub_box_type)
+    public function fillboexes($packages, $type, $sub_box_type)
     {
-        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
             ->where('count', '>', 0)
             ->orderBy('volume', 'desc')
             ->get()
@@ -3223,14 +3385,14 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                         $commodity['count'] = $commodity['count'] - 1;
                     }
-                    OutboundOrderDeliveryTempBox::insert($boxes);
-                    OutboundOrderDeliveryTempItem::where('id', $commodity['id'])
+                    OutboundOrderTempBox::insert($boxes);
+                    OutboundOrderTempItem::where('id', $commodity['id'])
                         ->update(['count' => $commodity['count']]);
                     continue;
                 }
 
                 //查找是否有未分完的箱子 如果没有则新开一个箱子
-                $box = OutboundOrderDeliveryTempBox::where('status', 0)->where('order_id', $this->id)->first();
+                $box = OutboundOrderTempBox::where('status', 0)->where('order_id', $this->id)->first();
 
                 if (!$box) {
                     $meta = [];
@@ -3262,16 +3424,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     $box['commodity_id'] = $commodity['commodity_id'];
 
                     //创建临时箱子
-                    OutboundOrderDeliveryTempBox::create($box);
+                    OutboundOrderTempBox::create($box);
                     //扣除已分箱的数量
 
-                    OutboundOrderDeliveryTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
+                    OutboundOrderTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
 
                     break;
                 } else {
                     if ($box->box_number > 0 && $sub_box_type == 1) {
                         $boxItem = Commodity::find($box->commodity_id);
-                        $commodites = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+                        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
                             ->where('count', '>', 0)
                             ->orderBy('volume', 'asc')
                             ->get()
@@ -3294,7 +3456,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                 $box->status = $box->box_number == 0 ? 1 : 0;
                                 $box->save();
 
-                                OutboundOrderDeliveryTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
+                                OutboundOrderTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
                             }
 
                             if ($box->status == 1) {
@@ -3309,7 +3471,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $boxMeta = json_decode($box->meta);
 
                         foreach ($boxMeta as $bm) {
-                            $bTempItem = OutboundOrderDeliveryTempItem::where('order_id', $this->id)
+                            $bTempItem = OutboundOrderTempItem::where('order_id', $this->id)
                                 ->where('commodity_id', $bm->commodity_id)->first();
                             if ($bTempItem) {
                                 $bTempItem->count = $bTempItem->count + $bm->count;
@@ -3330,9 +3492,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($flag) {
-                $this->fillboexes($deliveryId, $packages, 'medium', $sub_box_type);
+                $this->fillboexes($packages, 'medium', $sub_box_type);
             } else {
-                $this->fillboexes($deliveryId, $packages, 'large', $sub_box_type);
+                $this->fillboexes($packages, 'large', $sub_box_type);
             }
         }
     }
@@ -3597,7 +3759,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($totalCount != $boxCount) {
-                throw new LogicException(Helper::trans('outbound-order.boxing.quantity-mismatch', [ 'sku' => $item->commodity->SKU, 'totalCount' => $totalCount, 'boxCount' => $boxCount ]));
+                throw new LogicException(Helper::trans('outbound-order.boxing.quantity-mismatch', ['sku' => $item->commodity->SKU, 'totalCount' => $totalCount, 'boxCount' => $boxCount]));
             }
         }
 
@@ -3634,13 +3796,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         // 分页查找items，并且回填到箱子内的items字段
         if (count($boxIds) <= $batchNum) {
-            $boxItems = OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxIds)->get();
+            $boxItems = OutboundOrderBoxItem::query()->whereIn('box_id', $boxIds)->get();
         } else {
             // 切割 $boxIds，分为500个一组，多次查询 boxitem表
             $boxItems = collect([]);
             $boxIds = array_chunk($boxIds, $batchNum);
             foreach ($boxIds as $boxId) {
-                $boxItems = $boxItems->merge(OutboundOrderDeliveryBoxItem::query()->whereIn('box_id', $boxId)->get());
+                $boxItems = $boxItems->merge(OutboundOrderBoxItem::query()->whereIn('box_id', $boxId)->get());
             }
         }
 
@@ -3741,43 +3903,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_TRUCK;
     }
 
-    /***
-     * @deprecated
-     * @return bool
-     */
-    public function isUPSChannel()
-    {
-        Helper::deprecatedLog("isUPSChannel");
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_UPS;
-    }
-
-    /**
-     * @deprecated
-     * @return bool
-     */
-    public function isFedExChannel()
-    {
-        Helper::deprecatedLog("isFedExChannel");
-        return $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX || $this->shipping_channel_key == static::TYPE_SHIPPING_CHANNEL_FEDEX_LARGE;
-    }
-
-    /**
-     * @deprecated
-     * @return string[]
-     */
-    public static function supportShippingChannels()
-    {
-        Helper::deprecatedLog("supportShippingChannels");
-        $channels = [
-            static::TYPE_SHIPPING_CHANNEL_FEDEX,
-            static::TYPE_SHIPPING_CHANNEL_UPS,
-            static::TYPE_SHIPPING_CHANNEL_TRUCK
-        ];
-
-        return $channels;
-    }
-
-
     public function checkShip()
     {
         $ship = $this->shipToAddress();
@@ -3872,8 +3997,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             $actualWeight = $shippingChannel->calcActualWeight($order, $actualWeight);
         }
 
-        $actualLength =  $params['length'];
-        $actualWidth  = $params['width'];
+        $actualLength = $params['length'];
+        $actualWidth = $params['width'];
         $actualHeight = $params['height'];
 
         if (!is_numeric($actualLength) || !is_numeric($actualWidth) || !is_numeric($actualHeight)) {
@@ -4020,4 +4145,275 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         Helper::deprecatedLog("getOrderPriceTableAttribute");
         return $this->userViewPriceTable();
     }
+
+    /**
+     * 验证 label 一致性
+     * @param string $labelImageUrl
+     * @param bool $realTime 是否实时验证，默认 true
+     */
+    public function validateLabelConsistency(string $labelImageUrl, bool $realTime = true)
+    {
+        // 查询最新的 label_change_logs
+        $latestLabelChangeLog = $this->labelChangeLogs()->orderByDesc('id')->first();
+        $labelMd5SuffixFromLastLog = $latestLabelChangeLog?->label_md5 ?? 'no md5 suffix from last log matched';
+
+        // 实时验证时，需要构造 labelMd5SuffixFromNow
+        if ($realTime) {
+            // 区分订单类型
+            if (self::TYPE_CUSTOMER_LABEL == $this->order_type || $this->isUserDefinedChannelOrder()) {
+                $labelInfo = [
+                    'tracking_no' => $this->tracking_no,             // 追踪号
+                    'reference_1' => $this->reference_1,             // 参考号1
+                    'reference_2' => $this->reference_2,             // 参考号2
+                    'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                    'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+                ];
+            } else {
+                // 构造 label_md5
+                $labelInfo = $this->getLabelInfoForMd5();
+            }
+        }
+
+        // 类型： getlabel
+        if (strpos($labelImageUrl, 'getlabel') !== false) {
+            preg_match('/getlabel-[^?.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_md5;
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
+            ];
+
+            // 实时验证时，需要构造 labelMd5SuffixFromNow
+            if ($realTime) {
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+            }
+
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'getlabel');
+        } elseif (strpos($labelImageUrl, 'watermark') !== false) {
+            // 类型： watermark
+            preg_match('/watermark-[^?.]+/', $labelImageUrl, $matches);
+            $labelMd5SuffixFromUrl = $matches[0] ?? 'no md5 suffix from url matched';
+            $labelMd5SuffixFromDb = $this->label_watermark_md5;
+
+            $waitCheckStrings = [
+                'labelMd5SuffixFromUrl' => $labelMd5SuffixFromUrl,
+                'labelMd5SuffixFromDb' => $labelMd5SuffixFromDb,
+                'labelMd5SuffixFromLastLog' => $labelMd5SuffixFromLastLog,
+            ];
+
+            // 实时验证时，需要构造 labelMd5SuffixFromNow
+            if ($realTime) {
+                // 追加水印参数
+                // 过滤掉换行符号
+                $desc = $this->itemsToDescription();
+                $labelInfo['watermarkDesc'] = str_replace("\r\n", "", $desc);
+                $waitCheckStrings['labelMd5SuffixFromNow'] = LabelService::getLabelMd5Suffix($labelInfo, 'watermark', $this->orderId);
+            }
+
+            LabelService::validateLabelConsistency($labelImageUrl, $waitCheckStrings, $this->orderId, 'watermark');
+        } else {
+            $msg = "订单:{$this->orderId} 更新 label_image_url 异常，类型非「getlabel 和 watermark」, labelImageUrl:{$labelImageUrl}";
+            Helper::WriteLog('validate-outbound-orders-label-consistency', $msg);
+            Feishu::sendNotifyText($msg, Feishu::LEVEL_ERROR);
+        }
+    }
+
+    /**
+     * rename label image url
+     * @param string $filename
+     * @return string
+     */
+    public function renameLabelImageUrl(string $filename)
+    {
+        // 包含 ignore 的文件名，直接返回原始文件名
+        if (str_contains($filename, 'ignore')) {
+            return $filename;
+        }
+
+        if (self::TYPE_CUSTOMER_LABEL == $this->order_type || $this->isUserDefinedChannelOrder()) {
+            $labelInfo = [
+                'tracking_no' => $this->tracking_no,             // 追踪号
+                'reference_1' => $this->reference_1,             // 参考号1
+                'reference_2' => $this->reference_2,             // 参考号2
+                'ref_no'      => $this->ref_no,                  // 只有 temu 创建的时候有值
+                'items'       => $this->itemsBarcodeCountDesc(), // 条码1 * 数量&条码2 * 数量 拼接字符串
+            ];
+        } else {
+            // 构造 label_md5
+            $labelInfo = $this->getLabelInfoForMd5();
+        }
+        $labelMd5Suffix = LabelService::getLabelMd5Suffix($labelInfo, 'getlabel', $this->orderId);
+
+        $this->label_md5 = $labelMd5Suffix;
+        $this->save();
+
+        // 把文件名按照 . 分割为两部分
+        $filenameParts = explode('.', $filename);
+
+        // 把文件名的后缀替换为 label_md5 后缀
+        $filenameParts[0] .= $labelMd5Suffix;
+        $newFileName = implode('.', $filenameParts);
+
+        // 重命名 label_image_url
+        Helper::renameOssFile($filename, $newFileName);
+
+        // 保存 label_change_logs
+        $this->labelChangeLogs()->create([
+            'change_type'     => 'getlabel',
+            'label_image_url' => $newFileName,
+            'label_md5'       => $this->label_md5,
+        ]);
+
+        return $newFileName;
+    }
+
+    /** -------- scope 通用查询函数，放在下面 */
+
+    /**
+     * 是否缺货
+     */
+    public function scopeOutOfStock($query, $isOutOfStock)
+    {
+        if (is_numeric($isOutOfStock) && $isOutOfStock == 1) {
+            $query->where('stock_sufficiency', false);
+        } elseif (is_numeric($isOutOfStock) && $isOutOfStock == 0) {
+            $query->where('stock_sufficiency', true);
+        }
+        return $query;
+    }
+
+    /**
+     * 筛选收件人
+     */
+    public function scopeContactName($query, $contactName, $userId)
+    {
+        if ($contactName) {
+            // 需要先从地址中找出符合条件的订单
+            $idsByContactName = OutboundOrder::withTrashed()->where('user_id', $userId)
+                ->whereHas('shipTo', function ($query) use ($contactName) {
+                    $query->where('contact_name', $contactName);
+                })->pluck('id')->toArray();
+            $query->whereIn('id', $idsByContactName);
+        }
+        return $query;
+    }
+
+    /**
+     * @param $query
+     * @param $SKU
+     * @param null $fromDate
+     * @param null $toDate
+     * @param null $userId
+     */
+    public function scopeBySKU($query, $SKU, $fromDate = null, $toDate = null, $userId = null)
+    {
+        $querySkus = explode(',', $SKU);
+        if (count($querySkus) > 1) { //多个 sku 查询
+            $commodities = Commodity::query()->select(['id', 'user_id'])
+                ->where(function ($q) use ($querySkus) {
+                    $q->whereIn('SKU', $querySkus)
+                        ->orWhereIn('barCode', $querySkus);
+                })->when($userId, function ($q, $userId) {
+                    $q->where('user_id', $userId);
+                })->get();
+        } else { // 单个sku 查询
+            $commodities = Commodity::query()->select(['id', 'user_id'])
+                ->when($userId, function ($q, $userId) {
+                    $q->where('user_id', $userId);
+                })->where(function ($q) use ($querySkus) {
+                    $q->where('SKU', 'like', '%' . $querySkus[0] . '%')
+                        ->orWhere('barCode', 'like', '%' . $querySkus[0] . '%');
+                })->get();
+        }
+        if ($commodities->isNotEmpty()) {
+            $commodityIds = $commodities->pluck('id');
+            $query->whereIn('user_id', $commodities->pluck('user_id')->unique())
+                ->whereExists(function ($subQuery) use ($commodityIds, $toDate, $fromDate) {
+                    $subQuery->selectRaw('1')
+                        ->from('order_items')
+                        ->where('order_items.orderable_type', OutboundOrder::class)
+                        ->whereIn('order_items.commodity_id', $commodityIds)
+                        /** @phpstan-ignore-next-line */
+                        ->when($fromDate && $toDate, function ($innerQuery) use ($toDate, $fromDate) {
+                            return $innerQuery->whereBetween('order_items.created_at', [$fromDate, $toDate]);
+                        })
+                        ->whereNull('order_items.deleted_at')
+                        ->whereColumn('order_items.orderable_id', 'outbound_orders.id');
+                });
+        } else {
+            $query->whereRaw('1 = 0'); // 没有匹配的商品，返回空结果集
+        }
+        return $query;
+    }
+
+    /**
+     * 订单号或跟踪号查询
+     */
+    public function scopeByOrderIdOrTrackingNo($query, $queryMultiOrderId, $userId = null)
+    {
+        $queryOrderIds = explode(',', $queryMultiOrderId);
+
+        // 需要找订单表
+        $idsByOrderId = OutboundOrder::withTrashed()
+            ->when($userId, function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            })->where(function ($query) use ($queryOrderIds) {
+                $query->whereIn('orderId', $queryOrderIds)
+                    ->orWhereIn('tracking_no', $queryOrderIds)
+                    ->orWhereIn('erp_order_id', $queryOrderIds);
+            })
+            ->pluck('id')->toArray();
+
+        // 同时也需要找箱子表（对于批量中转订单
+        $idsByBoxTrakingNo = OutboundOrderBox::whereIn('tracking_no', $queryOrderIds)
+            ->pluck('order_id')
+            ->toArray();
+
+        $query->whereIn('id', array_merge($idsByOrderId, $idsByBoxTrakingNo));
+        return $query;
+    }
+
+    /**
+     * 参考号查询
+     */
+    public function scopeRefNo($query, $queryRefNo, $userId = null)
+    {
+        $queryRefNos = explode(",", $queryRefNo);
+        $idsByRefNo = OutboundOrder::withTrashed()
+            ->when($userId, function ($query) use ($userId) {
+                return $query->where('user_id', $userId);
+            })
+            ->where(function ($query) use ($queryRefNos) {
+                $query->whereIn('ref_no', $queryRefNos)
+                    ->orWhereIn('reference_1', $queryRefNos)
+                    ->orWhereIn('reference_2', $queryRefNos);
+            })
+            ->pluck('id')->toArray();
+        $query->whereIn('id', $idsByRefNo);
+        return $query;
+    }
+
+    /**
+     * @param $query
+     * @return mixed
+     * 排除导入中的数据
+     */
+    public function scopeExcludeImporting($query): mixed
+    {
+        // 先查询 Redis 列表
+        $importingIds = Redis::lrange(self::IMPORT_ING_ID_LIST_REDIS_KEY, 0, -1);
+        $importingIds = array_map('intval', $importingIds);
+
+        if (!empty($importingIds)) {
+            // Redis 有缓存，优先排除这些 ID
+            return $query->whereNotIn('id', $importingIds);
+        }
+
+        // Redis 没有缓存，则根据数据库状态排除，防止缓存失效
+        return $query->where('import_status', '!=', ExcelReader::$importStatusIng);
+    }
+    /** -------- Scope 通用查询函数，放在上面 */
 }

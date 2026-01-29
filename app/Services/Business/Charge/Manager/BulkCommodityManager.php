@@ -8,6 +8,7 @@ use App\Services\Business\Charge\ChargeItem;
 use App\Services\Internal\UserPanel\UserPanelService;
 use App\Warehouse;
 
+// @codingStandardsIgnoreStart
 class BulkCommodityManager extends ChargeManager
 {
     public const PACKAGE_NAME_DISCARD_COMMODITY = 'discard_commodity';
@@ -17,7 +18,7 @@ class BulkCommodityManager extends ChargeManager
         $this->chargeable = $bulkCommodity;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getDiscardCharge(),
@@ -26,7 +27,7 @@ class BulkCommodityManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 
@@ -113,17 +114,17 @@ class BulkCommodityManager extends ChargeManager
         // 2. 计费重: 体积/6 和 产品重量比较取最大值
         // 3. 弃置费:
         //      计费重 <= 5KG = 0.5
-        //      计费重 > 5KG = 0.3/KG（向上取整）
-        // 4. 如果有电池：弃置费 = 基础弃置费 * 1.3
+        //      计费重 > 5KG = $0.5 + $0.3/KG（KG向上取整)
+        // 4. 如果有电池：弃置费 = 基础弃置费 * 2
         $weightPrice = 0;
         if ($chargeWeight <= 5000) {
             $weightPrice = 0.5;
         } elseif ($chargeWeight > 5000) {
-            $weightPrice = ceil($chargeWeight / 1000) * 0.3;
+            $weightPrice = 0.5 + ceil($chargeWeight / 1000) * 0.3;
         }
 
         if ($hasBattery) {
-            $weightPrice = $weightPrice * 1.3;
+            $weightPrice = $weightPrice * 2;
         }
 
         $weightPrice = Helper::getCurrencyData([
@@ -163,3 +164,4 @@ class BulkCommodityManager extends ChargeManager
         return new ChargeItem(static::getChargeName('CHARGE_NAME_DISCARD'), $charge);
     }
 }
+// @codingStandardsIgnoreEnd

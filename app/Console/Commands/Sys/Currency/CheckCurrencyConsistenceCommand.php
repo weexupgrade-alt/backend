@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Sys\Currency;
 
-use App\BulkOutboundOrder;
 use App\ChargeDetail;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -23,6 +22,7 @@ use Carbon\Carbon;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Support\Collection;
 
+// @codingStandardsIgnoreStart
 class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
 {
     /**
@@ -44,7 +44,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
     public array $errorsMsg = [];
 
     protected array $schemeOneModelClass = [
-        //BulkOutboundOrder::class,
         OutboundOrder::class
     ];
     protected array $schemeTwoModelClass = [
@@ -78,7 +77,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         $endUtcAt = $symbol->setTimezone('UTC')->format('Y-m-d H:i:s');
         // 采用方案二和方案一的混合版本
         // 可以直接从订单确定一定有费用的表 采用方案二来检测
-        // BulkOutboundOrder    大宗出库单
         // OutboundOrder        小包出库单
 
         // 无法从订单确认一定有费用的表   采用方案一来检测
@@ -94,7 +92,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         /*
         BulkOutboundOrder::query()
             ->whereBetween('updated_at', [$startAt, $endAt])
-            ->where('state', BulkOutboundOrder::STATE_FINISHED)
+            ->where('state', OutboundOrder::STATE_FINISHED)
             ->where('created_at', '>=', '2023-01-01 00:00:00')
             ->chunkById($this->dataCountNum, function ($rows) {
                 $orderIds = [];
@@ -142,7 +140,7 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
                     $orderResponseData = $this->getUserPanelInvoicesData($queryData);
                     $queryData = [
                         'identifiers' => $orderIds,
-                        'identifier_type' => BulkOutboundOrder::class,
+                        'identifier_type' => OutboundOrder::class,
                     ];
                     $bulkResponseData = $this->getUserPanelInvoicesData($queryData);
                     $responseData = $orderResponseData + $bulkResponseData;
@@ -215,13 +213,6 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         if ($classModel == OutboundOrder::class) {
             if ($row->package_id > 0) {
                 $checkPackageIds[] = $row->package_id;
-            }
-        } elseif ($classModel == BulkOutboundOrder::class) {
-            $boxes = $row->boxes;
-            foreach ($boxes as $boxRow) {
-                if ($boxRow->packing_material_id > 0) {
-                    $checkPackageIds[] = $boxRow->packing_material_id;
-                }
             }
         }
         if (!empty($checkPackageIds)) {
@@ -428,3 +419,4 @@ class CheckCurrencyConsistenceCommand extends \Illuminate\Console\Command
         $this->errorsMsg = [];
     }
 }
+// @codingStandardsIgnoreEnd

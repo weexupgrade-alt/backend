@@ -7,29 +7,25 @@ use App\Jobs\Temu\OutboundOrderInfoPush;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\TemuSkuMap;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Queue;
-use Tests\FeatureTestCase;
+use Tests\TestCase;
 
-class OutboundOrderInfoPushTest extends FeatureTestCase
+class OutboundOrderInfoPushTest extends TestCase
 {
     use WithFaker;
-    use RefreshDatabase;
 
-    private $user;
+    public $user;
     private $commodity;
     private $temuMap;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->mockUserPanel();
-        $this->seed(TestingSeeder::class);
         $temuMap = factory(TemuSkuMap::class)->create();
         $temuMap->cw_access_token = TemuTools::makeToken($temuMap->user_id);
         $temuMap->save();
@@ -54,6 +50,9 @@ class OutboundOrderInfoPushTest extends FeatureTestCase
         $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id]);
         $outboundOrder->state = OutboundOrder::STATE_UNCHARGED;
         $outboundOrder->save();
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $outboundOrder->id,
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
         $batchOrderList->state = TemuQueryBatchOrderList::STATE_SORTED;
@@ -72,10 +71,21 @@ class OutboundOrderInfoPushTest extends FeatureTestCase
     public function testOrderShippingInfoPushSuccess()
     {
         $batchOrderList = factory(TemuQueryBatchOrderList::class)->create(['user_id' => $this->user->id]);
-        $shippingChannel = $this->faker->randomElement(array_keys(config('temu.carrier_map')));
-        $outboundOrder = factory(OutboundOrder::class)->create(['user_id' => $this->user->id, 'shipping_channel_key' => $shippingChannel]);
+
+        // 去除 测试渠道 数组中的 UPS_GRD
+        $shippingChannel = array_keys(config('temu.carrier_map'));
+        $shippingChannel = array_values(array_diff($shippingChannel, ['UPS_GRD']));
+        $shippingChannel = $this->faker->randomElement($shippingChannel);
+        $outboundOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $this->user->id,
+            'shipping_channel_key' => $shippingChannel
+        ]);
         // 关联 OutboundOrder 和 TemuQueryBatchOrderList
         $batchOrderList->outbound_order_id = $outboundOrder->id;
+        $batchOrderList->split_order_list = json_decode(
+            '{"211-20300294497833529": [{"qty": 1, "orderSn": "211-20300294497833529", "cwSkuCode": "MFF0B16B1"}]}',
+            true
+        );
         $batchOrderList->save();
         $instance = new FakeOutboundOrderInfoPush(
             $outboundOrder,
@@ -84,6 +94,10 @@ class OutboundOrderInfoPushTest extends FeatureTestCase
         );
         $instance->setTestFunc(function ($request, $logAppend, $pushType) {
             $this->assertEquals(config('temu.common_uri.outbound-order-info-push'), $pushType);
+            // 校验skuInfoList内容
+            $this->assertArrayHasKey('cwSkuCode', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('quantity', $request['skuInfoList'][0]);
+            $this->assertArrayHasKey('orderSn', $request['skuInfoList'][0]);
             // 校验推送包含信息
             $this->assertArrayHasKey('statusChangeTime', $request);
             $this->assertArrayHasKey('cwProviderCode', $request);

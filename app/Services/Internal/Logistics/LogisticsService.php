@@ -2,7 +2,7 @@
 
 namespace App\Services\Internal\Logistics;
 
-use App\BulkOutboundOrderDeliveryBoxShippingAdapter;
+use App\TransferOrderDeliveryBoxShippingAdapter;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -96,17 +96,38 @@ class LogisticsService extends Carrier
         return $result;
     }
 
-    protected function getLabelRequest()
+    /**
+     * 获取 label 请求参数
+     * @param bool $saveOrder 是否保存订单 「默认 true」
+     * @return array
+     */
+    protected function getLabelRequest(bool $saveOrder = true): array
     {
         $requestBody = [
             'shipFrom' => $this->getShipFrom(),
             'shipTo' => $this->getShipTo(),
-            'package' => $this->getPackage(),
+            'package' => $this->getPackage($saveOrder),
             'payment' => $this->getPayment(),
             'meta' => $this->getMeta()['default'],
+            'labelMd5Suffix' => $this->getLabelMd5Suffix(),
         ];
 
         return $requestBody;
+    }
+
+    /**
+     * 获取 label 信息，用于计算 MD5 签名
+     * @return array
+     */
+    public function getLabelInfoForMd5()
+    {
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        $labelInfo = $this->getLabelRequest(false);
+        // 因为 meta 信息是不固定的，所以 MD5 加密时，过滤掉 meta 信息
+        unset($labelInfo['meta']);
+        // 过滤掉 labelMd5Suffix 信息
+        unset($labelInfo['labelMd5Suffix']);
+        return $labelInfo;
     }
 
     protected function getShipFrom()
@@ -148,17 +169,32 @@ class LogisticsService extends Carrier
         return $address;
     }
 
-    protected function getPackage()
+    /**
+     * 获取包裹信息
+     * @param bool $saveOrder 是否保存订单 「默认 true」
+     * @return array
+     */
+    protected function getPackage(bool $saveOrder = true)
     {
         return [
-            "packageId" => $this->getPackageId(),
+            "packageId" => $this->getPackageId($saveOrder),
             "packageDescription" => mb_substr($this->getPackageDescription(), 0, 50),
             "packageCount" => $this->getPackageCount(),
             "items" => $this->getPackageItems(),
-            "weight" => $this->getPackageWeight(),
+            "weight" => $this->getPackageWeight($saveOrder),
             "dimensions" => $this->getPackageDimensions(),
             "meta" => $this->getMeta()['package'],
         ];
+    }
+
+    /**
+     * 获取 label md5 后缀
+     * @return string
+     */
+    protected function getLabelMd5Suffix()
+    {
+        /** @var OutboundOrder|ReturnOrder|\App\OutboundOrderBox $this->order */
+        return $this->order->label_md5 ?? '';
     }
 
     protected function getReferences()
@@ -198,7 +234,12 @@ class LogisticsService extends Carrier
         ];
     }
 
-    protected function getPackageWeight()
+    /**
+     * 获取包裹重量
+     * @param bool $saveOrder 是否保存订单 「默认 true」
+     * @return array
+     */
+    protected function getPackageWeight(bool $saveOrder = true)
     {
         $labelWeight = $this->order->weight * self::LABEL_WEIGHT_COEFFICIENT;
         //三方直连的订单 0.9那个系数变成1 也就是没系数 所有渠道都生效
@@ -206,7 +247,11 @@ class LogisticsService extends Carrier
         if ($this->order->order_type == \App\OutboundOrder::TYPE_BILL_TO_THIRD) { /** @phpstan-ignore-line */
             $labelWeight = $this->order->weight; /** @phpstan-ignore-line */
         }
-        $this->saveLabelWeight($labelWeight);
+
+        // @wangdeer 校验 label 一致性时，不保存订单「因为获取 label 时已经保存过了，如果再保存会导致 updating 事件循环调用，造成死循环」
+        if ($saveOrder) {
+            $this->saveLabelWeight($labelWeight);
+        }
         return [
             "units" => $this->getPackageWeightUnits(),
             "value" => $labelWeight
@@ -220,8 +265,8 @@ class LogisticsService extends Carrier
         if ($this->order instanceof ReturnOrder) { // 退件订单，没有 meta 字段，保存在 extend_info 中
             $this->order->extend_info = $this->order->extend_info ? array_merge($this->order->extend_info, $data) : $data;
             $this->order->save();
-        } elseif ($this->order instanceof BulkOutboundOrderDeliveryBoxShippingAdapter) {
-            // 大宗订单，是按照箱子来取 label , 但是这里的 order 会是 BulkOutboundOrderDeliveryBoxShippingAdapter 的实例
+        } elseif ($this->order instanceof TransferOrderDeliveryBoxShippingAdapter) {
+            // 大宗订单，是按照箱子来取 label , 但是这里的 order 会是 TransferOrderDeliveryBoxShippingAdapter 的实例
             // 需要从中再找到 box 来保存 label
             $box = $this->order->box;
             $box->meta = $box->meta ? array_merge($box->meta, $data) : $data;

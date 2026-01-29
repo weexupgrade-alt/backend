@@ -15,9 +15,6 @@ class V3ApiERPSELLFOXStrategy implements ModifyStrategy
      */
     protected array $disabledRoutes = [
         // 入库单
-        'api.v3.inbound-order.store',
-        'api.v3.inbound-order.show',
-        'api.v3.inbound-order.index',
         'api.v3.inbound-order.update',
         'api.v3.inbound-order.destroy',
         // 出库单限制 批量确认 批量确认查询

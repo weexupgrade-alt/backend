@@ -12,24 +12,21 @@ use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\User;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\UploadedFile;
 use Tests\FeatureTestCase;
 
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/WarehouseEntriesController.php
  */
+// @codingStandardsIgnoreStart
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
     use WithFaker;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);
@@ -208,9 +205,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'isOfficialShipper' => false,
                 'entryType' => 'express',
                 'trackingNumber' => '00000000',
+                'warehouseId' => 1,
                 'boxes' => [
                     [
                         'box_id' => 1,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -281,6 +280,177 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     }
 
     /**
+     * 进行一个数据量超大的测试
+     * @return void
+     */
+    public function testStoreFailWhenBoxItemTooMany()
+    {
+        $user = User::query()->find(80000);
+        $url = route('home.warehouse-entries.store');
+        // 整理一下数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        // 整理请求数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    // 1500个箱子，每个箱子里面有1个商品， 那么就是 1500 个产品数据插入，以及 1500个箱子数据插入，3000个数据插入，超过了限制
+                    [
+                        'count' => 1500,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ],
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertStatus(422);
+        $response->assertJson([
+            'message' => '箱子以及箱子物品数量过多，请使用批量创建功能来进行创建或修改。',
+        ]);
+
+        // 创建一个正常的
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    // 1500个箱子，每个箱子里面有1个商品， 那么就是 1500 个产品数据插入，以及 1500个箱子数据插入，3000个数据插入，超过了限制
+                    [
+                        'count' => 1000,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 1,
+                            ]
+                        ]
+                    ],
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertOk();
+    }
+
+    /**
+     * @test
+     * 先测试一个普通的创建入库单主要看下 item_count 写入是否正常
+     * @group test-warehouse-entry-store-item-count-ok
+     * @group zpc-test-231227
+     */
+    public function testStoreWhenItemCountOk(): void
+    {
+        $user = User::query()->find(80000);
+        $url = route('home.warehouse-entries.store');
+        // 整理一下数据
+        $commodity1 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+        $commodity2 = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 整理请求数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    [
+                        'box_id' => 1,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 2,
+                            ]
+                        ]
+                    ],
+                    [
+                        'box_id' => 2,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity2->id,
+                                'count' => 3,
+                            ]
+                        ]
+                    ]
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->post($url, $request);
+        $response->assertOk();
+        // 看下头程单 item_count 数量是否正确
+        $entry = InboundOrder::query()->where('user_id', 80000)->orderByDesc('id')->first();
+        $this->assertEquals(5, $entry->item_count);
+
+        // 好，创建没问题， item_count 成功写入，那么试一下修改，修改头程单的时候，item_count 是否会自动更新
+        $url = '/home/warehouse-entries/' . $entry->id;
+        // 整理修改数据
+        $request = [
+            'data' => [
+                'isOfficialShipper' => false,
+                'entryType' => 'express',
+                'trackingNumber' => 'zxczxc',
+                'commercialInvoiceUrl' => null,
+                'packingListUrl' => null,
+                'customsFileUrl' => null,
+                'warehouseId' => 1,
+                'boxes' => [
+                    [
+                        'box_id' => 1,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity1->id,
+                                'count' => 12,
+                            ]
+                        ]
+                    ],
+                    [
+                        'box_id' => 2,
+                        'count' => 1,
+                        'items' => [
+                            [
+                                'id' => $commodity2->id,
+                                'count' => 13,
+                            ]
+                        ]
+                    ]
+                ],
+            ],
+        ];
+        $response = $this->signIn($user)->patch($url, $request);
+        $response->assertOk();
+        $entry->refresh();
+        // 验证下数据准确性
+        $this->assertEquals(25, $entry->item_count);
+    }
+
+    /**
      * @return void
      */
     public function testShow()
@@ -339,11 +509,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                             'packingListUrl' => null,
                             'customsFileUrl' => null,
                             'remark' => '温生海运，编号A-13箱，',
+                            'warehouseId' => $warehouseId,
                             'boxes' =>
                                 array(
                                     0 =>
                                         array(
                                             'box_id' => $warehouseEntryBox->id,
+                                            'count' => 1,
                                             'items' =>
                                                 array(
                                                     0 =>
@@ -375,27 +547,27 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     /**
      * @return void
      */
-//    public function testDestroy()
-//    {
-//        $entry = factory(InboundOrder::class)->create([
-//            'user_id' => 80000,
-//            'warehouse_id' => 1,
-//            'entryId' => $this->faker->word(),
-//        ]);
-//        $bodyList = array(
-//            0 =>
-//                array(),
-//        );
-//        foreach ($bodyList as $body) {
-//            /**
-//             * url = /home/warehouse-entries/482504152564502528
-//             * method = DELETE
-//             * body = [[]]
-//             */
-//            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
-//            $response->assertStatus(200);
-//        }
-//    }
+    //    public function testDestroy()
+    //    {
+    //        $entry = factory(InboundOrder::class)->create([
+    //            'user_id' => 80000,
+    //            'warehouse_id' => 1,
+    //            'entryId' => $this->faker->word(),
+    //        ]);
+    //        $bodyList = array(
+    //            0 =>
+    //                array(),
+    //        );
+    //        foreach ($bodyList as $body) {
+    //            /**
+    //             * url = /home/warehouse-entries/482504152564502528
+    //             * method = DELETE
+    //             * body = [[]]
+    //             */
+    //            $response = $this->json('DELETE', 'home/warehouse-entries/' . $entry->id, $body);
+    //            $response->assertStatus(200);
+    //        }
+    //    }
 
     /**
      * @return void
@@ -458,11 +630,13 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                     'packingListUrl' => null,
                     'customsFileUrl' => null,
                     'remark' => null,
+                    'warehouseId' => $warehouseId,
                     'boxes' =>
                         array(
                             0 =>
                                 array(
                                     'box_id' => $warehouseEntryBox->id,
+                                    'count' => 1,
                                     'items' =>
                                         array(
                                             0 =>
@@ -484,6 +658,116 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
             $response->assertStatus(200);
         }
+    }
+
+    /**
+     * 测试下，如果头程箱子数量超过1000个，并且物品也合起来超过1000个，查看下更新的时候，是否能正常的删除箱子
+     * @return void
+     */
+    public function testUpdateWhenBoxesAndItemsExceed1000Delete()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $warehouseEntryBox = factory(InboundOrderBox::class, 1200)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $body = array(
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'warehouseId' => $warehouseId,
+            'boxes' =>
+                array(
+                    0 =>
+                        array(
+                            'box_id' => $warehouseEntryBox[0]->id,
+                            'count' => 1,
+                            'items' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'id' => $commodity->id,
+                                            'count' => 60,
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
+        $response->assertStatus(200);
+
+        // 这个时候，应该1200个箱子都被删除完了，只剩下了 1个箱子
+        $entry->refresh();
+        $this->assertEquals(1, $entry->boxes->count());
+    }
+
+    public function testUpdateBeforeShipping2()
+    {
+        $userId = 80000;
+        $warehouseId = 1;
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => $warehouseId,
+            'entryId' => $this->faker->word(),
+        ]);
+        $entry->state = InboundOrder::STATE_CONFIRMED;
+        $entry->save();
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        $warehouseEntryBoxItem = factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $body = array(
+            'isOfficialShipper' => false,
+            'entryType' => 'express',
+            'trackingNumber' => '396444130537',
+            'commercialInvoiceUrl' => null,
+            'packingListUrl' => null,
+            'customsFileUrl' => null,
+            'remark' => null,
+            'warehouseId' => $warehouseId,
+            'boxes' =>
+                array(
+                    0 =>
+                        array(
+                            'box_id' => $warehouseEntryBox->id,
+                            'count' => 1,
+                            'items' =>
+                                array(
+                                    0 =>
+                                        array(
+                                            'id' => $commodity->id,
+                                            'count' => 60,
+                                        ),
+                                ),
+                        ),
+                ),
+        );
+        $response = $this->json('PATCH', 'home/warehouse-entries/' . $entry->id . '/update-before-shipping', $body);
+        $response->assertStatus(200);
+
+        $entry->refresh();
+        $boxes = $entry->boxes;
+        $this->assertEquals(InboundOrderBox::STATE_WAIT, $boxes[0]['state']);
     }
 
     /**
@@ -558,9 +842,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'isOfficialShipper' => false,
                 'entryType' => 'express',
                 'trackingNumber' => '00000000',
+                'warehouseId' => $warehouseId,
                 'boxes' => [
                     [
                         'box_id' => $warehouseEntryBox->id,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -683,9 +969,11 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'packingListUrl' => null,
                 'customsFileUrl' => null,
                 'remark' => '温生海运，编号A-13箱，',
+                'warehouseId' => $warehouseId,
                 'boxes' => [
                     [
                         'box_id' => $warehouseEntryBox->id,
+                        'count' => 1,
                         'items' => [
                             [
                                 'id' => $commodity->id,
@@ -783,4 +1071,144 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'code' => 400
         ]);
     }
+
+
+    /**
+     * 导入装箱单，文件是错误的情况
+     */
+    public function testBatchStoreBoxWhileFileError()
+    {
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => '',
+        ]);
+        $this->assertEquals("文件上传错误", $response->json('message'));
+    }
+
+    /**
+     * 导入装箱单： sku 不存在的情况 ，应当导入不成功
+     */
+    public function testBatchStoreBoxWhileSkuNotExist()
+    {
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/old/files/入库单sku导入模板-sku不存在.xlsx'),
+                '入库单sku导入模板-sku不存在.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 导入装箱单：统一箱子 sku 重复
+     */
+    public function testBatchStoreBoxWhileSkuRepeated()
+    {
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1', // 这个 sku1 于测试文件中重复
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/old/files/入库单sku导入模板-sku重复.xlsx'),
+                '入库单sku导入模板-sku重复.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 同箱子标识的 箱子数量不一致
+     */
+    public function testBatchStoreBoxWhileBoxCountNotEqual()
+    {
+        $this->withoutExceptionHandling();
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1',
+        ]);
+
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku2',
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/old/files/入库单sku导入模板-箱子数量不一致.xlsx'),
+                '入库单sku导入模板-箱子数量不一致.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $this->assertEquals(422, $response->getStatusCode());
+    }
+
+    /**
+     * 导入装箱单成功的情况
+     */
+    public function testBatchStoreBoxSuccess()
+    {
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku1',
+        ]);
+
+        factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'sku2',
+        ]);
+        $response = $this->post(route('home.warehouse-entries.batch-store-boxes'), [
+            'file' => new UploadedFile(
+                base_path('tests/old/files/入库单sku导入模板-成功.xlsx'),
+                '入库单sku导入模板-成功.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            ),
+        ]);
+        $response->assertOk();
+    }
+    /**
+     * 顺丰账户 - 测试 模糊查询 SKU
+     * @group SfExpress
+     */
+    public function testSfSkuSearch()
+    {
+        config(['sf_express.test.user_id' => 80000]);
+        // 创建个入库单
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'SKU' => 'SF-123456',
+        ]);
+        $entry = factory(InboundOrder::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'entryId' => $this->faker->word(),
+        ]);
+
+        $warehouseEntryBox = factory(InboundOrderBox::class)->create([
+            'entry_id' => $entry->id,
+        ]);
+        factory(InboundOrderBoxItem::class)->create([
+            'commodity_id' => $commodity->id,
+            'box_id' => $warehouseEntryBox->id,
+        ]);
+        $response = $this->json('GET', 'home/warehouse-entries', [
+            'language' => 'zh_CN',
+            'multiSkuOrBarCode' => 'SF'
+        ]);
+        $response->assertStatus(200);
+        // 拿到 0 下的 items 的 commodity_id 应该等于 $commodity->id
+        $content = json_decode($response->getContent(), true);
+        $this->assertEquals($commodity->id, $content['data']['data'][0]['items'][0]['commodity_id']);
+        // 断言头程号
+        $this->assertEquals($entry->entryId, $content['data']['data'][0]['entryId']);
+    }
 }
+// @codingStandardsIgnoreEnd

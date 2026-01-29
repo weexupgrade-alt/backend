@@ -12,12 +12,13 @@ use App\PutawayWarehouseCommodityBatch;
 use App\PutawayWarehouseStorageBatch;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
 use App\ReturnPlanEntryError;
-use App\Services\Business\Charge\Manager\BulkTransportStorageHistoryManager;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
-use App\Services\Business\Charge\Manager\ReturnBulkStorageHistoryManager;
-use App\Services\Business\Charge\Schedule\ScheduleBulkTransportStorageHistory;
+use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
+use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
 use App\Services\Business\Charge\Schedule\ScheduleCommodityStorage;
+use App\Services\Business\Charge\Schedule\ScheduleTransportStorageHistory;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use App\WarehouseStorage;
@@ -25,22 +26,20 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Carbon\Carbon;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
-use Tests\TestCase;
+use Tests\UnitTestCase;
 use Tests\Traits\MockData;
 
-class CompareChargeJobTest extends TestCase
+// @codingStandardsIgnoreStart
+class CompareChargeJobTest extends UnitTestCase
 {
-    use DatabaseTransactions;
     use MockData;
 
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         // mock user_panel service 数据
         $this->mock("user_panel", function ($mock) {
 
@@ -55,10 +54,10 @@ class CompareChargeJobTest extends TestCase
             );
             $mock->shouldReceive('getOneDiscount')->withAnyArgs();
             $mock->shouldReceive('changeUserStatus')->withAnyArgs();
-            $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足');
-
+            $mock->shouldReceive('pay')->withAnyArgs()->andThrow(LogicException::class, '余额或信用额度不足'); // @codingStandardsIgnoreLine
             $mock->shouldReceive('pushUser')->withAnyArgs();
             $mock->shouldReceive('getVendorConfig')->withAnyArgs();
+            $mock->shouldReceive('getChargePackages')->withAnyArgs()->andReturn([]);
         });
         // mock Fei Shu 通知
         $this->mock(Feishu::class, function ($mock) {
@@ -160,10 +159,7 @@ class CompareChargeJobTest extends TestCase
     public function testReturnPlanEntry(): void
     {
         Queue::fake();
-        $order = factory(ReturnPlanEntry::class)->create([
-            'user_id' => 80000,
-            'warehouse_id' => 1,
-        ]);
+        $order = factory(ReturnPlanEntryBox::class)->create();
         $manager = $order->getChargeManager();
         $manager->doChargeSuccess();
         Queue::assertPushedOn('compare-charge', CompareChargeJob::class);
@@ -273,9 +269,9 @@ class CompareChargeJobTest extends TestCase
             'last_executed_at' => null,
             'held_at' => Carbon::now()->subDays(400),
         ]);
-        $schedule = Mockery::mock(ScheduleBulkTransportStorageHistory::class)->makePartial();
+        $schedule = Mockery::mock(ScheduleTransportStorageHistory::class)->makePartial();
         $schedule->shouldReceive('getScheduleDate')->andReturn(Carbon::now()->format('Y-m-d'));
-        $manager = new BulkTransportStorageHistoryManager($bulkStorageHistory);
+        $manager = new TransportStorageHistoryManager($bulkStorageHistory);
         $this->setPrivateValue($manager, 'scheduleService', $schedule);
         $manager->setMeta(['warehouse_id' => 1]);
         $manager->doChargeSuccess();
@@ -348,7 +344,7 @@ class CompareChargeJobTest extends TestCase
 
         $job = new CompareChargeJob($bulkPutCommodityBatch, 0, []);
         $job->handle();
-        $this->assertInstanceOf(ReturnBulkStorageHistoryManager::class, $job->manager);
+        $this->assertInstanceOf(ReturnStorageHistoryManager::class, $job->manager);
     }
     /**
      * 转运仓储获取正确的Manager
@@ -390,6 +386,8 @@ class CompareChargeJobTest extends TestCase
 
         $job = new CompareChargeJob($bulkStorageHistory, 0, []);
         $job->handle();
-        $this->assertInstanceOf(BulkTransportStorageHistoryManager::class, $job->manager);
+        $this->assertInstanceOf(TransportStorageHistoryManager::class, $job->manager);
     }
 }
+
+// @codingStandardsIgnoreEnd

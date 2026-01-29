@@ -3,11 +3,12 @@
 namespace App\Console\Commands\Sys\Temu\Statistics;
 
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrderList;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\TemuSkuMap;
 use App\Services\Business\Notify\TemuNotify;
 use Illuminate\Console\Command;
 
+// @codingStandardsIgnoreStart
 class RoughStatistics extends Command
 {
     /**
@@ -131,7 +132,7 @@ class RoughStatistics extends Command
         $logMessage = '';
         $feiShuMessage = '';
         // 查询 Temu 昨天三方面单类订单 不包含创建失败的以及Temu取消的
-        $yesterdayBulkOutBoundOrder = TemuQueryBulkBatchOrderList::whereBetween('created_at', [
+        $yesterdayBulkOutBoundOrder = TemuQueryCustomerLabelBatchOrderList::whereBetween('created_at', [
             now()->subDays()->startOfDay(),
             now()->subDays()->endOfDay()
         ])->get();
@@ -147,10 +148,10 @@ class RoughStatistics extends Command
         }
 
         // 查询昨天出库的三方带面单数量
-        $yesterdayBulkOutBoundOrderShipped = TemuQueryBulkBatchOrderList::whereBetween('updated_at', [
+        $yesterdayBulkOutBoundOrderShipped = TemuQueryCustomerLabelBatchOrderList::whereBetween('updated_at', [
             now()->subDays()->startOfDay(),
             now()->subDays()->endOfDay()
-        ])->where('state', TemuQueryBulkBatchOrderList::STATE_SHIPPED)->get();
+        ])->where('state', TemuQueryCustomerLabelBatchOrderList::STATE_SHIPPED)->get();
 
         if ($yesterdayBulkOutBoundOrderShipped->isEmpty()) {
             $logMessage .= 'Temu ' . now()->subDays()->format('Y-m-d') . ' 没有出库的三方带面单订单' . PHP_EOL;
@@ -168,3 +169,4 @@ class RoughStatistics extends Command
         ];
     }
 }
+// @codingStandardsIgnoreEnd

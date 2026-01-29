@@ -77,13 +77,16 @@ class AutoCreateRobotPickBatch extends Command
                     $areaStack = 0;
                     $availableOrders = collect([]);
                     $layer = [];
-                    
+
                     foreach ($orders as $order) {
                         Helper::writeLog('robot-auto-create-pick-batch', '开始处理订单：' . $order->orderId . '，状态：' . $order->state . '， 渠道：' . $order->shipping_channel_key . ', 机器人可拣货：' . $order->is_robot_pickable);
 
                         // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                        if ($order->getAttribute('label_image_url') && strpos($order->getAttribute('label_image_url'), $order->orderId) !== false) {
+                        if ($order->label_image_url && !$order->isWatermarked()) {
                             $order->labelImageWatermarkByKafka();
+                            // 有库存但是没有打水印，属于异常情况，需要飞书通知，排查原因
+                            // @codingStandardsIgnoreLine
+                            Feishu::sendNotifyText('订单 ' . $order->orderId . ' 库存充足但是没有打水印，不能创建批次，请排查原因', Feishu::LEVEL_WARN, [Feishu::TAG_WATERMARK]);
                             Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . ' 正在打水印，无法创建批次');
                             continue;
                         }
@@ -114,18 +117,18 @@ class AutoCreateRobotPickBatch extends Command
                             Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，状态更新失败, Exception：' . $e->getMessage());
                             continue;
                         }
-                        
+
                         Helper::writeLog('robot-auto-create-pick-batch', '订单：' . $order->orderId . '，状态更新成功');
-                        
+
                         // 收集储位层级信息
                         foreach ($order->backlogs as $backlog) {
                             $layer[] = $backlog->container->layer;
                         }
                         $layer = array_values(array_unique($layer));
-                        
+
                         $availableOrders->push($order);
                     }
-                    
+
                     // 如果有订单，则创建机器人拣货批次
                     if ($availableOrders->count() > 0) {
                         $batch = new OutboundOrderPickingBatch();

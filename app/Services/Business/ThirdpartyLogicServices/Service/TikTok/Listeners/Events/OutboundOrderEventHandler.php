@@ -31,8 +31,8 @@ class OutboundOrderEventHandler
         }
 
         /** @var OutboundOrder $model */
-        // 大宗单不触发
-        if ($model->isBulkOrder()) {
+        // 只有一件代发订单才推送
+        if (!$model->isSmallOrder()) {
             return;
         }
         // 检查是不是tk的订单

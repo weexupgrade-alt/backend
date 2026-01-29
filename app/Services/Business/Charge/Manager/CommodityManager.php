@@ -7,6 +7,9 @@ use App\Helper;
 use App\Services\Business\Charge\ChargeItem;
 use App\Warehouse;
 
+/**
+ * @deprecated
+ */
 class CommodityManager extends BulkCommodityManager
 {
     public function __construct(Commodity $commodity)
@@ -16,6 +19,7 @@ class CommodityManager extends BulkCommodityManager
 
     public function chargeItemsMutiple()
     {
+        Helper::deprecatedLog("CommodityManager::chargeItemsMutiple");
         return collect([
             $this->getChangeBarcodeCharge(),
         ])->filter(function ($item, $key) {
@@ -25,6 +29,7 @@ class CommodityManager extends BulkCommodityManager
 
     public function executeChargeMutiple($force = false)
     {
+        Helper::deprecatedLog("CommodityManager::executeChargeMutiple");
         $totalPrice = $this->totalPrice();
         $message = "Common to Bulk, SKU: {$this->chargeable->SKU}, Count: {$this->chargeable->transferCount}";
         return $this->executeAtomicCharge($totalPrice, $message, null, null, null, $force);
@@ -32,6 +37,7 @@ class CommodityManager extends BulkCommodityManager
 
     public function getChangeBarcodeCharge()
     {
+        Helper::deprecatedLog("CommodityManager::getChangeBarcodeCharge");
         $currencyMoney = Helper::getCurrencyData([
             Warehouse::CURRENCY_USD => 0.3,
             Warehouse::CURRENCY_CAD => 0.4,

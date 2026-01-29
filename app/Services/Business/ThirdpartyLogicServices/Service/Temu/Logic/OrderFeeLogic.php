@@ -5,7 +5,7 @@ namespace App\Services\Business\ThirdpartyLogicServices\Service\Temu\Logic;
 use App\Exceptions\LogicException;
 use App\Models\Temu\TemuQueryBatchOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
-use App\Models\Temu\TemuQueryBulkBatchOrder;
+use App\Models\Temu\TemuQueryCustomerLabelBatchOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\Temu\Tools\TemuTools;
 use App\ShippingOrder;
 
@@ -173,11 +173,11 @@ class OrderFeeLogic
 
     /**
      * 计算大宗带面单费用 - 不包含运费
-     * @param TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder
+     * @param TemuQueryCustomerLabelBatchOrder $temuQueryBulkBatchOrder
      * @return array
      * @throws LogicException
      */
-    public static function getBulkOutboundOrderFeeResult(TemuQueryBulkBatchOrder $temuQueryBulkBatchOrder): array
+    public static function getBulkOutboundOrderFeeResult(TemuQueryCustomerLabelBatchOrder $temuQueryBulkBatchOrder): array
     {
         $codeMapping = TemuTools::getChargeNamesMapping('chinese_name', 'name');
         $orders = $temuQueryBulkBatchOrder->bulkOrderList->load('bulkOutboundOrder');

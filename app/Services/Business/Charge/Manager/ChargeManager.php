@@ -7,6 +7,7 @@ use App\ChargeSchedules;
 use App\Exceptions\ChargeException;
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\RangeMatcher;
 use App\Services\Business\Charge\AddtionChargeItem;
 use App\Services\Business\Charge\ChargeItem;
 use App\Services\Business\Charge\Schedule\ScheduleServer;
@@ -817,17 +818,25 @@ class ChargeManager
         }
 
         $channelResidentialExtraTime = $channel->getResidentialExtraTime();
-        $start = Carbon::parse($channelResidentialExtraTime['start_at']);
-        $end = Carbon::parse($channelResidentialExtraTime['end_at']);
+        if (
+            isset($channelResidentialExtraTime) &&
+            is_array($channelResidentialExtraTime) &&
+            count($channelResidentialExtraTime) > 0
+        ) {
+            // @codingStandardsIgnoreLine
+            $start = Helper::generateFutureTiming($channelResidentialExtraTime['start_at'], "{$channel->key}: 住宅地址附加费");
+            $end = Carbon::parse($channelResidentialExtraTime['end_at']);
 
-        /**
-         * 开始时间 进行 startOfDay() 转化，拿取到当天的第一毫秒，防止毫秒级判断出问题
-         * 结束时间 进行 endOfDay() 转化，拿取到当天的第后一毫秒，防止毫秒级判断出问题
-         */
-        if (!Carbon::now()->isBetween($start->startOfDay(), $end->endOfDay())) {
-            return false;
+            /**
+             * 开始时间 进行 startOfDay() 转化，拿取到当天的第一毫秒，防止毫秒级判断出问题
+             * 结束时间 进行 endOfDay() 转化，拿取到当天的第后一毫秒，防止毫秒级判断出问题
+             */
+            if (!Carbon::now()->isBetween($start->startOfDay(), $end->endOfDay())) {
+                return false;
+            }
+            return true;
         }
-        return true;
+        return false;
     }
 
     /**
@@ -844,7 +853,8 @@ class ChargeManager
         if (!is_null($channel)) {
             $channelBusySeason = $channel->getBusySeasonTimeSlot();
             if (!is_null($channelBusySeason)) {
-                $start = Carbon::parse($channelBusySeason['start_at']);
+                // @codingStandardsIgnoreLine
+                $start = Helper::generateFutureTiming($channelBusySeason['start_at'], "{$channel->key}: 旺季附加费");
                 $end = Carbon::parse($channelBusySeason['end_at']);
             }
         }
@@ -860,19 +870,10 @@ class ChargeManager
     }
 
     /**
-     * 获取旺季附加费基础价格
+     * 获取旺季附加费超大超重价格
      */
-    public function getBusySeasonPrice($type)
+    public function getBusySeasonOverPrice($channelPrice, $type)
     {
-        $channel = $this->chargeable->getShippingChannel();
-
-        if (!$channel) {
-            // @codingStandardsIgnoreLine
-            throw new ChargeException("getBusySeasonPrice {$type} 渠道不存在");
-        }
-
-        $channelPrice = $channel->getBusySeasonPrice();
-
         if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
             foreach ($channelPrice['stages'] as $stage) {
                 if (!isset($stage['>=']) || !isset($stage['<']) || !isset($stage[$type])) {
@@ -892,6 +893,34 @@ class ChargeManager
         }
 
         return $channelPrice[$type];
+    }
+
+    /**
+     * 获取旺季附加费按重量计费
+     */
+    public function getBusySeasonWeightStage($channelPrice, $shippingZone, $shippingWeight)
+    {
+        $charge = 0;
+        $foreachWeightRange = function ($weightRange) use ($shippingWeight) {
+            foreach ($weightRange as $rangeKey => $rangeVal) {
+                $matcher = new RangeMatcher($rangeKey);
+                if ($matcher->matching($shippingWeight)) {
+                    return $rangeVal;
+                }
+            }
+            // @codingStandardsIgnoreLine
+            throw new ChargeException("旺季附加费计费重量超出范围");
+        };
+        if (isset($channelPrice['stages']) && count($channelPrice['stages']) > 0) {
+            foreach ($channelPrice['stages'] as $keyRange => $stageVal) {
+                $rangeMatcher = new RangeMatcher($keyRange);
+                if ($rangeMatcher->matching($shippingZone)) {
+                    $charge = $foreachWeightRange($stageVal);
+                    break;
+                }
+            }
+        }
+        return $charge;
     }
 
     // 旺季附加费
@@ -997,30 +1026,39 @@ class ChargeManager
      */
     protected function getChargeManagerBusyTimeConfig()
     {
+        // 检查开始时间，符合条件时进行通知
+        $busyTime = $this->getChargeManagerConfigs('busyTime');
+        /** @psalm-suppress InvalidArgument */
+        $startBusyTime = $busyTime[0] ?? null;
+        if ($startBusyTime) {
+            // @codingStandardsIgnoreLine
+            Helper::generateFutureTiming($startBusyTime, '旺季仓储费');
+        }
+
         return $this->getChargeManagerConfigs('busyTime');
     }
 
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnceParallel()
     {
         return [];
     }
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsPeriodicallyUserPanel()
+    public function chargeItemsPeriodicallyParallel()
     {
         return [];
     }
     /**
-     * 从用户面板获取价格表
+     * 从并行计算获取价格表
      * (后期可删除)
      */
-    public function chargeItemsMutipleUserPanel()
+    public function chargeItemsMutipleParallel()
     {
         return [];
     }
@@ -1036,23 +1074,23 @@ class ChargeManager
         $managerClass = get_class($this);
         $origin = [];
         $originArr = [];
-        $userPanel = [];
-        $userPanelArr = [];
-        $userPanelSum = 0;
-        $originSum = $originTotalPrice;
+        $parallel = [];
+        $parallelArr = [];
+        $parallelSum = 0;
+        $originSum = round($originTotalPrice, 2);
         $threshold = 0;
         $message = "【{$managerClass}】「{$chargeableClass}」{$this->chargeable->id}" . PHP_EOL;
 
         // @codingStandardsIgnoreStart
         try {
             if ($this->isAtOnce()) {
-                $userPanel = $this->chargeItemsAtOnceUserPanel();
+                $parallel = $this->chargeItemsAtOnceParallel();
             }
             if ($this->isMutiple()) {
-                $userPanel = $this->chargeItemsMutipleUserPanel();
+                $parallel = $this->chargeItemsMutipleParallel();
             }
             if ($this->isPeriodically()) {
-                $userPanel = $this->chargeItemsPeriodicallyUserPanel();
+                $parallel = $this->chargeItemsPeriodicallyParallel();
                 $threshold = 0.03; // 仓储计费体积计算有差异，最大误差在0.03 忽略这部分
             }
             $mapFunc = function ($item) {
@@ -1061,10 +1099,11 @@ class ChargeManager
                 }
                 return [];
             };
-            $userPanelArr = array_values(array_map($mapFunc, $userPanel));
-            $userPanelSum = round(array_sum(data_get($userPanelArr, '*.price', 0)), 2);
+            $parallelArr = array_values(array_map($mapFunc, $parallel));
+            $parallelSum = round(array_sum(data_get($parallelArr, '*.price', 0)), 2);
 
-            if ($originSum != $userPanelSum) { // 若原始价格与用户面板计算的对不上，则重新获取一遍主服务计算价格
+            if ($originSum != $parallelSum) { // 若原始价格与并行计算的对不上，则重新获取一遍原始计算价格
+                Helper::writeLog('compare_charge', $message."第一次比较有误:原始计算总价:{$originSum},并行计算总价:{$parallelSum}");
                 if ($this->isAtOnce()) {
                     $origin = $this->chargeItemsAtOnce();
                 }
@@ -1088,16 +1127,16 @@ class ChargeManager
             return $message;
         }
 
-        $message .= "主服务计算总价:{$originSum}";
-        if ($originSum != $userPanelSum) {
+        $message .= "原始计算总价:{$originSum},并行计算总价:{$parallelSum}";
+        if ($originSum != $parallelSum) {
             $message .= PHP_EOL . "主服务与用户面板计算价格表有误：" . PHP_EOL;
             $message .= '```JSON' . PHP_EOL;
-            $message .= '// 主服务价格表：' . PHP_EOL ;
+            $message .= '// 当前计算价格表：' . PHP_EOL ;
             $message .= json_encode($originArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
-            $message .= '// 用户面板价格表：'  . PHP_EOL;
-            $message .= json_encode($userPanelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
+            $message .= '// 并行计算价格表：'  . PHP_EOL;
+            $message .= json_encode($parallelArr, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) . PHP_EOL;
             $message .= '```' . PHP_EOL;
-            if (abs((float)bcsub((string)$originSum, (string)$userPanelSum, 2)) > $threshold) {
+            if (abs((float)bcsub((string)$originSum, (string)$parallelSum, 2)) > $threshold) {
                 Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, [Feishu::TAG_CHARGE]);
             }
         }

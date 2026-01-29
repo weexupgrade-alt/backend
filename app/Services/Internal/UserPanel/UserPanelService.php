@@ -147,26 +147,53 @@ class UserPanelService
     }
 
     /**
-     * 将数据config 和 config_draft 中的空数组转换为 hash
+     * 整理返回用户面板中定义的 package_type 常量，暂时用途主要用于数据验证
      * @return string[]
      */
-    public static function convertDataConfigArrayToHash($preData): array
+    public static function getUserPanelPackageTypeList(): array
     {
-        $data = &$preData;
-        if (isset($preData['data'])) {
-            $data = &$preData['data'];
+        return [
+            self::PACKAGE_TYPE_DISCARD_COMMODITY,
+            self::PACKAGE_TYPE_INBOUND_ORDER,
+            self::PACKAGE_TYPE_OUTBOUND_ORDER,
+            self::PACKAGE_TYPE_RETURN_ORDER,
+            self::PACKAGE_TYPE_RETURN_PLAN,
+            self::PACKAGE_TYPE_STORAGE,
+        ];
+    }
+
+    /**
+     * 整理返回用户面板中定义的 charge_type 常量，暂时用途主要用于数据验证
+     * @return string[]
+     */
+    public static function getUserPanelChargeTypeList(): array
+    {
+        return [
+            self::CHARGE_TYPE_AT_ONCE,
+            self::CHARGE_TYPE_MULTIPLE,
+            self::CHARGE_TYPE_PERIODICALLY,
+        ];
+    }
+
+    /**
+     * 将数据中的空数组转换为 hash
+     */
+    public static function convertDataConfigArrayToHash($data)
+    {
+        if (isset($data['data']) && empty($data['data'])) {
+            return $data;
         }
         if (is_array($data)) {
-            foreach ($data as &$item) {
-                if (isset($item['config']) && empty($item['config'])) {
-                    $item['config'] = new \stdClass();
-                }
-                if (isset($item['config_draft']) && empty($item['config_draft'])) {
-                    $item['config_draft'] = new \stdClass();
-                }
+            if (empty($data)) {
+                return new \stdClass();
             }
+            $result = [];
+            foreach ($data as $key => $value) {
+                $result[$key] = self::convertDataConfigArrayToHash($value);
+            }
+            return $result;
         }
-        return $preData;
+        return $data;
     }
 
     /**
@@ -778,11 +805,96 @@ class UserPanelService
      */
     public function postExportStatementsForTransfer(array $postData): mixed
     {
+        Helper::deprecatedLog("postExportStatementsForTransfer");
         $jsonData = [
             'json' => $postData
         ];
         $this->beforeRequestParamsHandle('POST', $jsonData, 'HOST', false);
         return $this->requestAuthentic("Statements", "POST", "/statements/export", $jsonData, 'data', 'export');
+    }
+
+    /**
+     * 去用户面板里获取计费套餐，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getChargePackagesForTransfer(array $queryData): mixed
+    {
+        $data = $this->requestAuthentic("ChargePackages", "GET", "/charge_packages", [
+            'query' => $queryData
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里存储计费套餐数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postChargePackagesForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargePackages", "POST", "/charge_packages/save", $jsonData);
+    }
+
+    /**
+     * 去用户面板里获取计费项目，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $queryData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function getChargeItemsForTransfer(array $queryData): mixed
+    {
+        $data = $this->requestAuthentic("ChargeItems", "GET", "/charge_items", [
+            'query' => $queryData
+        ]);
+        return self::convertDataConfigArrayToHash($data);
+    }
+
+    /**
+     * 去用户面板里创建计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function postChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/create", $jsonData);
+    }
+
+    /**
+     * 去用户面板里更新计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function updateChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "PUT", "/charge_items/update", $jsonData);
+    }
+
+    /**
+     * 去用户面板里删除计费项目数据，作为前端中转接口，直接将数据进行返回，不进行额外加工
+     * @param array $postData
+     * @return mixed
+     * @throws GuzzleException
+     */
+    public function deleteChargeItemsForTransfer(array $postData): mixed
+    {
+        $jsonData = [
+            'json' => $postData
+        ];
+        return $this->requestAuthentic("ChargeItems", "DELETE", "/charge_items/reset", $jsonData);
     }
 
     /**
@@ -969,6 +1081,7 @@ class UserPanelService
         ]);
         // 如果更新成功，接口会返回用户的信息，在这里同步更新主服务的用户状态
         if ($request && isset($request['status']) && $request['status'] == $status) {
+            /** @var User $user */
             $user = User::find($userid);
             $user->state = $status;
             $user->save();
@@ -1007,7 +1120,8 @@ class UserPanelService
             // 若返回不是200，有可能用户面板对传参校验有问题，需要抛出异常中断后续数据操作
             throw new LogicException(Helper::trans('user-panel.push-user.init-failed'));
         }
-        $this->pushCommodityHandleDiscounts08($user->id);
+        //创建用户时不触发，IL1仓库一件代发处理费折扣0.8  => https://github.com/zipto/backend-app/issues/5288
+        //$this->pushCommodityHandleDiscounts08($user->id);
     }
 
     public function pay($user, $warehouseId, $mode, $details, $amount, $currency, $orderId = null, $tracking = null, $remark = null, $meta = null, $forceCost = false)
@@ -1102,6 +1216,7 @@ class UserPanelService
 
     public function statementsExport($query)
     {
+        Helper::deprecatedLog("statementsExport");
         $data = ['query' => $query];
         $this->beforeRequestParamsHandle('POST', $data, 'CLIENT', false);
         return $this->request('statements', 'POST', '/statements/export', $data, 'file', 'throw');
@@ -1141,7 +1256,7 @@ class UserPanelService
                     'currency' => Warehouse::CURRENCY_USD,
                 ]
             ], 'data', 'throw');
-            Cache::put('charge_names', $chargeNames);
+            Cache::put('charge_names', $chargeNames, now()->addHours(24));
         }
 
         $this->chargeNames = $chargeNames;
@@ -1156,7 +1271,7 @@ class UserPanelService
             foreach ($chargeNames as $chargeItem) {
                 $chargeMap[$chargeItem['chinese_name']] = $chargeItem['name'];
             }
-            Cache::put('charge_names_map', $chargeMap);
+            Cache::put('charge_names_map', $chargeMap, now()->addHours(24));
         }
         return $chargeMap;
     }
@@ -1228,8 +1343,9 @@ class UserPanelService
      * @param int $userId 用户id
      * @param int $warehouseId 仓库id
      * @param array $extraParam 计费需要的额外参数
+     * @param bool $withMeta 返回计费中包含的Meta
      */
-    public function getChargePackages($packageName, $packageType, $chargeType, $currency, $userId, $warehouseId, $extraParam = [])
+    public function getChargePackages($packageName, $packageType, $chargeType, $currency, $userId, $warehouseId, $extraParam = [], $withMeta = false)
     {
         $common = [
             'package_name' => $packageName,
@@ -1245,12 +1361,74 @@ class UserPanelService
 
         // 将获取的列表型价格表转换为 ChargeItem 集合
         $priceTable = [];
+        $metaData = [];
         foreach ($packageTable as $price) {
             $chargeItem = new ChargeItem($price['name'], $price['base'], ['discount' => $price['discount']], [], $price['meta']);
+            $metaData = array_merge($metaData, array_filter($price['meta'])); // 过滤空参数后合并
             if ($chargeItem->base() > 0) { // 过滤价格为 0 的数据
                 $priceTable[] = $chargeItem;
             }
         }
+        if ($withMeta) {
+            return ['price_table' => $priceTable,'meta_data' => $metaData];
+        }
+
         return $priceTable;
+    }
+
+    public function surcharge($transaction_id, $user_id, $details, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Surcharge", "POST", "/financial_transactions/surcharge", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "charge_items" => $details,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function refund($transaction_id, $user_id, $refund_type, $statements, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Refund", "POST", "/financial_transactions/refund", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "refund_type" => $refund_type,
+                "statements" => $statements,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function virtualRecharge($transaction_id, $user_id, $plan_charged_at, $amount, $currency, $remark = null, $meta = null)
+    {
+        return $this->request("Virtual Recharge", "POST", "/financial_transactions/virtual_recharge", [
+            "json" => [
+                "transaction_id" => $transaction_id,
+                "user_id" => $user_id,
+                "plan_charged_at" => $plan_charged_at,
+                "amount" => $amount,
+                "remark" => $remark,
+                "meta" => $meta,
+                "currency" => $currency,
+            ],
+        ], 'data', 'throw');
+    }
+
+    public function getSurchargeNames()
+    {
+        return $this->request("getSurchargeNames", "GET", "/financial_transactions/charge_names", [
+            'query' => [
+                'language' => app()->getLocale(),
+                'currency' => Warehouse::CURRENCY_USD
+            ]
+        ], 'data', 'throw');
     }
 }

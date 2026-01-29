@@ -88,4 +88,23 @@ return [
 
     'prefix' => 'laravel',
 
+    // 订单价格表相关缓存
+    'outbound_order_cache' => [
+        'enabled' => env('OUTBOUND_ORDER_CACHE_ENABLED', true),
+        'ttl' => env('OUTBOUND_ORDER_CACHE_TTL', 86400), // 一天
+        'version' => env('CACHE_VERSION', 'v1'), // 版本号，修改此值可清空所有缓存
+        'keys' => [
+            // 出库单依赖关系
+            'outbound_order_relateds' => 'backend_app:data_versions:outbound_order_relateds:{id}',
+            // 基础数据版本号
+            'base_version' => 'backend_app:data_versions:outbound_order_data_version_one_relateds:{id}',
+            // 关联数据版本号
+            'related_version' => 'backend_app:data_versions:outbound_order_data_version_more_relateds:{table}:{id}',
+            // 全局数据版本号
+            'global_version' => 'backend_app:data_versions:outbound_order_data_version_all_relateds',
+            // price_table缓存
+            'price_table_cache' => 'backend_app:outbound_orders_price_table:{aggregateVersion}',
+        ]
+    ],
+
 ];

@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\Charge\Manager\WarehouseEntry\ThirdParty;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\InboundOrder;
@@ -142,7 +143,7 @@ class UnloadingFullManager extends ChargeManager
         return $map[$model];
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getUnloadingCharge(),
@@ -154,7 +155,7 @@ class UnloadingFullManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 
@@ -172,20 +173,35 @@ class UnloadingFullManager extends ChargeManager
                 ]));
             }
         }
+        $boxes = [];
+        foreach ($this->chargeable->boxes as $box) {
+            $skusCount = 0;
+            $itemsCount = 0;
+            $commodities = [];
+            foreach ($box->items as $item) {
+                $commodityId = $item->commodity_id;
+                $count = $item->real_count > 0 ? $item->real_count : $item->count;
+                if (!isset($commodities[$commodityId])) {
+                    // 箱子中首次出现的产品
+                    $skusCount++;
+                    $commodity = Commodity::find($commodityId);
+                    $commodities[$commodityId] = ['length' => $commodity->length, 'width' => $commodity->width,'height' => $commodity->height,'weight' => $commodity->weight,'count' => $count];
+                } else {
+                    // 箱子中多次出现的产品
+                    $commodities[$commodityId]['count'] += $count;
+                }
+                $itemsCount += $count;
+            }
+            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount ,'box_id' => $box->boxId, 'commodities' => array_values($commodities)];
+        }
         // 计费需要计算的额外参数
         $extraParam = [
             'container_standard' => $this->containerStandard ?? "",
             'load_type' => $this->chargeable->load_type ?? "",
             'arrived_truck_count' => $arrivedTruckCount,
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
-            'boxes_count' => $this->chargeable->boxes()->count(),
-            'skus_count' => $this->chargeable
-                            ->items()
-                            ->select('commodity_id')
-                            ->get()
-                            ->pluck('commodity_id')
-                            ->unique()
-                            ->count(),
+            'boxes_count' => count($boxes),
+            'boxes' => $boxes,
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
@@ -206,9 +222,32 @@ class UnloadingFullManager extends ChargeManager
         $totalPrice = $this->totalPrice();
         $entryId = $this->chargeable->entryId;
         $trackingNumber = $this->chargeable->trackingNumber;
-        // @codingStandardsIgnoreLine
-        $message = '头程订单' . $entryId . '扣费, 货柜类型' . $this->containerStandard;
-        $meta['eng_message'] = 'InboundOrder ' . $entryId . ' Charge, Container Type ' . $this->containerStandard;
+        // @codingStandardsIgnoreStart
+        $message = '入库单' . $entryId . '中';
+        $engMessage = 'InboundOrder ' . $entryId ;
+        if (!empty($this->containerStandard)) {
+            $message .= ', 货柜类型' . $this->containerStandard . '扣费';
+            $engMessage .= ', Container Type ' . $this->containerStandard . ' Charge';
+        }
+
+        $boxIds = [];
+        $skuChargeName = ChargeManager::getChargeName('CHARGE_NAME_UNLOADING_SKUS'); // 卸柜SKU附加费
+        foreach(array_get($meta,'items',[]) as $chargeItem){
+            if($chargeItem['name'] != $skuChargeName){
+                continue;
+            }
+            foreach(array_get($chargeItem,'logMeta.boxes',[]) as $boxInfo){
+                if(isset($boxInfo['charge_status']) && boolval($boxInfo['charge_status'])){
+                    $boxIds[] = $boxInfo['box_id'] ?? '';
+                }
+            }
+        }
+        if(!empty($boxIds)){
+            $message .= ', 箱号:' . join(',',$boxIds). '多SKU清点扣费';
+            $engMessage .=  ', box: '. join(',',$boxIds). ' Multi-SKU counting fee Charge';
+        }
+        // @codingStandardsIgnoreEnd
+        $meta['eng_message'] = $engMessage;
 
         return $this->executeAtomicCharge($totalPrice, $message, $entryId, $trackingNumber, $meta, $force);
     }
@@ -291,32 +330,26 @@ class UnloadingFullManager extends ChargeManager
     public function getUnloadingSkus()
     {
         $name = static::getChargeName('CHARGE_NAME_UNLOADING_SKUS');
-        $charges = $this->chargesMap[$name];
+        $charge = 0;
         $perSKUCharge = Helper::getCurrencyData([
-            Warehouse::CURRENCY_USD => 5,
-            Warehouse::CURRENCY_CAD => 6
+            Warehouse::CURRENCY_USD => 0.2,
+            Warehouse::CURRENCY_CAD => 0.2,
         ], $this->chargeable->currency);
+        $maxSKUs = 2;
 
-        $maxSKUs = $charges[$this->containerStandard];
-
-        // 82837（司顺）单柜超过90个SKU后 每超过一个SKU加收5美金清点费
-        if ($this->chargeable->user_id == 82837) {
-            $maxSKUs = 90;
+        foreach ($this->chargeable->boxes as $box) {
+            $skusCount = $box
+                ->items()
+                ->select('commodity_id')
+                ->get()
+                ->pluck('commodity_id')
+                ->unique()
+                ->count();
+            if ($skusCount > $maxSKUs) {
+                $itemsCount = $box->items()->sum('real_count') > 0 ? $box->items()->sum('real_count') : $box->items()->sum('count');
+                $charge += ($itemsCount * $perSKUCharge);
+            }
         }
-
-        $skuCount = $this->chargeable
-            ->items()
-            ->select('commodity_id')
-            ->get()
-            ->pluck('commodity_id')
-            ->unique()
-            ->count();
-
-        if ($skuCount <= $maxSKUs) {
-            return null;
-        }
-
-        $charge = $perSKUCharge * ($skuCount - $maxSKUs);
 
         return new ChargeItem($name, $charge);
     }

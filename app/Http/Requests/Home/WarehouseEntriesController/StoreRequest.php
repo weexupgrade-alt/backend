@@ -4,6 +4,7 @@ namespace App\Http\Requests\Home\WarehouseEntriesController;
 
 use App\Helper;
 use App\InboundOrder;
+use App\Warehouse;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -12,6 +13,11 @@ class StoreRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'data.warehouseId' => [
+                'required',
+                'numeric',
+                Rule::in(Warehouse::canInboundWarehouseList()),
+            ],
             'data.isOfficialShipper' => 'required|boolean',
             'data.entryType' => 'required|string',
             'data.trackingNumber' => [
@@ -26,15 +32,35 @@ class StoreRequest extends FormRequest
                 'required',
                 'array',
                 function ($attribute, $value, $fail) {
-                    $boxes = collect($value)->filter(function ($box) {
-                        if (!isset($box['items']) || count($box['items']) < 1) {
-                            return false;
-                        }
-                        $firstItem = $box['items'][0];
-                        return isset($firstItem['id']) && isset($firstItem['count']);
-                    });
-                    if ($boxes->isEmpty()) {
+                    if (!is_array($value) || empty($value)) {
                         $fail(Helper::trans("exceptions.box-required"));
+                        return;
+                    }
+
+                    foreach ($value as $index => $box) {
+                        if (
+                            !is_array($box) ||
+                            !array_key_exists('items', $box) ||
+                            !is_array($box['items']) ||
+                            count($box['items']) < 1 ||
+                            !array_key_exists('count', $box) ||
+                            $box['count'] < 1
+                        ) {
+                            $fail(Helper::trans("exceptions.box-is-incomplete", ['index' => (int)$index + 1]));
+                            return;
+                        }
+
+                        foreach ($box['items'] as $item) {
+                            if (
+                                !is_array($item) ||
+                                !array_key_exists('id', $item) ||
+                                !array_key_exists('count', $item) ||
+                                $item['count'] < 1
+                            ) {
+                                $fail(Helper::trans("exceptions.box-is-incomplete", ['index' => (int)$index + 1]));
+                                return;
+                            }
+                        }
                     }
                 },
             ],
@@ -76,6 +102,8 @@ class StoreRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'data.warehouseId.required' => Helper::trans('warehouse-entries.store.warehouse-id-required'),
+            'data.warehouseId.in' => Helper::trans('warehouse-entries.store.invalid-warehouse-id'),
             'data.isOfficialShipper.required' => Helper::trans('warehouse-entries.store.official-shipper-required'),
             'data.entryType.required' => Helper::trans('warehouse-entries.store.entry-type-required'),
             'data.trackingNumber.required_if' => Helper::trans('warehouse-entries.store.tracking-number-required'),
@@ -104,6 +132,7 @@ class StoreRequest extends FormRequest
             'customs_file_url' => $this->input('data.customsFileUrl'),
             'boxes' => $this->input('data.boxes'),
             'remark' => $this->input('data.remark'),
+            'warehouse_id' => $this->input('data.warehouseId'),
         ];
 
         $data['is_transport'] = !!($this->input('data.isTransport', false));

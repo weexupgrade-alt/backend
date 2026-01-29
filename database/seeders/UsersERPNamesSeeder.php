@@ -40,6 +40,10 @@ class UsersERPNamesSeeder extends Seeder
                     User::ERP_NETSUITE,
                     User::ERP_HTYWMS,
                     User::ERP_JIJIA,
+                    User::ERP_DATACACIQUES,
+                    User::ERP_STCTERP,
+                    User::ERP_MIAOSHOW,
+                    User::ERP_JSTERP,
                 ]
             ],
             "develop" => [

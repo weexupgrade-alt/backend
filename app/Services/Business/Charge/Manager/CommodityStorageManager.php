@@ -23,6 +23,7 @@ class CommodityStorageManager extends ChargeManager
 
     public static function getAllChargeables()
     {
+        Helper::deprecatedLog("CommodityStorageManager::getAllChargeables");
         $query = WarehouseStorageBoxCommodity::query()
             // ->where('next_paid_at', '<=', Carbon::now())
             ->where('mounted_count', '>', 0);
@@ -87,6 +88,7 @@ class CommodityStorageManager extends ChargeManager
 
     public function chargeItemsPeriodically()
     {
+        Helper::deprecatedLog("CommodityStorageManager::chargeItemsPeriodically");
         return collect([
             $this->getStorageCharge(),
             $this->extraCharge(),
@@ -97,6 +99,7 @@ class CommodityStorageManager extends ChargeManager
 
     public function executeChargePeriodically()
     {
+        Helper::deprecatedLog("CommodityStorageManager::executeChargePeriodically");
         $meta = $this->priceTable();
         // 递归处理 某些字段精度损失问题，函数有详细说明
         $meta = $this->convertSpecificKeysToStrings($meta);
@@ -119,6 +122,7 @@ class CommodityStorageManager extends ChargeManager
 
     public function getStorageCharge()
     {
+        Helper::deprecatedLog("CommodityStorageManager::getStorageCharge");
         $lastExecuted = $this->chargeable->last_executed_at;
         if ($lastExecuted && Carbon::parse($lastExecuted)->diffInHours($this->today) < 12) {
             throw new ChargeException("last_paid_at was executed in 12 hours.");
@@ -195,6 +199,7 @@ class CommodityStorageManager extends ChargeManager
      */
     public function extraCharge()
     {
+        Helper::deprecatedLog("CommodityStorageManager::extraCharge");
         $busyTime = $this->getChargeManagerBusyTimeConfig();
         if (count($busyTime) != 2) {
             return null;

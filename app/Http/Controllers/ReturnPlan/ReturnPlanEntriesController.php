@@ -24,10 +24,10 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnPlanEntryReader;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\UserReturnPlanEntryExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\UserReturnPlanEntryWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
-use Carbon\Carbon;
 use DB;
 use Excel;
 use Exception;
@@ -101,29 +101,31 @@ class ReturnPlanEntriesController extends BaseController
         $state = $request->input('state');
         $entryId = $request->input('entryId', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $queryDateRange = $request->input('queryDateRange');
         $exportExcel = $request->input('exportExcel');
-        $removeTime = false;
+        $sku = $request->input('SKU');
         $resourcesQuery = $this->getResourceQuery()
             ->where(['user_id' => Auth::user()->id])
-            ->where('warehouse_id', $warehouseId);
+            ->where('warehouse_id', $warehouseId)
+            ->excludeImporting();
 
         if (isset($entryId)) {
             $resourcesQuery->where('entryId', $entryId)
                 ->OrwhereHas('boxes', function ($query) use ($entryId) {
                     return $query->where('trackingNumber', $entryId);
                 });
-            $removeTime = true;
         }
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            // 导出时限制查询范围不能超过三个月
-            if ($exportExcel && $from->copy()->endOfDay()->floatDiffInMonths($to) > 3 && !$removeTime) {
-                throw new LogicException(Helper::trans('return-plan-entries.export-time-range-exceeded'));
-            }
-            $removeTime = true;
+        if ($sku) {
+            $resourcesQuery->whereHas('items', function ($query) use ($sku) {
+                $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
+                    $commodityQuery->where('SKU', $sku)->orWhere('barCode', $sku);
+                });
+            });
+        }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId'], ['SKU']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $resourcesQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
         $countQuery = clone $resourcesQuery;
 
@@ -133,15 +135,14 @@ class ReturnPlanEntriesController extends BaseController
             } else {
                 $resourcesQuery = $resourcesQuery->orderBy('id', 'desc')->where('state', $state);
             }
+        } else {
+            $resourcesQuery = $resourcesQuery->orderBy('id', 'desc');
         }
 
         if ($request->input('exportExcel')) {
             $startTime = date('Y-m-d H:i:s', time());
-            //默认三个月
-            if (!$removeTime) {
-                $to = \now()->endOfDay();
-                $from = $to->copy()->addMonths(-3)->startOfDay();
-                $resourcesQuery->whereBetween('created_at', [$from, $to]);
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $resourcesQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
             }
             //创建任务
             /** @var Warehouse $warehouse */
@@ -160,6 +161,7 @@ class ReturnPlanEntriesController extends BaseController
                             'state'       => $state,
                             'entryId'     => $entryId,
                             'warehouseId' => $warehouseId,
+                            'SKU'         => $sku,
 
                         ],
                         'concurrency' => UserReturnPlanEntryExcelWriter::$concurrency,
@@ -228,8 +230,10 @@ class ReturnPlanEntriesController extends BaseController
             $warehouseEntry->update($data);
 
             foreach ($warehouseEntry->boxes as $box) {
-                $box->items()->each(function ($boxItem) {
-                    $boxItem->delete();
+                $box->items()->chunkById(1000, function ($boxItems) {
+                    foreach ($boxItems as $boxItem) {
+                        $boxItem->delete();
+                    }
                 });
                 $box->delete();
             }

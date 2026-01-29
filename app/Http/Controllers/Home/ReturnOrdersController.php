@@ -16,11 +16,11 @@ use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Return\ReturnOrderReader;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\Return\ReturnOrderClientExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\User;
 use App\Warehouse;
-use Carbon\Carbon;
 use Excel;
 use Exception;
 use Illuminate\Http\Request;
@@ -54,8 +54,7 @@ class ReturnOrdersController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $exportExcel = $request->input('exportExcel', false);
         $queryDateRange = $request->input('queryDateRange');
-        // 精准查询移除时间限制
-        $removeTime = false;
+        $sku = $request->input('SKU');
 
         $ordersQuery = $this->baseQuery->where('warehouse_id', $warehouseId);
 
@@ -72,16 +71,21 @@ class ReturnOrdersController extends BaseController
                     $query->where('orderId', $qOrderId);
                 });
             }
-            // 根据订单查找，属于精确查找，不用限制时间了
-            $removeTime = true;
         }
 
-        if ($queryDateRange) {
-            [$startDate, $endDate] = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $ordersQuery->whereBetween('created_at', [$from, $to]);
-            $removeTime = true;
+        if ($sku) {
+            $ordersQuery->whereHas('items', function ($query) use ($sku) {
+                $query->whereHas('commodity', function ($commodityQuery) use ($sku) {
+                    $commodityQuery->where('SKU', $sku)->orWhere('barCode', $sku);
+                });
+            });
+        }
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['queryOrderId'], ['SKU']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $ordersQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         $countQuery = clone $ordersQuery;
@@ -135,14 +139,8 @@ class ReturnOrdersController extends BaseController
 
         if ($exportExcel) {
             $startTime = date('Y-m-d H:i:s', time());
-            /**
-             * 进行导出操作
-             * 在这里做下查询限制：如果用户提交条件没有关于时间的筛选，那么默认查询最近3个月的单，
-             * 如果用户提交的有时间筛选，那么判断时间是否大于3个月，如果超过3个月则给个提示，不能超过3个月。
-             * 此功能前端暂时没有关于时间的筛选，直接查询最近三个月的数据进行导出
-             */
-            if (!$removeTime) {
-                $ordersQuery->where('created_at', '<', now())->where('created_at', '>', now()->startOfDay()->subMonths(3));
+            if (!empty($exportFrom) && !empty($exportTo)) {
+                $ordersQuery->whereBetween('created_at', [$exportFrom, $exportTo]);
             }
             /** @var Warehouse $warehouse */
             $warehouse = Warehouse::query()->find($warehouseId);
@@ -158,6 +156,7 @@ class ReturnOrdersController extends BaseController
                             'queryOrderId'   => $queryOrderId,
                             'warehouseId'    => $warehouseId,
                             'queryDateRange' => $queryDateRange,
+                            'SKU'            => $sku,
                         ],
                         'concurrency' => ReturnOrderClientExcelWriter::$concurrency
                     ],
@@ -188,6 +187,7 @@ class ReturnOrdersController extends BaseController
         }
 
         $orders = $ordersQuery->paginate(request('perPage', 20));
+        $orders->makeHidden(['price_table','prices_table']);  // 列表页不显示价格表，避免冗余请求
 
         return $this->response([
             'data' => $orders,
@@ -231,8 +231,10 @@ class ReturnOrdersController extends BaseController
             $order->update($orderData);
             $order->shipFrom->update($addressData);
 
-            $order->items()->each(function ($returnOrderItem) {
-                $returnOrderItem->delete();
+            $order->items()->chunkById(1000, function ($returnOrderItems) {
+                foreach ($returnOrderItems as $returnOrderItem) {
+                    $returnOrderItem->delete();
+                }
             });
 
             foreach ($items as $item) {

@@ -11,6 +11,7 @@ use App\Http\Requests\Home\CommodityDiscardController\BatchConfirmRequest;
 use App\Http\Requests\Home\CommodityDiscardController\IndexRequest;
 use App\Services\Business\BackendTask\BTaskCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskCommodityDiscardConfirm;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\Request;
 
 class CommodityDiscardController extends BaseController
@@ -78,6 +79,13 @@ class CommodityDiscardController extends BaseController
     public function index(IndexRequest $request)
     {
         $query = $this->getQueries($request);
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['multiSkuOrBarCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
+        }
+
         $records = $query->orderBy('id', 'desc')->paginate(request('perPage', 20));
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         foreach ($records as &$record) {

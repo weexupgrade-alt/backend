@@ -2,11 +2,9 @@
 
 namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\Http\Requests\Request;
 use App\Models\RobotOrderJob;
-use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
 use App\Rules\ArrayOrEmpty;
 
@@ -62,6 +60,9 @@ class CancelRobotSortRequest extends Request
                             $robotOrderJobs =  $batchOutboundOrder->robotOrderJobs()
                                 ->whereIn('state', [RobotOrderJob::STATE_HOLD, RobotOrderJob::STATE_PROCESSING, RobotOrderJob::STATE_ACCEPT])
                                 ->get();
+                        }
+                        if (0 == $robotOrderJobs->count()) {
+                            return $fail(Helper::trans('batch-outbound-orders.cancel-robot-sort.not-can-cancel-jobs'));
                         }
                     }
                     foreach ($robotOrderJobs as $orderJob) {

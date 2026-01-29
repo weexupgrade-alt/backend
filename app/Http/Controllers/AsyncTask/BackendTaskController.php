@@ -6,7 +6,9 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Admin\BaseController;
 use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Internal\Notify\Feishu;
 use Exception;
+use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\Request;
 
 class BackendTaskController extends BaseController
@@ -77,8 +79,6 @@ class BackendTaskController extends BaseController
             'id.required'          => 'The id field is required.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             return false;
         }
         return $this->asyncTaskService->asyncExcelReaderTask($params);
@@ -101,10 +101,69 @@ class BackendTaskController extends BaseController
             'identifying.string'   => 'The identifying field must be a string.',
         ]);
         if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
-            // @codingStandardsIgnoreLine
-            Helper::writeLog('asyncExcelReaderTask', '异步导入任务异常请求');
             throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
         }
         return $this->asyncTaskService->asyncWriterCheckData($params);
+    }
+
+    /**
+     * @param Request $request
+     * 大批量导出-记录本次导出所需要的那些主键 ID
+     *
+     * 根据查询条件获取订单 ID 集合，并将其按如下方式插入到 export_orders 表：
+     *
+     * 插入符合条件的所有主键 ID
+     * 将表主键 id 作为顺序或倒序标识，用于后续分页查询
+     * 保证分页期间原表数据变动不会影响导出结果，确保导出数据的稳定性和一致性
+     * @throws LogicException|BindingResolutionException
+     */
+    public function asyncExcelWriterTaskData(Request $request): bool
+    {
+        $params = $request->all();
+        $request->validate([
+            'identifying' => 'required|string',
+            'taskId' => 'required|integer',
+        ], [
+            'identifying.required' => 'The identifying field is required.',
+            'identifying.string'   => 'The identifying field must be a string.',
+        ]);
+        if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
+        }
+        return $this->asyncTaskService->asyncExcelWriterTaskData($request->input('taskId'), $request);
+    }
+
+    /**
+     * 异步导出，获取导出数据
+     *
+     * @return array
+     * @throws LogicException
+     */
+    public function asyncExcelWriterTaskGetData(Request $request)
+    {
+        $params = $request->all();
+        $request->validate([
+            'identifying' => 'required|string',
+            'taskId' => 'required|integer',
+        ], [
+            'identifying.required' => 'The identifying field is required.',
+            'identifying.string'   => 'The identifying field must be a string.',
+        ]);
+        if ($params['identifying'] != config('backend_task.asyncTaskIdentifying')) {
+            throw new LogicException(Helper::trans('home.online-charge.search.invalid-params'));
+        }
+        try {
+            return $this->asyncTaskService->asyncExcelWriterTaskGetData($params['taskId'], $request);
+        } catch (LogicException $e) {
+            throw new LogicException($e->getMessage());
+        } catch (\Throwable $e) {
+            Feishu::sendNotifyText(
+                "【异步导出错误-求获取导出数据失败】：{$e->getMessage()}，BackendTaskController-asyncExcelWriterTaskGetData-trace：" . str_limit($e->getTraceAsString(), 1000),
+                Feishu::LEVEL_ERROR,
+                Feishu::TAG_ASYNC
+            );
+//            throw new LogicException(Helper::trans('join-pay-bank.request.fail'));
+            throw new LogicException($e->getMessage());
+        }
     }
 }

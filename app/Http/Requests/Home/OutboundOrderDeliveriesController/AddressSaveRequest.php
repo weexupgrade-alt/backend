@@ -24,9 +24,9 @@ class AddressSaveRequest extends FormRequest
                 'max:255',
             ],
             'country' => [
-                'nullable',
+                'required',
                 'string',
-                'max:255',
+                'size:2',
             ],
             'state' => [
                 'nullable',

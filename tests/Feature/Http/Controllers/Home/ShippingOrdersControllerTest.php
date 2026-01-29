@@ -3,43 +3,43 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\ReturnOrder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\User;
 use Tests\FeatureTestCase;
 
 /**
  * original_file = /www/zipto/app/Http/Controllers/Home/ShippingOrdersController.php
  */
+// @codingStandardsIgnoreStart
 class ShippingOrdersControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->mockUserPanel([]);
+        $userInfo = User::where(['id' => 80000])->first();
+        $this->signIn($userInfo);
+    }
 
     /**
      * @return void
      */
-    public function testUpdateOrderManually()
+    public function testUpdateOrderManuallySuccess()
     {
-        $this->hostUserLoginBefore();
         $returnOrder = factory(ReturnOrder::class)->create([
             'user_id' => 80000,
         ]);
-        $bodyList = array(
-            0 =>
-                array(
-                    'tracking_number' => '396273763992',
-                    'label' => null,
-                    'orderType' => 'return-order',
-                    'updateType' => 'tracking',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /home/shipping-orders/483528302754140160
-             * method = PATCH
-             * body = [{"tracking_number":"396273763992","label":null,"orderType":"return-order","updateType":"tracking"}]
-             */
-            $response = $this->json('PATCH', 'home/shipping-orders/' . $returnOrder->id, $body);
-            $response->assertStatus(200);
-        }
+
+        $response = $this->json('PATCH', route('home.shipping-orders.update-order-manually', $returnOrder->id), [
+            'tracking_number' => '396273763992',
+            'label' => 'label-of-pdfs/ignore-label-test.png',
+            'orderType' => 'return-order',
+            'updateType' => 'tracking',
+        ]);
+        $response->assertStatus(200);
+
+        $returnOrder->refresh();
+        $this->assertEquals('396273763992', $returnOrder->tracking_no);
+        $this->assertEquals('label-of-pdfs/ignore-label-test.png', $returnOrder->getRawOriginal('label_image_url'));
     }
 }
+// @codingStandardsIgnoreEnd

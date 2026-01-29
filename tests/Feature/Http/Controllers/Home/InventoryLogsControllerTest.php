@@ -4,38 +4,20 @@ namespace Tests\Feature\Http\Controllers\Home;
 
 use App\Commodity;
 use App\InventoryLog;
-use App\User;
 use App\Warehouse;
 use App\WarehouseInventoryLog;
-use App\WarehouseStorage;
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Home/InventoryLogsController.php
- */
 class InventoryLogsControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-    use WithFaker;
-
-    public function setUp(): void
+    public function testIndexSuccess()
     {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
-        $userInfo = User::where(['id' => 80000])->first();
-        $this->signIn($userInfo);
-    }
-
-    public function testIndex()
-    {
-        // 主要为了确保，切换新表，也能正常读取数据
         $commodity = factory(Commodity::class)->create([
-            'user_id' => 80000
+            'user_id' => $this->user->id,
+            'barCode' => 'BARCODE001',
+            'state' => 'enabled',
         ]);
+
         $log = factory(WarehouseInventoryLog::class)->create([
             'commodity_id' => $commodity->id,
             'warehouse_id' => 1,
@@ -44,49 +26,88 @@ class InventoryLogsControllerTest extends FeatureTestCase
             'after_quantity' => 1,
         ]);
 
-        $container = WarehouseStorage::query()->find($log->container_id);
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+            ]));
 
-        $commodity1 = factory(Commodity::class)->create([
-            'user_id' => 80000,
-            'SKU' => 'testSku',
-            'state' => 'enabled',
+        $content = json_decode($response->content(), true);
+        $result = $content['data']['data'];
+        $this->assertEquals(Warehouse::CONTAINER_AREA_TYPE_DEFAULT, $result[0]['container_type']);
+        $response->assertSee($log->id);
+    }
+
+    /**
+     * 正常来说，只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3Months()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
         ]);
 
-        $log1 = factory(WarehouseInventoryLog::class)->create([
-            'commodity_id' => $commodity1->id,
+        // 今天的日志，能看到
+        $logToday = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
             'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
             'add_quantity' => 1,
             'after_quantity' => 1,
-            'container_id' => $container->id,
         ]);
 
-        $response =  $this
-            ->json('GET', 'home/inventory-logs', [
-                'queryUserId' => 80000,
+        // 之前的日志，应当看不到
+        $logAgo = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
+            ]));
+        $response->assertSee($logToday->id)
+            ->assertDontSee($logAgo->id);
+    }
+
+
+    /**
+     * SKU 筛选， 不受三个月的限制
+     */
+    public function testIndexWhenSkuFilterNotLimited3Months()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $this->user->id,
+        ]);
+
+        // 今天的日志，能看到
+        $logToday = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+        ]);
+
+        // 之前的日志，应当也能看到
+        $logAgo = factory(WarehouseInventoryLog::class)->create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'change_method' => InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER,
+            'add_quantity' => 1,
+            'after_quantity' => 1,
+            'created_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->signIn($this->user)
+            ->get(route('home.inventory-logs.index', [
+                'warehouseId' => 1,
                 'multiSkuOrBarCode' => $commodity->barCode,
-            ]);
-        // 获取结果
-        $response->assertStatus(200);
-        $response->assertSee($log->id);
-
-        $response =  $this
-            ->get(route('home.inventory-logs.index', [
-                'warehouseId' => 1,
-                'containerId' => intval($container->container_id),
-                'queryUserId' => 80000,
-                'multiSkuOrBarCode' => $commodity->barCode . ',' . $commodity->SKU,
             ]));
-
-        $response->assertSee($log->id);
-
-        $response =  $this
-            ->get(route('home.inventory-logs.index', [
-                'warehouseId' => 1,
-                'containerId' => $container->container_id,
-                'queryUserId' => 80000,
-                'multiSkuOrBarCode' => $commodity1->barCode . ',' . $commodity1->SKU,
-            ]));
-
-        $response->assertSee($log1->id);
+        $response->assertSee($logToday->id)
+            ->assertSee($logAgo->id);
     }
 }

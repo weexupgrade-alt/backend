@@ -2,46 +2,91 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use Database\Seeders\TestingSeeder;
-use Illuminate\Foundation\Testing\DatabaseTransactions;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryError;
 use Tests\FeatureTestCase;
 
-/**
- * original_file = /www/zipto/app/Http/Controllers/Admin/ReturnPlanEntryErrorsController.php
- */
 class ReturnPlanEntryErrorsControllerTest extends FeatureTestCase
 {
-    use DatabaseTransactions;
-
-
-    public function setUp(): void
+    /**
+     * host 端异常退仓记录默认只能看到近三个月的数据
+     */
+    public function testIndexWhenNoFilterLimited3Months()
     {
-        parent::setUp();
-        $this->seed(TestingSeeder::class);
-        $this->mockUserPanel([]);
+        $entry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $recentBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'trackingNumber' => 'TRACK-RECENT-001',
+        ]);
+        $recentError = factory(ReturnPlanEntryError::class)->create([
+            'entry_id' => $entry->id,
+            'user_id' => $this->user->id,
+            'tracking' => $recentBox->trackingNumber,
+        ]);
+
+        $agoBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'trackingNumber' => 'TRACK-AGO-001',
+        ]);
+        $agoError = factory(ReturnPlanEntryError::class)->create([
+            'entry_id' => $entry->id,
+            'user_id' => $this->user->id,
+            'tracking' => $agoBox->trackingNumber,
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entry-errors.index', [
+            'warehouseId' => 1,
+        ]));
+
+        $response->assertSee((string)$recentError->id)
+            ->assertDontSee((string)$agoError->id);
     }
 
     /**
-     * @return void
+     * host 端跟踪号筛选不受三个月限制
      */
-    public function testIndex()
+    public function testIndexWhenTrackingFilterNotLimited3Months()
     {
-        $bodyList = array(
-            0 =>
-                array(
-                    'g' => '1682689297694',
-                    'perPage' => '15',
-                    'page' => '1',
-                ),
-        );
-        foreach ($bodyList as $body) {
-            /**
-             * url = /admin/return-plan-entry-errors
-             * method = GET
-             * body = [{"g":"1682689297694","perPage":"15","page":"1"}]
-             */
-            $response = $this->adminSignIn()->json('GET', 'admin/return-plan-entry-errors', $body);
-            $response->assertStatus(200);
-        }
+        $entry = factory(ReturnPlanEntry::class)->create([
+            'warehouse_id' => 1,
+            'user_id' => $this->user->id,
+        ]);
+
+        $recentBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'trackingNumber' => 'TRACK-RECENT-002',
+        ]);
+        $recentError = factory(ReturnPlanEntryError::class)->create([
+            'entry_id' => $entry->id,
+            'user_id' => $this->user->id,
+            'tracking' => $recentBox->trackingNumber,
+        ]);
+
+        $agoBox = factory(ReturnPlanEntryBox::class)->create([
+            'entry_id' => $entry->id,
+            'trackingNumber' => 'TRACK-AGO-002',
+        ]);
+        $agoError = factory(ReturnPlanEntryError::class)->create([
+            'entry_id' => $entry->id,
+            'user_id' => $this->user->id,
+            'tracking' => $agoBox->trackingNumber,
+            'created_at' => now()->subMonths(4),
+            'updated_at' => now()->subMonths(4),
+        ]);
+
+        $response = $this->adminSignIn()->get(route('admin.return-plan-entry-errors.index', [
+            'warehouseId' => 1,
+            'queryTrackingNo' => $agoBox->trackingNumber,
+        ]));
+
+        $response->assertSee((string)$agoError->id)
+            ->assertDontSee((string)$recentError->id);
     }
 }

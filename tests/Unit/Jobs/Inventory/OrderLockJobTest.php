@@ -12,17 +12,15 @@ use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
-use Database\Seeders\TestingSeeder;
 use Illuminate\Support\Facades\Cache;
-use Tests\FeatureTestCase;
+use Tests\UnitTestCase;
 
 // @codingStandardsIgnoreStart
-class OrderLockJobTest extends FeatureTestCase
+class OrderLockJobTest extends UnitTestCase
 {
     public function setUp(): void
     {
         parent::setUp();
-        $this->seed(TestingSeeder::class);
         $this->mockUserPanel([]);
 
         $user = User::query()->first();

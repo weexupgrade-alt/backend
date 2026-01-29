@@ -2,6 +2,7 @@
 
 namespace App;
 
+use App\Services\Global\SequinModelGlobalCaching\SequinModelGlobalCacheable;
 use Illuminate\Database\Eloquent\Model;
 use OwenIt\Auditing\Contracts\Auditable;
 use Illuminate\Support\Facades\Schema;
@@ -9,6 +10,15 @@ use Illuminate\Support\Facades\Schema;
 class ChannelsConfig extends Model implements Auditable
 {
     use \OwenIt\Auditing\Auditable;
+
+    //引入全局中心缓存
+    use SequinModelGlobalCacheable;
+
+    /**
+     * 配置全局缓存查询支持的字段。默认已有主键
+     * @var array|string[]|null
+     */
+    protected array|null $globalCacheKeyColumns = ['key'];
 
     protected $table = 'channels_config';
 
@@ -19,6 +29,13 @@ class ChannelsConfig extends Model implements Auditable
         'enabled_parameters' => 'array',
         'label_image_params' => 'array',
         'label_watermark_params' => 'array',
+        'lowest_price' => 'array',
+        'busy_season_time_slot' => 'array',
+        'busy_season_price' => 'array',
+        'charge_service' => 'array',
+        'province_extra_price' => 'array',
+        'residential_extra_time' => 'array',
+        'over_extra_price_and_rules' => 'array',
     ];
 
     /**

@@ -39,6 +39,8 @@ abstract class Carrier
         $this->shippingChannel = $shippingChannel;
     }
 
+    abstract public function getLabelInfoForMd5();
+
     abstract public function getLabel();
 
     abstract public function setBillThirdPartyInApi($key = null);
@@ -147,25 +149,39 @@ abstract class Carrier
 
         Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Request: " . json_encode($logArray));
 
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $content);
-        curl_setopt($ch, CURLOPT_TIMEOUT, env('CURL_HTTP_REQUEST_TIMEOUT', 60));
+        try {
+            $ch = curl_init();
+            curl_setopt($ch, CURLOPT_URL, $url);
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+            curl_setopt($ch, CURLOPT_POST, true);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, $content);
+            curl_setopt($ch, CURLOPT_TIMEOUT, env('CURL_HTTP_REQUEST_TIMEOUT', 60));
 
-        $result = curl_exec($ch);
-        curl_close($ch);
+            $result = curl_exec($ch);
 
-        $responseLogArray = [
-            'requestId' => $randomRequestId,
-            'result' => $result
-        ];
+            if ($result === false) {
+                $curlErrNo = curl_errno($ch);
+                $curlError = curl_error($ch);
+                $curlInfo = curl_getinfo($ch);
+                Helper::WriteLog('zipto_sales', "[" . static::class . "] " . $randomRequestId . "CURL ERROR [{$curlErrNo}]: {$curlError}");
+                Helper::WriteLog('zipto_sales', "[" . static::class . "] " . $randomRequestId . "CURL INFO: " . json_encode($curlInfo));
+            }
 
-        Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Response: " . json_encode($responseLogArray));
+            curl_close($ch);
 
-        return $result;
+            $responseLogArray = [
+                'requestId' => $randomRequestId,
+                'result' => $result
+            ];
+
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] Get Label Response: " . json_encode($responseLogArray));
+
+            return $result;
+        } catch (\Throwable $e) {
+            Helper::WriteLog('zipto_sales', "[" . static::class . "] " . $randomRequestId . " EXCEPTION: " . $e->getMessage());
+            return null;
+        }
     }
 
     protected function isInternationalShipping()
@@ -183,7 +199,7 @@ abstract class Carrier
         ];
     }
 
-    protected function getPackageId()
+    protected function getPackageId(bool $saveOrder = true)
     {
         return null;
     }

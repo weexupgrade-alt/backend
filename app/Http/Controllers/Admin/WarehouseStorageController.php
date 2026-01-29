@@ -7,15 +7,28 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehousesStorage\ContainerRequest;
 use App\Http\Requests\Admin\WarehousesStorage\DeleteStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetCommodityBatchRequest;
+use App\Http\Requests\Admin\WarehousesStorage\GetStockBarcodeRecommendRequest;
 use App\Http\Requests\Admin\WarehousesStorage\GetStockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\SetStorageAllowTypeRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakePrintRequest;
 use App\Http\Requests\Admin\WarehousesStorage\StockTakeRequest;
+use App\Http\Requests\Admin\WarehousesStorage\StorageAllowTypeListRequest;
+use App\InboundOrder;
 use App\InboundOrderStocktake;
+use App\InventoryLog;
+use App\ReturnOrder;
+use App\ReturnPlanEntry;
 use App\ReturnPlanEntryBox;
-use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
+use App\Services\Business\InboundOrder\ShelvesStorage\ShelvesStorageService;
+use App\Services\Business\InboundOrder\StockTake\Logic\CommonLogic\CommonStockTakeLogic;
+use App\Services\Business\InboundOrder\StockTake\StockTakeService;
+use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\WarehouseStorage;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\JsonResponse;
+use Throwable;
 
 class WarehouseStorageController extends BaseController
 {
@@ -38,44 +51,29 @@ class WarehouseStorageController extends BaseController
         return $this->response($container);
     }
 
+    /**
+     * @throws LogicException
+     */
+    public function getStockBarcodeRecommend(GetStockBarcodeRecommendRequest $request)
+    {
+        $requestData = $request->all();
+        $service = ShelvesStorageService::getService('inbound_order_remaining_commodity', $requestData);
+        $data = $service->handle();
+
+        return $this->response(compact('data'));
+    }
+
+    /**
+     * @throws LogicException
+     * @throws Throwable
+     */
     public function stockTake(StockTakeRequest $request)
     {
-        $commodities = $request->input('commodities', null);
-        $boxes = $request->input('boxes', null);
-        $sourceId = $request->input('source_id', null);
-        $sourceType = $request->input('source_type', null);
-        $containerStandard = $request->input('container_standard', null);
-        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
-        $tracking = $request->input('tracking', null);
-        $loadType = $request->input('loadType', null); // 整柜装载类型
-        // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
-        $isRobotJob = false;
-        // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
-        $params = [
-            'is_truck' => $request->input('is_truck', null),
-            'is_inbound_first' => $request->input('is_inbound_first', null),
-        ];
+        $data = $request->all();
 
-        try {
-            /** @var StockTakeManager $managerClass */
-            $managerClass = InboundOrderStocktake::getStockTakeManager($sourceType);
-            /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params, $loadType);
-            $res = $manager->stockTake();
-        } catch (\LogicException $e) {
-            Helper::writeLog('stock-take-manager-err-log', [
-                'message' => $e->getMessage(),
-                'info' => $e->getTraceAsString()
-            ]);
-            return $this->response([], $e->getMessage(), 400);
-        } catch (\Throwable $e) {
-            Helper::writeLog('stock-take-manager-err-log', [
-                'message' => $e->getMessage(),
-                'info' => $e->getTraceAsString()
-            ]);
-            throw $e;
-//            return $this->response([], $e->getMessage(), 422);
-        }
+        $service = StockTakeService::getService($data['source_type'], $data);
+        $res = $service->handle();
+
         return $this->response($res);
     }
 
@@ -194,5 +192,138 @@ class WarehouseStorageController extends BaseController
         }
         $stockTake->delete();
         return $this->response([], Helper::trans('warehouse-storage.delete-stock-take.deleted'));
+    }
+
+    /**
+     * 获取产品剩余的储位批次
+     */
+    public function getCommodityBatch(GetCommodityBatchRequest $request)
+    {
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
+        /** @var Commodity $commodity */
+        $commodity = $request->input('commodity');
+
+        // 根据产品和 仓库去查找对应的批次。
+        $batchs = WarehouseStorageBoxCommodity::query()
+            ->where('mounted_count', '>', 0)
+            ->where('commodity_id', $commodity->id)
+            ->where('warehouse_id', $warehouseId)
+            ->orderByDesc('put_on_at')
+            ->get()
+            ->toArray();
+
+        // 这里拿到批次信息之后要进行一些信息的拼接
+        foreach ($batchs as $key => $batch) {
+            $sourceName = $batch['source'];
+            $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
+            switch ($batch['source']) {
+                case InventoryLog::CHANGE_METHOD_SCATTERED_PUT_AWAY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.scattered-put-away');
+                    break;
+                case InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY:
+                case WarehouseStorage::SOURCE_WAREHOUSE_ENTRY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.warehouse-entry');
+                    // 查询入库单
+                    /** @var InboundOrder  $order */
+                    $order = InboundOrder::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_ORDER:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-order');
+                    /** @var ReturnOrder $order */
+                    $order = ReturnOrder::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->orderId;
+                    }
+                    break;
+                case InventoryLog::CHANGE_METHOD_RETURN_CLAIM:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.return-claim');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_COMMON_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-common-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_TO_BULK_COMMODITY:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.to-bulk-commodity');
+                    break;
+                case InventoryLog::CHANGE_METHOD_COMMODITY_DISCARD:
+                case InventoryLog::CHANGE_METHOD_BULK_COMMODITY_DISCARD:
+                    $sourceName = Helper::trans('inventory-log.human-change-method.commodity-discard');
+                    break;
+                case WarehouseStorage::SOURCE_RETURN_PLAN_ENTRY:
+                    $sourceName = Helper::trans('warehouse-storage.source.return-plan-entry');
+                    /** @var ReturnPlanEntry $order */
+                    $order = ReturnPlanEntry::query()->withTrashed()->find($batch['source_id']);
+                    if ($order) { /** @phpstan-ignore-line */
+                        $sourceOrderId = $order->entryId;
+                    }
+                    break;
+                case WarehouseStorage::SOURCE_FROM_COMMODITY:
+                    $sourceName = Helper::trans('warehouse-storage.source.from-commodity');
+                    break;
+                default:
+                    $sourceName = $batch['source'];
+                    $sourceOrderId = Helper::trans('warehouse-storage.source.unknown');
+            }
+
+            $batchs[$key]['sourceName'] = $sourceName;
+            $batchs[$key]['sourceOrderId'] = $sourceOrderId;
+            $batchs[$key]['container'] = WarehouseStorage::query()
+                ->where([
+                    'warehouse_id' => $warehouseId,
+                    'container_id' => $batch['container_id'],
+                    'storage_area' => $batch['storage_area']
+                ])
+                ->first();
+        }
+
+        return $this->response($batchs);
+    }
+
+    public function storageAllowTypeList(StorageAllowTypeListRequest $request)
+    {
+        /** @psalm-suppress all */
+        $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
+        $storageArea = $request->input('storage_area', null);
+        $layer = $request->input('layer', null);
+        $containerId = $request->input('container_id', null);
+        $allowType = $request->input('allow_type', null);
+        $userId = $request->input('user_id', null);
+
+        $query = WarehouseStorage::query()
+            ->where('warehouse_id', $warehouseId)
+            ->when($storageArea, function ($query) use ($storageArea) {
+                $query->where('storage_area', $storageArea);
+            })
+            ->when($layer, function ($query) use ($layer) {
+                $query->where('layer', $layer);
+            })
+            ->when($containerId, function ($query) use ($containerId) {
+                $query->where('container_id', $containerId);
+            })
+            ->when($userId, function ($query) use ($userId) {
+                $query->where('user_id', $userId);
+            })
+            ->when($allowType, function ($query) use ($allowType) {
+                $query->where('allow_type', $allowType);
+            })
+            ->orderByRaw('CAST(container_id as BIGINT) asc');
+
+        /** @psalm-suppress all */
+        $pagination = $query->paginate(request('perPage', 20));
+
+        return $this->response($pagination);
+    }
+
+    public function setStorageAllowType(SetStorageAllowTypeRequest $request)
+    {
+        /** @var WarehouseStorage $storage */
+        $storage = $request->input('storage');
+        $storage->allow_type = $request->input('allow_type');
+        $storage->save();
+
+        return $this->response();
     }
 }

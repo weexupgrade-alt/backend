@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Home;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Home\OutboundOrderDeliveriesController\AddressSaveRequest;
@@ -10,7 +9,7 @@ use App\Http\Requests\Home\OutboundOrderDeliveriesController\BatchUploadTracking
 use App\Http\Requests\Home\OutboundOrderDeliveriesController\UpdateSlipRequest;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\OutboundOrderDeliveryBox;
+use App\OutboundOrderBox;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Validator;
@@ -68,7 +67,7 @@ class OutboundOrderDeliveriesController extends BaseController
             $box = $order->boxes()->skip($boxIndex)->take(1)->orderBy("id", "asc")->first();
 
             // 检查跟踪号是否已被使用
-            $boxes = OutboundOrderDeliveryBox::where('outbound_order_boxes.tracking_no', $tracking)
+            $boxes = OutboundOrderBox::where('outbound_order_boxes.tracking_no', $tracking)
                 ->leftjoin('outbound_orders', 'outbound_order_boxes.order_id', '=', 'outbound_orders.id')
                 ->where('outbound_orders.state', 'finished')
                 ->select("outbound_order_boxes.*")
@@ -100,7 +99,7 @@ class OutboundOrderDeliveriesController extends BaseController
 
     public function addressSave(AddressSaveRequest $request, $id)
     {
-        $order = BulkOutboundOrder::find($id);
+        $order = OutboundOrder::find($id);
         if (!$order) {
             return $this->response([], Helper::trans('outbound-order-deliveries.address-save.order-not-found'), 422);
         }
@@ -154,6 +153,12 @@ class OutboundOrderDeliveriesController extends BaseController
         }
 
         if ($shippingChannelKey) {
+            // 如果是批量中转订单，并且不是自提的话，并且选择的是 UPS_GRD渠道，则抛出异常
+            if ($order->order_type == OutboundOrder::TYPE_TRANSFER && $shippingChannelKey == 'UPS_GRD' && !$customChannel) {
+                throw new LogicException(
+                    Helper::trans('outbound-order.forbidden-ups-grd')
+                );
+            }
             $order->shipping_channel_key = $shippingChannelKey;
         }
 

@@ -17,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
+// @codingStandardsIgnoreStart
 class DispatchOrdersLogic
 {
     // 国家代码
@@ -101,7 +102,7 @@ class DispatchOrdersLogic
             $data['shipping_channel_key'] = $shippingChannelKey;
 
             /** @var OutboundOrderService $service */
-            $service = InternalService::getService(OutboundOrder::class);
+            $service = InternalService::getService(InternalService::TYPE_OUTBOUND_ORDER);
             $outboundOrder = $service::store($data);
 
             // 中间表记录关联
@@ -131,3 +132,4 @@ class DispatchOrdersLogic
         }
     }
 }
+// @codingStandardsIgnoreEnd

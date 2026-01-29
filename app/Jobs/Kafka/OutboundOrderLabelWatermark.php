@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Kafka;
 
-use App\BulkOutboundOrder;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
@@ -50,7 +49,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
         $orderId = $this->data->orderId;
         $scene = $this->data->scene ?? '';
         $backendTaskId = $this->data->backendTaskId ?? null;
-        /** @var \App\OutboundOrder|\App\BulkOutboundOrder|null $outboundOrder */
+        /** @var \App\OutboundOrder|null $outboundOrder */
         $outboundOrder = null;
         try {
             $logText = "scene: {$scene} , order id: {$orderId} , model id: {$dataId} , job data: ";
@@ -63,6 +62,7 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
             $lock = Cache::lock('OutboundOrderLabelWatermarkLock' . $dataId, 20);
 
             if ($lock->get()) {
+                /** @var \App\OutboundOrder|null $outboundOrder */
                 $outboundOrder = OutboundOrder::query()->find($dataId);
                 if ($outboundOrder == null) {
                     $logText .= "error : order not found , id {$dataId} ";
@@ -74,15 +74,22 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                         -3
                     );
                 }
-                // 这里还是要做下区分，大宗小包出库单模型还是有差异的
-                if ($outboundOrder->isBulkOrder()) {
-                    $outboundOrder = BulkOutboundOrder::query()->find($dataId);
-                }
+
+                // 用分发时传递的 labelMd5Suffix 来验证，避免事务未提交时查不到最新的值
+                $outboundOrder->label_watermark_md5 = $this->data->labelMd5Suffix;
+                $outboundOrder->sort_area = $this->data->sort_area;
 
                 //非订单确认场景，无需判断状态
                 if ($scene == 'change-channel') {
                     if (!isset($this->data->error)) {
                         DB::transaction(function () use ($outboundOrder) {
+                            // 保存 label_change_logs
+                            $outboundOrder->labelChangeLogs()->create([
+                                'change_type'     => 'watermark',
+                                'label_image_url' => $this->data->result->files[0]->oss,
+                                'label_md5'       => $outboundOrder->label_watermark_md5,
+                            ]);
+
                             /** @psalm-suppress UndefinedPropertyAssignment */
                             $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                             $outboundOrder->save();
@@ -148,6 +155,13 @@ class OutboundOrderLabelWatermark extends KafkaJob implements ShouldQueue
                     ]));
                 }
                 DB::transaction(function () use ($outboundOrder) {
+                    // 保存 label_change_logs
+                    $outboundOrder->labelChangeLogs()->create([
+                        'change_type'     => 'watermark',
+                        'label_image_url' => $this->data->result->files[0]->oss,
+                        'label_md5'       => $outboundOrder->label_watermark_md5,
+                    ]);
+
                     /** @psalm-suppress UndefinedPropertyAssignment */
                     $outboundOrder->label_image_url = $this->data->result->files[0]->oss;
                     $outboundOrder->save();

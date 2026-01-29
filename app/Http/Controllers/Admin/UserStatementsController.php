@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\BulkOutboundOrder;
 use App\DeprecatedUserStatement;
 use App\Exceptions\LogicException;
 use App\Exceptions\UserStatementException;
@@ -18,6 +17,7 @@ use App\ReturnPlanEntry;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\User\UserStatementWriter;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Internal\Notify\Feishu;
 use App\Services\Internal\UserPanel\UserPanelService;
@@ -44,7 +44,7 @@ class UserStatementsController extends BaseController
             $order = OutboundOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'B') {
-            $order = BulkOutboundOrder::where('orderId', $id)->first();
+            $order = OutboundOrder::where('orderId', $id)->first();
         }
         if (!$order && substr($id, 0, 1) == 'R') {
             $order = ReturnOrder::where('orderId', $id)->first();
@@ -54,108 +54,7 @@ class UserStatementsController extends BaseController
         }
         return $order;
     }
-    public function index(IndexRequest $request)
-    {
-        $queryOrderId = $request->input('queryOrderId');
-        $queryUserId = $request->input('queryUserId');
-        $queryStatementId = $request->input('queryStatementId');
-        $queryDateRange = $request->input('queryDateRange');
-        $queryShopName = $request->input('queryShopName');
-        $queryCatgory = $request->input('queryCatgory');
 
-        $exportExcel = $request->input('exportExcel', false);
-
-        $statementsQuery = DeprecatedUserStatement::orderBy('id', 'desc');
-
-        if ($queryOrderId) {
-            $statementsQuery->where('order_id', $queryOrderId);
-        }
-
-        if ($queryUserId) {
-            $statementsQuery->where('user_id', $queryUserId);
-        }
-
-        if ($queryStatementId) {
-            $statementsQuery->where('statementId', $queryStatementId);
-        }
-
-        if ($queryShopName) {
-            $statementsQuery->whereHas('order', function ($query) use ($queryShopName) {
-                $query->where('shop_name', $queryShopName);
-            });
-        }
-
-        $startDate = null;
-        $endDate = null;
-
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
-            $statementsQuery->whereBetween('created_at', [$from, $to]);
-        }
-
-        if ($queryCatgory) {
-            if ($queryCatgory == 'out') {
-                $statementsQuery->where('out', '>', 0);
-            }
-
-            if ($queryCatgory == 'in') {
-                $statementsQuery->where('in', '>', 0);
-            }
-        }
-
-        if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s', time());
-            //创建任务
-            $user = Auth::guard('admin')->user();
-            $fileName = HostUserStatementsExcelWriter::getExcelName($queryUserId ?: $user->id);
-            try {
-                $dataRedis['list'] = (new UserStatementWriter(
-                    $statementsQuery->get(),
-                    $fileName
-                ))->toDataArray();
-                $makeData = HostUserStatementsExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash' => [
-                            'queryOrderId'     => $queryOrderId,
-                            'queryUserId'      => $queryUserId,
-                            'queryStatementId' => $queryStatementId,
-                            'queryDateRange'   => $queryDateRange,
-                            'queryShopName'    => $queryShopName,
-                            'queryCatgory'     => $queryCatgory,
-                        ],
-                        'concurrency' => HostUserStatementsExcelWriter::$concurrency,
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $fileName;
-                $res = (new AsyncTaskService())
-                    ->redisLPush(HostUserStatementsExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    HostUserStatementsExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000),
-                    Feishu::LEVEL_WARN
-                );
-                Helper::writeLog('async_excel_writer_log', $message);
-                throw new LogicException(Helper::trans('exceptions.common.message', ['message' => $e->getMessage()]));
-            }
-        }
-
-        $statements = $statementsQuery->paginate(request('perPage', 20));
-
-        return $this->response($statements);
-    }
 
     public function getUserIdFromOrderId($id, GetUserIdFromOrderIdRequest $request)
     {
@@ -232,19 +131,22 @@ class UserStatementsController extends BaseController
         return $this->response();
     }
 
+    /**
+     * @deprecated
+     * 这是请求老的 主服务的 bill 应当已经废弃了
+     */
     public function bill(BillRequest $request)
     {
+        Helper::deprecatedLog("AdminuUserStatementsController::bill");
         $userId = $request->input('user_id');
-        $queryDateRange = $request->input('queryDateRange');
 
         $query = UserBill::orderBy('id', 'desc');
 
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], []);
 
-            $query->whereBetween('created_at', [$from, $to]);
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
         if ($userId) {

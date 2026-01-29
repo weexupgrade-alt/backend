@@ -59,8 +59,6 @@ class CheckSchedulesMakingSituation extends Command
             ScheduleServer::TYPE_COMMODITY_STORAGE => BTaskAdminCommodityStorageCharge::TYPE,
             ScheduleServer::TYPE_RETURN_BULK_STORAGE_HISTORY => BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
             ScheduleServer::TYPE_BULK_TRANSPORT_STORAGE_HISTORY => BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
-            //大小包合并，储位费合并到ScheduleServer::TYPE_COMMODITY_STORAGE
-            //ScheduleServer::TYPE_BULK_PUT_COMMODITY_BATCH => BTaskAdminBulkPutCommodityBatchCharge::TYPE,
         ];
     }
 
@@ -176,8 +174,9 @@ class CheckSchedulesMakingSituation extends Command
             }
         }
         if ($unlockCount >= count($lockCheckTypes)) {
+            //调整成延迟 20分钟
             \Artisan::queue("manuals:charge:check-charge-results  --symbol='" . $this->scheduleSymbol . "'")
-                ->delay(400);
+                ->delay(1200);
         }
         //}}}
     }

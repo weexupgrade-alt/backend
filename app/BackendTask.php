@@ -3,7 +3,6 @@
 namespace App;
 
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\BackendTask\BTaskAdminBulkPutCommodityBatchCharge;
 use App\Services\Business\BackendTask\BTaskAdminBulkTransportStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
@@ -66,6 +65,8 @@ class BackendTask extends Model implements Auditable
         'targets' => 'array',
         'params' => 'array',
         'failed_ids' => 'array',
+        'started_at' => 'timestamp',
+        'ended_at' => 'timestamp',
     ];
 
     public function generateTags(): array
@@ -99,7 +100,6 @@ class BackendTask extends Model implements Auditable
                 ->where('user_type', $user->getMorphClass());
             if ($user->getMorphClass() == AdminUser::class) {
                 $adminType = [
-                    BTaskAdminBulkPutCommodityBatchCharge::TYPE,
                     BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
                     BTaskAdminCommodityStorageCharge::TYPE,
                     BTaskAdminReturnBulkStorageHistoryCharge::TYPE,
@@ -130,7 +130,6 @@ class BackendTask extends Model implements Auditable
             // host用户可以在异步任务面板看到所有在执行的扣费计划任务
             $unionQuery = clone $query;
             $adminType = [
-                BTaskAdminBulkPutCommodityBatchCharge::TYPE,
                 BTaskAdminBulkTransportStorageHistoryCharge::TYPE,
                 BTaskAdminCommodityStorageCharge::TYPE,
                 BTaskAdminReturnBulkStorageHistoryCharge::TYPE,

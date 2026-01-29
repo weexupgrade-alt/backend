@@ -77,6 +77,7 @@ class WarehouseStorageTask extends Model implements Auditable
     public const STATUS_ON_SHELF = 'on_shelf'; // 机器人补货三阶段，上架
 
     public const SOURCE_SCATTERED_PUT_AWAY = 'scattered_put_away'; // 零星下架
+    public const SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY = 'appoint_batch_scattered_put_away'; // 零星下架
     public const SOURCE_BULK_SCATTERED_PUT_AWAY = 'bulk_scattered_put_away'; // 大宗零星下架
     public const SOURCE_COMMODITIES_CHANGE_TYPE = 'commodities_change_type'; //小转大
     public const SOURCE_BULK_COMMODITY_CHANGE_TYPE = 'bulk_commodity_change_type'; //大转小
@@ -153,10 +154,12 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
+     * @deprecated
      * 所有任务状态(包括机器人)
      */
     public static function allTaskStatus()
     {
+        Helper::deprecatedLog("allTaskStatus");
         return [
             static::STATUS_DRAFT,
             static::STATUS_STARTING,
@@ -170,10 +173,12 @@ class WarehouseStorageTask extends Model implements Auditable
     }
 
     /**
+     * @deprecated
      * 未结束的状态
      */
     public static function completedStatus()
     {
+        Helper::deprecatedLog("completedStatus");
         return [
             static::STATUS_FINISHED,
             static::STATUS_CANCELED,
@@ -423,22 +428,6 @@ class WarehouseStorageTask extends Model implements Auditable
                 foreach ($backlogs as $backlog) {
                     $backlog->runEvent('finish');
                 }
-
-                // 如果是补货，则补货完成后，检查是否有订单可以从 补货状态，变为有货状态
-                if (in_array($this->source_type, self::transferSource())) {
-                    // 已经补货，删除需要补货标记
-                    $field = "{$this->commodity_id}-{$this->warehouse_id}";
-                    if (Redis::hexists(Commodity::CONTAINER_SUPPLY_KEY, $field)) {
-                        Redis::hdel(Commodity::CONTAINER_SUPPLY_KEY, [$field]);
-                    }
-
-                    BusinessEventsInventory::availableIncreaseEvent(
-                        $this->commodity->user_id,
-                        $this->warehouse_id,
-                        $this->commodity_id,
-                        3 //运行到这里时，数据库变更已经完成，即将提交事务，所以 delay 3秒是足够了
-                    );
-                }
             });
         }
         Commodity::releaseLock($lock, $this->commodity_id, 'finishTask');
@@ -576,12 +565,17 @@ class WarehouseStorageTask extends Model implements Auditable
                 }
 
                 // 变更发货区域
-                if ($targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea != Warehouse::AREA_RACK) {
+                //密集区转移到流通区，必须修改发货区域为流通区
+                if (
+                    $targetContainer->storage_area == Warehouse::AREA_RACK && $orderArea != Warehouse::AREA_RACK &&
+                    $fromContainer->storage_area == Warehouse::AREA_STACK
+                ) {
                     throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.must-rack"));
                 }
+                //流通区转移到密集区，需要流通区库存为0后，才能修改发货区域为密集区
                 if (
                     $targetContainer->storage_area == Warehouse::AREA_STACK && $orderArea == Warehouse::AREA_STACK &&
-                    $fromContainer->getTotalMountedCountAttribute() > 0
+                    $fromContainer->getTotalMountedCountAttribute() > 0 && $fromContainer->storage_area == Warehouse::AREA_RACK
                 ) {
                     throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.need-empty"));
                 }

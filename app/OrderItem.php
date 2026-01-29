@@ -3,7 +3,7 @@
 namespace App;
 
 use App\Jobs\UpdateOrderItemCount;
-use App\Models\OutboundOrderDeliveryItemNewBarcode;
+use App\Models\OutboundOrderItemNewBarcode;
 use App\Traits\HasSnowflakePrimary;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -14,7 +14,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  *
  * @property string|null $lock_status
  * @property \App\Commodity $commodity
- * @property \App\OutboundOrder|BulkOutboundOrder|ReturnOrder|null $orderable
+ * @property \App\OutboundOrder|ReturnOrder|null $orderable
  * @property int $id
  * @property int $count
  * @property int $orderable_id
@@ -39,7 +39,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read mixed $stocktake
  * @property-read mixed $weight
  * @property-read mixed $width
- * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderDeliveryItemNewBarcode[] $newBarcodes
+ * @property-read \Illuminate\Database\Eloquent\Collection|OutboundOrderItemNewBarcode[] $newBarcodes
  * @property-read int|null $new_barcodes_count
  * @property-read \App\InboundOrderStocktake|null $stockTake
  */
@@ -55,7 +55,6 @@ class OrderItem extends CommonOrderItem implements Auditable
     public const SKU_CONTAINER_INSUFFINCIENCY = 'container_insufficiency';
     public const SKU_SUFFINCIENCY = 'sufficiency';
     public const SKU_INSUFFINCIENCY = 'insufficiency';
-    public const SKU_WAIT_SUPPLY = 'wait_supply';
 
     private $inventoryManager = null;
 
@@ -159,7 +158,7 @@ class OrderItem extends CommonOrderItem implements Auditable
     {
         return [
             InventoryLog::CHANGE_METHOD_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
-            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\BulkOutboundOrderManager($this),
+            InventoryLog::CHANGE_METHOD_BULK_OUTBOUND_ORDER => new Services\Business\Inventory\Manager\OutboundOrderManager($this),
         ];
     }
 
@@ -186,7 +185,7 @@ class OrderItem extends CommonOrderItem implements Auditable
 
     public function newBarcodes()
     {
-        return $this->hasMany(OutboundOrderDeliveryItemNewBarcode::class, 'item_id', 'id');
+        return $this->hasMany(OutboundOrderItemNewBarcode::class, 'item_id', 'id');
     }
 
     public function getKeyAttribute()

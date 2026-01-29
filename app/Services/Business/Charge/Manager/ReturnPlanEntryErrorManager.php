@@ -18,7 +18,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         $this->chargeable = $entryError;
     }
 
-    public function chargeItemsAtOnce()
+    public function chargeItemsAtOnceParallel()
     {
         return collect([
             $this->getChangeBarcodeCharge(),
@@ -29,7 +29,7 @@ class ReturnPlanEntryErrorManager extends ChargeManager
         })->toArray();
     }
 
-    public function chargeItemsAtOnceUserPanel()
+    public function chargeItemsAtOnce()
     {
         $service = app('user_panel');
 

@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Ones;
 
-use App\BulkOutboundOrder;
 use App\CommodityWarehouse;
 use App\Helper;
 use App\Jobs\Inventory\OrderBacklogLockJob;
@@ -103,20 +102,20 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
             ->whereIn(
                 'state',
                 [
-                    BulkOutboundOrder::STATE_SORTING,
-                    BulkOutboundOrder::STATE_SORTED,
-                    BulkOutboundOrder::STATE_UNCHARGED,
-                    BulkOutboundOrder::STATE_CHARGING,
-                    BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
-                    BulkOutboundOrder::STATE_CONFIRMING,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-                    BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                    BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                    BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                    BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
+                    OutboundOrder::STATE_SORTING,
+                    OutboundOrder::STATE_SORTED,
+                    OutboundOrder::STATE_UNCHARGED,
+                    OutboundOrder::STATE_CHARGING,
+                    OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                    OutboundOrder::STATE_CONFIRMING,
+                    OutboundOrder::STATE_WAITING_FOR_SORT,
+                    OutboundOrder::STATE_WAITING_FOR_SHIP,
+                    OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                    OutboundOrder::STATE_WAITING_FOR_TRACKING,
+                    OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                    OutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
                 ]
             )
             ->where(function ($query) use ($commodityWarehouse) {
@@ -179,21 +178,18 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         Helper::writeLog($this->logFile, '排查是否有库存充足，但未有锁库存的情况');
         $orders = OutboundOrder::with(['items.commodity'])->whereIn('state', [
             LockableOrder::STATE_WAITING_FOR_SORT,
-            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            BulkOutboundOrder::STATE_UNCHARGED,
-            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
+            OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            OutboundOrder::STATE_UNCHARGED,
+            OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            OutboundOrder::STATE_WAITING_FOR_SHIP,
+            OutboundOrder::STATE_WAITING_FOR_TRACKING,
         ])->where('is_transport', false)
             ->where('stock_sufficiency', false)
             ->orderBy('confirm_at', 'asc')->get();
 
         foreach ($orders as $order) {
-            if ($order->isBulkOrder()) {
-                $order = BulkOutboundOrder::find($order->id);
-            }
             $order->removeCreateEventListen();
             $orderItems = $order->items;
             $isSufficiency = true;
@@ -243,20 +239,20 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
 
         // 找到未完成的，且标记未库存充足的 订单，检查库存锁定是否有异常
         $orders = OutboundOrder::with(['items.commodity'])->whereIn('state', [
-            BulkOutboundOrder::STATE_SORTING,
-            BulkOutboundOrder::STATE_SORTED,
-            BulkOutboundOrder::STATE_UNCHARGED,
-            BulkOutboundOrder::STATE_CHARGING,
-            BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
-            BulkOutboundOrder::STATE_CONFIRMING,
-            BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-            BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-            BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-            BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-            BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
+            OutboundOrder::STATE_SORTING,
+            OutboundOrder::STATE_SORTED,
+            OutboundOrder::STATE_UNCHARGED,
+            OutboundOrder::STATE_CHARGING,
+            OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+            OutboundOrder::STATE_CONFIRMING,
+            OutboundOrder::STATE_WAITING_FOR_SORT,
+            OutboundOrder::STATE_WAITING_FOR_SHIP,
+            OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+            OutboundOrder::STATE_WAITING_FOR_TRACKING,
+            OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+            OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+            OutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
         ])->whereNull('deleted_at')
             ->where('is_transport', false)
             ->where('stock_sufficiency', true)
@@ -273,26 +269,26 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
         }
     }
 
-    public function isNeedCheck(OutboundOrder|BulkOutboundOrder $order)
+    public function isNeedCheck(OutboundOrder $order)
     {
         $order->refresh();
         $order->removeCreateEventListen();
         if (
             $order->deleted_at !== null || !in_array($order->state, [
-                BulkOutboundOrder::STATE_SORTING,
-                BulkOutboundOrder::STATE_SORTED,
-                BulkOutboundOrder::STATE_UNCHARGED,
-                BulkOutboundOrder::STATE_CHARGING,
-                BulkOutboundOrder::STATE_ACCOUNTING_INVENTORY,
-                BulkOutboundOrder::STATE_CONFIRMING,
-                BulkOutboundOrder::STATE_WAITING_FOR_SORT,
-                BulkOutboundOrder::STATE_WAITING_FOR_SHIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
-                BulkOutboundOrder::STATE_WAITING_FOR_TRACKING,
-                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
-                BulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX,
-                BulkOutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
+                OutboundOrder::STATE_SORTING,
+                OutboundOrder::STATE_SORTED,
+                OutboundOrder::STATE_UNCHARGED,
+                OutboundOrder::STATE_CHARGING,
+                OutboundOrder::STATE_ACCOUNTING_INVENTORY,
+                OutboundOrder::STATE_CONFIRMING,
+                OutboundOrder::STATE_WAITING_FOR_SORT,
+                OutboundOrder::STATE_WAITING_FOR_SHIP,
+                OutboundOrder::STATE_WAITING_FOR_CONFIRM_SUB_BOX,
+                OutboundOrder::STATE_WAITING_FOR_TRACKING,
+                OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                OutboundOrder::STATE_WAITING_FOR_PACKING_SLIP,
+                OutboundOrder::STATE_WAITING_FOR_SUB_BOX,
+                OutboundOrder::STATE_WAITING_FOR_MEASUREMENT,
             ])
         ) {
             return false;
@@ -342,32 +338,12 @@ class StatisticRepeatLockStockCommoditiesCommand extends Command
                         Helper::writeLog($this->logFile, $message);
                         $messages[] = $message;
                     }
-                } elseif ($item->lock_status == OrderItem::SKU_WAIT_SUPPLY) {
-                    $container = WarehouseStorage::where([
-                        'warehouse_id' => $order->warehouse_id,
-                        'commodity_id' => $item->commodity->id,
-                        'storage_area' => Warehouse::AREA_RACK,
-                    ])
-                    ->first();
-                    if (empty($container) && $item->commodity->getOutboundArea($order->warehouse_id) == Warehouse::AREA_RACK) {
-                        $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但没有占据流通区储位";
-                        Helper::writeLog($this->logFile, $message);
-                        $messages[] = $message;
-                    } else {
-                        $countRackFree = $container->countFree(); // 流通区未锁定数量
-                        $countStack = $item->commodity->warehouseNotTransportMountedCountRealTime($order->warehouse_id, Warehouse::AREA_STACK);
-                        if ($item->count < $countRackFree || $item->count > $countRackFree + $countStack) {
-                            $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：等待补货，但发货数量为：{$item->count}，流通区未锁定数量为：{$countRackFree}，密集区数量为：{$countStack}";
-                            Helper::writeLog($this->logFile, $message);
-                            $messages[] = $message;
-                        }
-                    }
                 }
 
                 // 校验一下 backlog 表锁定数量是否正确
                 $backlogCount = $item->backlogs()->sum('count');
                 if (
-                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY, OrderItem::SKU_WAIT_SUPPLY]) &&
+                    in_array($item->lock_status, [null, OrderItem::SKU_INSUFFINCIENCY, OrderItem::SKU_CONTAINER_INSUFFINCIENCY]) &&
                     $backlogCount > 0 && $this->isNeedCheck($order)
                 ) {
                     $message = "订单：{$order->id},{$order->orderId}，中的商品：{$item->commodity->id}, {$item->commodity->barCode} 锁定状态为：

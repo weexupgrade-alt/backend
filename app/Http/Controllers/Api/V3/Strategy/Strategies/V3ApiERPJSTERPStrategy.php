@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V3\Strategy\Strategies;
 
 use App\Exceptions\ApiV3Exception;
 use App\Helper;
+use App\InboundOrder;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +19,9 @@ class V3ApiERPJSTERPStrategy implements ModifyStrategy
      * 4.出库单详情
      * 5.作废出库单
      * 6.库存列表
+     * 7.创建入库单
+     * 8.入库单详情
+     * 9.运费试算
      */
     protected array $disabledRoutesWithField = [
         'api.v3.warehouses.index',
@@ -27,19 +31,23 @@ class V3ApiERPJSTERPStrategy implements ModifyStrategy
         'api.v3.outboundOrders.erpShow',
         'api.v3.outboundOrders.destroy',
         'api.v3.warehouse-storages.stocks',
+        'api.v3.inbound-order.store',
+        'api.v3.inbound-order.show',
+        'api.v3.shipping-channels.charge-calculate'
     ];
 
     /**
      * 指定接口 限制
-     * 出库单(三方上传)
+     * 出库单(三方上传),创建入库单（只允许散卡类型）
      * api.v3.outbound-order.store
      * orderType = customer_label
      */
     protected array $disabledRoutesWithFieldOrderType = [
         'api.v3.outboundOrders.store' => [
             'orderType' => 'bill_to_third'
-        ]
+        ],
     ];
+
     /**
      * @throws \Exception
      */

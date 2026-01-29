@@ -2,7 +2,6 @@
 
 namespace App\Jobs\Charge;
 
-use App\BulkOutboundOrder;
 use App\Console\Commands\Sys\CalculateUserUncharged;
 use App\Helper;
 use App\OutboundOrder;
@@ -64,9 +63,6 @@ class CalculateUnchargedJob implements ShouldQueue
         }
         $orderId = $orders->pop();
         $order = OutboundOrder::find($orderId);
-        if ($order && $order->isBulkOrder()) { // 大宗订单重新获取模型
-            $order = BulkOutboundOrder::find($order->id);
-        }
         if ($order && $order->currentState() == OutboundOrder::STATE_UNCHARGED) {
             $userId = $order->user_id;
             $table = $order->getPriceTable();

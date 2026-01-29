@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Traits;
 
+use App\AdminUser;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Requests\Admin\WarehouseEntries\ChangeStateRequest;
 use App\Http\Requests\Admin\WarehouseEntries\DestoryRequest;
 use App\Http\Requests\Admin\WarehouseEntries\EntryDetailRequest;
+use App\Http\Requests\Admin\WarehouseEntries\PdaPutAwayRequest;
 use App\Http\Requests\Admin\WarehouseEntries\UpdateRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\IndexRequest;
 use App\Http\Requests\Traits\AdminWarehouseEntriesController\PrintRequest;
@@ -23,9 +25,11 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrde
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Business\InboundOrder\PutAway\PutAwayService;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\External\WeChatService;
 use App\Services\Global\ImageService;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
@@ -72,7 +76,6 @@ trait AdminWarehouseEntriesController
         $entryType = $request->input('entryType');
         $trackingNumber = $request->input('trackingNumber');
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $queryDateRange = $request->input('queryDateRange');
         $multiSkuOrBarCode = $request->input('multiSkuOrBarCode');
 
         $resourcesQuery = $this->getResourceQuery()
@@ -80,8 +83,10 @@ trait AdminWarehouseEntriesController
             ->where('warehouse_id', $warehouseId)
             ->with([
                 'reservation:id,start_at,reservable_id,reservable_type',
-                'items:count,real_count,mounted_count'
-            ]);
+                'items:count,real_count,mounted_count',
+                'sfInboundOrder',
+            ])
+            ->excludeImporting();// 排除导入中的数据
 
         $resourcesQuery = $this->dealBulkQuery($resourcesQuery, $isTransport, false);
 
@@ -140,26 +145,36 @@ trait AdminWarehouseEntriesController
                     ->pluck('id');
                 if ($commodityIds->isEmpty()) {
                     // 如果传了值，但数据库中没查到匹配的 SKU/barCode，则返回空结果
-                    return $resourcesQuery->whereRaw('1 = 0');
+                    $resourcesQuery->whereRaw('1 = 0');
+                } else {
+                    $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
+                        $query->whereIn('commodity_id', $commodityIds);
+                    });
                 }
-                $resourcesQuery->whereHas('boxes.items', function ($query) use ($commodityIds) {
-                    $query->whereIn('commodity_id', $commodityIds);
-                });
             }
         }
 
         if (isset($userId)) {
             $resourcesQuery->where('user_id', $userId);
         }
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-            $resourcesQuery->whereBetween('created_at', [$from, $to]);
+
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, ['entryId', 'trackingNumber'], ['multiSkuOrBarCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $resourcesQuery->whereBetween('created_at', [$indexFrom, $indexTo]);
         }
 
-
-        return $resourcesQuery;
+        return [
+            $resourcesQuery,
+            [
+                'indexFrom' => $indexFrom,
+                'indexTo' => $indexTo,
+                'exportFrom' => $exportFrom,
+                'exportTo' => $exportTo,
+                'applyIndex' => $shouldApply,
+            ],
+        ];
     }
 
     /**
@@ -171,7 +186,7 @@ trait AdminWarehouseEntriesController
         $state = $request->input('state');
         $userId = $request->input('userId', null);
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
-        $resourcesQuery = $this->dealCommonQueries($request);
+        [$resourcesQuery, $timeRanges] = $this->dealCommonQueries($request);
 
         if ($state) {
             switch ($state) {
@@ -195,69 +210,80 @@ trait AdminWarehouseEntriesController
         $resourcesQuery = $resourcesQuery->orderBy('created_at', 'desc');
 
         if ($exportExcel) {
-            $startTime = date('Y-m-d H:i:s', time());
-            $user = Auth::guard('admin')->user();
-            /** @var Warehouse $warehouse */
-            $warehouse = Warehouse::query()->find($warehouseId);
-            $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
-            $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->limit(8000)->get();
-            $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
-            //创建任务
-            $dataRedis['list'] = (new InboundOrderWriter($entries, $exportName))->toDataArray();
-            try {
-                $makeData = InboundOrderExcelWriter::makeNew(
-                    [SnowflakeService::getInstance()->snowflake->id()],
-                    $user,
-                    [
-                        'taskHash'    => [
-                            'state'             => $state,
-                            'entryId'           => $request->input('userId', null),
-                            'isOfficialShipper' => $request->input('isOfficialShipper'),
-                            'entryType'         => $request->input('entryType'),
-                            'trackingNumber'    => $request->input('trackingNumber'),
-                            'queryDateRange'    => $request->input('queryDateRange'),
+            $ids = $request->input('ids', null);
+            if (!empty($timeRanges['exportFrom']) && !empty($timeRanges['exportTo'])) {
+                $resourcesQuery->whereBetween('created_at', [$timeRanges['exportFrom'], $timeRanges['exportTo']]);
+            }
+            if ($ids) {
+                $resourcesQuery->whereIn('id', explode(',', $ids));
+            }
+            if ($request->input('getIds') === true) { // 获取 IDS 用于大批量产品导出
+                return $resourcesQuery;
+            } elseif ($request->input('getExportList') === true) { // 获取导出信息
+                $entries = $resourcesQuery->with(['items.commodity', 'warehouse'])->get();
+                $entries = InboundOrder::getFirstPutOnTimeBatch($entries);
+                // @codingStandardsIgnoreLine
+                return (new InboundOrderWriter($entries, '入库单导出'))->toDataArray();
+            } else {
+                $startTime = date('Y-m-d H:i:s', time());
+                /** @var AdminUser $user */
+                $user = Auth::guard('admin')->user();
+                /** @var Warehouse $warehouse */
+                $warehouse = Warehouse::query()->find($warehouseId);
+                $exportName = InboundOrderExcelWriter::getExcelName($userId ?: $user->id, $warehouse->code);
+                try {
+                    $params = array_merge(
+                        $request->all(),
+                        [
+                            'warehouseId' => $warehouseId,
+                            'AdminUserId' => $user->id,
+                        ]
+                    );
+                    $makeData = InboundOrderExcelWriter::makeNew(
+                        [SnowflakeService::getInstance()->snowflake->id()],
+                        $user,
+                        [
+                            'taskHash'    => $params,
+                            'concurrency' => InboundOrderExcelWriter::$concurrency
                         ],
-                        'concurrency' => InboundOrderExcelWriter::$concurrency
-                    ],
-                    $startTime
-                );
-                $dataRedis['id'] = $makeData->getModelId();
-                $dataRedis['exportName'] = $exportName;
-                // 抛入异步服务处理excel导出
-                $res = (new AsyncTaskService())
-                    ->redisLPush(InboundOrderExcelWriter::TYPE, $dataRedis);
-                return $this->response([
-                    'res' => $res,
-                    'taskName' => $dataRedis['exportName'],
-                    'id' => $makeData->getModelId()]);
-            } catch (LogicException | Exception $e) {
-                $message = $e->getMessage();
-                $traceText = $e->getTraceAsString();
-                Feishu::sendNotifyText(
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}",
-                    Feishu::LEVEL_WARN,
-                    [
-                        Feishu::TAG_ASYNC,
-                    ]
-                );
-                Helper::writeLog(
-                    'async_excel_writer_log',
-                    InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
-                );
-                throw new \App\Exceptions\LogicException($e->getMessage());
+                        $startTime
+                    );
+                    $dataRedis['id'] = $makeData->getModelId();
+                    $dataRedis['exportName'] = $exportName;
+                    $dataRedis['params'] = $params;
+                    // 抛入异步服务处理excel导出
+                    $res = (new AsyncTaskService())
+                        ->redisLPush(InboundOrderExcelWriter::TYPE, $dataRedis);
+                    return $this->response([
+                        'res'      => $res,
+                        'taskName' => $dataRedis['exportName'],
+                        'id'       => $makeData->getModelId()
+                    ]);
+                } catch (LogicException | Exception $e) {
+                    $message = $e->getMessage();
+                    $traceText = $e->getTraceAsString();
+                    Feishu::sendNotifyText(
+                        InboundOrderExcelWriter::$name . "异常信息 {$message}",
+                        Feishu::LEVEL_WARN,
+                        [
+                            Feishu::TAG_ASYNC,
+                        ]
+                    );
+                    Helper::writeLog(
+                        'async_excel_writer_log',
+                        InboundOrderExcelWriter::$name . "异常信息 {$message}，trace：" . str_limit($traceText, 1000)
+                    );
+                    throw new \App\Exceptions\LogicException($e->getMessage());
+                }
             }
         }
-
         $resources = $resourcesQuery->paginate(request('perPage', 20));
 
+        //批量获取上架情况
+        InboundOrder::getFirstPutOnTimeBatch($resources);
         foreach ($resources as $info) {
-            $wrehouseEntry = new InboundOrder();
-            // 获取上架情况
-            $info['put_on_at'] = '';
-
-            $putOnAt = $wrehouseEntry->getFirstPutOnTime($info->id);
-            if ($putOnAt) {
-                $info['put_on_at'] = $putOnAt;
+            if (!$info->put_on_at) {
+                $info['put_on_at'] = '';
             }
         }
 
@@ -275,7 +301,7 @@ trait AdminWarehouseEntriesController
     {
         $preCheck = $request->input('preCheck', true);
         $search = $request->all();  //也可能是为了记录在task中，和实际搜索无关。
-        $query = $this->dealCommonQueries($request);
+        [$query] = $this->dealCommonQueries($request);
         $query->where('state', $state);
 
         $query->setEagerLoads([]);
@@ -435,6 +461,9 @@ trait AdminWarehouseEntriesController
         return $this->response($ret);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function search(SearchRequest $request)
     {
         $entryId = $request->input('id');
@@ -464,6 +493,12 @@ trait AdminWarehouseEntriesController
             throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway', [
                 'state' => $entry->state
             ]));
+        }
+
+        // 顺丰判断逻辑-顺丰单如果是已关单状态-不允许上架 - 2025-10-17 会议确定
+        /** @var InboundOrder $entry */
+        if ($entry->isSfOrder() && $entry->sfInboundOrder->isClosed()) {
+            throw new LogicException(Helper::trans('admin-warehouse-entries.search.cannot-putaway-sf-closed'));
         }
 
         // 这里进行一个判断，如果是快递相关头程， 则必须填写箱子号
@@ -538,14 +573,23 @@ trait AdminWarehouseEntriesController
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function destroy(DestoryRequest $request)
     {
         $warehouseEntry = $request->input('inboundOrder');
+        if ($warehouseEntry->isPlatformOrder()) {
+            throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+        }
         $warehouseEntry->delete();
 
         return $this->response();
     }
 
+    /**
+     * @throws LogicException
+     */
     public function changeState(ChangeStateRequest $request)
     {
         $questionRemark = $request->input('questionRemark');
@@ -565,6 +609,9 @@ trait AdminWarehouseEntriesController
         }
 
         if ($eventName == 'approve_failed') {
+            if ($warehouseEntry->isPlatformOrder()) {
+                throw new LogicException(Helper::trans('sf.platform-order-cannot-delete-here'));
+            }
             $warehouseEntry->questionRemark = $questionRemark;
             $warehouseEntry->trackingNumber = $trackingNumber;
             $warehouseEntry->commercial_invoice_url = $commercialInvoiceUrl;
@@ -697,189 +744,189 @@ trait AdminWarehouseEntriesController
         return $this->response($data);
     }
 
-    // 上架接口
-    public function doPutAway(Request $request)
+    /**
+     * pda 上架接口
+     */
+    public function pdaPutAway(PdaPutAwayRequest $request)
     {
-        $id = $request->input('id');
-        $res = null;
-
         /** @var InboundOrder $entry */
-        $entry = $this->findResourceById($id);
+        $entry = $request->input('entry');
+        $nowQueryTime = $request->input('nowQueryTime');
+        // 拿取头程单的清点数据
+        $stocktakes = InboundOrderStocktake::query()
+            ->whereIn('source', [
+                InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
+                InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES
+            ])
+            ->where('source_id', $entry->id)
+            ->where('status', '<>', InboundOrderStocktake::STATUS_FINISHED)
+            ->where('created_at', '<=', date('Y-m-d H:i:s', $nowQueryTime))
+            ->get();
 
-        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
-        /** @var bool|null $isTransport */
-        $isTransport = $entry->is_transport ?? null;
-        /**
-         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
-         */
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
-                StorageManager::validateShelvesArray(),
-                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
-                [
-                    'shelves_data.*.stocktake_item_id' => [
-                        'required',
-                        'min:1',
-                        new SnowflakeId(Helper::trans('admin-warehouse-entries.snowflake-id.stocktake-detail')),
+        if (count($stocktakes) == 0) {  /** @phpstan-ignore-line */
+            throw new LogicException(
+                Helper::trans(
+                    'warehouse.no_stocktake_data_found',
+                    [
+                        'entryId' => $entry->entryId
                     ]
-                ]
-            ),
-            array_merge(
-                StorageManager::validateShelvesErrorMessageArray(),
-                ($isTransport ?
-                    [
-                        'shelves_data.*.box_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.transport-box-required'),
-                    ] :
-                    [
-                        'shelves_data.*.stocktake_item_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.stocktake-item-required'),
-                    ])
-            )
-        )->validate();
+                )
+            );
+        }
+
+        // 返回数据
+        $res = null;
 
         // 上架数据
         $shelvesData = $request->input('shelves_data', null);
-        if (empty($shelvesData) || !is_array($shelvesData)) {
-            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.data-error'), 400);
-        }
-        // 上架对应清点单id
-        $stockTakeId = $request->input('stocktake_id', null);
-        if (empty($stockTakeId)) {
-            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.stocktake-missing'), 400);
-        }
 
-        if (!$entry) {  /** @phpstan-ignore-line */
-            return $this->response([], Helper::trans('admin-warehouse-entries.count-detail.not-found'), 404);
-        }
-
-        // 在这里进行一个判断，
-        // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
-        // 是否超过了 箱子预处理的最大数量
-//        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
-//            // 查看本次上架的箱子，有哪些是已经上架过的，上架过的，不允许在此上架
-//            // 拿取本次上架的所有清点单详情id
-//            $stocktakeItems = collect($shelvesData)->pluck('stocktake_item_id')->unique()->toArray();
-//            // 拿取所有清点详情内的箱子id
-//            $stocktakeItemBoxIds = InboundOrderStocktakeItem::query()
-//                ->whereIn('id', $stocktakeItems)
-//                ->get()
-//                ->flatMap(fn($item) => explode(',', $item->box_id))
-//                ->unique()
-//                ->filter()
-//                ->values()
-//                ->toArray();
-//            $entry->boxes()
-//                ->whereIn('boxId', $stocktakeItemBoxIds)
-//                ->get()
-//                ->each(function (InboundOrderBox $box) {
-//                    if ($box->state == InboundOrderBox::STATE_CHECKED) {
-//                        throw new LogicException('箱子 ' . $box->boxId . ' 已经上架过，不能再次上架');
-//                    }
-//                });
-//            $totalPutCount = $entry->item_real_count;
-//            $needPutCount = collect($shelvesData)->sum('count');
-//            // 预处理数量
-//            $receivedCount = $entry->calGetReceivedCount();
-//            if ($needPutCount + $totalPutCount > $receivedCount) {
-//                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
-//            }
-//        }
-
-        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
-        $isTruck = $entry->is_truck ?? null;
-        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
-
-        // 验证上架数据和清点数据是否一致
-        StorageManager::validateStockTakeAndPutAwayDataAgree(
-            $stockTakeId,
-            $shelvesData,
-            $isTransport,
-            $isTruck,
-            $arrivedTruckCount
-        );
-
-        /**
-         * 货柜规格相关的判断与录入放到了清点环节
-         */
-
-        /**
-         * 大宗货物独有逻辑，大宗货物不能上架流通区
-         */
-//        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
-
-        // 执行上架操作之前，锁定准备上架的这批储位
+        // 上架的产品批量拿取一下
+        $commodityList = Commodity::query()
+            ->whereIn('id', array_column($shelvesData, 'commodity_id'))
+            ->get()
+            ->keyBy('id');
+        // 实例化工具类
         $storageManager = new StorageManager();
-        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
-        // 查看 是否有其他管理员正在执行上架操作
-        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
 
         try {
+            // 做一个事务
             DB::transaction(function () use (
                 &$res,
-                $storageManager,
-                $storageNumberList,
                 $entry,
                 $shelvesData,
-                $stockTakeId,
-                $isTransport
+                $commodityList,
+                $stocktakes,
+                $storageManager
             ) {
-                // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
-                // 储位排他锁
-                $storageManager->exclusiveBatchStorageLock(
-                    StorageManager::SOURCE_TYPE_PUTAWAY,
-                    $entry->id,
-                    InboundOrder::class,
-                    \auth()->id(),
-                    $entry->warehouse_id,
-                    $shelvesData,
-                    $isTransport,
-                );
-                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
+                // 在上架之前，要拆分这些上架数据，因为可能需要上架同一储位的10个产品是不同清点里面的，
+                // 找到每个上架产品对应的清点，以及整理好对应的上架数量。
+                foreach ($shelvesData as $shelve) {
+                    // 准备上架数量
+                    $count = $shelve['count'];
+                    while ($count > 0) {
+                        /** @var Commodity $commodity */
+                        $commodity = $commodityList[$shelve['commodity_id']];
+                        $stocktakeItems = collect();
+                        // 筛选一下清点详情，找到对应的产品，以及产品的上架数量
+                        $stocktakes->each(function ($stocktake) use ($commodity, &$stocktakeItems) {
+                            $stocktake->items()->get()->filter(function ($item) use ($commodity) {
+                                // 过滤一下， 找到对应产品，并且已经上架数量小于清点数量
+                                return $item->commodity_id == $commodity->id && $item->put_item_count < $item->count;
+                            })->each(function ($item) use (&$stocktakeItems) {
+                                $stocktakeItems->push($item);
+                            });
+                        });
+                        // 拿取所有清点详情的可上架数量，比对下是否能够上架
+                        $stocktakeItemSumCommodityCount = $stocktakeItems->sum(function ($item) {
+                            return $item->count - $item->put_item_count;
+                        });
 
-                // 解除储位锁定
-                $storageManager->batchStorageDeleteLock(
-                    $storageNumberList,
-                    $entry->warehouse_id,
-                    StorageManager::SOURCE_TYPE_PUTAWAY
-                );
+                        // 记录一些日志
+                        // @codingStandardsIgnoreStart
+                        Helper::writeLog('temp', 'pda上架 头程编号：' . $entry->entryId . ' | ' . $entry->id);
+                        Helper::writeLog('temp', 'pda上架 清点数据：' . json_encode($stocktakes->toArray()));
+                        $log = 'pda上架' . ' $stocktakeItemSumCommodityCount:' . $stocktakeItemSumCommodityCount;
+                        $log .= '；清点详情' . json_encode($stocktakeItems->toArray());
+                        // @codingStandardsIgnoreEnd
+                        Helper::writeLog('temp', $log);
+
+                        // 不太对，如果当前的清点详情不足以支撑上架的话，应该再去看下有没有新的清点详情可用了，如果所有清点详情都不足，那就要报错了。
+                        if ($stocktakeItemSumCommodityCount < $count) {
+                            throw new LogicException(
+                                Helper::trans('warehouse.no_count_stocktake_count', [
+                                    'barCode' => $commodity->barCode,
+                                ])
+                            );
+                        }
+                        $stocktakeItem = $stocktakeItems->first();
+                        if (empty($stocktakeItem)) {
+                            throw new LogicException(
+                                Helper::trans('warehouse.no_enough_stocktake_count', [
+                                    'barCode' => $commodity->barCode,
+                                ])
+                            );
+                        }
+                        // 当前清点单可以上架的数量。
+                        $canCount = $stocktakeItem->count - $stocktakeItem->put_item_count;
+                        $canCount = min($canCount, $count);
+                        // 整理上架数据，开始去上架
+                        $tempData = $shelve;
+                        $tempData['count'] = $canCount;
+                        $tempData['stocktake_item_id'] = $stocktakeItem->id;
+                        $tempShelvesData = [
+                            $tempData
+                        ];
+
+                        // 执行上架操作之前，锁定准备上架的这批储位
+                        $storageNumberList = $storageManager->getPutAwayContainerAndArea($tempShelvesData);
+                        // 查看 是否有其他管理员正在执行上架操作
+                        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
+
+                        try {
+                            // 进行尝试占用的判断，查看这批上架是否符合规范
+                            WarehouseStorage::tryHoldJudge($tempShelvesData, $entry->warehouse_id, false);
+                            // 储位排他锁
+                            $storageManager->exclusiveBatchStorageLock(
+                                StorageManager::SOURCE_TYPE_PUTAWAY,
+                                $entry->id,
+                                InboundOrder::class,
+                                \auth()->id(),
+                                $entry->warehouse_id,
+                                $tempShelvesData,
+                                false,
+                            );
+                            $res = $entry->runCharge([$tempShelvesData, $stocktakeItem->stocktake_id, false]);
+
+                            // 解除储位锁定
+                            $storageManager->batchStorageDeleteLock(
+                                $storageNumberList,
+                                $entry->warehouse_id,
+                                StorageManager::SOURCE_TYPE_PUTAWAY
+                            );
+                        } catch (\Throwable $e) {
+                            // 这里主要释放锁
+                            // 解除储位锁定
+                            $storageManager->batchStorageDeleteLock(
+                                $storageNumberList,
+                                $entry->warehouse_id,
+                                StorageManager::SOURCE_TYPE_PUTAWAY
+                            );
+                            // 抛出异常到外层，记录异常。
+                            throw $e;
+                        }
+                        $count -= $canCount;
+                    }
+                }
             });
         } catch (\Throwable $e) {
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock(
-                $storageNumberList,
-                $entry->warehouse_id,
-                StorageManager::SOURCE_TYPE_PUTAWAY
-            );
             // 记录下系统级异常错误信息
             if ($e instanceof \Exception) {
                 Helper::writeLog(
                     'warehouse_3_0_error_info',
                     // @codingStandardsIgnoreLine
-                    json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
+                    json_encode(['PDA小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
                 );
             }
             throw $e;
         }
+        return $this->response($res);
+    }
 
-        try {
-            $wxUser = WxUser::where('user_id', $entry->user_id)->first();
-            if ($wxUser) {
-                $wechatService = new WeChatService();
+    // 上架接口
+    public function doPutAway(Request $request)
+    {
+        $requestData = $request->all();
 
-                $params = [
-                    // @codingStandardsIgnoreLine
-                    'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
-                    'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
-                    'keyword2' => ['value' => $entry->warehouse->getAddress()],
-                ];
-                $templateId = config('weixin.template.warehousing_notice');
-                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-            }
-        } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', 'Common:' . $exception->getMessage());
-        }
+        $id = $request->input('id');
+        /** @var InboundOrder $entry */
+        $entry = $this->findResourceById($id);
+
+        /** @var bool|null $isTransport */
+        $isTransport = $entry->is_transport ?? null;
+        $type = $isTransport ? 'inbound_transport_put_away' : 'inbound_put_away';
+
+        $service = PutAwayService::getService($type, $requestData);
+        $res = $service->handle();
 
         return $this->response($res);
     }

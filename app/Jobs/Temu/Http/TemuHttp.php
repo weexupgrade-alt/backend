@@ -46,13 +46,13 @@ trait TemuHttp
                 ->post($host, $request);
 
             $res = $response->json();
-            $emptyResultArr = [
-                config('temu.common_uri.token-info-push'),
-                config('temu.common_uri.outbound-order-info-push'),
-            ];
 
-            if (in_array($pushType, $emptyResultArr) && $res['success']) {
+            if (in_array($pushType, $this->getEmptyResultArr()) && $res['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
+                // 针对扫描表单申请和查询接口的特殊处理
+                if (in_array($pushType, $this->getScanFormArr())) {
+                    return ['success' => true, 'message' => 'success', 'data' => $res];
+                }
                 return ['success' => true, 'message' => 'success'];
             } elseif ($res['success'] && $res['result']['success']) {
                 $this->logSuccess($response, $request, $logAppend, $pushType, $host, $temuHost);
@@ -119,9 +119,16 @@ trait TemuHttp
         if ($pushType === config('temu.common_uri.token-info-push')) {
             // 特殊处理一下建联接口
             if ($res['errorCode'] == 7000000 && $res['errorMsg'] == 'BUSINESS_SERVICE_ERROR') {
+                // @codingStandardsIgnoreStart
                 return ['success' => false, 'message' => '建联ticket已过期, 请返回Temu重新操作'];
             }
             return ['success' => false, 'message' => $res['errorMsg'] ?? 'logic error'];
+        }
+
+        // 针对扫描表单申请和查询接口的特殊处理
+        if (in_array($pushType, $this->getScanFormArr())) {
+            // 扫描表单申请和查询接口不需要返回结果
+            return ['success' => false, 'message' => $res['errorMsg'] ?? 'logic error', 'data' => $res];
         }
 
         return null;
@@ -141,6 +148,7 @@ trait TemuHttp
      */
     private function handleConnectionError(ConnectionException $e, array $request, array $logAppend, string $pushType, string $host, string $temuHost): ?array
     {
+        // @codingStandardsIgnoreStart
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,
@@ -154,6 +162,11 @@ trait TemuHttp
         $this->saveErrorLog($message);
         if ($pushType === config('temu.common_uri.token-info-push')) {
             return ['success' => false, 'message' => $e->getMessage()];
+        }
+
+        // 针对扫描表单申请和查询接口的特殊处理
+        if (in_array($pushType, $this->getScanFormArr())) {
+            return ['success' => false, 'message' => $e->getMessage(), 'data' => $message['response']];
         }
 
         TimeOutRetry::dispatch($message['push_id'], $pushType)->onQueue('temu:time-out-retry')->afterCommit()->delay(Carbon::now()->addMinutes(30));
@@ -195,6 +208,12 @@ trait TemuHttp
             return ['success' => false, 'message' => $e->getMessage()];
         }
 
+        // 针对扫描表单申请和查询接口的特殊处理
+        if (in_array($pushType, $this->getScanFormArr())) {
+            // 扫描表单申请和查询接口不需要返回结果
+            return ['success' => false, 'message' => $e->getMessage(), 'data' => $logResponse];
+        }
+
         return null;
     }
 
@@ -212,6 +231,7 @@ trait TemuHttp
      */
     private function handleGeneralError(Exception $e, array $request, array $logAppend, string $pushType, string $host, string $temuHost): ?array
     {
+        // @codingStandardsIgnoreStart
         $message = [
             'push_type'   => $pushType,
             'host'        => $host,
@@ -226,6 +246,12 @@ trait TemuHttp
 
         if ($pushType === config('temu.common_uri.token-info-push')) {
             return ['success' => false, 'message' => $e->getTraceAsString()];
+        }
+
+        // 针对扫描表单申请和查询接口的特殊处理
+        if (in_array($pushType, $this->getScanFormArr())) {
+            // 扫描表单申请和查询接口不需要返回结果
+            return ['success' => false, 'message' => $e->getMessage(), 'data' => $message['response']];
         }
 
         return null;
@@ -275,6 +301,7 @@ trait TemuHttp
         if (
             $pushType === config('temu.common_uri.token-info-push')
             || $pushType === config('temu.common_uri.warehouse-inventory-change-push')
+            || in_array($pushType, $this->getScanFormArr())
             || (
                 in_array(
                     $pushType,
@@ -290,5 +317,35 @@ trait TemuHttp
         }
 
         return Feishu::LEVEL_ERROR;
+    }
+
+
+    /**
+     * @desc 获取只判断第一层success的接口
+     *
+     * @return array
+     */
+    private function getEmptyResultArr(): array
+    {
+        return [
+            config('temu.common_uri.token-info-push'),
+            config('temu.common_uri.outbound-order-info-push'),
+            config('temu.common_uri.scan-form-apply'),
+            config('temu.common_uri.scan-form-query')
+        ];
+    }
+
+
+    /**
+     * @desc 获取扫描表单相关接口
+     *
+     * @return array
+     */
+    private function getScanFormArr(): array
+    {
+        return [
+            config('temu.common_uri.scan-form-apply'),
+            config('temu.common_uri.scan-form-query')
+        ];
     }
 }

@@ -25,6 +25,10 @@ class ListRequest extends FormRequest
                 'nullable',
                 'string',
             ],
+            'SKU' => [
+                'nullable',
+                'string',
+            ],
             'exportExcel' => [
                 Rule::in(GeneralParameterValidationParams::$validateBoolean)
             ],

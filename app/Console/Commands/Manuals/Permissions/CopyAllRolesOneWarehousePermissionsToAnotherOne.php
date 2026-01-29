@@ -17,15 +17,20 @@ class CopyAllRolesOneWarehousePermissionsToAnotherOne extends Command
      *
      * @var string
      */
-    protected $signature = 'manuals:permissions:copy-all-roles-one-warehouse-permissions-to-another-one {--fromWarehouse=0} {--toWarehouse=0} {--save=0}';
+    protected $signature = 'manuals:permissions:copy-one-warehouse-permissions-to-another-one {--fromWarehouse=0} {--toWarehouse=0} {--adminRoleId=0} {--save=0}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = '复制所有角色的一个仓库的的权限到另一个仓库';
+    // @codingStandardsIgnoreStart
+    protected $description = '复制一个仓库的权限到另一个仓库，不指定角色时默认复制所有角色';
+    // 例如：新增仓库 2，需要给超管角色的仓库 2 添加所有权限，使用如下命令，复制超管仓库 1 的权限到仓库 2
+    // php artisan manuals:permissions:copy-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2 --adminRoleId=1 --save=1
 
+    // 例如：新增仓库 4，权限配置需要照搬仓库 3，那么就把所有角色的仓库 3 权限复制到仓库 4
+    // php artisan manuals:permissions:copy-one-warehouse-permissions-to-another-one --fromWarehouse=3 --toWarehouse=4 --save=1
 
     /**
      * Create a new command instance.
@@ -80,7 +85,15 @@ class CopyAllRolesOneWarehousePermissionsToAnotherOne extends Command
         }
 
         // 读取所有角色
-        $roles = AdminRole::all();
+        $adminRoleId = (int)$this->option('adminRoleId');
+
+        if ($adminRoleId) {
+            $roles = AdminRole::query()
+                ->where('id', $adminRoleId)
+                ->get();
+        } else {
+            $roles = AdminRole::all();
+        }
 
         // 遍历所有角色
         $progressBar = $this->output->createProgressBar(count($roles));
@@ -158,6 +171,7 @@ class CopyAllRolesOneWarehousePermissionsToAnotherOne extends Command
         }
         $progressBar->finish();
         $this->handelMsg('处理完成');
+        // @codingStandardsIgnoreEnd
     }
 
     private function handelMsg(string $msg, string $type = 'info')

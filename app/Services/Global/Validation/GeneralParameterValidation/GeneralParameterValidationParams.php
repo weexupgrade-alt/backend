@@ -65,6 +65,23 @@ class GeneralParameterValidationParams
             'rule' => [
                 'warehouse_id' => 'nullable|integer|min:1',
             ],
+            'message' => [
+                'warehouse_id.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+                'warehouse_id.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+            ]
+        ];
+    }
+    public static function validateWarehouseIdRequired(): array
+    {
+        return [
+            'rule' => [
+                'warehouse_id' => 'required|integer|min:1',
+            ],
+            'message' => [
+                'warehouse_id.required' => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-required'),
+                'warehouse_id.integer'  => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+                'warehouse_id.min'      => Helper::trans('general-parameter-validation.validate-warehouse-id-big.warehouse-id-format'),
+            ]
         ];
     }
 
@@ -248,5 +265,14 @@ class GeneralParameterValidationParams
             return false;
         }
         return true;
+    }
+
+    /**
+     * 获取本地支持的国家字段缩写列表，用于验证国家字段
+     */
+
+    public static function getSupportedCountryCodes(): string
+    {
+        return implode(',', array_keys(config('countries')));
     }
 }

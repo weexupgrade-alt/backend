@@ -3,7 +3,6 @@
 namespace App\Console\Commands\Sys;
 
 use App\BackendTask;
-use App\BulkOutboundOrder;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Business\AsyncTask\ExcelReader\Manager\Client\Commodity\CommodityExcelReader;
@@ -32,7 +31,10 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderE
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnPlanEntriesHostExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\User\HostUserStatementsExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Warehouse\WarehouseCommoditiesExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\ChargeOrder\ChargeOrderExcelWriter;
+use App\Services\Business\AsyncTask\ExcelWriter\Manager\Client\ChargeOrder\ChargeOrderClientExcelWriter;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\BackendTask\BTaskCreateManifests;
 use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\Services\Global\SysLock\LockDefine;
 use App\Services\Global\SysLock\SimpleRoughLock;
@@ -101,6 +103,9 @@ class PollAndUpdateTasks extends Command
         ReturnPlanEntriesHostExcelWriter::TYPE,
         HostUserStatementsExcelWriter::TYPE,
         WarehouseCommoditiesExcelWriter::TYPE,
+        BTaskCreateManifests::TYPE,//每日检视
+        ChargeOrderExcelWriter::TYPE,
+        ChargeOrderClientExcelWriter::TYPE,
     ];
 
     /**
@@ -159,9 +164,7 @@ class PollAndUpdateTasks extends Command
                         // 如果该子任务状态是确认中 则回滚，任务已完成但是状态还是已完成则认为该子任务异常
                         $order = OutboundOrder::query()->decideTrashed()->find($targets);
                         if ($order && $order->state == OutboundOrder::STATE_CONFIRMING) {
-                            if ($order->isBulkOrder()) {
-                                $order = BulkOutboundOrder::find($targets);
-                            }
+                            $order = OutboundOrder::find($targets);
                             $order->runEvent('cancel_confirm');
                         }
                     }

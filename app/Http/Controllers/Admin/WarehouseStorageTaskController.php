@@ -7,6 +7,7 @@ use App\Helper;
 use App\Exceptions\LogicException;
 use App\Http\Requests\Admin\WarehouseStorageTask\CancelRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CanTransferListRequest;
+use App\Http\Requests\Admin\WarehouseStorageTask\CreateAppointBatchScatterdDeduceReuqest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateCommodityTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateOutboundTransferRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\CreateScatterdDeduceReuqest;
@@ -26,9 +27,10 @@ use App\Models\WarehouseStorageTask;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\Rules\IntegerArray;
+use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Warehouse;
 use App\WarehouseStorage;
-use Carbon\Carbon;
+use App\WarehouseStorageBoxCommodity;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -58,8 +60,6 @@ class WarehouseStorageTaskController extends BaseController
         $warehouseId = $request->inputValueEmptyDefault('warehouseId', Commodity::currentWarehouse());
         $barCode = $request->input('barCode', null);
         $queryUserIds = $request->input('queryUserIds', null);
-        // 创建时间搜索
-        $queryDateRange = $request->input('queryDateRange');
         $query = WarehouseStorageTask::query();
         if ($sourceType) {
             if (($newSourceType = WarehouseStorageTask::getCombineAfterSourceType($sourceType)) && !empty($newSourceType)) {
@@ -75,14 +75,6 @@ class WarehouseStorageTaskController extends BaseController
         }
         if ($status) {
             $query->where('status', $status);
-        }
-        // 创建时间搜索
-        if ($queryDateRange) {
-            list($startDate, $endDate) = explode(' - ', $queryDateRange);
-            $from = Carbon::parse($startDate)->startOfDay();
-            $to = Carbon::parse($endDate)->endOfDay();
-
-            $query->whereBetween('created_at', [$from, $to]);
         }
         if ($warehouseId) {
             $query->where('warehouse_id', $warehouseId);
@@ -116,6 +108,12 @@ class WarehouseStorageTaskController extends BaseController
                 });
             });
         }
+        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
+            ->resolve($request, [], ['barCode']);
+
+        if ($shouldApply && $indexFrom && $indexTo) {
+            $query->whereBetween('created_at', [$indexFrom, $indexTo]);
+        }
         $pagination = $query->orderByDesc('id')->paginate(request('perPage', 20));
         /**
          * @psalm-suppress UndefinedInterfaceMethod
@@ -146,122 +144,128 @@ class WarehouseStorageTaskController extends BaseController
     }
 
     /**
+     * @deprecated
      * 可补货商品列表
      */
     public function canTransferList(CanTransferListRequest $request)
     {
+        Helper::deprecatedLog("canTransferList");
+
+        // @codingStandardsIgnoreLine
+        throw new \LogicException("该功能已弃用");
+
         /** @var Commodity $commodityClass */
-        $commodityClass = Commodity::class;
-        /** @var WarehouseStorage $storageClass */
-        $storageClass = WarehouseStorage::class;
-
-        $barCode = $request->input('barCode', null);
-        $containerId = $request->input('container_id', null);
-        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', $commodityClass::currentWarehouse());
-        $orderBy = $request->input('orderBy', 'wait_supply_order');
-        $orderDir = $request->input('orderDir', 'desc');
-
-        // 接收状态
-        $state = $request->input('status', null);
-
-        $commonWhere = [
-            'is_full' => false,
-            'warehouse_id' => $warehouseId,
-            'storage_area' => Warehouse::AREA_RACK
-        ];
-
-        // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
-        // 这里先得到密集区有货的商品：
-        $commodityIdsHasStack = $storageClass::where('warehouse_id', $warehouseId)
-            ->whereNotNull('commodity_id')
-            ->where('storage_area', Warehouse::AREA_STACK)
-            ->whereNotNull('take_batch_id')
-            ->whereNotNull('take_batch_time')
-            ->pluck('commodity_id')->toArray();
-
-        // 有进行中的补货的商品，也需要加载出来
-        $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
-            ->whereIn('source_type', WarehouseStorageTask::transferSource())
-            ->where(function ($query) use ($state) {
-                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
-                    $query->where('status', $state);
-                } else {
-                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
-                }
-            })->pluck('commodity_id')->toArray();
-
-        // 提前合并下，现在加入了状态筛选， 后面这里的数据会变动
-        $arrayMergeData = array_merge($commodityIdsHasStack, $commodityIdsTransfering);
-        // 从这一步开始，就要看下是否进行状态筛选了
-        if ($state) {
-            if ($state == 'unstart') {
-                // 查出来密集区可以补货的储位商品id，那么还要减去已经有任务的商品ID
-                $arrayMergeData = array_diff($arrayMergeData, $commodityIdsTransfering);
-            } else {
-                // 草稿 和 进行中都是要去查任务列表，所以这两个放在一起
-                // 更详细的状态筛选，在查询任务的时候会筛选
-                $arrayMergeData = array_merge($commodityIdsTransfering, []);
-            }
-        }
-
-        $orderItemJoinTable = 'order_items';
-        $storageTable = (new WarehouseStorage())->getTable();
-        $orderSumQuery = $storageClass::query()
-            ->whereIn("{$storageTable}.commodity_id", $arrayMergeData)
-            ->where($commonWhere)
-            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id)) AS wait_supply_order")
-            ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
-                $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
-                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
-                    ->whereNull("{$orderItemJoinTable}.deleted_at");
-            })
-            ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
-
-        $query = $storageClass::with('commodity')->where($commonWhere)->whereNotNull("{$storageTable}.commodity_id")
-            ->where('storage_area', Warehouse::AREA_RACK);
-
-        $query->whereIn("{$storageTable}.commodity_id", $arrayMergeData);
-        if ($barCode) {
-            $commodity = $commodityClass::where('SKU', 'like', "$barCode")
-                ->orWhere('barCode', 'like', "%$barCode%")
-                ->first();
-            if ($commodity) {
-                $query->where("{$storageTable}.commodity_id", $commodity->id);
-            } else {
-                return $this->response([]);
-            }
-        }
-        if ($containerId) {
-            $query->where('container_id', $containerId);
-        }
-        $pagination = $query->when($orderBy, function ($query) use ($orderSumQuery, $orderDir, $orderBy, $storageTable) {
-            if ($orderBy == 'wait_supply_order') {
-                $collection = $orderDir == 'asc' ? $orderSumQuery->sortBy('wait_supply_order') : $orderSumQuery->sortByDesc('wait_supply_order');
-                $idsString = $collection->pluck('commodity_id')->implode(',');
-                $query->orderByRaw("array_position(ARRAY[$idsString]::bigint[], {$storageTable}.commodity_id)");
-            } else {
-                $query->orderBy($orderBy, $orderDir);
-            }
-        })->paginate(request('perPage', 20));
-
-        /** @psalm-suppress UndefinedInterfaceMethod */
-        $containers = $pagination->getCollection();
-        foreach ($containers as $container) {
-            $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
-                ->whereIn('source_type', WarehouseStorageTask::transferSource())
-                ->where(function ($query) use ($state) {
-                    if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
-                        $query->where('status', $state);
-                    } else {
-                        $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
-                    }
-                })->first();
-            $container['transfer_status'] = $transferTask ? $transferTask->status : null;
-            $container['wait_supply_order'] = $orderSumQuery[$container->commodity_id]->wait_supply_order ?? 0;
-        }
-        /** @psalm-suppress UndefinedInterfaceMethod */
-        $pagination->setCollection($containers);
-        return $this->response($pagination);
+//        $commodityClass = Commodity::class;
+//        /** @var WarehouseStorage $storageClass */
+//        $storageClass = WarehouseStorage::class;
+//
+//        $barCode = $request->input('barCode', null);
+//        $containerId = $request->input('container_id', null);
+//        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', $commodityClass::currentWarehouse());
+//        $orderBy = $request->input('orderBy', 'wait_supply_order');
+//        $orderDir = $request->input('orderDir', 'desc');
+//
+//        // 接收状态
+//        $state = $request->input('status', null);
+//
+//        $commonWhere = [
+//            'is_full' => false,
+//            'warehouse_id' => $warehouseId,
+//            'storage_area' => Warehouse::AREA_RACK
+//        ];
+//
+//        // 必须要密集区有储位, 且密集区的储位的库存没有全部被锁定
+//        // 这里先得到密集区有货的商品：
+//        $commodityIdsHasStack = $storageClass::where('warehouse_id', $warehouseId)
+//            ->whereNotNull('commodity_id')
+//            ->where('storage_area', Warehouse::AREA_STACK)
+//            ->whereNotNull('take_batch_id')
+//            ->whereNotNull('take_batch_time')
+//            ->pluck('commodity_id')->toArray();
+//
+//        // 有进行中的补货的商品，也需要加载出来
+//        $commodityIdsTransfering = WarehouseStorageTask::where(['warehouse_id' => $warehouseId])
+//            ->whereIn('source_type', WarehouseStorageTask::transferSource())
+//            ->where(function ($query) use ($state) {
+//                if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+//                    $query->where('status', $state);
+//                } else {
+//                    $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+//                }
+//            })->pluck('commodity_id')->toArray();
+//
+//        // 提前合并下，现在加入了状态筛选， 后面这里的数据会变动
+//        $arrayMergeData = array_merge($commodityIdsHasStack, $commodityIdsTransfering);
+//        // 从这一步开始，就要看下是否进行状态筛选了
+//        if ($state) {
+//            if ($state == 'unstart') {
+//                // 查出来密集区可以补货的储位商品id，那么还要减去已经有任务的商品ID
+//                $arrayMergeData = array_diff($arrayMergeData, $commodityIdsTransfering);
+//            } else {
+//                // 草稿 和 进行中都是要去查任务列表，所以这两个放在一起
+//                // 更详细的状态筛选，在查询任务的时候会筛选
+//                $arrayMergeData = array_merge($commodityIdsTransfering, []);
+//            }
+//        }
+//
+//        $orderItemJoinTable = 'order_items';
+//        $storageTable = (new WarehouseStorage())->getTable();
+//        $orderSumQuery = $storageClass::query()
+//            ->whereIn("{$storageTable}.commodity_id", $arrayMergeData)
+//            ->where($commonWhere)
+//            ->selectRaw("{$storageTable}.commodity_id, (COUNT({$orderItemJoinTable}.id)) AS wait_supply_order")
+//            ->leftJoin($orderItemJoinTable, function ($join) use ($orderItemJoinTable, $storageTable) {
+//                $join->on("{$orderItemJoinTable}.commodity_id", '=', "{$storageTable}.commodity_id")
+//                    ->where("{$orderItemJoinTable}.lock_status", OrderItem::SKU_WAIT_SUPPLY)
+//                    ->whereNull("{$orderItemJoinTable}.deleted_at");
+//            })
+//            ->groupBy("{$storageTable}.commodity_id")->get()->keyBy('commodity_id');
+//
+//        $query = $storageClass::with('commodity')->where($commonWhere)->whereNotNull("{$storageTable}.commodity_id")
+//            ->where('storage_area', Warehouse::AREA_RACK);
+//
+//        $query->whereIn("{$storageTable}.commodity_id", $arrayMergeData);
+//        if ($barCode) {
+//            $commodity = $commodityClass::where('SKU', 'like', "$barCode")
+//                ->orWhere('barCode', 'like', "%$barCode%")
+//                ->first();
+//            if ($commodity) {
+//                $query->where("{$storageTable}.commodity_id", $commodity->id);
+//            } else {
+//                return $this->response([]);
+//            }
+//        }
+//        if ($containerId) {
+//            $query->where('container_id', $containerId);
+//        }
+//        $pagination = $query->when($orderBy, function ($query) use ($orderSumQuery, $orderDir, $orderBy, $storageTable) {
+//            if ($orderBy == 'wait_supply_order') {
+//                $collection = $orderDir == 'asc' ? $orderSumQuery->sortBy('wait_supply_order') : $orderSumQuery->sortByDesc('wait_supply_order');
+//                $idsString = $collection->pluck('commodity_id')->implode(',');
+//                $query->orderByRaw("array_position(ARRAY[$idsString]::bigint[], {$storageTable}.commodity_id)");
+//            } else {
+//                $query->orderBy($orderBy, $orderDir);
+//            }
+//        })->paginate(request('perPage', 20));
+//
+//        /** @psalm-suppress UndefinedInterfaceMethod */
+//        $containers = $pagination->getCollection();
+//        foreach ($containers as $container) {
+//            $transferTask = WarehouseStorageTask::where(['commodity_id' => $container->commodity_id])
+//                ->whereIn('source_type', WarehouseStorageTask::transferSource())
+//                ->where(function ($query) use ($state) {
+//                    if ($state && in_array($state, WarehouseStorageTask::allTaskStatus())) {
+//                        $query->where('status', $state);
+//                    } else {
+//                        $query->whereNotIn('status', WarehouseStorageTask::completedStatus());
+//                    }
+//                })->first();
+//            $container['transfer_status'] = $transferTask ? $transferTask->status : null;
+//            $container['wait_supply_order'] = $orderSumQuery[$container->commodity_id]->wait_supply_order ?? 0;
+//        }
+//        /** @psalm-suppress UndefinedInterfaceMethod */
+//        $pagination->setCollection($containers);
+//        return $this->response($pagination);
     }
 
     /**
@@ -536,6 +540,89 @@ class WarehouseStorageTaskController extends BaseController
                         ],
                     ]);
                 }
+                $task->runEvent('start');
+                $task['exist'] = false;
+            });
+        } else {
+            $task['exist'] = true;
+        }
+        $task['backlogs'] = $task->backLogsGroupByContainer();
+        return $this->response($task);
+    }
+
+
+    /**
+     * 创建指定批次零星下架任务
+     */
+    public function createAppointBatchScatterdDeduce(CreateAppointBatchScatterdDeduceReuqest $request)
+    {
+        $commodityId = $request->input('commodity_id');
+        $batchIds = $request->input('batchIds');
+        $warehouseId = $request->input('warehouse_id', Commodity::currentWarehouse());
+
+        // 查询需要下架的批次，拿取到要下架的产品数量
+        $batchs = WarehouseStorageBoxCommodity::query()
+            ->whereIn('id', $batchIds)
+            ->get();
+
+        $count = 0;
+        // 验证下批次信息，是否有不属于此产品以及仓库的
+        $batchs->each(function ($batch) use ($commodityId, $warehouseId, &$count) {
+            // 累加一下总数量
+            $count += $batch->mounted_count;
+            if ($batch->commodity_id != $commodityId) {
+                throw new LogicException(
+                    Helper::trans(
+                        'warehouse-storage-task.create-appoint-batch-scatterd-deduce.batch-not-belong-to-commodity'
+                    )
+                );
+            }
+            if ($batch->warehouse_id != $warehouseId) {
+                throw new LogicException(
+                    Helper::trans(
+                        'warehouse-storage-task.create-appoint-batch-scatterd-deduce.batch-not-belong-to-warehouse'
+                    )
+                );
+            }
+        });
+
+        /** @var Commodity $commodity */
+        $commodity = Commodity::find($commodityId);
+
+        // 先查看有无已有任务：
+        $task = WarehouseStorageTask::where([
+            'source_type' => WarehouseStorageTask::SOURCE_SCATTERED_PUT_AWAY,
+            'commodity_id' => $commodity->id,
+        ])->whereIn('status', [WarehouseStorageTask::STATUS_STARTING, WarehouseStorageTask::STATUS_DRAFT])
+            ->first();
+
+        if (!$task) {
+            // 由于将 零星下架的任务运行挪出来了，所以在这里做一层事务
+            DB::transaction(function () use (
+                $batchIds,
+                $commodity,
+                $commodityId,
+                $count,
+                $warehouseId,
+                &$task
+            ) {
+                $commodity->canDeduceCount($count, $warehouseId);
+                // 生成下架方案
+                $task = WarehouseStorageTask::generate(
+                    $commodityId,
+                    $count,
+                    $warehouseId,
+                    $commodityId, //零星下架，source 就先填充 商品id
+                    WarehouseStorageTask::SOURCE_APPOINT_BATCH_SCATTERED_PUT_AWAY,
+                    false
+                );
+
+                // 一些信息需要储存起来
+                $task->log()->create([
+                    'meta' => [
+                        'batchIds' => $batchIds,
+                    ],
+                ]);
                 $task->runEvent('start');
                 $task['exist'] = false;
             });
