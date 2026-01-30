@@ -1429,6 +1429,12 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_packages/save', $request->getUri()->getPath());
+            $data['config'] = [
+                'params' => (object)[],
+                'depends_on' => [],
+                'charge_rule' => (object)[],
+                'charge_price' => (object)[]
+            ];
             $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
@@ -1464,6 +1470,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('POST', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/create', $request->getUri()->getPath());
+            $data['config']['params'] = (object)[];
             $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
@@ -1500,6 +1507,7 @@ class UserPanelControllerTest extends FeatureTestCase
         $requestHandler = Middleware::mapRequest(function (RequestInterface $request) use ($data, $testCaseObj) {
             $testCaseObj->assertEquals('PUT', $request->getMethod());
             $testCaseObj->assertEquals('/charge_items/update', $request->getUri()->getPath());
+            $data['config']['params'] = (object)[];
             $testCaseObj->assertEquals(json_encode($data), $request->getBody()->getContents());
             return $request;
         });
