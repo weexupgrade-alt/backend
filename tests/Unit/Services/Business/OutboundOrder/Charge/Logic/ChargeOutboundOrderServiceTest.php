@@ -4,13 +4,14 @@ namespace Tests\Unit\Services\Business\OutboundOrder\Charge\Logic;
 
 use App\Exceptions\LogicException;
 use App\Helper;
+use App\OrderAddress;
 use App\OutboundOrder;
 use App\Services\Business\OutboundOrder\Charge\Logic\ChargeOutboundOrderService;
 use Tests\TestCase;
 
 class ChargeOutboundOrderServiceTest extends TestCase
 {
-    public function testMethodHandleSuccess()
+    public function testRunSuccess()
     {
         $order = $this->createOrderForCharge([
             'state' => OutboundOrder::STATE_UNCHARGED,
@@ -24,10 +25,10 @@ class ChargeOutboundOrderServiceTest extends TestCase
 
         $order = $order->refresh();
         $this->assertSame($order->id, $result->id);
-        $this->assertSame(OutboundOrder::STATE_CHARGING, $order->state);
+        $this->assertSame(OutboundOrder::STATE_FINISHED, $order->state);
     }
 
-    public function testMethodHandleWhenInvalidState()
+    public function testRunWhenInvalidState()
     {
         $order = $this->createOrderForCharge([
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -45,7 +46,7 @@ class ChargeOutboundOrderServiceTest extends TestCase
         $service->handle();
     }
 
-    public function testMethodHandleWhenOrderNotFound()
+    public function testRunWhenOrderNotFound()
     {
         $service = new ChargeOutboundOrderService([
             'id' => 9999999,
@@ -66,12 +67,15 @@ class ChargeOutboundOrderServiceTest extends TestCase
         ]);
 
         $order->state = OutboundOrder::STATE_UNCHARGED;
-
         foreach ($overrides as $key => $value) {
             $order->{$key} = $value;
         }
-
         $order->save();
+
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
 
         return $order;
     }

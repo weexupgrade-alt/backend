@@ -9,7 +9,7 @@ use App\Services\Business\OutboundOrder\Tracking\Validator\ConfirmTrackingValida
 use App\Services\Business\ServiceAbstract;
 
 /**
- * 批量中转订单：确认发货的 service 
+ * 批量中转订单：确认发货的 service
  */
 class ConfirmTrackingService extends ServiceAbstract
 {
@@ -35,9 +35,8 @@ class ConfirmTrackingService extends ServiceAbstract
                 if ($channel == OutboundOrder::TYPE_SHIPPING_CHANNEL_TRUCK && $boxIndex != 0) {
                     continue;
                 }
-
                 throw new LogicException(Helper::trans('outbound-orders.change-state.missing-tracking', [
-                    'boxIndex' => $boxIndex + 1,
+                    'boxIndex' => (int)$boxIndex + 1,
                 ]));
             }
         }

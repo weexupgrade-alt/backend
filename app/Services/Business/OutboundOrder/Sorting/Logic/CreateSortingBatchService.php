@@ -71,7 +71,7 @@ class CreateSortingBatchService extends ServiceAbstract
             throw new LogicException(Helper::trans('batch-outbound-orders.store.no-valid-orders'));
         }
 
-        /** @var Collection<int, OutboundOrder> $orders */
+        /** @var Collection $orders */
         $orders = $ordersQuery->get();
 
         // 查询本批次的订单，对应的储位层级

@@ -39,6 +39,8 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
+use App\Services\Business\OutboundOrder\Sorting\Logic\CreateSortingBatchService;
+use App\Services\Business\OutboundOrder\Sorting\Logic\FinishSortingBatchService;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\Warehouse;
@@ -53,6 +55,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Milon\Barcode\Facades\DNS1DFacade;
+use Throwable;
 
 class BatchOutboundOrdersController extends BaseController
 {
@@ -276,7 +279,7 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @param WaitSortRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * 大宗小包 待分拣订单
      */
     public function waitSort(WaitSortRequest $request)
@@ -445,22 +448,25 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @param FinishRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * 分拣完成
+     * @throws LogicException|Throwable
      */
-    public function finish(FinishRequest $request)
+    public function finish(FinishRequest $request): JsonResponse
     {
         /** @var OutboundOrderPickingBatch $batchOrder */
         $batchOrder = $request->input('batch');
 
-        $batchOrder->runEvent('finish_sort');
+        $service = new FinishSortingBatchService(['id' => $batchOrder->id]);
+        $service->handle();
+
         return $this->response();
     }
 
 
     /**
-     * @param $id
-     * @return \Illuminate\Http\JsonResponse
+     * @param CancelRequest $request
+     * @return JsonResponse
      * 撤销分拣
      */
     public function cancel(CancelRequest $request)
@@ -480,180 +486,31 @@ class BatchOutboundOrdersController extends BaseController
 
     /**
      * @param StoreRequest $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      * @throws LogicException
      * 创建分拣批次
      */
-    public function store(StoreRequest $request)
+    public function store(StoreRequest $request): JsonResponse
     {
         $ids = $request->input('ids');
         $sortWith = $request->input('sortWith', OutboundOrderPickingBatch::SORT_WITH_MANUAL);
-
-        $lockKey = 'lock:batch_order_creating:' . md5(implode(',', $ids));
-        $lock = Cache::lock($lockKey, 180);
+        $data = [
+            'ids'      => $ids,
+            'sortWith' => $sortWith,
+            'admin_id' => auth('admin')->id(),
+        ];
+        $service = new CreateSortingBatchService($data);
         try {
-            if ($lock->get()) {
-                $query = OutboundOrder::query();
-                $ordersQuery = $query->whereIn('id', $ids);
-                // 后面要用到下架方案，提前关联出来提升性能
-                $ordersQuery->with(['items.commodity', 'items.stockTake', 'shipTo', 'shipOrderAddress',
-                    'packingMaterial', 'warehouse', 'user', 'backlogs.container']);
-                // 机器人分拣默认跳过拣货失败的订单
-                if ($sortWith == OutboundOrderPickingBatch::SORT_WITH_ROBOT) {
-                    $ordersQuery->whereNull('pick_failed_at');
-                }
-                if ($ordersQuery->count() == 0) {
-                    throw new LogicException(Helper::trans('batch-outbound-orders.store.no-valid-orders'));
-                }
-                /** @var OutboundOrder[] $orders */
-                $orders = $ordersQuery->get();
-
-                // 查询本批次的订单，对应的储位层级
-                $layer = [];
-                foreach ($orders as $order) {
-                    /** @psalm-suppress UndefinedMagicPropertyFetch */
-                    foreach ($order->backlogs as $backlog) {
-                        $layer[] = $backlog->container->layer;
-                    }
-                    // 每个订单都去重一次，防止超大订单量的批次内存溢出。
-                    $layer = array_values(array_unique($layer));
-                }
-
-                /** @var OutboundOrderPickingBatch $batch */
-                $batch = null;
-                DB::transaction(function () use ($orders, $sortWith, &$batch, $layer) {
-                    $batch = new OutboundOrderPickingBatch();
-                    $batch->sort_with = $sortWith;
-                    $batch->layer = $layer;
-                    $batch->save();
-
-                    /** @psalm-suppress InvalidArgument */
-                    $batch->orders()->saveMany($orders);
-
-                    $warehouseId = null;
-
-                    $areaRack = 0; // 流通区发货 SKU 数
-                    $areaStack = 0; // 密集区发货 SKU 数
-                    foreach ($orders as $order) {
-                        // 校验：如果订单有 label ，但是未打水印，不能创建批次
-                        if ($order->label_image_url && !$order->isWatermarked()) {
-                            $order->labelImageWatermarkByKafka();
-                            // 有库存但是没有打水印，属于异常情况，需要飞书通知，排查原因
-                            // @codingStandardsIgnoreLine
-                            Feishu::sendNotifyText('订单 ' . $order->orderId . ' 库存充足但是没有打水印，不能创建批次，请排查原因', Feishu::LEVEL_WARN, [Feishu::TAG_WATERMARK]);
-                            throw new LogicException(Helper::trans('batch-outbound-orders.store.label-watermarking', ['order_id' => $order->orderId]));
-                        }
-                        // 校验是否库存充足
-                        $order->getSortDetail();
-                        foreach ($order->items as $item) {
-                            // 判断每个 sku 是否都库存充足，如果不充足，不能创建
-                            if ($item->lock_status != OrderItem::SKU_SUFFINCIENCY) {
-                                throw new LogicException(Helper::trans('batch-outbound-orders.store.insufficient-stock', ['order_id' => $order->orderId, 'sku' => $item->commodity->SKU]));
-                            }
-
-                            // 统计发货区域
-                            //$storageArea = Commodity::getOutboundAreaStatic($item->commodity_id, $warehouseId ?? $order->warehouse->id);
-                            $storageArea = $item['area'];
-                            if (Warehouse::AREA_RACK == $storageArea) {
-                                $areaRack++;
-                            } elseif (Warehouse::AREA_STACK == $storageArea) {
-                                $areaStack++;
-                            }
-
-                            // 拣货类型为机器人时，判断储位 id 是否在允许的范围之内
-                            if (OutboundOrderPickingBatch::SORT_WITH_ROBOT == $sortWith) {
-                                RobotOrderJob::checkStorageAvailable($order, $item->commodity_id, $storageArea);
-                            }
-                        }
-
-                        // 删除掉多余属性
-                        unset($order->items);
-                        unset($order->sufficiency);
-
-                        if (is_null($warehouseId)) {
-                            $warehouseId = $order->warehouse_id;
-                        }
-                        if ($warehouseId !== $order->warehouse->id) {
-                            throw new LogicException(Helper::trans('batch-outbound-orders.store.different-warehouse', ['warehouse1' => $warehouseId, 'warehouse2' => $order->warehouse->id]));
-                        }
-                        $order->runEvent('sort');
-                    }
-
-                    // 流通区拣货
-                    if (0 != $areaRack && 0 == $areaStack) {
-                        $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_RACK;
-                        // 密集区拣货
-                    } elseif (0 == $areaRack && 0 != $areaStack) {
-                        $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_STACK;
-                        // 混合拣货
-                    } elseif (0 != $areaRack && 0 != $areaStack) {
-                        $batch->sort_area = OutboundOrderPickingBatch::SORT_AREA_MIX;
-                    }
-
-                    $batch->warehouse_id = $warehouseId;
-                    $batch->save();
-
-                    /** @psalm-suppress InvalidArgument */
-                    $this->verifyShippingChannelExclusivity($orders);
-                });
-
-                // 混合分拣模式，触发创建混合分拣作业的异步任务
-                if (OutboundOrderPickingBatch::SORT_WITH_HYBRID == $batch->sort_with) {
-                    // 给该批次上锁，状态更新完成以后解锁
-                    Cache::put('batch_create_hybrid_job_' . $batch->id, 1);
-
-                    HybridPickingCreateOrderJob::dispatch([
-                        'admin_id' => \auth('admin')->id(),
-                        'outbound_order_picking_batch_id' => $batch->id,
-                    ]);
-                }
-
-                return $this->response([
-                    'data' => [
-                        'batch' => $batch
-                    ]
-                ]);
-            } else {
-                throw new LogicException(Helper::trans('common.too-many-requests'));
-            }
-        } finally {
-            $lock->release();
+            $batch = $service->handle();
+        } catch (Throwable $e) {
+            throw new LogicException($e->getMessage());
         }
+        return $this->response([
+            'data' => [
+                'batch' => $batch
+            ]
+        ]);
     }
-
-    /**
-     * 检查创建小包分拣批次时是否有独占渠道
-     * @param \Illuminate\Support\Collection $orders
-     * @return void
-     * @throws LogicException
-     */
-    private function verifyShippingChannelExclusivity($orders)
-    {
-        // 去掉渠道显性判断 PAC_SS 6. 统计不能和其他渠道一起分拣的订单数量
-        // 去掉渠道显性判断 ZIPTO_HD_LTL 5. 统计不能和其他渠道一起分拣的订单数量
-        $exclusivityCount = 0;
-        $exclusivityChannel = [];
-        $orderShippingChannelKeys = $orders->map(function ($order) use (&$exclusivityCount, &$exclusivityChannel) {
-            /** @var ShippingChannel $shippingChannel */
-            $shippingChannel = $order->getShippingChannel();
-            if ($shippingChannel && !$shippingChannel->canSortWithOtherChannel()) { /** @phpstan-ignore-line */
-                $exclusivityChannel[] = $order->shipping_channel_key;
-                $exclusivityCount++;
-            }
-            return $order->shipping_channel_key;
-        });
-
-        // 如果存在多个渠道
-        if ($orderShippingChannelKeys->unique()->count() > 1) {
-            // #1979  PAC_SS 自定义渠道不能和非自定义渠道订单一起分拣
-            // #1979 ZIPTO_HD_LTL 不能和其它渠道订单一起分拣
-            if ($exclusivityCount > 0) {
-                $exclusivityChannelStr = implode(',', array_unique($exclusivityChannel));
-                throw new LogicException(Helper::trans('batch-outbound-orders.store.exclusive-channel', ['channels' => $exclusivityChannelStr]));
-            }
-        }
-    }
-
 
     /**
      * @desc 出库单|打印拣货单|一件代发|分拣中、已分拣 - 无backendTask任务

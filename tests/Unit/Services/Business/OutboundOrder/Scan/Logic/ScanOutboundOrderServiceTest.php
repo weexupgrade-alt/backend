@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 class ScanOutboundOrderServiceTest extends TestCase
 {
-    public function testMethodHandleSuccess()
+    public function testRunSuccess()
     {
         [$order, $commodity] = $this->createOrderForScan();
 
@@ -42,7 +42,7 @@ class ScanOutboundOrderServiceTest extends TestCase
         $this->assertNotNull($order->scan_order_at);
     }
 
-    public function testMethodHandleWhenTransferOrder()
+    public function testRunWhenTransferOrder()
     {
         [$order, $commodity] = $this->createOrderForScan([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
@@ -64,7 +64,7 @@ class ScanOutboundOrderServiceTest extends TestCase
         $service->handle();
     }
 
-    public function testMethodHandleWhenMissingScanItems()
+    public function testRunWhenMissingScanItems()
     {
         [$order] = $this->createOrderForScan();
 

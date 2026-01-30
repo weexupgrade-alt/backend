@@ -20,14 +20,13 @@ class ChargeOutboundOrderService extends ServiceAbstract
     /**
      * @throws LogicException
      */
-    protected function run(): OutboundOrder
+    protected function run(): mixed
     {
         $id = $this->data['id'];
         $order = OutboundOrder::query()->find($id);
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
         }
-
         try {
             $order->charge();
         } catch (ChargeException | UserStatementException | InventoryException | LogicException $e) {

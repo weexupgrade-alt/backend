@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 class CreateSortingBatchServiceTest extends TestCase
 {
-    public function testMethodHandleManualSuccess()
+    public function testRunSuccess()
     {
         $order = $this->createOrderForSorting();
 
@@ -32,7 +32,7 @@ class CreateSortingBatchServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_SORTING, $order->state);
     }
 
-    public function testMethodHandleRobotSuccess()
+    public function testRunSuccessRobot()
     {
         $order = $this->createOrderForSorting([
             'pick_failed_at' => null,
@@ -51,7 +51,7 @@ class CreateSortingBatchServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_SORTING, $order->state);
     }
 
-    public function testMethodHandleHybridSuccess()
+    public function testRunSuccessHybrid()
     {
         Queue::fake();
 
@@ -71,7 +71,7 @@ class CreateSortingBatchServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_SORTING, $order->state);
     }
 
-    public function testMethodHandleWhenOrderNotWaitingForSort()
+    public function testRunWhenOrderNotWaitingForSort()
     {
         $order = $this->createOrderForSorting([
             'state' => OutboundOrder::STATE_SORTED,
@@ -90,7 +90,7 @@ class CreateSortingBatchServiceTest extends TestCase
         $service->handle();
     }
 
-    public function testMethodHandleWhenTransferOrder()
+    public function tesRunWhenTransferOrder()
     {
         $order = $this->createOrderForSorting([
             'order_type' => OutboundOrder::TYPE_TRANSFER,

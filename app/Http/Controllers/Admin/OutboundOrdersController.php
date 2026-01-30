@@ -43,6 +43,7 @@ use App\OutboundOrder;
 use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\OutboundOrder\Tracking\Logic\ConfirmTrackingService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -774,29 +775,15 @@ class OutboundOrdersController extends BaseController
         return $this->response(['redirect' => url('admin.outbound-orders.index')], Helper::trans("outbound-orders.sub-box.success"));
     }
 
-    public function changeState($id, ChangeStateRequest $request)
+    public function changeState($id, ChangeStateRequest $request): JsonResponse
     {
         $order = $this->getOneOrder($id);
         $message = null;
 
         $eventName = $request->input('event');
 
-        if ($eventName == 'confirm-tracking') {
-            $channel = $order->shipping_channel_key;
-            foreach ($order->boxes()->get() as $boxIndex => $box) {
-                // 没填Tracking
-                if (is_null($box->tracking_no)) {
-                    if ($channel == 'truck' && $boxIndex != 0) {
-                    } else {
-                        // @codingStandardsIgnoreLine
-                        $message = '发货信息1中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
-                        throw new LogicException(Helper::trans("outbound-orders.change-state.missing-tracking", [
-                            'boxIndex' => $boxIndex + 1
-                        ]));
-                    }
-                }
-            }
-            $order->runEvent('confirm_tracking');
+        if ($eventName == 'confirm-tracking') {//批量中转订单-确认发货的
+            (new ConfirmTrackingService(['id' => $id]))->handle();
             $message = Helper::trans("outbound-orders.change-state.confirm-success");
         }
 

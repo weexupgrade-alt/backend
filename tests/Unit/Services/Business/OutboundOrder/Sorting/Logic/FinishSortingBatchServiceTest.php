@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 class FinishSortingBatchServiceTest extends TestCase
 {
-    public function testMethodHandleManualSuccess()
+    public function tesRunManualSuccess()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_MANUAL);
 
@@ -27,7 +27,7 @@ class FinishSortingBatchServiceTest extends TestCase
         $this->assertSame($batch->id, $result->id);
     }
 
-    public function testMethodHandleRobotWhenUnfinishedJobs()
+    public function tesRunRobotWhenUnfinishedJobs()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_ROBOT);
         factory(RobotOrderJob::class)->create([
@@ -43,7 +43,7 @@ class FinishSortingBatchServiceTest extends TestCase
         ]))->handle();
     }
 
-    public function testMethodHandleHybridWhenUnfinishedJobs()
+    public function tesRunHybridWhenUnfinishedJobs()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_HYBRID);
         factory(HybridPickingOrderJob::class)->create([
@@ -59,7 +59,7 @@ class FinishSortingBatchServiceTest extends TestCase
         ]))->handle();
     }
 
-    public function testMethodHandleWhenBatchNotExist()
+    public function tesRunWhenBatchNotExist()
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('batch-outbound-orders.finish.batch-not-exist'));
@@ -69,7 +69,7 @@ class FinishSortingBatchServiceTest extends TestCase
         ]))->handle();
     }
 
-    public function testMethodHandleWhenNotSortingState()
+    public function tesRunWhenNotSortingState()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $batch->state = OutboundOrderPickingBatch::STATE_SORTED;

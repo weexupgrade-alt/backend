@@ -20,7 +20,7 @@ class FinishSortingBatchValidate
                 function ($attribute, $value, $fail) {
                     /** @var OutboundOrderPickingBatch|null $batch */
                     $batch = OutboundOrderPickingBatch::query()->find($value);
-                    if (!$batch) { /** @phpstan-ignore-line */
+                    if (!$batch) {
                         return $fail(Helper::trans('batch-outbound-orders.finish.batch-not-exist'));
                     }
 

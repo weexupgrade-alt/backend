@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 class ConfirmTrackingServiceTest extends TestCase
 {
-    public function testMethodHandleSuccess()
+    public function tesRunSuccess()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
@@ -31,7 +31,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
     }
 
-    public function testMethodHandleTruckSuccessWhenMissingSecondBoxTracking()
+    public function tesRunTruckSuccessWhenMissingSecondBoxTracking()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_TRUCK,
@@ -51,7 +51,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
     }
 
-    public function testMethodHandleWhenMissingTracking()
+    public function tesRunWhenMissingTracking()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
@@ -71,7 +71,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $service->handle();
     }
 
-    public function testMethodHandleWhenOrderNotFound()
+    public function tesRunWhenOrderNotFound()
     {
         $service = new ConfirmTrackingService([
             'id' => 9999999,

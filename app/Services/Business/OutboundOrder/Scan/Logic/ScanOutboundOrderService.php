@@ -26,7 +26,7 @@ class ScanOutboundOrderService extends ServiceAbstract
     protected function run(): OutboundOrder
     {
         $id = $this->data['id'];
-        /** @var OutboundOrder $order */
+        /** @var OutboundOrder|null $order */
         $order = OutboundOrder::query()->find($id);
         if (!$order) {
             throw new LogicException(Helper::trans('outbound-orders.common.order-not-found'));
