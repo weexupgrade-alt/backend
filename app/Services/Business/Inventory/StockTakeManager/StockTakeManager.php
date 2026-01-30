@@ -35,6 +35,11 @@ class StockTakeManager
      */
     public $tracking;
 
+    /** 是否卡车属性 */
+    public $isTruck;
+    /** 卡车的实到卡板数 */
+    public $arrivedTruckCount;
+
     /**
      * 额外的参数，自由组合
      * @var array
@@ -53,6 +58,8 @@ class StockTakeManager
         $this->tracking = $tracking;
         $this->params = $params;
         $this->loadType = $loadType;
+        $this->isTruck = $this->params['is_truck'] ?? null;
+        $this->arrivedTruckCount = $this->params['arrivedTruckCount'] ?? null;
     }
 
     /**

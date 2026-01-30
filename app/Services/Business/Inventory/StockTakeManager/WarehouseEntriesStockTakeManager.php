@@ -15,9 +15,6 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
     /** @var InboundOrder $entry */
     public $entry = null;
 
-    /** 是否卡车属性 */
-    public $isTruck;
-    public $arrivedTruckCount;
 
     public function validateData(): void
     {
@@ -25,14 +22,12 @@ class WarehouseEntriesStockTakeManager extends StockTakeManager
         // 头程要验证一些数据输入传入进来，
 
         // 只有第一次可以修改 是否卡车属性
-        $this->isTruck = request('is_truck', null);
         $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException(Helper::trans('warehouse-entries-stock-take.validate-data.modify-truck-only-first-time'));
         }
 
         // 如果是卡车，那么第一次清点则必须填写实到卡板数，因为会在第一次上架时扣费
-        $this->arrivedTruckCount = request('arrivedTruckCount', null);
         if ($this->isTruck && !$existStockTake && $this->arrivedTruckCount === null) {
             throw new LogicException(Helper::trans('warehouse-entries-stock-take.validate-data.truck-first-count-required'));
         }
