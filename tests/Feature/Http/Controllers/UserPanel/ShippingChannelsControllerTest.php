@@ -36,11 +36,13 @@ class ShippingChannelsControllerTest extends FeatureTestCase
         //验证退件价格表
         $lines = preg_split("/\r\n|\n|\r/", trim($content['return_order_price_table']));
         $returnOrderPriceTables = array_map('str_getcsv', $lines);
+        $this->assertCount(10, $returnOrderPriceTables[1]);//有z1~z9,有10列
         $this->assertEquals(16.19, $returnOrderPriceTables[1][1]);
 
         //验证出库单价格表
         $lines = preg_split("/\r\n|\n|\r/", trim($content['price_table']));
         $returnOrderPriceTables = array_map('str_getcsv', $lines);
+        $this->assertCount(9, $returnOrderPriceTables[1]);//有z1~z8,有9列
         $this->assertEquals(13.26, $returnOrderPriceTables[1][1]);
     }
 }
