@@ -7,7 +7,7 @@ use App\Rules\SnowflakeId;
 
 class ShelvesForLargeVolumeValidate
 {
-    public function rules(): array
+    public static function rules(): array
     {
         return [
             // 清点ID
@@ -18,7 +18,7 @@ class ShelvesForLargeVolumeValidate
         ];
     }
 
-    public function messages(): array
+    public static function messages(): array
     {
         return [
             'stocktake_id.required' => Helper::trans('warehouse-entries.shelves-storage-info.key-params-missing')
