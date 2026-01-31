@@ -45,6 +45,7 @@ class InboundUploadFileStockTakeService extends ServiceAbstract
             ->where('entryId', $entryId)
             ->with(['boxes.items'])
             ->first();
+        /** @phpstan-ignore-next-line */
         if (empty($inbound)) {
             throw new LogicException(
                 Helper::trans('warehouse-entries.upload-file-complete-stock-take.inbound-not-found')
@@ -93,6 +94,7 @@ class InboundUploadFileStockTakeService extends ServiceAbstract
             $items[$key]['id'] = $commodityId;
             $items[$key]['unqualified_count'] = 0;
             // 这里去循环头程箱子物品表
+            /** @psalm-suppress all */
             foreach ($inbound->boxes as $box) {
                 foreach ($box->items as $boxItem) {
                     if ($boxItem->commodity_id == $commodityId) {

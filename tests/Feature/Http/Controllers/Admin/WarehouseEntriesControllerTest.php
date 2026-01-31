@@ -853,7 +853,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(2, $storage2['layer']);
     }
 
-    public function testUploadFileCompleteStockTakeSuccess1()
+    public function testUploadFileCompleteStockTakeWhenSuccess1()
     {
         $url = 'admin.warehouse-entries.upload-file-complete-stock-take';
         // 整理测试数据
@@ -961,7 +961,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             }
         }
     }
-    public function testUploadFileCompleteStockTakeSuccess2()
+    public function testUploadFileCompleteStockTakeWhenSuccess2()
     {
         $url = 'admin.warehouse-entries.upload-file-complete-stock-take';
         // 整理测试数据
@@ -1008,7 +1008,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertEquals(3, $inbound->arrived_truck_count);
         $this->assertTrue($inbound->is_truck);
     }
-    public function testUploadFileCompleteStockTakeSuccess3()
+    public function testUploadFileCompleteStockTakeWhenSuccess3()
     {
         $url = 'admin.warehouse-entries.upload-file-complete-stock-take';
         // 整理测试数据
@@ -1054,7 +1054,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $inbound->refresh();
         $this->assertEquals('45HQ', $inbound->container_standard);
     }
-    public function testUploadFileCompleteStockTakeSuccess4()
+    public function testUploadFileCompleteStockTakeWhenSuccess4()
     {
         $url = 'admin.warehouse-entries.upload-file-complete-stock-take';
         // 整理测试数据
@@ -1067,6 +1067,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         ]);
         $inbound->entryId = 'A8445325071000001';
         $inbound->state = InboundOrder::STATE_SHIPPING;
+        $inbound->entry_type = InboundOrder::TYPE_FULL;
         $inbound->save();
         $box1 = factory(InboundOrderBox::class)->create([
             'entry_id' => $inbound->id,
@@ -1101,7 +1102,7 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertTrue($inbound->has_live_unloading_charge);
     }
 
-    public function testShelvesStorageLargeVolumeInfo()
+    public function testShelvesStorageLargeVolumeInfoSuccess()
     {
         // 创建一个超大储位
         factory(WarehouseStorage::class)->create([
