@@ -115,7 +115,7 @@ jobs:
       - name: Install dependencies
         run: |
           composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader
-          composer require --dev nunomaduro/larastan:^2.0
+          composer require --dev nunomaduro/larastan:^1.0
 
       - name: Run phpstan
         env:
