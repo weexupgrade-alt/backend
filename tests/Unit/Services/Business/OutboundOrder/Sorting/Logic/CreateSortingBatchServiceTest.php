@@ -8,7 +8,7 @@ use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
 use App\OutboundOrderPickingBatch;
-use App\Services\Business\OutboundOrder\Sorting\Logic\CreateSortingBatchService;
+use App\Services\Business\OutboundOrder\Sorting\SortingOutboundOrderService;
 use App\Warehouse;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -19,7 +19,7 @@ class CreateSortingBatchServiceTest extends TestCase
     {
         $order = $this->createOrderForSorting();
 
-        $service = new CreateSortingBatchService([
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', [
             'ids' => [$order->id],
             'sortWith' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
         ]);
@@ -38,7 +38,7 @@ class CreateSortingBatchServiceTest extends TestCase
             'pick_failed_at' => null,
         ]);
 
-        $service = new CreateSortingBatchService([
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', [
             'ids' => [$order->id],
             'sortWith' => OutboundOrderPickingBatch::SORT_WITH_ROBOT,
         ]);
@@ -57,7 +57,7 @@ class CreateSortingBatchServiceTest extends TestCase
 
         $order = $this->createOrderForSorting();
 
-        $service = new CreateSortingBatchService([
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', [
             'ids' => [$order->id],
             'sortWith' => OutboundOrderPickingBatch::SORT_WITH_HYBRID,
             'admin_id' => 1,
@@ -77,7 +77,7 @@ class CreateSortingBatchServiceTest extends TestCase
             'state' => OutboundOrder::STATE_SORTED,
         ]);
 
-        $service = new CreateSortingBatchService([
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', [
             'ids' => [$order->id],
             'sortWith' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
         ]);
@@ -96,7 +96,7 @@ class CreateSortingBatchServiceTest extends TestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
-        $service = new CreateSortingBatchService([
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', [
             'ids' => [$order->id],
             'sortWith' => OutboundOrderPickingBatch::SORT_WITH_MANUAL,
         ]);

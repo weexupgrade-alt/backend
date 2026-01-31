@@ -7,7 +7,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderItem;
 use App\OutboundOrder;
-use App\Services\Business\OutboundOrder\Scan\Logic\ScanOutboundOrderService;
+use App\Services\Business\OutboundOrder\Scan\ScanOutboundOrderService;
 use Tests\TestCase;
 
 class ScanOutboundOrderServiceTest extends TestCase
@@ -16,7 +16,7 @@ class ScanOutboundOrderServiceTest extends TestCase
     {
         [$order, $commodity] = $this->createOrderForScan();
 
-        $service = new ScanOutboundOrderService([
+        $service = ScanOutboundOrderService::getService('scan_outbound_order', [
             'id' => $order->id,
             'actual_weight' => 2.5,
             'order_items' => [
@@ -48,7 +48,7 @@ class ScanOutboundOrderServiceTest extends TestCase
             'order_type' => OutboundOrder::TYPE_TRANSFER,
         ]);
 
-        $service = new ScanOutboundOrderService([
+        $service = ScanOutboundOrderService::getService('scan_outbound_order', [
             'id' => $order->id,
             'order_items' => [
                 [
@@ -68,7 +68,7 @@ class ScanOutboundOrderServiceTest extends TestCase
     {
         [$order] = $this->createOrderForScan();
 
-        $service = new ScanOutboundOrderService([
+        $service = ScanOutboundOrderService::getService('scan_outbound_order', [
             'id' => $order->id,
         ]);
 

@@ -6,12 +6,12 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderBox;
-use App\Services\Business\OutboundOrder\Tracking\Logic\ConfirmTrackingService;
+use App\Services\Business\OutboundOrder\Tracking\ConfirmTrackingService;
 use Tests\TestCase;
 
 class ConfirmTrackingServiceTest extends TestCase
 {
-    public function tesRunSuccess()
+    public function testRunSuccess()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
@@ -20,7 +20,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->createBoxWithTracking($order, 'TRACK001');
         $this->createBoxWithTracking($order, 'TRACK002');
 
-        $service = new ConfirmTrackingService([
+        $service = ConfirmTrackingService::getService('confirm_tracking', [
             'id' => $order->id,
         ]);
 
@@ -31,7 +31,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
     }
 
-    public function tesRunTruckSuccessWhenMissingSecondBoxTracking()
+    public function testRunSuccessWhenMissingSecondBoxTrackingTruck()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => OutboundOrder::TYPE_SHIPPING_CHANNEL_TRUCK,
@@ -40,7 +40,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->createBoxWithTracking($order, 'TRUCK001');
         $this->createBoxWithTracking($order, null);
 
-        $service = new ConfirmTrackingService([
+        $service = ConfirmTrackingService::getService('confirm_tracking', [
             'id' => $order->id,
         ]);
 
@@ -51,7 +51,7 @@ class ConfirmTrackingServiceTest extends TestCase
         $this->assertSame(OutboundOrder::STATE_WAITING_FOR_SHIP, $order->state);
     }
 
-    public function tesRunWhenMissingTracking()
+    public function testRunWhenMissingTracking()
     {
         $order = $this->createTransferOrderForTracking([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
@@ -59,7 +59,7 @@ class ConfirmTrackingServiceTest extends TestCase
 
         $this->createBoxWithTracking($order, null);
 
-        $service = new ConfirmTrackingService([
+        $service = ConfirmTrackingService::getService('confirm_tracking', [
             'id' => $order->id,
         ]);
 
@@ -71,9 +71,9 @@ class ConfirmTrackingServiceTest extends TestCase
         $service->handle();
     }
 
-    public function tesRunWhenOrderNotFound()
+    public function testRunWhenOrderNotFound()
     {
-        $service = new ConfirmTrackingService([
+        $service = ConfirmTrackingService::getService('confirm_tracking', [
             'id' => 9999999,
         ]);
 

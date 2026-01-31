@@ -19,8 +19,8 @@ use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJobTask;
 use App\OutboundOrder;
 use App\PackingMaterial;
-use App\Services\Business\OutboundOrder\Charge\Logic\ChargeOutboundOrderService;
-use App\Services\Business\OutboundOrder\Scan\Logic\ScanOutboundOrderService;
+use App\Services\Business\OutboundOrder\Charge\ChargeOutboundOrderService;
+use App\Services\Business\OutboundOrder\Scan\ScanOutboundOrderService;
 use App\Services\External\WeChatService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\ShippingChannel;
@@ -120,7 +120,7 @@ class ScanOrderController extends BaseController
         $data = $request->all();
         $data['id'] = $id;
         try {
-            $service = new ScanOutboundOrderService($data);
+            $service = ScanOutboundOrderService::getService('scan_outbound_order', $data);
             $order = $service->handle();
         } catch (LogicException $e) {
             return $this->response([], $e->getMessage(), 422);
@@ -261,7 +261,7 @@ class ScanOrderController extends BaseController
      */
     public function charge($id, ChargeRequest $request): JsonResponse
     {
-        $service = new ChargeOutboundOrderService(['id' => $id]);
+        $service = ChargeOutboundOrderService::getService('charge_outbound_order', ['id' => $id]);
         $service->handle();
 
         // $this->sendWeChatTpl($order); 暂时不处理微信发送模板消息的问题 https://github.com/zipto/backend-app/issues/556

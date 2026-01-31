@@ -10,7 +10,7 @@ $data = [
     'ids' => [850306671308836864, 850306671308836865],
     'sortWith' => 'manual',
 ];
-$service = new CreateSortingBatchService($data)
+$service = SortingOutboundOrderService::getService('create_sorting_batch', $data);
 $service->handle();
 ```
 
@@ -23,7 +23,7 @@ $service->handle();
 $data = [
     'id' => 850306671308836864,
 ];
-$service = new FinishSortingBatchService($data)
+$service = SortingOutboundOrderService::getService('finish_sorting_batch', $data);
 $service->handle();
 ```
 
@@ -44,7 +44,7 @@ $data = [
     'actual_height' => 10,
     'material_id' => 12,
 ];
-$service = new ScanOutboundOrderService($data)
+$service = ScanOutboundOrderService::getService('scan_outbound_order', $data);
 $service->handle();
 ```
 
@@ -57,7 +57,7 @@ $service->handle();
 $data = [
     'id' => 30001,
 ];
-$service = new ChargeOutboundOrderService($data)
+$service = ChargeOutboundOrderService::getService('charge_outbound_order', $data);
 $service->handle();
 ```
 
@@ -70,6 +70,6 @@ $service->handle();
 $data = [
     'id' => 40001,
 ];
-$service = new ConfirmTrackingService($data)
+$service = ConfirmTrackingService::getService('confirm_tracking', $data);
 $service->handle();
 ```

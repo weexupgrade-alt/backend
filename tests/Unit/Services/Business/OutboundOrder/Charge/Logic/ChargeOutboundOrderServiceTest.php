@@ -6,7 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OrderAddress;
 use App\OutboundOrder;
-use App\Services\Business\OutboundOrder\Charge\Logic\ChargeOutboundOrderService;
+use App\Services\Business\OutboundOrder\Charge\ChargeOutboundOrderService;
 use Tests\TestCase;
 
 class ChargeOutboundOrderServiceTest extends TestCase
@@ -17,7 +17,7 @@ class ChargeOutboundOrderServiceTest extends TestCase
             'state' => OutboundOrder::STATE_UNCHARGED,
         ]);
 
-        $service = new ChargeOutboundOrderService([
+        $service = ChargeOutboundOrderService::getService('charge_outbound_order', [
             'id' => $order->id,
         ]);
 
@@ -34,9 +34,7 @@ class ChargeOutboundOrderServiceTest extends TestCase
             'state' => OutboundOrder::STATE_WAITING_FOR_SORT,
         ]);
 
-        $service = new ChargeOutboundOrderService([
-            'id' => $order->id,
-        ]);
+        $service = ChargeOutboundOrderService::getService('charge_outbound_order', ['id' => $order->id,]);
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('scan-order.charge.deduction-failed', [
@@ -48,9 +46,7 @@ class ChargeOutboundOrderServiceTest extends TestCase
 
     public function testRunWhenOrderNotFound()
     {
-        $service = new ChargeOutboundOrderService([
-            'id' => 9999999,
-        ]);
+        $service = ChargeOutboundOrderService::getService('charge_outbound_order', ['id' => 9999999]);
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('outbound-orders.common.order-not-found'));

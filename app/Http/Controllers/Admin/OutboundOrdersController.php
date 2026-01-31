@@ -43,7 +43,7 @@ use App\OutboundOrder;
 use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
-use App\Services\Business\OutboundOrder\Tracking\Logic\ConfirmTrackingService;
+use App\Services\Business\OutboundOrder\Tracking\ConfirmTrackingService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -782,8 +782,9 @@ class OutboundOrdersController extends BaseController
 
         $eventName = $request->input('event');
 
-        if ($eventName == 'confirm-tracking') {//批量中转订单-确认发货的
-            (new ConfirmTrackingService(['id' => $id]))->handle();
+        if ($eventName == 'confirm-tracking') {
+            //批量中转订单-确认发货的
+            ConfirmTrackingService::getService('confirm_tracking', ['id' => $id])->handle();
             $message = Helper::trans("outbound-orders.change-state.confirm-success");
         }
 

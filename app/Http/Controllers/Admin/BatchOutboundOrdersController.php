@@ -39,8 +39,7 @@ use App\Services\Business\BackendTask\BTaskRobotOrderJobHeldRelease;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobHold;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobNew;
 use App\Services\Business\BackendTask\BTaskRobotOrderJobUpdate;
-use App\Services\Business\OutboundOrder\Sorting\Logic\CreateSortingBatchService;
-use App\Services\Business\OutboundOrder\Sorting\Logic\FinishSortingBatchService;
+use App\Services\Business\OutboundOrder\Sorting\SortingOutboundOrderService;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
 use App\Warehouse;
@@ -457,7 +456,7 @@ class BatchOutboundOrdersController extends BaseController
         /** @var OutboundOrderPickingBatch $batchOrder */
         $batchOrder = $request->input('batch');
 
-        $service = new FinishSortingBatchService(['id' => $batchOrder->id]);
+        $service = SortingOutboundOrderService::getService('finish_sorting_batch', ['id' => $batchOrder->id]);
         $service->handle();
 
         return $this->response();
@@ -499,12 +498,8 @@ class BatchOutboundOrdersController extends BaseController
             'sortWith' => $sortWith,
             'admin_id' => auth('admin')->id(),
         ];
-        $service = new CreateSortingBatchService($data);
-        try {
-            $batch = $service->handle();
-        } catch (Throwable $e) {
-            throw new LogicException($e->getMessage());
-        }
+        $service = SortingOutboundOrderService::getService('create_sorting_batch', $data);
+        $batch = $service->handle();
         return $this->response([
             'data' => [
                 'batch' => $batch

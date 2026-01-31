@@ -7,16 +7,16 @@ use App\Helper;
 use App\Models\HybridPickingOrderJob;
 use App\Models\RobotOrderJob;
 use App\OutboundOrderPickingBatch;
-use App\Services\Business\OutboundOrder\Sorting\Logic\FinishSortingBatchService;
+use App\Services\Business\OutboundOrder\Sorting\SortingOutboundOrderService;
 use Tests\TestCase;
 
 class FinishSortingBatchServiceTest extends TestCase
 {
-    public function tesRunManualSuccess()
+    public function testRunSuccessManual()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_MANUAL);
 
-        $service = new FinishSortingBatchService([
+        $service = SortingOutboundOrderService::getService('finish_sorting_batch', [
             'id' => $batch->id,
         ]);
 
@@ -27,7 +27,7 @@ class FinishSortingBatchServiceTest extends TestCase
         $this->assertSame($batch->id, $result->id);
     }
 
-    public function tesRunRobotWhenUnfinishedJobs()
+    public function testRunWhenUnfinishedJobsRobot()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_ROBOT);
         factory(RobotOrderJob::class)->create([
@@ -38,12 +38,12 @@ class FinishSortingBatchServiceTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('batch-outbound-orders.finish.robot-unfinished-jobs'));
 
-        (new FinishSortingBatchService([
+        (SortingOutboundOrderService::getService('finish_sorting_batch', [
             'id' => $batch->id,
         ]))->handle();
     }
 
-    public function tesRunHybridWhenUnfinishedJobs()
+    public function testRunWhenUnfinishedJobsHybrid()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_HYBRID);
         factory(HybridPickingOrderJob::class)->create([
@@ -54,22 +54,22 @@ class FinishSortingBatchServiceTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('拣货类型为混合拣货且有未完成的作业，不能完成批次');
 
-        (new FinishSortingBatchService([
+        (SortingOutboundOrderService::getService('finish_sorting_batch', [
             'id' => $batch->id,
         ]))->handle();
     }
 
-    public function tesRunWhenBatchNotExist()
+    public function testRunWhenBatchNotExist()
     {
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('batch-outbound-orders.finish.batch-not-exist'));
 
-        (new FinishSortingBatchService([
+        (SortingOutboundOrderService::getService('finish_sorting_batch', [
             'id' => 9999999,
         ]))->handle();
     }
 
-    public function tesRunWhenNotSortingState()
+    public function testRunWhenNotSortingState()
     {
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_MANUAL);
         $batch->state = OutboundOrderPickingBatch::STATE_SORTED;
@@ -81,7 +81,7 @@ class FinishSortingBatchServiceTest extends TestCase
             'state' => $batch->state,
         ]));
 
-        (new FinishSortingBatchService([
+        (SortingOutboundOrderService::getService('finish_sorting_batch', [
             'id' => $batch->id,
         ]))->handle();
     }
