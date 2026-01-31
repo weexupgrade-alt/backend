@@ -478,6 +478,20 @@ return [
         ],
     ],
     [
+        'key' => 'daily-tasks',
+        'name' => '每日任务管理',
+        'icon' => 'tasks',
+        'name_en' => 'Todo Tasks',
+        'children' => [
+            [
+                'key' => 'daily-task-list',
+                'path' => '/admin/daily-tasks',
+                'name' => '每日任务列表',
+                'name_en' => 'Daily tasks'
+            ]
+        ],
+    ],
+    [
         'key' => 'system-setting',
         'name' => '系统设置',
         'icon' => 'cog',
