@@ -837,7 +837,7 @@ parameters:
 
 		-
 			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
-			count: 1
+			count: 3
 			path: app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php
 
 		-

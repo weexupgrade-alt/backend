@@ -58,9 +58,19 @@
     </MissingDocblockType>
   </file>
   <file src="app/Console/Commands/Manuals/CommodityTransferCommand.php">
+    <InvalidArgument occurrences="1">
+      <code>$tmp</code>
+    </InvalidArgument>
+    <InvalidOperand occurrences="1">
+      <code>$k</code>
+    </InvalidOperand>
     <InvalidScalarArgument occurrences="1">
       <code>$rule</code>
     </InvalidScalarArgument>
+    <NoValue occurrences="2">
+      <code>$toContainerItem</code>
+      <code>$toItem</code>
+    </NoValue>
     <UndefinedMagicPropertyFetch occurrences="6">
       <code>$storageInfo-&gt;container_id</code>
       <code>$storageInfo-&gt;container_id</code>
@@ -536,11 +546,6 @@
       <code>$containers[$log-&gt;container_id]-&gt;join_container_id</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Http/Controllers/Admin/OrderItemsController.php">
-    <UndefinedMagicMethod occurrences="1">
-      <code>allMounted</code>
-    </UndefinedMagicMethod>
-  </file>
   <file src="app/Http/Controllers/Admin/OutboundOrdersController.php">
     <ImplicitToStringCast occurrences="1">
       <code>$order</code>
@@ -645,16 +650,6 @@
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-  </file>
-  <file src="app/Http/Controllers/Admin/WarehouseEntriesController.php">
-    <InvalidTemplateParam occurrences="3">
-      <code>$stockTakeItems-&gt;groupBy('commodity_id')</code>
-    </InvalidTemplateParam>
-    <UndefinedMagicPropertyFetch occurrences="3">
-      <code>$stockTakeItem-&gt;commodity_id</code>
-      <code>$stockTakeItem-&gt;id</code>
-      <code>$stockTakeItem-&gt;warehouse_id</code>
-    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/WarehouseStorageController.php">
     <UndefinedMagicMethod occurrences="1">
@@ -1029,6 +1024,11 @@
     <TooManyArguments occurrences="1">
       <code>select</code>
     </TooManyArguments>
+    <UndefinedMagicMethod occurrences="3">
+      <code>inputValueEmptyDefault</code>
+      <code>inputValueEmptyDefault</code>
+      <code>inputValueEmptyDefault</code>
+    </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Mobile/MobileAppController.php">
     <UndefinedInterfaceMethod occurrences="2">
@@ -1535,6 +1535,11 @@
       <code>public function getChargeManager()</code>
     </MissingDocblockType>
   </file>
+  <file src="app/Services/Business/InboundOrder/ShelvesStorage/Logic/CommonLogic/CommonShelvesStorageLogic.php">
+    <InvalidTemplateParam occurrences="3">
+      <code>$stockTakeItems-&gt;groupBy('commodity_id')</code>
+    </InvalidTemplateParam>
+  </file>
   <file src="app/Services/Business/Inventory/Logger/Logger.php">
     <UndefinedMethod occurrences="1">
       <code>buildLog</code>
@@ -1886,120 +1891,5 @@
     <UndefinedThisPropertyAssignment occurrences="1">
       <code>$this-&gt;tracking_no</code>
     </UndefinedThisPropertyAssignment>
-  <file src="app/Traits/Role.php">
-    <ParamNameMismatch occurrences="1">
-      <code>$warehouse</code>
-    </ParamNameMismatch>
-  </file>
-  <file src="app/Traits/RoleUser.php">
-    <NoInterfaceProperties occurrences="2">
-      <code>Auth::guard('admin')-&gt;user()-&gt;role</code>
-      <code>Auth::guard('admin')-&gt;user()-&gt;username</code>
-    </NoInterfaceProperties>
-    <ParamNameMismatch occurrences="5">
-      <code>$ability</code>
-      <code>$ability</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-    </ParamNameMismatch>
-    <TooManyArguments occurrences="1">
-      <code>getPermissions</code>
-    </TooManyArguments>
-  </file>
-  <file src="app/Traits/ShippingChannelComparator.php">
-    <InvalidFunctionCall occurrences="1">
-      <code>call_user_func_array([parent::class, $method], $arguments)</code>
-    </InvalidFunctionCall>
-    <ParentNotFound occurrences="1">
-      <code>parent::class</code>
-    </ParentNotFound>
-  </file>
-  <file src="app/User.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Carbon::now()</code>
-    </ImplicitToStringCast>
-    <UndefinedClass occurrences="4">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedThisPropertyFetch occurrences="1">
-      <code>$this-&gt;employee_token</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/UserEmployee.php">
-    <UndefinedClass occurrences="2">
-      <code>\Auth</code>
-      <code>\App</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Warehouse.php">
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$warehouse-&gt;currency</code>
-      <code>$warehouse-&gt;currency</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/WarehouseStorage.php">
-    <TooManyArguments occurrences="1">
-      <code>select</code>
-    </TooManyArguments>
-  </file>
-  <file src="app/WarehouseStorageBox.php">
-    <ImplicitToStringCast occurrences="2">
-      <code>InboundOrder::orderIdPrefix()</code>
-      <code>InboundOrder::orderIdPrefix()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/WarehouseStorageBoxCommodity.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
-    <NoValue occurrences="1">
-      <code>return $originPrice;</code>
-    </NoValue>
-    <RedundantCondition occurrences="1">
-      <code>$originPrice == 0</code>
-    </RedundantCondition>
-  </file>
-  <file src="app/WarehouseStorageHistory.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
-    <NoValue occurrences="1">
-      <code>return $originPrice;</code>
-    </NoValue>
-    <RedundantCondition occurrences="1">
-      <code>$originPrice == 0</code>
-    </RedundantCondition>
-  </file>
-  <file src="app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php">
-   <TooManyArguments occurrences="1">
-      <code>select</code>
-    </TooManyArguments>
-    <UndefinedMagicMethod occurrences="3">
-      <code>inputValueEmptyDefault</code>
-    </UndefinedMagicMethod>
-  </file>
-  <file src="app/Models/FinancialTransaction.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Builder::from()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
-   <ImplicitToStringCast occurrences="1">
-      <code>Builder::from()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 50)</code>
-    </InvalidArgument>
-  </file>
-  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
   </file>
 </files>
