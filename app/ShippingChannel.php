@@ -179,18 +179,19 @@ class ShippingChannel
     /**
      * get shipping price from price table with zone and weight
      *
+     * @param ShippingOrderInterface $order
      * @param integer $zone
      * @param float $weight
      * @return float|null
      * @throws LogicException
      */
-    public function getZoneShippingPrice($zone, $weight)
+    public function getZoneShippingPrice(ShippingOrderInterface $order, $zone, $weight)
     {
         if ($weight == 0) {
             return 0;
         }
 
-        $priceTable = $this->getPriceTable() ?? [];
+        $priceTable = $this->getPriceTable($order) ?? [];
 
         foreach ($priceTable as $record) {
             $weightRange = $record['weight'];
@@ -223,8 +224,7 @@ class ShippingChannel
     public function getExtraPriceWithRemote($order)
     {
         \App\Helper::deprecatedLog('ShippingChannel::getExtraPriceWithRemote');
-        $class = get_class($order);
-        $isReturnOrder = $class == ReturnOrder::class;
+        $isReturnOrder = $order instanceof ReturnOrder;
 
         $address = $isReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
@@ -406,7 +406,7 @@ class ShippingChannel
     {
         $shippingCharge = null;
         $class = get_class($order);
-        $isReturnOrder = $class == ReturnOrder::class;
+        $isReturnOrder = $order instanceof ReturnOrder;
         $key = $class . "-" . ($order->getOrderId() ?: $order->id);  /** @phpstan-ignore-line */
 
         // 固定价格
@@ -446,7 +446,7 @@ class ShippingChannel
         if (is_null($zone) || $calPriceWithoutZone) {
             // 设置了价格表 没设置分区表 表明渠道是不分区计价的
             if ($this->isSetPriceTable() && (!$this->isSetZoneTable() || $calPriceWithoutZone)) {
-                $shippingCharge = $this->getNoZoneShippingPrice($shippingWeight);
+                $shippingCharge = $this->getNoZoneShippingPrice($order, $shippingWeight);
             } else {
                 throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.cant-find-shipping-zone'), 100);
             }
@@ -459,7 +459,7 @@ class ShippingChannel
         if (!$shippingCharge) {
             $this->setAttribute('zone', $zone);
 
-            $shippingCharge = $baseCharge = $this->getZoneShippingPrice($zone, $shippingWeight);
+            $shippingCharge = $baseCharge = $this->getZoneShippingPrice($order, $zone, $shippingWeight);
 
             if (is_null($shippingCharge)) {
                 throw new LogicException(Helper::trans('shipping-channel.get-shipping-price.cant-calc-price'), 200);
@@ -577,7 +577,7 @@ class ShippingChannel
     public function getShippingZoneFromOrder(ShippingOrderInterface $order)
     {
         // 退件订单，运费邮编以发件人为准
-        $address = get_class($order) == ReturnOrder::class ? $order->shipFromAddress() : $order->shipToAddress();
+        $address = $order instanceof ReturnOrder ? $order->shipFromAddress() : $order->shipToAddress();
         if (!$address) {
             throw new LogicException(Helper::trans('shipping-channel.common.cant-find-address'), 100);
         }
@@ -664,7 +664,8 @@ class ShippingChannel
 
     public function volumeWeight(ShippingOrderInterface $order, $unit = 'lb')
     {
-        $volumeWeightParameter = $this->getVolWeightParameter();
+        $isReturnOrder = $order instanceof ReturnOrder;
+        $volumeWeightParameter = $this->getVolWeightParameter($isReturnOrder);
 
         if (!$volumeWeightParameter) {
             return 0;
@@ -718,16 +719,17 @@ class ShippingChannel
     /**
      * 获取不分区的运费
      *
+     * @param ShippingOrderInterface $order
      * @param $weight
      * @return float|null
      */
-    public function getNoZoneShippingPrice($weight, $tableType = 'price_table')
+    public function getNoZoneShippingPrice(ShippingOrderInterface $order, $weight, $tableType = 'price_table')
     {
         if ($weight == 0) {
             return 0;
         }
 
-        $priceTable = $this->getPriceTable($tableType);
+        $priceTable = $this->getPriceTable($order, $tableType);
 
         foreach ($priceTable as $record) {
             $weightRange = $record['weight'];
@@ -951,9 +953,8 @@ class ShippingChannel
      * other wist using pre config price table
      * @return array|null
      */
-    public function getPriceTable($tableType = 'price_table')
+    public function getPriceTable(ShippingOrderInterface|null $order = null, $tableType = 'price_table')
     {
-        //有配置价格表
         if (isset($this->attributes[$tableType])) {
             if (is_array($this->attributes[$tableType])) {
                 //价格表数组
@@ -969,7 +970,6 @@ class ShippingChannel
             return null;
         }
     }
-
 
 
     /**
@@ -1022,9 +1022,9 @@ class ShippingChannel
         return $api;
     }
 
-    public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height)
+    public function getMaxInWeightAndVolumeWeight($weight, $length, $width, $height, $isReturnOrder = false)
     {
-        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getVolWeightParameter());
+        $volumeWeight = Helper::getVolumeWeight($length * $width * $height, $this->getVolWeightParameter($isReturnOrder));
         return max($weight, $volumeWeight);
     }
 
@@ -1044,8 +1044,9 @@ class ShippingChannel
      * 获取体积参数
      * 默认 获取文件数据，子类可根据具体渠道需求重写
      * vol_weight_parameter
+     * @param bool $isReturnOrder 是否退件
      */
-    public function getVolWeightParameter()
+    public function getVolWeightParameter($isReturnOrder = false)
     {
         return $this->getAttribute('vol_weight_parameter') ?? null;
     }
@@ -1346,7 +1347,7 @@ class ShippingChannel
             return $this->availableFinder($height, 'third_long_side', 'cm');
         }
 
-            throw new LogicException(Helper::trans('shipping-channel.longest-side-available.cant-find-position', ['position' => $position]));
+        throw new LogicException(Helper::trans('shipping-channel.longest-side-available.cant-find-position', ['position' => $position]));
     }
 
     public function volumeAvailable($length, $width, $height)
@@ -1530,7 +1531,6 @@ class ShippingChannel
      * @param bool $noException 如果为 true，则不会抛出异常
      * @return ShippingChannel|null 返回渠道对象
      * @throws LogicException
-
      */
     public static function get($key, $userId = null, $warehouseId = null, $noException = false)
     {
@@ -1616,7 +1616,7 @@ class ShippingChannel
     {
         $service = app('user_panel');
         // 获取渠道的配置信息 从数据库获取
-        $rawConfig =  ChannelsConfig::query()->get();
+        $rawConfig = ChannelsConfig::query()->get();
         $rawConfig = $rawConfig->keyBy('key')->toArray();
         $channels = [];
 
@@ -1669,7 +1669,7 @@ class ShippingChannel
 
         $dimensions = ShippingOrder::getDimensions($order);
         $length = $dimensions['length'];
-        $width  = $dimensions['width'];
+        $width = $dimensions['width'];
         $height = $dimensions['height'];
 
         $weight = $this->getMaxInWeightAndVolumeWeight($weight, $length, $width, $height);
@@ -2162,7 +2162,7 @@ class ShippingChannel
      */
     public function getFuleRate()
     {
-         return $this->getAttribute('fule_rate') ?? null;
+        return $this->getAttribute('fule_rate') ?? null;
     }
 
     /**
@@ -2326,6 +2326,16 @@ class ShippingChannel
         return $strTitle . PHP_EOL . $str;
     }
 
+
+    /**
+     * 获取退件价格表
+     * @return string|array
+     */
+    public function getReturnOrderPriceTableJson()
+    {
+        return '';
+    }
+
     /**
      * 将偏远地区表的数据以原始格式返回
      * @return string|array
@@ -2365,6 +2375,7 @@ class ShippingChannel
         // 按照之前的数据格式返回。
         return $strTitle . PHP_EOL . $str;
     }
+
     /**
      * 将不发货地区表的数据以原始格式返回
      * @return string|array
@@ -2441,6 +2452,7 @@ class ShippingChannel
             'residential_extra_time'       => $this->getResidentialExtraTime(),
             'zone_table'                   => $this->getZoneTableJson(),
             'price_table'                  => $this->getPriceTableJson(),
+            'return_order_price_table'     => $this->getReturnOrderPriceTableJson(),
             'remote_extra_table'           => $this->getRemoteExtraZoneTableJson(),
             'default_block_area'           => $this->getBlockAreaTableJson(),
         ];
