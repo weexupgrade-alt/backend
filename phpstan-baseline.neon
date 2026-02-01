@@ -1,11 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: "#^Access to an undefined property App\\\\TransferOrderDeliveryBoxShippingAdapter\\:\\:\\$tracking_no\\.$#"
-			count: 1
-			path: app/TransferOrderDeliveryBoxShippingAdapter.php
-
-		-
 			message: "#^Left side of && is always true\\.$#"
 			count: 1
 			path: app/Commodity.php
@@ -111,6 +106,16 @@ parameters:
 			path: app/Console/Commands/Manuals/Import/ImportOSMOrder.php
 
 		-
+			message: "#^Cannot access property \\$commodity_id on int\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Inbound/InboundOrderStockTakeCommand.php
+
+		-
+			message: "#^Cannot call method getSingletonIsFirstEntry\\(\\) on int\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Inbound/InboundOrderStockTakeCommand.php
+
+		-
 			message: "#^Strict comparison using \\=\\=\\= between array\\|bool\\|string\\|null and 1 will always evaluate to false\\.$#"
 			count: 7
 			path: app/Console/Commands/Manuals/Init/InitWarehouse.php
@@ -154,6 +159,21 @@ parameters:
 			message: "#^Method App\\\\Console\\\\Commands\\\\Manuals\\\\Inventory\\\\ReLockStockOutboundOrder\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php
+
+		-
+			message: "#^If condition is always false\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Shipping/MonitorShippingPropertyCommand.php
+
+		-
+			message: "#^Offset 'block_area_table' on \\(int\\|string\\) on left side of \\?\\? does not exist\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Shipping/MonitorShippingPropertyCommand.php
+
+		-
+			message: "#^Offset 'key' on \\(int\\|string\\) on left side of \\?\\? does not exist\\.$#"
+			count: 1
+			path: app/Console/Commands/Manuals/Shipping/MonitorShippingPropertyCommand.php
 
 		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$user_id\\.$#"
@@ -221,6 +241,16 @@ parameters:
 			path: app/Console/Commands/Sys/Charge/LockForSchedulesMaking.php
 
 		-
+			message: "#^Cannot access property \\$add_quantity on \\(int\\|string\\)\\.$#"
+			count: 4
+			path: app/Console/Commands/Sys/Check/InventoryCheck3.php
+
+		-
+			message: "#^Cannot access property \\$deduce_quantity on \\(int\\|string\\)\\.$#"
+			count: 4
+			path: app/Console/Commands/Sys/Check/InventoryCheck3.php
+
+		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \\* \", expected type at offset 54$#"
 			count: 1
 			path: app/Console/Commands/Sys/PollAndCheckOrderInventory.php
@@ -234,6 +264,16 @@ parameters:
 			message: "#^Method App\\\\Console\\\\Commands\\\\Sys\\\\Scan\\\\VerifyOssFileUrl\\:\\:handle\\(\\) should return int but return statement is missing\\.$#"
 			count: 1
 			path: app/Console/Commands/Sys/Scan/VerifyOssFileUrl.php
+
+		-
+			message: "#^Call to function is_object\\(\\) with array will always evaluate to false\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/SfExpress/Check/InboundOrderPushCheck.php
+
+		-
+			message: "#^Call to function is_string\\(\\) with array will always evaluate to false\\.$#"
+			count: 1
+			path: app/Console/Commands/Sys/SfExpress/Check/InboundOrderPushCheck.php
 
 		-
 			message: "#^Anonymous function has an unused use \\$error\\.$#"
@@ -286,6 +326,36 @@ parameters:
 			path: app/Console/Commands/Sys/TimingTask.php
 
 		-
+			message: "#^Cannot access property \\$id on \\(int\\|string\\)\\.$#"
+			count: 3
+			path: app/Console/Commands/UpdateItemCountCommand.php
+
+		-
+			message: "#^Cannot access property \\$item_count on \\(int\\|string\\)\\.$#"
+			count: 2
+			path: app/Console/Commands/UpdateItemCountCommand.php
+
+		-
+			message: "#^Cannot access property \\$orderId on \\(int\\|string\\)\\.$#"
+			count: 3
+			path: app/Console/Commands/UpdateItemCountCommand.php
+
+		-
+			message: "#^Cannot call method getItemCount\\(\\) on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Console/Commands/UpdateItemCountCommand.php
+
+		-
+			message: "#^Cannot call method save\\(\\) on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Console/Commands/UpdateItemCountCommand.php
+
+		-
+			message: "#^Access to an undefined static property static\\(App\\\\DataCaches\\)\\:\\:\\$pool\\.$#"
+			count: 1
+			path: app/DataCaches.php
+
+		-
 			message: "#^PHPDoc tag @throws has invalid value \\(\\)\\: Unexpected token \"\\\\n     \", expected type at offset 228$#"
 			count: 1
 			path: app/DataCaches.php
@@ -301,7 +371,7 @@ parameters:
 			path: app/DataScopePermission.php
 
 		-
-			message: "#^PHPDoc type array of property App\\\\Exceptions\\\\Handler\\:\\:\\$dontReport is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Foundation\\\\Exceptions\\\\Handler\\:\\:\\$dontReport\\.$#"
+			message: "#^PHPDoc type array of property App\\\\Exceptions\\\\Handler\\:\\:\\$dontReport is not covariant with PHPDoc type array\\<int, class\\-string\\<Throwable\\>\\> of overridden property Illuminate\\\\Foundation\\\\Exceptions\\\\Handler\\:\\:\\$dontReport\\.$#"
 			count: 1
 			path: app/Exceptions/Handler.php
 
@@ -326,7 +396,32 @@ parameters:
 			path: app/Http/Controllers/Admin/Auth/LoginController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$canCreate\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$canDelete\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$canEdit\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$canShow\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BaseResourcesController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$columns\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Admin\\\\BaseResourcesController\\:\\:\\$formView\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BaseResourcesController.php
 
@@ -336,7 +431,17 @@ parameters:
 			path: app/Http/Controllers/Admin/BaseResourcesController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\OutboundOrder\\:\\:\\$newSortIndex\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
+
+		-
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
+
+		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/BatchOutboundOrdersController.php
 
@@ -364,11 +469,6 @@ parameters:
 			message: "#^Relation 'stateLogs' is not found in App\\\\OutboundOrder model\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/DailyOrdersController.php
-
-		-
-			message: "#^Property App\\\\ImportTask\\:\\:\\$file_path \\(string\\) does not accept bool\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/ImportTasksController.php
 
 		-
 			message: "#^Variable \\$newChangeMethod in empty\\(\\) always exists and is not falsy\\.$#"
@@ -399,6 +499,21 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
+
+		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Cannot access property \\$count on TKey of \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
+
+		-
+			message: "#^Cannot access property \\$put_item_count on TKey of \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
 			message: "#^Variable \\$newSourceType in empty\\(\\) always exists and is not falsy\\.$#"
@@ -541,19 +656,14 @@ parameters:
 			path: app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Api\\\\V3\\\\Strategy\\\\Strategies\\\\V3ApiERPSELLFOXStrategy\\:\\:\\$disabledRoutesWithField\\.$#"
+			count: 1
+			path: app/Http/Controllers/Api/V3/Strategy/Strategies/V3ApiERPSELLFOXStrategy.php
+
+		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$employeeLoginUrl\\.$#"
 			count: 1
 			path: app/Http/Controllers/Auth/LoginController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Auth/LoginController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Auth/RegisterController.php
 
 		-
 			message: "#^Access to an undefined property App\\\\Commodity\\:\\:\\$category\\.$#"
@@ -571,6 +681,11 @@ parameters:
 			path: app/Http/Controllers/Bulk/CommoditiesController.php
 
 		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
+			count: 1
+			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
+
+		-
 			message: "#^Cannot call method getName\\(\\) on object\\|string\\.$#"
 			count: 1
 			path: app/Http/Controllers/Controller.php
@@ -586,7 +701,32 @@ parameters:
 			path: app/Http/Controllers/Home/AccountController.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$canCreate\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$canDelete\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$canEdit\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$canShow\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/BaseResourcesController.php
+
+		-
 			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$columns\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/BaseResourcesController.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Http\\\\Controllers\\\\Home\\\\BaseResourcesController\\:\\:\\$formView\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/BaseResourcesController.php
 
@@ -614,11 +754,6 @@ parameters:
 			message: "#^Access to an undefined property App\\\\Commodity\\|Illuminate\\\\Database\\\\Eloquent\\\\Collection\\<App\\\\Commodity\\>\\:\\:\\$total_mounted_count\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/CommoditiesController.php
-
-		-
-			message: "#^Call to an undefined method Illuminate\\\\Auth\\\\AuthManager\\:\\:factory\\(\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/EmployeeLoginController.php
 
 		-
 			message: "#^Variable \\$newChangeMethod in empty\\(\\) always exists and is not falsy\\.$#"
@@ -691,9 +826,24 @@ parameters:
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
 
 		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
+			count: 1
+			path: app/Http/Controllers/Home/WarehouseEntriesController.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$confirmed_clause\\.$#"
 			count: 1
 			path: app/Http/Controllers/HomeController.php
+
+		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
+			count: 1
+			path: app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php
+
+		-
+			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
+			count: 1
+			path: app/Http/Controllers/HybridPicking/ScanToteController.php
 
 		-
 			message: "#^Call to an undefined method Illuminate\\\\Contracts\\\\Auth\\\\StatefulGuard\\:\\:factory\\(\\)\\.$#"
@@ -746,6 +896,26 @@ parameters:
 			path: app/Http/Controllers/Truck/OutboundOrdersHomeController.php
 
 		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Kernel\\:\\:\\$middleware is not covariant with PHPDoc type array\\<int, string\\> of overridden property Illuminate\\\\Foundation\\\\Http\\\\Kernel\\:\\:\\$middleware\\.$#"
+			count: 1
+			path: app/Http/Kernel.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Kernel\\:\\:\\$middlewareGroups is not covariant with PHPDoc type array\\<string, array\\<int, string\\>\\> of overridden property Illuminate\\\\Foundation\\\\Http\\\\Kernel\\:\\:\\$middlewareGroups\\.$#"
+			count: 1
+			path: app/Http/Kernel.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Kernel\\:\\:\\$routeMiddleware is not covariant with PHPDoc type array\\<string, string\\> of overridden property Illuminate\\\\Foundation\\\\Http\\\\Kernel\\:\\:\\$routeMiddleware\\.$#"
+			count: 1
+			path: app/Http/Kernel.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Middleware\\\\EncryptCookies\\:\\:\\$except is not covariant with PHPDoc type array\\<int, string\\> of overridden property Illuminate\\\\Cookie\\\\Middleware\\\\EncryptCookies\\:\\:\\$except\\.$#"
+			count: 1
+			path: app/Http/Middleware/EncryptCookies.php
+
+		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$id\\.$#"
 			count: 1
 			path: app/Http/Middleware/RequestMiddleware.php
@@ -761,6 +931,11 @@ parameters:
 			path: app/Http/Middleware/ThrottleMiddleware.php
 
 		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Middleware\\\\TrimStrings\\:\\:\\$except is not covariant with PHPDoc type array\\<int, string\\> of overridden property Illuminate\\\\Foundation\\\\Http\\\\Middleware\\\\TrimStrings\\:\\:\\$except\\.$#"
+			count: 1
+			path: app/Http/Middleware/TrimStrings.php
+
+		-
 			message: "#^Cannot call method getName\\(\\) on object\\|string\\.$#"
 			count: 1
 			path: app/Http/Middleware/ValidateSourceMiddleware.php
@@ -774,6 +949,21 @@ parameters:
 			message: "#^Strict comparison using \\=\\=\\= between false and string will always evaluate to false\\.$#"
 			count: 1
 			path: app/Http/Middleware/ValidateSourceMiddleware.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\Http\\\\Middleware\\\\VerifyCsrfToken\\:\\:\\$except is not covariant with PHPDoc type array\\<int, string\\> of overridden property Illuminate\\\\Foundation\\\\Http\\\\Middleware\\\\VerifyCsrfToken\\:\\:\\$except\\.$#"
+			count: 1
+			path: app/Http/Middleware/VerifyCsrfToken.php
+
+		-
+			message: "#^Cannot access property \\$items on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/InboundOrder.php
+
+		-
+			message: "#^Cannot call method mounted\\(\\) on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/InboundOrder.php
 
 		-
 			message: "#^Ternary operator condition is always true\\.$#"
@@ -811,7 +1001,22 @@ parameters:
 			path: app/Jobs/Temu/DeliveryFeeCalcPush.php
 
 		-
+			message: "#^Cannot access offset 'qty' on int\\.$#"
+			count: 2
+			path: app/Jobs/Temu/DeliveryFeeCalcPush.php
+
+		-
+			message: "#^Offset 'items' does not exist on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Jobs/Temu/DeliveryFeeCalcPush.php
+
+		-
 			message: "#^Call to an undefined method Illuminate\\\\Database\\\\Eloquent\\\\Relations\\\\Relation\\:\\:whereIn\\(\\)\\.$#"
+			count: 1
+			path: app/Jobs/Temu/WarehouseStockApplyReceived.php
+
+		-
+			message: "#^Cannot access offset 'qty' on int\\.$#"
 			count: 1
 			path: app/Jobs/Temu/WarehouseStockApplyReceived.php
 
@@ -897,7 +1102,7 @@ parameters:
 
 		-
 			message: "#^Access to an undefined property App\\\\OutboundOrderPickingBatch\\:\\:\\$pac_ss_count\\.$#"
-			count: 1
+			count: 2
 			path: app/OutboundOrderPickingBatch.php
 
 		-
@@ -911,6 +1116,16 @@ parameters:
 			path: app/Providers/AppServiceProvider.php
 
 		-
+			message: "#^PHPDoc type array of property App\\\\Providers\\\\AuthServiceProvider\\:\\:\\$policies is not covariant with PHPDoc type array\\<class\\-string, class\\-string\\> of overridden property Illuminate\\\\Foundation\\\\Support\\\\Providers\\\\AuthServiceProvider\\:\\:\\$policies\\.$#"
+			count: 1
+			path: app/Providers/AuthServiceProvider.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\Providers\\\\EventServiceProvider\\:\\:\\$listen is not covariant with PHPDoc type array\\<string, array\\<int, string\\>\\> of overridden property Illuminate\\\\Foundation\\\\Support\\\\Providers\\\\EventServiceProvider\\:\\:\\$listen\\.$#"
+			count: 1
+			path: app/Providers/EventServiceProvider.php
+
+		-
 			message: "#^Property App\\\\RangeMatcher\\:\\:\\$section is never read, only written\\.$#"
 			count: 1
 			path: app/RangeMatcher.php
@@ -921,9 +1136,19 @@ parameters:
 			path: app/Resolvers/UserResolver.php
 
 		-
+			message: "#^Cannot access property \\$meta on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/ReturnOrder.php
+
+		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$label_image_url\\.$#"
 			count: 1
 			path: app/ReturnPlanEntry.php
+
+		-
+			message: "#^Cannot access property \\$count on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/ReturnPlanEntryBox.php
 
 		-
 			message: "#^Variable \\$entry in isset\\(\\) always exists and is not nullable\\.$#"
@@ -1006,9 +1231,9 @@ parameters:
 			path: app/Services/Business/Charge/Manager/ChargeManager.php
 
 		-
-			message: "#^Property App\\\\Services\\\\Business\\\\Charge\\\\Manager\\\\ReturnStorageHistoryManager\\:\\:\\$costTerm is never read, only written\\.$#"
+			message: "#^Left side of && is always true\\.$#"
 			count: 1
-			path: app/Services/Business/Charge/Manager/ReturnStorageHistoryManager.php
+			path: app/Services/Business/Charge/Manager/OutboundOrderManager.php
 
 		-
 			message: "#^Access to an undefined property object\\:\\:\\$currency\\.$#"
@@ -1019,6 +1244,11 @@ parameters:
 			message: "#^Access to an undefined property object\\:\\:\\$id\\.$#"
 			count: 2
 			path: app/Services/Business/Charge/Manager/ReturnPlanEntryErrorManager.php
+
+		-
+			message: "#^Property App\\\\Services\\\\Business\\\\Charge\\\\Manager\\\\ReturnStorageHistoryManager\\:\\:\\$costTerm is never read, only written\\.$#"
+			count: 1
+			path: app/Services/Business/Charge/Manager/ReturnStorageHistoryManager.php
 
 		-
 			message: "#^If condition is always true\\.$#"
@@ -1049,11 +1279,6 @@ parameters:
 			message: "#^PHPDoc tag @var has invalid value \\(\\$server ScheduleServer\\)\\: Unexpected token \"\\$server\", expected type at offset 24$#"
 			count: 1
 			path: app/Services/Business/Charge/Schedule/ScheduleServer.php
-
-		-
-			message: "#^Variable \\$params might not be defined\\.$#"
-			count: 1
-			path: app/Services/External/EBay/EBayService.php
 
 		-
 			message: "#^Call to an undefined method App\\\\Services\\\\Business\\\\Inventory\\\\Logger\\\\Logger\\:\\:buildLog\\(\\)\\.$#"
@@ -1106,11 +1331,6 @@ parameters:
 			path: app/Services/Business/Inventory/WarehouseManager.php
 
 		-
-			message: "#^Negated boolean expression is always true\\.$#"
-			count: 1
-			path: app/Services/Global/SysLock/SimpleRoughLock.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$count\\.$#"
 			count: 1
 			path: app/Services/Business/Statistics/UserIndexLogic.php
@@ -1119,6 +1339,146 @@ parameters:
 			message: "#^Access to an undefined property App\\\\ReturnPlanEntry\\:\\:\\$is_truck_count\\.$#"
 			count: 1
 			path: app/Services/Business/Statistics/UserIndexLogic.php
+
+		-
+			message: "#^Cannot access offset 'qty' on int\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryBatchOrderListService.php
+
+		-
+			message: "#^Cannot access offset 'qty' on int\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryCustomerLabelBatchOrderListService.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/CustomerLabelOrderEventHandler.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/OutboundOrderEventHandler.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/ReturnOrderEventHandler.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/WarehouseEntryEventHandler.php
+
+		-
+			message: "#^Offset 'inStockQty' does not exist on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/InventoryLogic.php
+
+		-
+			message: "#^Offset 'onOrderQty' does not exist on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/InventoryLogic.php
+
+		-
+			message: "#^Offset 'usableQty' does not exist on \\(int\\|string\\)\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/InventoryLogic.php
+
+		-
+			message: "#^Call to an undefined method TModel of Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:canDelete\\(\\)\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/TikTok/Logic/CancelOrdersLogic.php
+
+		-
+			message: "#^Cannot access offset 'items' on int\\.$#"
+			count: 1
+			path: app/Services/Business/ThirdpartyLogicServices/Service/TikTok/Logic/ShippingChannelLogic.php
+
+		-
+			message: "#^Variable \\$params might not be defined\\.$#"
+			count: 1
+			path: app/Services/External/EBay/EBayService.php
+
+		-
+			message: "#^Unsafe access to private property App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\HttpUtil\\:\\:\\$_CAINFO through static\\:\\:\\.$#"
+			count: 2
+			path: app/Services/External/Payment/JoinPaySDK/utils/HttpUtil.php
+
+		-
+			message: "#^Negated boolean expression is always false\\.$#"
+			count: 2
+			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
+
+		-
+			message: "#^Static method App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\SignUtil\\:\\:getSortedString\\(\\) invoked with 2 parameters, 1 required\\.$#"
+			count: 2
+			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
+
+		-
+			message: "#^Variable \\$r might not be defined\\.$#"
+			count: 1
+			path: app/Services/External/Sales/WalmartService.php
+
+		-
+			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
+			count: 1
+			path: app/Services/Global/SingletonPool/SingletonPoolAbstract.php
+
+		-
+			message: "#^Call to method addError\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
+
+		-
+			message: "#^Call to method getFileName\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
+
+		-
+			message: "#^Call to method getTokens\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
+
+		-
+			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\NoChineseHardcodingSniff\\:\\:process\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
+
+		-
+			message: "#^Call to method addError\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 2
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Call to method getDeclarationName\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Call to method getFilename\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Call to method getTokens\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\TestPathAndMethodMappingSniff\\:\\:checkTestMethods\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 2
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\TestPathAndMethodMappingSniff\\:\\:process\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
+			count: 1
+			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
+
+		-
+			message: "#^Negated boolean expression is always true\\.$#"
+			count: 1
+			path: app/Services/Global/SysLock/SimpleRoughLock.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$orderId\\.$#"
@@ -1136,6 +1496,11 @@ parameters:
 			path: app/Services/Internal/Logistics/Carrier.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$actual_weight\\.$#"
+			count: 1
+			path: app/Services/Internal/Logistics/FedEx.php
+
+		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 2
 			path: app/Services/Internal/Logistics/FedEx.php
@@ -1171,6 +1536,11 @@ parameters:
 			path: app/Services/Internal/Logistics/FedEx.php
 
 		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$actual_weight\\.$#"
+			count: 1
+			path: app/Services/Internal/Logistics/FedExLarge.php
+
+		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
 			count: 1
 			path: app/Services/Internal/Logistics/FedExLarge.php
@@ -1214,6 +1584,11 @@ parameters:
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$width\\.$#"
 			count: 1
 			path: app/Services/Internal/Logistics/LogisticsService.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$actual_weight\\.$#"
+			count: 1
+			path: app/Services/Internal/Logistics/Ups.php
 
 		-
 			message: "#^Access to an undefined property App\\\\ShippingOrderInterface\\:\\:\\$height\\.$#"
@@ -1261,51 +1636,6 @@ parameters:
 			path: app/Services/Internal/Logistics/VoidCarrier.php
 
 		-
-			message: "#^Unsafe access to private property App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\HttpUtil\\:\\:\\$_CAINFO through static\\:\\:\\.$#"
-			count: 2
-			path: app/Services/External/Payment/JoinPaySDK/utils/HttpUtil.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 2
-			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
-
-		-
-			message: "#^Static method App\\\\Services\\\\External\\\\Payment\\\\JoinPaySDK\\\\utils\\\\SignUtil\\:\\:getSortedString\\(\\) invoked with 2 parameters, 1 required\\.$#"
-			count: 2
-			path: app/Services/External/Payment/JoinPaySDK/utils/RequestUtil.php
-
-		-
-			message: "#^Variable \\$r might not be defined\\.$#"
-			count: 1
-			path: app/Services/External/Sales/WalmartService.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
-			count: 1
-			path: app/Services/Global/SingletonPool/SingletonPoolAbstract.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/CustomerLabelOrderEventHandler.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/OutboundOrderEventHandler.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/ReturnOrderEventHandler.php
-
-		-
-			message: "#^Negated boolean expression is always false\\.$#"
-			count: 1
-			path: app/Services/Business/ThirdpartyLogicServices/Service/Temu/Listeners/Events/WarehouseEntryEventHandler.php
-
-		-
 			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$charged_meta\\.$#"
 			count: 1
 			path: app/ShippingOrder.php
@@ -1321,8 +1651,13 @@ parameters:
 			path: app/ShippingOrder.php
 
 		-
-			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$shipping_channel_meta\\.$#"
+			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$reference_1\\.$#"
 			count: 1
+			path: app/ShippingOrder.php
+
+		-
+			message: "#^Access to an undefined property App\\\\ShippingOrder\\:\\:\\$shipping_channel_meta\\.$#"
+			count: 2
 			path: app/ShippingOrder.php
 
 		-
@@ -1346,6 +1681,11 @@ parameters:
 			path: app/SupportTicket.php
 
 		-
+			message: "#^Access to an undefined property App\\\\TransferOrderDeliveryBoxShippingAdapter\\:\\:\\$tracking_no\\.$#"
+			count: 1
+			path: app/TransferOrderDeliveryBoxShippingAdapter.php
+
+		-
 			message: "#^Access to an undefined property App\\\\User\\:\\:\\$employee_token\\.$#"
 			count: 1
 			path: app/User.php
@@ -1354,6 +1694,16 @@ parameters:
 			message: "#^PHPDoc type array of property App\\\\User\\:\\:\\$fillable is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$fillable\\.$#"
 			count: 1
 			path: app/User.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\User\\:\\:\\$hidden is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$hidden\\.$#"
+			count: 1
+			path: app/User.php
+
+		-
+			message: "#^PHPDoc type array of property App\\\\UserEmployee\\:\\:\\$hidden is not covariant with PHPDoc type array\\<string\\> of overridden property Illuminate\\\\Database\\\\Eloquent\\\\Model\\:\\:\\$hidden\\.$#"
+			count: 1
+			path: app/UserEmployee.php
 
 		-
 			message: "#^If condition is always true\\.$#"

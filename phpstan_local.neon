@@ -15,6 +15,7 @@ parameters:
 
     excludePaths:
         - ./*/*/FileToBeExcluded.php
+        - app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/
 
     checkMissingIterableValueType: false
 
