@@ -67,6 +67,20 @@ jobs:
           composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader
           composer remove graham-campbell/markdown
 
+      # 新增步骤：在依赖安装后、运行 Psalm 前执行替换，临时解决方案，等 aliyun-log-php-sdk 扩展包合并以后，再删除这一步
+      - name: Rename Log class in aliyun-log-php-sdk to avoid conflict
+        run: |
+          FILE="vendor/alibabacloud/aliyun-log-php-sdk/Aliyun/Log/sls.proto.php"
+          if [ -f "$FILE" ] && ! grep -q "class ZiptoLog" "$FILE"; then
+            sed -i 's/class Log {/class ZiptoLog {/g' "$FILE"
+            echo "Replaced class Log with ZiptoLog in $FILE"
+          else
+            echo "File $FILE not found or already replaced, skipping"
+          fi
+
+          # 必须重建 autoload 映射，让新类名生效
+          composer dump-autoload -o --classmap-authoritative
+
       - name: Install psalm plugin-laravel
         run: |
           composer config --global --append audit.ignore PKSA-8qx3-n5y5-vvnd

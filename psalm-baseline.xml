@@ -1,90 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="5.2.0@fb685a16df3050d4c18d8a4100fe83abe6458cba">
-  <file src="app/AdminRole.php">
-    <ParamNameMismatch occurrences="1">
-      <code>$warehouse</code>
-    </ParamNameMismatch>
-  </file>
-  <file src="app/AdminUser.php">
-    <InvalidArgument occurrences="2">
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-    </InvalidArgument>
-    <NoInterfaceProperties occurrences="2">
-      <code>$currentAdmin-&gt;id</code>
-      <code>Auth::guard('admin')-&gt;user()-&gt;id</code>
-    </NoInterfaceProperties>
-  </file>
-  <file src="app/Audit.php">
-    <UndefinedClass occurrences="1">
-      <code>DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/BackendTask.php">
-    <InvalidArgument occurrences="2">
-      <code>$unionQuery</code>
-      <code>$unionQuery</code>
-    </InvalidArgument>
-  </file>
-  <file src="app/BulkOutboundOrder.php">
-    <ImplicitToStringCast occurrences="2">
-      <code>Carbon::now()</code>
-      <code>Carbon::now()</code>
-    </ImplicitToStringCast>
-    <MethodSignatureMismatch occurrences="1">
-      <code>BulkOutboundOrder</code>
-    </MethodSignatureMismatch>
-    <MissingDocblockType occurrences="1">
-      <code>public function decideAndDoConfirm()</code>
-    </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/TransferOrderDeliveryBoxShippingAdapter.php">
-    <UndefinedThisPropertyAssignment occurrences="1">
-      <code>$this-&gt;tracking_no</code>
-    </UndefinedThisPropertyAssignment>
-  </file>
-  <file src="app/ChargeOrder.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-    <InvalidScalarArgument occurrences="2">
-      <code>$amount</code>
-      <code>$this-&gt;getServiceFeeAmount($amount, $serviceFeeRate)</code>
-    </InvalidScalarArgument>
-  </file>
-  <file src="app/Commodity.php">
-    <ForbiddenCode occurrences="3">
-      <code>`原尺寸:{$this-&gt;length}x{$this-&gt;width}x{$this-&gt;height},重量:{$this-&gt;weight};`</code>
-      <code>`商品ID:{$this-&gt;id},BarCode:{$this-&gt;barCode},`</code>
-      <code>`新尺寸：{$updateLength}x{$updateWidth}x{$updateHeight},重量:{$updateWeight}`</code>
-    </ForbiddenCode>
-    <ImplicitToStringCast occurrences="1">
-      <code>$now</code>
-    </ImplicitToStringCast>
-    <UndefinedClass occurrences="3">
-      <code>RobotTrait</code>
-      <code>RobotTrait</code>
-      <code>\App</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/CommodityDiscard.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Console/Commands/ScatterImportCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Console/Commands/Manuals/Caches/RefreshBatchOrderCaches.php">
     <InvalidArgument occurrences="2">
       <code>$limit</code>
       <code>$offset</code>
     </InvalidArgument>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$b-&gt;id</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Console/Commands/Manuals/Caches/RefreshOutboundOrderCaches.php">
     <InvalidReturnType occurrences="1">
@@ -147,11 +70,6 @@
       <code>$storageInfo-&gt;storage_area</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Console/Commands/Manuals/Data/MoveUserCommodityToStackCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Console/Commands/Manuals/Empty/EmptyCommodityStorage.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
@@ -163,28 +81,18 @@
       <code>$warehouseIds</code>
       <code>$warehouseIds</code>
     </TypeDoesNotContainType>
-    <UndefinedMagicPropertyFetch occurrences="15">
-      <code>$order-&gt;id</code>
+    <UndefinedMagicPropertyFetch occurrences="10">
       <code>$order-&gt;id</code>
       <code>$order-&gt;id</code>
       <code>$order-&gt;orderId</code>
       <code>$order-&gt;orderId</code>
-      <code>$order-&gt;orderId</code>
-      <code>$order-&gt;state</code>
       <code>$order-&gt;state</code>
       <code>$order-&gt;state</code>
       <code>$order-&gt;user_id</code>
       <code>$order-&gt;user_id</code>
-      <code>$order-&gt;user_id</code>
-      <code>$order-&gt;warehouse_id</code>
       <code>$order-&gt;warehouse_id</code>
       <code>$order-&gt;warehouse_id</code>
     </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Console/Commands/Manuals/Empty/RemoveLabelsCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\Storage</code>
-    </UndefinedClass>
   </file>
   <file src="app/Console/Commands/Manuals/Export/ExportCommodityStorage.php">
     <InvalidReturnType occurrences="1">
@@ -192,15 +100,21 @@
     </InvalidReturnType>
   </file>
   <file src="app/Console/Commands/Manuals/Import/ImportOSMOrder.php">
-    <UndefinedClass occurrences="1">
-      <code>Storage</code>
-    </UndefinedClass>
+    <InvalidOperand occurrences="1">
+      <code>$row[0]</code>
+    </InvalidOperand>
   </file>
   <file src="app/Console/Commands/Manuals/Inbound/InboundOrderPutAwayCommand.php">
+    <InvalidTemplateParam occurrences="3">
+      <code>$stockTakeItems-&gt;groupBy('commodity_id')</code>
+    </InvalidTemplateParam>
     <UndefinedMagicPropertyFetch occurrences="2">
       <code>$stockTake-&gt;id</code>
       <code>$stockTake-&gt;source</code>
     </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Console/Commands/Manuals/Init/InitPackingMaterialStocks.php">
+    <InvalidTemplateParam occurrences="1"/>
   </file>
   <file src="app/Console/Commands/Manuals/Inventory/ReLockStockOutboundOrder.php">
     <InvalidNullableReturnType occurrences="1">
@@ -223,18 +137,10 @@
       <code>$wareHouse-&gt;id</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Console/Commands/Manuals/Sync/SyncEbayOrderByExcel.php">
-    <UndefinedClass occurrences="1">
-      <code>\Excel</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Console/Commands/Manuals/Sync/SyncExchangeRate.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
     </InvalidReturnType>
-    <InvalidStaticInvocation occurrences="1">
-      <code>\Redis::set('exchange', $exchange)</code>
-    </InvalidStaticInvocation>
   </file>
   <file src="app/Console/Commands/Manuals/User/ChangeContactInfo.php">
     <MissingDocblockType occurrences="1">
@@ -256,6 +162,9 @@
       <code>$user-&gt;email_verify_token</code>
       <code>$user-&gt;id</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$user-&gt;email_verify_token</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Console/Commands/Manuals/User/EmailForStrongPw.php">
     <MissingDocblockType occurrences="1">
@@ -332,21 +241,20 @@
       <code>$commodity-&gt;barCode</code>
     </UndefinedPropertyAssignment>
   </file>
-  <file src="app/Console/Commands/Ones/Incrementer/SyncCacheSequenceToRedisAndTableCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Console/Commands/Ones/ResetTimestampWithoutTimeZone.php">
     <UndefinedMagicPropertyFetch occurrences="2">
       <code>$order-&gt;id</code>
       <code>$order-&gt;robot_pick_failed_at</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$order-&gt;robot_pick_failed_at</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Console/Commands/Ones/StatisticRepeatLockStockCommoditiesCommand.php">
-    <UndefinedMagicPropertyFetch occurrences="13">
+    <UndefinedMagicPropertyFetch occurrences="12">
       <code>$order-&gt;id</code>
-      <code>$order-&gt;id</code>
+      <code>$order-&gt;items</code>
+      <code>$order-&gt;items</code>
       <code>$order-&gt;orderId</code>
       <code>$order-&gt;orderId</code>
       <code>$order-&gt;orderId</code>
@@ -358,41 +266,15 @@
       <code>$warehouse-&gt;id</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Console/Commands/Ones/Temp/OpenAllUserSupportTicketsCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Console/Commands/Sys/CalculateUserUncharged.php">
-    <InvalidReturnType occurrences="1">
-      <code>int</code>
-    </InvalidReturnType>
-  </file>
-  <file src="app/Console/Commands/Sys/Charge/AutoOutboundForUsers.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Console/Commands/Sys/Charge/TransportStorageHistoryMakeSchedules.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
-  <file src="app/Console/Commands/Sys/Charge/CheckChargeOnceModeInvoices.php">
-    <UndefinedClass occurrences="4">
-      <code>\Helper</code>
-      <code>\Helper</code>
-      <code>\Helper</code>
-      <code>\Helper</code>
-    </UndefinedClass>
+  <file src="app/Console/Commands/Sys/AsyncTask/QueueMonitorCommand.php">
+    <InvalidScalarArgument occurrences="1">
+      <code>$queue</code>
+    </InvalidScalarArgument>
   </file>
   <file src="app/Console/Commands/Sys/Charge/CheckSchedulesMakingSituation.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
     </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\Artisan</code>
-    </UndefinedClass>
   </file>
   <file src="app/Console/Commands/Sys/Charge/CommodityStoragesMakeSchedules.php">
     <MissingDocblockType occurrences="1">
@@ -404,26 +286,11 @@
       <code>public function handle()</code>
     </MissingDocblockType>
   </file>
-  <file src="app/Console/Commands/Sys/Charge/ReturnStorageHistoryMakeSchedules.php">
-    <MissingDocblockType occurrences="1">
-      <code>public function handle()</code>
-    </MissingDocblockType>
-  </file>
   <file src="app/Console/Commands/Sys/Charge/UnpaidOrderSchedules.php">
     <ImplicitToStringCast occurrences="1">
       <code>string</code>
     </ImplicitToStringCast>
-  </file>
-  <file src="app/Console/Commands/Sys/Check/CheckContainerSupplyCommand.php">
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$commodity-&gt;barCode</code>
-      <code>$commodity-&gt;barCode</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Console/Commands/Sys/Check/CheckWeightSizeNegative.php">
-    <UndefinedClass occurrences="1">
-      <code>\Helper</code>
-    </UndefinedClass>
+    <InvalidTemplateParam occurrences="1"/>
   </file>
   <file src="app/Console/Commands/Sys/Check/InventoryCheck2.php">
     <InvalidReturnStatement occurrences="1"/>
@@ -431,16 +298,11 @@
       <code>\Illuminate\Support\Collection</code>
     </InvalidReturnType>
   </file>
-  <file src="app/Console/Commands/Sys/Check/PgStatStatementsCheck.php">
-    <UndefinedClass occurrences="1">
-      <code>\Helper</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Console/Commands/Sys/Check/StorageRelationCheck.php">
-    <UndefinedClass occurrences="2">
-      <code>\Helper</code>
-      <code>\Helper</code>
-    </UndefinedClass>
+  <file src="app/Console/Commands/Sys/Check/QueueMonitorHandling.php">
+    <InvalidArgument occurrences="2">
+      <code>$stats</code>
+      <code>$stats</code>
+    </InvalidArgument>
   </file>
   <file src="app/Console/Commands/Sys/Currency/CheckCurrencyConsistenceCommand.php">
     <InvalidArrayOffset occurrences="1">
@@ -481,28 +343,17 @@
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
     </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Console/Commands/Sys/PollAndUpdateTasks.php">
     <MissingDocblockType occurrences="1">
       <code>public function handle()</code>
     </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Console/Commands/Sys/Robot/AutoCancelRobotJobs.php">
     <UndefinedMethod occurrences="2">
       <code>app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO)</code>
       <code>app(NotifyServer::class)::sendInfo($notifyMessage, [Feishu::TAG_ROBOT], Feishu::LEVEL_INFO)</code>
     </UndefinedMethod>
-  </file>
-  <file src="app/Console/Commands/Sys/Robot/AutoCreateRobotPickBatch.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Console/Commands/Sys/Robot/CheckTimeoutJobs.php">
     <UndefinedMethod occurrences="1">
@@ -524,6 +375,14 @@
       <code>mixed</code>
     </InvalidReturnType>
   </file>
+  <file src="app/Console/Commands/Sys/SystemReconcile.php">
+    <InvalidTemplateParam occurrences="1"/>
+  </file>
+  <file src="app/Console/Commands/Sys/Tiktok/DispatchOrders.php">
+    <InvalidArgument occurrences="1">
+      <code>fn(TkOriginalOrder $item) =&gt; $item-&gt;packages[0]['id']</code>
+    </InvalidArgument>
+  </file>
   <file src="app/Console/Commands/Sys/TimingTask.php">
     <InvalidReturnType occurrences="1">
       <code>mixed</code>
@@ -531,6 +390,9 @@
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$storage-&gt;container</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$storage-&gt;released_at</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageCommodity.php">
     <UndefinedMagicPropertyFetch occurrences="4">
@@ -541,9 +403,7 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Console/Commands/Sys/Warehouse3/CheckWarehouseStorageRack.php">
-    <UndefinedMagicPropertyFetch occurrences="9">
-      <code>$item-&gt;commodity_id</code>
-      <code>$item-&gt;warehouse_id</code>
+    <UndefinedMagicPropertyFetch occurrences="7">
       <code>$val-&gt;commodity_id</code>
       <code>$val-&gt;container_id</code>
       <code>$val-&gt;count</code>
@@ -554,25 +414,14 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Console/Commands/UpdateCategoryCommand.php">
-    <UndefinedClass occurrences="1">
-      <code>\Storage</code>
-    </UndefinedClass>
+    <InvalidArgument occurrences="1">
+      <code>$commodityies</code>
+    </InvalidArgument>
   </file>
-  <file src="app/DataCaches.php">
-    <MissingDocblockType occurrences="1">
-      <code>public static function markForUpdate($type, $typeId, $field)</code>
-    </MissingDocblockType>
-    <RedundantCondition occurrences="1">
-      <code>true === $markValue</code>
-    </RedundantCondition>
-    <UndefinedPropertyAssignment occurrences="1">
-      <code>static::$pool</code>
-    </UndefinedPropertyAssignment>
-  </file>
-  <file src="app/DeprecatedUserStatement.php">
-    <UndefinedClass occurrences="1">
-      <code>Cache</code>
-    </UndefinedClass>
+  <file src="app/DimensionConverter.php">
+    <MethodSignatureMustProvideReturnType occurrences="1">
+      <code>__toString</code>
+    </MethodSignatureMustProvideReturnType>
   </file>
   <file src="app/Exceptions/Handler.php">
     <ImplicitToStringCast occurrences="1">
@@ -607,15 +456,16 @@
       <code>Auth::user()-&gt;username</code>
       <code>Auth::user()-&gt;username</code>
     </TypeDoesNotContainType>
-    <UndefinedClass occurrences="2">
-      <code>\App</code>
-      <code>\Route</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Admin/AccountController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="3">
+      <code>$user-&gt;password</code>
+      <code>$user-&gt;password</code>
+      <code>$user-&gt;password_verify</code>
+    </NoInterfaceProperties>
+    <UndefinedInterfaceMethod occurrences="1">
+      <code>save</code>
+    </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Admin/ActivityLogController.php">
     <UndefinedMagicPropertyFetch occurrences="6">
@@ -628,33 +478,14 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/Auth/LoginController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
     <UndefinedInterfaceMethod occurrences="1">
       <code>refresh</code>
     </UndefinedInterfaceMethod>
   </file>
-  <file src="app/Http/Controllers/Admin/BackendTaskController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/Admin/BatchOutboundOrdersController.php">
-    <InvalidArgument occurrences="4">
-      <code>request('page', 20)</code>
-      <code>request('page', 20)</code>
-      <code>request('perPage', 20)</code>
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-    <RedundantCondition occurrences="1">
-      <code>OutboundOrder::TYPE_OUTBOUND_ORDER</code>
-    </RedundantCondition>
-    <UndefinedClass occurrences="3">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <InvalidTemplateParam occurrences="4">
+      <code>$orders-&gt;chunk(100)</code>
+    </InvalidTemplateParam>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
@@ -664,11 +495,11 @@
       <code>$orderItem-&gt;orderable_id</code>
       <code>$pickLists[$backLog-&gt;warehouses_storages_id]-&gt;count</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$pickLists[$backLog-&gt;warehouses_storages_id]-&gt;count</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Admin/CommoditiesController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <UndefinedInterfaceMethod occurrences="2">
       <code>getCollection</code>
       <code>setCollection</code>
@@ -678,9 +509,6 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/CommodityDiscardController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="2">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
@@ -696,70 +524,41 @@
       <code>$actual_weight</code>
       <code>$row[0]</code>
     </InvalidOperand>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Admin/InventoryLogsController.php">
     <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
+      <code>collect($containers)</code>
     </InvalidArgument>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-  </file>
-  <file src="app/Http/Controllers/Admin/MessagesController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$containers[$log-&gt;container_id]-&gt;join_container_id</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/OrderItemsController.php">
-    <UndefinedClass occurrences="2">
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
+    <UndefinedMagicMethod occurrences="1">
+      <code>allMounted</code>
+    </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/OutboundOrdersController.php">
     <ImplicitToStringCast occurrences="1">
       <code>$order</code>
     </ImplicitToStringCast>
-    <InvalidArgument occurrences="2">
-      <code>request('page', 1)</code>
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-    <InvalidOperand occurrences="1">
-      <code>$task</code>
-    </InvalidOperand>
     <NoInterfaceProperties occurrences="1">
       <code>$user-&gt;id</code>
     </NoInterfaceProperties>
-    <RedundantCondition occurrences="1">
-      <code>$exportExcel</code>
-    </RedundantCondition>
-    <UndefinedClass occurrences="4">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Log</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="2">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-    <UndefinedMagicPropertyFetch occurrences="12">
-      <code>$_dBox-&gt;order</code>
-      <code>$_dBox-&gt;order_id</code>
-      <code>$_new['commodity']-&gt;platformBarCodes</code>
-      <code>$_new['commodity']-&gt;platformBarCodes</code>
-      <code>$_new['commodity']-&gt;platformSKUs</code>
-      <code>$_new['commodity']-&gt;platformSKUs</code>
+    <UndefinedMagicPropertyFetch occurrences="2">
       <code>$backLog-&gt;count</code>
-      <code>$order-&gt;order_type</code>
-      <code>$order-&gt;order_type</code>
-      <code>$pickList-&gt;commodity</code>
-      <code>$pickList-&gt;container</code>
       <code>$pickLists[$backLog-&gt;warehouses_storages_id]-&gt;count</code>
     </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$pickLists[$backLog-&gt;warehouses_storages_id]-&gt;count</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Admin/ReservationController.php">
     <UndefinedMagicMethod occurrences="2">
@@ -768,23 +567,11 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/ReturnOrdersController.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-    <UndefinedMagicPropertyFetch occurrences="4">
-      <code>$order-&gt;user</code>
-      <code>$order-&gt;user</code>
-      <code>$order-&gt;warehouse_id</code>
-      <code>$order-&gt;warehouse_id</code>
-    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/ReturnPlanEntriesController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <NoInterfaceProperties occurrences="2">
       <code>$user-&gt;id</code>
       <code>$user-&gt;id</code>
@@ -803,9 +590,6 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/ReturnPlanEntryErrorsController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <UndefinedInterfaceMethod occurrences="1">
       <code>transform</code>
     </UndefinedInterfaceMethod>
@@ -814,14 +598,7 @@
     <EmptyArrayAccess occurrences="1">
       <code>$items[$k]</code>
     </EmptyArrayAccess>
-    <InvalidArgument occurrences="3">
-      <code>request('perPage', 20)</code>
-      <code>request('perPage', 20)</code>
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
+    <InvalidTemplateParam occurrences="1"/>
     <UndefinedInterfaceMethod occurrences="1">
       <code>$items</code>
     </UndefinedInterfaceMethod>
@@ -831,12 +608,6 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/ScanOrderController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
     <UndefinedInterfaceMethod occurrences="2">
       <code>getCollection</code>
       <code>setCollection</code>
@@ -844,11 +615,9 @@
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-    <UndefinedMagicPropertyFetch occurrences="4">
+    <UndefinedMagicPropertyFetch occurrences="2">
       <code>$order-&gt;id</code>
       <code>$order-&gt;id</code>
-      <code>$order-&gt;order_type</code>
-      <code>$order-&gt;order_type</code>
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Admin/ScatteredPutAwayController.php">
@@ -860,60 +629,29 @@
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
-  <file src="app/Http/Controllers/Admin/SupportTicketsController.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedMagicPropertyFetch occurrences="10">
-      <code>$ticket-&gt;order_number</code>
-      <code>$ticket-&gt;order_number</code>
-      <code>$ticket-&gt;serial_number</code>
-      <code>$ticket-&gt;serial_number</code>
-      <code>$ticket-&gt;status</code>
-      <code>$ticket-&gt;status</code>
-      <code>$ticket-&gt;ticket_id</code>
-      <code>$ticket-&gt;ticket_id</code>
-      <code>$ticket-&gt;user_id</code>
-      <code>$ticket-&gt;user_id</code>
-    </UndefinedMagicPropertyFetch>
-    <UndefinedPropertyAssignment occurrences="4">
-      <code>$ticket-&gt;compensate_status</code>
-      <code>$ticket-&gt;compensate_status</code>
-      <code>$ticket-&gt;compensate_time</code>
-      <code>$ticket-&gt;compensate_time</code>
-    </UndefinedPropertyAssignment>
+  <file src="app/Http/Controllers/Admin/ShippingChannelsController.php">
+    <InvalidArgument occurrences="2">
+      <code>collect($channelsConfig)</code>
+      <code>collect($channelsConfig)</code>
+    </InvalidArgument>
   </file>
   <file src="app/Http/Controllers/Admin/UserPanelController.php">
     <NoInterfaceProperties occurrences="1">
       <code>$user-&gt;id</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Http/Controllers/Admin/UserStatementsController.php">
-    <NoInterfaceProperties occurrences="1">
-      <code>$user-&gt;id</code>
-    </NoInterfaceProperties>
-  </file>
-  <file src="app/Http/Controllers/Admin/UsersController.php">
-    <UndefinedClass occurrences="2">
-      <code>Auth</code>
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/Admin/WarehouseCommoditiesController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
+    <InvalidTemplateParam occurrences="1"/>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/WarehouseEntriesController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-    <UndefinedMagicPropertyFetch occurrences="4">
+    <InvalidTemplateParam occurrences="3">
+      <code>$stockTakeItems-&gt;groupBy('commodity_id')</code>
+    </InvalidTemplateParam>
+    <UndefinedMagicPropertyFetch occurrences="3">
       <code>$stockTakeItem-&gt;commodity_id</code>
-      <code>$stockTakeItem-&gt;count</code>
       <code>$stockTakeItem-&gt;id</code>
       <code>$stockTakeItem-&gt;warehouse_id</code>
     </UndefinedMagicPropertyFetch>
@@ -924,129 +662,97 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Admin/WarehouseStorageTaskController.php">
-    <InvalidArgument occurrences="2">
-      <code>request('perPage', 20)</code>
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <InvalidArrayAssignment occurrences="2">
       <code>$task['containers']</code>
       <code>$task['exist']</code>
     </InvalidArrayAssignment>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedMagicMethod occurrences="3">
-      <code>inputValueEmptyDefault</code>
+    <InvalidTemplateParam occurrences="1"/>
+    <UndefinedMagicMethod occurrences="2">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
+  <file src="app/Http/Controllers/Api/Temu/DeliveryFeeController.php">
+    <InvalidArgument occurrences="1">
+      <code>$formatData</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Http/Controllers/Api/Temu/InventoryController.php">
+    <InvalidTemplateParam occurrences="1"/>
+  </file>
   <file src="app/Http/Controllers/Api/V1/BulkCommoditiesController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="4">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/BulkOutboundOrdersController.php">
-    <UndefinedClass occurrences="3">
-      <code>Auth</code>
-      <code>\Auth</code>
-      <code>\DB</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="3">
+      <code>Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
     <UndefinedMagicPropertyAssignment occurrences="1">
       <code>$order-&gt;deliveries</code>
     </UndefinedMagicPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Api/V1/CommoditiesController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="4">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/OutboundOrdersController.php">
-    <InvalidReturnType occurrences="1">
-      <code>\Illuminate\Http\JsonResponse</code>
-    </InvalidReturnType>
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>DB</code>
-      <code>DB</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="4">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/ShippingChannelsController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <ImplicitToStringCast occurrences="3">
+      <code>$key</code>
+      <code>$key</code>
+      <code>$key</code>
+    </ImplicitToStringCast>
+    <NoInterfaceProperties occurrences="2">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/TruckDeliveryOrderController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/TruckInboundOrderController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/TruckOutboundOrderController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V1/TruckQueryOrderController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;can_use_truck_service</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Api/V2/BulkOutboundOrdersController.php">
-    <UndefinedMagicPropertyAssignment occurrences="1">
-      <code>$order-&gt;deliveries</code>
-    </UndefinedMagicPropertyAssignment>
     <UndefinedVariable occurrences="1">
       <code>$orderMeta</code>
     </UndefinedVariable>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/CommoditiesController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/FileUploadController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/OutboundOrdersController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>DB</code>
-      <code>DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/ShippingChannelsController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Api/V2/Traits/WarehouseEntriesController.php">
-    <UndefinedClass occurrences="1">
-      <code>DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Api/V3/OutboundOrdersController.php">
     <UndefinedMagicPropertyFetch occurrences="1">
@@ -1054,26 +760,12 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Api/V3/Services/CommoditiesService.php">
-    <ImplicitToStringCast occurrences="4">
-      <code>DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)')</code>
-      <code>DB::raw('COALESCE(order_items.commodity_id, outbound_order_delivery_items.commodity_id)')</code>
-    </ImplicitToStringCast>
-    <InvalidArgument occurrences="2">
-      <code>request('limit', 50)</code>
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <NoInterfaceProperties occurrences="4">
       <code>$user-&gt;id</code>
       <code>$user-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <TooManyArguments occurrences="4">
-      <code>select</code>
-      <code>select</code>
-      <code>select</code>
-      <code>select</code>
-    </TooManyArguments>
     <UndefinedInterfaceMethod occurrences="1">
       <code>pluck</code>
     </UndefinedInterfaceMethod>
@@ -1088,15 +780,6 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Api/V3/Services/OutboundOrdersService.php">
-    <NoInterfaceProperties occurrences="7">
-      <code>Auth::user()-&gt;default_warehouse</code>
-      <code>Auth::user()-&gt;id</code>
-      <code>Auth::user()-&gt;id</code>
-      <code>Auth::user()-&gt;id</code>
-      <code>Auth::user()-&gt;id</code>
-      <code>Auth::user()-&gt;id</code>
-      <code>Auth::user()-&gt;id</code>
-    </NoInterfaceProperties>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
@@ -1148,39 +831,33 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Auth/LoginController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-    <UndefinedInterfaceMethod occurrences="1">
+    <NoInterfaceProperties occurrences="1">
+      <code>$user-&gt;last_logged_at</code>
+    </NoInterfaceProperties>
+    <UndefinedInterfaceMethod occurrences="3">
+      <code>factory</code>
       <code>refresh</code>
+      <code>save</code>
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Auth/RegisterController.php">
-    <UndefinedClass occurrences="2">
-      <code>Auth</code>
-      <code>\DB</code>
-    </UndefinedClass>
     <UndefinedInterfaceMethod occurrences="1">
       <code>factory</code>
     </UndefinedInterfaceMethod>
   </file>
-  <file src="app/Http/Controllers/External/TruckDeliveryOrderController.php">
-    <InvalidReturnType occurrences="1">
-      <code>TruckDeliveryOrder</code>
-    </InvalidReturnType>
+  <file src="app/Http/Controllers/Auth/ResetPasswordController.php">
+    <InvalidArgument occurrences="1">
+      <code>$user</code>
+    </InvalidArgument>
   </file>
   <file src="app/Http/Controllers/Home/AccountController.php">
-    <UndefinedClass occurrences="4">
-      <code>Auth</code>
-      <code>Hash</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Home/BaseController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="2">
+      <code>$user-&gt;api_token</code>
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
+    <UndefinedInterfaceMethod occurrences="1">
+      <code>save</code>
+    </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Home/CertificateController.php">
     <NoInterfaceProperties occurrences="7">
@@ -1197,9 +874,6 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Home/CommodityDiscardController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="4">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
@@ -1208,14 +882,23 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Home/EmployeeLoginController.php">
-    <UndefinedClass occurrences="4">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="3">
+      <code>$employeeUser-&gt;updated_at</code>
+      <code>$employeeUser-&gt;user</code>
+      <code>$user-&gt;employee_token</code>
+    </NoInterfaceProperties>
+    <UndefinedInterfaceMethod occurrences="5">
+      <code>factory</code>
+      <code>save</code>
+      <code>setToken</code>
+      <code>setToken</code>
+      <code>setToken</code>
+    </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Home/InventoryLogsController.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($containers)</code>
+    </InvalidArgument>
     <NoInterfaceProperties occurrences="3">
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
@@ -1224,6 +907,9 @@
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$containers[$log-&gt;container_id]-&gt;join_container_id</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Http/Controllers/Home/MessagesController.php">
     <NoInterfaceProperties occurrences="2">
@@ -1232,25 +918,20 @@
     </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Home/OnlineChargeController.php">
-    <UndefinedClass occurrences="3">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Home/OutboundOrderDeliveryBoxesController.php">
-    <UndefinedClass occurrences="2">
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <InvalidArgument occurrences="1">
+      <code>1</code>
+    </InvalidArgument>
   </file>
   <file src="app/Http/Controllers/Home/OutboundOrdersController.php">
-    <InvalidArgument occurrences="4">
-      <code>request('page', 1)</code>
-      <code>request('perPage', 20)</code>
-      <code>request('perPage', 50)</code>
+    <InvalidArgument occurrences="1">
       <code>true</code>
     </InvalidArgument>
+    <InvalidTemplateParam occurrences="1">
+      <code>$orders</code>
+    </InvalidTemplateParam>
+    <MissingTemplateParam occurrences="1">
+      <code>$orders</code>
+    </MissingTemplateParam>
     <NoInterfaceProperties occurrences="5">
       <code>$user-&gt;id</code>
       <code>$user-&gt;id</code>
@@ -1261,12 +942,6 @@
     <RedundantCondition occurrences="1">
       <code>$exportExcel</code>
     </RedundantCondition>
-    <TooManyTemplateParams occurrences="1">
-      <code>$orders</code>
-    </TooManyTemplateParams>
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="5">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
@@ -1276,14 +951,10 @@
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Home/ReturnOrdersController.php">
-    <NoInterfaceProperties occurrences="1">
+    <NoInterfaceProperties occurrences="2">
       <code>Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <UndefinedClass occurrences="3">
-      <code>\Auth</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
@@ -1297,42 +968,19 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/Home/ShippingChannelsController.php">
-    <UndefinedClass occurrences="3">
-      <code>Auth</code>
-      <code>Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="3">
+      <code>Auth::user()-&gt;id</code>
+      <code>Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;default_warehouse</code>
+    </NoInterfaceProperties>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/Home/ShippingChargeCalculateController.php">
-    <UndefinedClass occurrences="3">
-      <code>Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-  </file>
-  <file src="app/Http/Controllers/Home/ShippingOrdersController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Home/SupportTicketsController.php">
-    <UndefinedClass occurrences="9">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Home/UserEmployeeRolesController.php">
     <ParamNameMismatch occurrences="1">
@@ -1351,26 +999,14 @@
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
   </file>
-  <file src="app/Http/Controllers/Home/WarehouseAddressController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/Home/WarehouseCommoditiesController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
-  <file src="app/Http/Controllers/Home/WarehouseStorageTaskController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-  </file>
   <file src="app/Http/Controllers/HomeController.php">
-    <NoInterfaceProperties occurrences="11">
+    <NoInterfaceProperties occurrences="14">
+      <code>$user-&gt;confirmed_clause</code>
       <code>Auth::user()-&gt;api_token</code>
       <code>Auth::user()-&gt;erp_access_token</code>
       <code>Auth::user()-&gt;erp_account_id</code>
@@ -1382,13 +1018,17 @@
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <UndefinedClass occurrences="4">
-      <code>\App</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <UndefinedInterfaceMethod occurrences="1">
+      <code>save</code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php">
+    <TooManyArguments occurrences="1">
+      <code>select</code>
+    </TooManyArguments>
   </file>
   <file src="app/Http/Controllers/Mobile/MobileAppController.php">
     <UndefinedInterfaceMethod occurrences="2">
@@ -1397,9 +1037,9 @@
     </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Controllers/ReturnPlan/IndexController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="1">
+      <code>$user-&gt;can_use_return_plan</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/ReturnPlan/ReturnPlanEntriesController.php">
     <NoInterfaceProperties occurrences="3">
@@ -1407,41 +1047,31 @@
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <UndefinedClass occurrences="2">
-      <code>DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
     <UndefinedMagicMethod occurrences="1">
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
   <file src="app/Http/Controllers/ReturnPlan/ReturnPlanEntryErrorsController.php">
-    <UndefinedClass occurrences="3">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Robot/RobotOrderJobsAdminController.php">
-    <UndefinedMagicPropertyFetch occurrences="4">
-      <code>$_new['commodity']-&gt;platformBarCodes</code>
-      <code>$_new['commodity']-&gt;platformBarCodes</code>
-      <code>$_new['commodity']-&gt;platformSKUs</code>
-      <code>$_new['commodity']-&gt;platformSKUs</code>
-    </UndefinedMagicPropertyFetch>
+    <NoInterfaceProperties occurrences="3">
+      <code>\Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
+      <code>\Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Robot/RobotPutawayJobsAdminController.php">
     <UndefinedMagicMethod occurrences="1">
       <code>each</code>
     </UndefinedMagicMethod>
   </file>
+  <file src="app/Http/Controllers/SmsController.php">
+    <InvalidArgument occurrences="1">
+      <code>$runtime</code>
+    </InvalidArgument>
+  </file>
   <file src="app/Http/Controllers/SupportTicketController.php">
     <InvalidReturnType occurrences="1">
       <code>\Illuminate\Http\Response</code>
     </InvalidReturnType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Temu/AuthorizationController.php">
     <InvalidNullableReturnType occurrences="1">
@@ -1450,21 +1080,18 @@
     <NullableReturnStatement occurrences="1"/>
   </file>
   <file src="app/Http/Controllers/Traits/AdminCommoditiesController.php">
-    <UndefinedClass occurrences="2">
-      <code>Auth</code>
-      <code>DB</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="1">
+      <code>$user-&gt;id</code>
+    </NoInterfaceProperties>
     <UndefinedMagicMethod occurrences="2">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-    <UndefinedMagicPropertyFetch occurrences="8">
+    <UndefinedMagicPropertyFetch occurrences="6">
       <code>$commodity-&gt;SKU</code>
       <code>$commodity-&gt;SKU</code>
       <code>$commodity-&gt;barCode</code>
       <code>$commodity-&gt;barCode</code>
-      <code>$commodity-&gt;id</code>
-      <code>$commodity-&gt;id</code>
       <code>$commodity-&gt;user_id</code>
       <code>$commodity-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
@@ -1474,20 +1101,15 @@
     </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Traits/AdminWarehouseEntriesController.php">
-    <NoInterfaceProperties occurrences="1">
-      <code>$user-&gt;id</code>
-    </NoInterfaceProperties>
     <UndefinedMagicMethod occurrences="2">
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
-  <file src="app/Http/Controllers/Traits/BackendTaskController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Controllers/Traits/CommoditiesController.php">
+    <InvalidTemplateParam occurrences="1">
+      <code>$commodities-&gt;chunk(500)</code>
+    </InvalidTemplateParam>
     <NoInterfaceProperties occurrences="3">
       <code>Auth::user()-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
@@ -1497,13 +1119,11 @@
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
-    <UndefinedMagicPropertyFetch occurrences="8">
+    <UndefinedMagicPropertyFetch occurrences="6">
       <code>$commodity-&gt;SKU</code>
       <code>$commodity-&gt;SKU</code>
       <code>$commodity-&gt;barCode</code>
       <code>$commodity-&gt;barCode</code>
-      <code>$commodity-&gt;id</code>
-      <code>$commodity-&gt;id</code>
       <code>$commodity-&gt;user_id</code>
       <code>$commodity-&gt;user_id</code>
     </UndefinedMagicPropertyFetch>
@@ -1559,10 +1179,9 @@
     </UndefinedMagicPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Traits/ReturnPlanEntriesController.php">
-    <UndefinedClass occurrences="2">
-      <code>DB</code>
-      <code>\Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="1">
+      <code>\Auth::user()-&gt;commodities</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Http/Controllers/Traits/RobotCommonTrait.php">
     <UndefinedClass occurrences="1">
@@ -1570,35 +1189,13 @@
     </UndefinedClass>
   </file>
   <file src="app/Http/Controllers/Traits/WarehouseCommoditiesTrait.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 20)</code>
-    </InvalidArgument>
-    <NoInterfaceProperties occurrences="3">
-      <code>$user-&gt;id</code>
+    <NoInterfaceProperties occurrences="2">
       <code>$user-&gt;id</code>
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-    <TooManyArguments occurrences="6">
-      <code>select</code>
-      <code>select</code>
-      <code>select</code>
-      <code>select</code>
-      <code>select</code>
+    <TooManyArguments occurrences="1">
       <code>select</code>
     </TooManyArguments>
-    <UndefinedMagicPropertyFetch occurrences="1">
-      <code>$item-&gt;id</code>
-    </UndefinedMagicPropertyFetch>
-    <UndefinedPropertyAssignment occurrences="8">
-      <code>$item-&gt;commodity_id</code>
-      <code>$item-&gt;container_rack</code>
-      <code>$item-&gt;has_container_rack</code>
-      <code>$item-&gt;has_container_stack</code>
-      <code>$item-&gt;need_count</code>
-      <code>$item-&gt;shipping_count</code>
-      <code>$item-&gt;sorting_count</code>
-      <code>$item-&gt;warehouse_id</code>
-    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Http/Controllers/Traits/WarehouseEntriesController.php">
     <NoInterfaceProperties occurrences="5">
@@ -1616,40 +1213,27 @@
       <code>inputValueEmptyDefault</code>
     </UndefinedMagicMethod>
   </file>
-  <file src="app/Http/Controllers/Truck/DeliveryOrdersAdminController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Truck/HomeController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Http/Controllers/Truck/QueryOrdersAdminController.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Http/Middleware/HomeMiddleware.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="4">
+      <code>Auth::guard('web')-&gt;user()-&gt;confirmed_clause</code>
+      <code>Auth::guard('web')-&gt;user()-&gt;created_at</code>
+      <code>Auth::guard('web')-&gt;user()-&gt;email_verify</code>
+      <code>Auth::guard('web')-&gt;user()-&gt;id</code>
+    </NoInterfaceProperties>
+    <UndefinedInterfaceMethod occurrences="4">
+      <code>isDisabled</code>
+      <code>isLimited</code>
+      <code>setToken</code>
+      <code>setToken</code>
+    </UndefinedInterfaceMethod>
   </file>
   <file src="app/Http/Middleware/RequestMiddleware.php">
-    <UndefinedClass occurrences="3">
-      <code>Auth</code>
-      <code>DB</code>
-      <code>DB</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="1">
+      <code>Auth::user()-&gt;id</code>
+    </NoInterfaceProperties>
     <UndefinedConstant occurrences="1">
       <code>LARAVEL_START</code>
     </UndefinedConstant>
-  </file>
-  <file src="app/Http/Middleware/SetLocaleMiddleware.php">
-    <UndefinedClass occurrences="1">
-      <code>\App</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Middleware/SwitchGetReadDatabaseMiddleware.php">
     <NoInterfaceProperties occurrences="1">
@@ -1660,11 +1244,6 @@
     <NoInterfaceProperties occurrences="1">
       <code>Auth::user()-&gt;id</code>
     </NoInterfaceProperties>
-  </file>
-  <file src="app/Http/Middleware/ValidateSourceMiddleware.php">
-    <UndefinedClass occurrences="1">
-      <code>Auth</code>
-    </UndefinedClass>
   </file>
   <file src="app/Http/Requests/Admin/BatchOutboundOrders/BatchSortWithRobotRequest.php">
     <UndefinedMagicPropertyFetch occurrences="3">
@@ -1677,61 +1256,6 @@
     <TypeDoesNotContainType occurrences="1">
       <code>empty($ids)</code>
     </TypeDoesNotContainType>
-  </file>
-  <file src="app/Http/Requests/Admin/ScanOrderController/UpdateRequest.php">
-    <InvalidArrayOffset occurrences="1">
-      <code>$rules['actual_length']['nullable']</code>
-    </InvalidArrayOffset>
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$order-&gt;order_type</code>
-      <code>$order-&gt;order_type</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/ImportTask.php">
-    <InvalidClass occurrences="1">
-      <code>CheckParamsInterface</code>
-    </InvalidClass>
-  </file>
-  <file src="app/InboundOrder.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>$now</code>
-    </ImplicitToStringCast>
-    <InvalidArrayOffset occurrences="1"/>
-    <InvalidScalarArgument occurrences="1">
-      <code>$x</code>
-    </InvalidScalarArgument>
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-    <UndefinedMagicPropertyFetch occurrences="4">
-      <code>$commodity-&gt;id</code>
-      <code>$commodity-&gt;id</code>
-      <code>$stockTake-&gt;boxes</code>
-      <code>$stockTake-&gt;boxes</code>
-    </UndefinedMagicPropertyFetch>
-    <UndefinedPropertyAssignment occurrences="2">
-      <code>$commodity-&gt;transferCount</code>
-      <code>$commodity-&gt;transferCount</code>
-    </UndefinedPropertyAssignment>
-  </file>
-  <file src="app/InboundOrderBoxItem.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Carbon::now()</code>
-    </ImplicitToStringCast>
-    <UndefinedThisPropertyFetch occurrences="1">
-      <code>$this-&gt;isFirstEntry</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/InboundOrderStocktake.php">
-    <InvalidReturnType occurrences="2">
-      <code>string|void</code>
-      <code>string|void</code>
-    </InvalidReturnType>
-  </file>
-  <file src="app/Incrementer.php">
-    <UndefinedClass occurrences="1">
-      <code>DB</code>
-    </UndefinedClass>
   </file>
   <file src="app/Jobs/BackendTaskProcessJob.php">
     <ImplicitToStringCast occurrences="1">
@@ -1756,25 +1280,11 @@
       <code>public function handle()</code>
     </MissingDocblockType>
   </file>
-  <file src="app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodes.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Jobs/Kafka/AdminBulkOutboundOrderMarkBarcodesTimeout.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Jobs/Kafka/OutboundOrderLabelWatermark.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Jobs/Kafka/OutboundOrderLabelWatermarkTimeout.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
+  <file src="app/Jobs/Inventory/AvaiInventoryIncreaseJob.php">
+    <InvalidTemplateParam occurrences="2">
+      <code>$orders-&gt;chunk(10)</code>
+      <code>$orders-&gt;chunk(10)</code>
+    </InvalidTemplateParam>
   </file>
   <file src="app/Jobs/Robot/OrderJob/RobotOrderJobCallbackJob.php">
     <InvalidArgument occurrences="1">
@@ -1788,10 +1298,11 @@
     </TooFewArguments>
   </file>
   <file src="app/Jobs/Temu/DeliveryFeeCalcPush.php">
-    <InvalidArgument occurrences="3">
+    <InvalidArgument occurrences="4">
       <code>TemuController::UN_SUPPORT_COMMODITY['code']</code>
       <code>TemuController::UN_SUPPORT_SHIPPING_CHANNEL['code']</code>
       <code>TemuController::UN_SUPPORT_WAREHOUSES['code']</code>
+      <code>collect($items)</code>
     </InvalidArgument>
     <InvalidReturnStatement occurrences="1">
       <code>$this-&gt;feeCalc-&gt;batchOrders</code>
@@ -1806,222 +1317,38 @@
       <code>get</code>
     </TooFewArguments>
   </file>
+  <file src="app/Jobs/Tiktok/CustomerLabelOrderCancelStatus.php">
+    <InvalidArgument occurrences="1">
+      <code>collect([$this-&gt;tkOrder])</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Jobs/Tiktok/OrderCancelStatus.php">
+    <InvalidArgument occurrences="1">
+      <code>collect([$this-&gt;tkOrder])</code>
+    </InvalidArgument>
+  </file>
   <file src="app/Jobs/Tiktok/OrderShippingInfoPush.php">
+    <InvalidTemplateParam occurrences="2">
+      <code>$tkOrders-&gt;map(fn (TkOriginalOrder $item) =&gt; $item-&gt;tk_order_id)</code>
+    </InvalidTemplateParam>
     <UndefinedMagicPropertyFetch occurrences="1">
       <code>$item-&gt;pivot</code>
     </UndefinedMagicPropertyFetch>
   </file>
-  <file src="app/Listeners/DbQueryListener.php">
-    <UndefinedClass occurrences="1">
-      <code>Log</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/LockableOrder.php">
-    <InvalidScalarArgument occurrences="1">
-      <code>$this-&gt;user_id</code>
-    </InvalidScalarArgument>
-    <LessSpecificImplementedReturnType occurrences="1">
-      <code>Collection|mixed</code>
-    </LessSpecificImplementedReturnType>
-    <TooFewArguments occurrences="2">
-      <code>get</code>
-      <code>get</code>
-    </TooFewArguments>
-    <UndefinedClass occurrences="5">
-      <code>Cache</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedThisPropertyFetch occurrences="12">
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;id</code>
-      <code>$this-&gt;is_transport</code>
-      <code>$this-&gt;is_transport</code>
-      <code>$this-&gt;order_type</code>
-      <code>$this-&gt;order_type</code>
-      <code>$this-&gt;order_type</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/Manifest.php">
-    <InvalidArrayOffset occurrences="2">
-      <code>$res[$code][$channel]</code>
-      <code>$res[$code][$channel]</code>
-    </InvalidArrayOffset>
-  </file>
   <file src="app/MessageHelper.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Models/RobotEventLog.php">
-    <UndefinedClass occurrences="1">
-      <code>$jobClass::withTrashed()</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Models/RobotOrderJob.php">
-    <UndefinedMagicPropertyFetch occurrences="4">
-      <code>$backLog-&gt;commodity</code>
-      <code>$backLog-&gt;commodity</code>
-      <code>$backLog-&gt;container_id</code>
-      <code>$backLog-&gt;storage_area</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Models/Temu/TemuQueryBatchOrder.php">
-    <InvalidArgument occurrences="1">
-      <code>$this-&gt;logistics_product_list</code>
-    </InvalidArgument>
-  </file>
-  <file src="app/Models/Temu/TemuQueryCustomerLabelBatchOrder.php">
-    <TooManyTemplateParams occurrences="2"/>
-  </file>
-  <file src="app/Models/Temu/TemuQueryEntries.php">
-    <UndefinedDocblockClass occurrences="1">
-      <code>$this-&gt;entry</code>
-    </UndefinedDocblockClass>
-  </file>
-  <file src="app/Models/Temu/TemuQueryOrder.php">
-    <MethodSignatureMismatch occurrences="1">
-      <code>TemuQueryOrder</code>
-    </MethodSignatureMismatch>
-  </file>
-  <file src="app/Models/Tiktok/TiktokQueryOrder.php">
-    <MethodSignatureMismatch occurrences="1">
-      <code>TiktokQueryOrder</code>
-    </MethodSignatureMismatch>
-  </file>
-  <file src="app/Models/TruckDeliveryOrder.php">
-    <InvalidScalarArgument occurrences="1">
-      <code>$this-&gt;queryOrder-&gt;drayage</code>
-    </InvalidScalarArgument>
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$this-&gt;queryOrder-&gt;chargeItems</code>
-      <code>$this-&gt;queryOrder-&gt;chargeItems</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Models/TruckInboundOrder.php">
-    <InvalidArgument occurrences="1">
-      <code>$this-&gt;warehouse_id</code>
-    </InvalidArgument>
-    <InvalidScalarArgument occurrences="1">
-      <code>$sum</code>
-    </InvalidScalarArgument>
-  </file>
-  <file src="app/Models/TruckOutboundOrder.php">
-    <InvalidScalarArgument occurrences="4">
-      <code>$this-&gt;custom_fee</code>
-      <code>$this-&gt;custom_fee</code>
-      <code>$this-&gt;shipping_fee</code>
-      <code>$this-&gt;shipping_fee</code>
-    </InvalidScalarArgument>
-    <RedundantCast occurrences="1">
-      <code>(string)$storageFee</code>
-    </RedundantCast>
-  </file>
-  <file src="app/Models/WarehouseStorageCommodityBacklog.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>$this-&gt;put_on_at</code>
-    </ImplicitToStringCast>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Models/WarehouseStorageTask.php">
-    <TypeDoesNotContainType occurrences="2">
-      <code>empty($request)</code>
-      <code>empty($request)</code>
-    </TypeDoesNotContainType>
-    <UndefinedClass occurrences="6">
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
+    <NoInterfaceProperties occurrences="1">
+      <code>\Auth::guard('admin')-&gt;user()-&gt;id</code>
+    </NoInterfaceProperties>
   </file>
   <file src="app/Observers/UserDisableObserver.php">
     <UndefinedClass occurrences="1">
       <code>RoleUser</code>
     </UndefinedClass>
   </file>
-  <file src="app/OrderAddress.php">
-    <RedundantCondition occurrences="1">
-      <code>$this-&gt;order?-&gt;order</code>
-    </RedundantCondition>
-    <TypeDoesNotContainNull occurrences="1">
-      <code>$this-&gt;order</code>
-    </TypeDoesNotContainNull>
-    <UndefinedDocblockClass occurrences="1">
-      <code>$this-&gt;order?-&gt;orderId</code>
-    </UndefinedDocblockClass>
-  </file>
-  <file src="app/OutboundOrder.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Carbon::now()</code>
-    </ImplicitToStringCast>
-    <InvalidOperand occurrences="1">
-      <code>sprintf("%.2f", $vol / $package['volume'])</code>
-    </InvalidOperand>
-    <RedundantCondition occurrences="1">
-      <code>$bigBox == 0</code>
-    </RedundantCondition>
-    <TypeDoesNotContainType occurrences="1">
-      <code>!is_array($this-&gt;transport_meta)</code>
-    </TypeDoesNotContainType>
-    <UndefinedClass occurrences="8">
-      <code>DNS1D</code>
-      <code>DNS1D</code>
-      <code>DNS1D</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedMagicPropertyFetch occurrences="5">
-      <code>$package-&gt;height</code>
-      <code>$package-&gt;id</code>
-      <code>$package-&gt;length</code>
-      <code>$package-&gt;weight</code>
-      <code>$package-&gt;width</code>
-    </UndefinedMagicPropertyFetch>
-    <UndefinedThisPropertyAssignment occurrences="5">
-      <code>$this-&gt;isUserDefinedChannelOrder</code>
-      <code>$this-&gt;label</code>
-      <code>$this-&gt;label</code>
-      <code>$this-&gt;shipping_channel_detail</code>
-      <code>$this-&gt;trackUrl</code>
-    </UndefinedThisPropertyAssignment>
-  </file>
-  <file src="app/OutboundOrderPickingBatch.php">
-    <UndefinedMagicPropertyFetch occurrences="7">
-      <code>$backLog-&gt;container_id</code>
-      <code>$backLog-&gt;container_id</code>
-      <code>$backLog-&gt;count</code>
-      <code>$backLog-&gt;storage_area</code>
-      <code>$backLog-&gt;storage_area</code>
-      <code>$item-&gt;commodity-&gt;imageUrl</code>
-      <code>$order-&gt;items</code>
-    </UndefinedMagicPropertyFetch>
-    <UndefinedThisPropertyAssignment occurrences="4">
-      <code>$this-&gt;commodity_count</code>
-      <code>$this-&gt;order_count</code>
-      <code>$this-&gt;pac_ss_count</code>
-      <code>$this-&gt;sku_count</code>
-    </UndefinedThisPropertyAssignment>
-  </file>
   <file src="app/Providers/AppServiceProvider.php">
-    <UndefinedClass occurrences="2">
-      <code>URL</code>
-      <code>\Event</code>
-    </UndefinedClass>
+    <UndefinedMethod occurrences="1">
+      <code>[app('AliLog'), 'sendBatch']</code>
+    </UndefinedMethod>
     <UndefinedPropertyAssignment occurrences="1">
       <code>$s-&gt;isConstructedAsSingleton</code>
     </UndefinedPropertyAssignment>
@@ -2056,68 +1383,64 @@
       <code>setToken</code>
     </UndefinedInterfaceMethod>
   </file>
-  <file src="app/ReturnOrder.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>now()</code>
-    </ImplicitToStringCast>
-    <UndefinedClass occurrences="2">
-      <code>\DB</code>
-      <code>\Route</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/ReturnPlanEntry.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>\Carbon\Carbon::now()</code>
-    </ImplicitToStringCast>
-    <ParamNameMismatch occurrences="2">
-      <code>$trackingNo</code>
-      <code>$val</code>
-    </ParamNameMismatch>
-    <UndefinedClass occurrences="3">
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\Route</code>
-    </UndefinedClass>
-    <UndefinedThisPropertyAssignment occurrences="1">
-      <code>$this-&gt;label_image_url</code>
-    </UndefinedThisPropertyAssignment>
-  </file>
-  <file src="app/ReturnPlanEntryBox.php">
-    <UndefinedClass occurrences="2">
-      <code>DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/ReturnPlanEntryError.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Rule.php">
-    <InvalidArgument occurrences="2">
-      <code>false</code>
-      <code>false</code>
-    </InvalidArgument>
-  </file>
-  <file src="app/Scopes/DataAccessScope.php">
-    <UndefinedClass occurrences="1">
-      <code>\App</code>
-    </UndefinedClass>
-  </file>
   <file src="app/Services/Business/AsyncTask/AsyncTaskService.php">
     <ImplicitToStringCast occurrences="1">
       <code>Carbon::now()</code>
     </ImplicitToStringCast>
   </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Inbound/InboundOrderReader.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Outbound/OutboundOrderBillToThirdReader.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Outbound/OutboundOrderCustomerLabelReader.php">
+    <InvalidArgument occurrences="2">
+      <code>collect($barCodes)</code>
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Outbound/OutboundOrderReader.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Outbound/OutboundOrderTransferReader.php">
+    <InvalidArgument occurrences="2">
+      <code>collect($barCodes)</code>
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Return/ReturnOrderReader.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
   <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Client/Return/ReturnPlanEntryReader.php">
     <InvalidArgument occurrences="1">
-      <code>$returnPlanEntryAdd['is_truck']</code>
+      <code>collect($warehouseList)</code>
     </InvalidArgument>
   </file>
   <file src="app/Services/Business/AsyncTask/ExcelReader/Service/ExcelReader.php">
     <NoInterfaceProperties occurrences="1">
       <code>$user-&gt;id</code>
     </NoInterfaceProperties>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/SpecialRefundReader.php">
+    <InvalidArgument occurrences="2">
+      <code>collect($inboundOrderList)</code>
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
+    <InvalidArgument occurrences="2">
+      <code>collect($inboundOrderList)</code>
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
   </file>
   <file src="app/Services/Business/AsyncTask/ExcelReader/Service/SyncEbayOrderExcelReader.php">
     <ParamNameMismatch occurrences="1">
@@ -2142,24 +1465,12 @@
       <code>$now</code>
       <code>$now</code>
     </ImplicitToStringCast>
-    <InvalidPropertyAssignmentValue occurrences="1">
-      <code>['messages' =&gt; ['任务超时']]</code>
-    </InvalidPropertyAssignmentValue>
-    <UndefinedClass occurrences="4">
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\Helper</code>
-    </UndefinedClass>
-    <UndefinedPropertyFetch occurrences="1">
-      <code>static::$name</code>
-    </UndefinedPropertyFetch>
-  </file>
-  <file src="app/Services/Business/Charge/Manager/TransportStorageHistoryManager.php">
-    <InvalidArgument occurrences="2">
-      <code>0</code>
-      <code>1</code>
-    </InvalidArgument>
+    <TypeDoesNotContainType occurrences="1">
+      <code>$queueSeq % 2 === 1</code>
+    </TypeDoesNotContainType>
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$this-&gt;model-&gt;taskId</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Services/Business/Charge/Manager/ChargeManager.php">
     <InvalidArgument occurrences="2">
@@ -2180,7 +1491,8 @@
     </InvalidOperand>
   </file>
   <file src="app/Services/Business/Charge/Manager/PutCommodityBatchManager.php">
-    <InvalidArgument occurrences="4">
+    <InvalidArgument occurrences="5">
+      <code>$commodityBatch</code>
       <code>0</code>
       <code>0</code>
       <code>1</code>
@@ -2188,11 +1500,20 @@
     </InvalidArgument>
   </file>
   <file src="app/Services/Business/Charge/Manager/ReturnStorageHistoryManager.php">
+    <InvalidArgument occurrences="1">
+      <code>$commodityBatch</code>
+    </InvalidArgument>
     <UndefinedMagicPropertyFetch occurrences="3">
       <code>$v-&gt;id</code>
       <code>$v-&gt;id</code>
       <code>$v-&gt;storage_batch_id</code>
     </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/Business/Charge/Manager/TransportStorageHistoryManager.php">
+    <InvalidArgument occurrences="2">
+      <code>0</code>
+      <code>1</code>
+    </InvalidArgument>
   </file>
   <file src="app/Services/Business/Charge/Schedule/ScheduleCommodityStorage.php">
     <ParamNameMismatch occurrences="1">
@@ -2213,42 +1534,19 @@
       <code>final public static function getExistedSchedule(string $type, $chargeable, string $scheduleSymbol)</code>
       <code>public function getChargeManager()</code>
     </MissingDocblockType>
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/External/EBay/EBayService.php">
-    <InvalidOperand occurrences="1">
-      <code>$order-&gt;weight</code>
-    </InvalidOperand>
-    <UndefinedClass occurrences="1">
-      <code>Helper</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/External/ExchangeRate.php">
-    <UndefinedMethod occurrences="1">
-      <code>getElementsByTagName</code>
-    </UndefinedMethod>
-  </file>
-  <file src="app/Services/External/GoogleGeoService.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>$response-&gt;getBody()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/Services/Business/Inventory/CurrentWarehouse.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
   </file>
   <file src="app/Services/Business/Inventory/Logger/Logger.php">
     <UndefinedMethod occurrences="1">
       <code>buildLog</code>
     </UndefinedMethod>
   </file>
-  <file src="app/Services/Business/Inventory/Manager/InventoryManager.php">
-    <UndefinedClass occurrences="1">
-      <code>\DB</code>
-    </UndefinedClass>
+  <file src="app/Services/Business/Inventory/Manager/PackingMaterialStockManager.php">
+    <UndefinedMagicPropertyFetch occurrences="1">
+      <code>$stock-&gt;quantity</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$stock-&gt;quantity</code>
+    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Services/Business/Inventory/Manager/WarehouseEntryManager.php">
     <UndefinedMagicMethod occurrences="1">
@@ -2270,25 +1568,10 @@
       <code>ReturnOrder::query()-&gt;find($orderItem-&gt;orderable_id)</code>
     </InvalidPropertyAssignmentValue>
   </file>
-  <file src="app/Services/Business/Inventory/StockTakeManager/RobotBulkWarehouseEntriesNonTransportStockTakeManager.php">
-    <UndefinedMagicPropertyFetch occurrences="1">
-      <code>$commodity-&gt;imageUrl</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Services/Business/Inventory/StockTakeManager/RobotWarehouseEntriesStockTakeManager.php">
-    <UndefinedMagicPropertyFetch occurrences="1">
-      <code>$commodity-&gt;imageUrl</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
   <file src="app/Services/Business/Inventory/StockTakeManager/WarehouseEntriesStockTakeManager.php">
     <InvalidPropertyAssignmentValue occurrences="1">
       <code>InboundOrder::query()-&gt;find($this-&gt;sourceId)</code>
     </InvalidPropertyAssignmentValue>
-  </file>
-  <file src="app/Services/Business/Inventory/StorageManager/ShelvesManager.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
   </file>
   <file src="app/Services/Business/Inventory/StorageManager/StorageManager.php">
     <InvalidArgument occurrences="1">
@@ -2303,141 +1586,76 @@
     </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/Services/Business/Inventory/WarehouseManager.php">
-    <UndefinedClass occurrences="3">
-      <code>\DB</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
+    <InvalidTemplateParam occurrences="2"/>
+    <UndefinedMagicPropertyFetch occurrences="5">
+      <code>$backLog-&gt;batch</code>
+      <code>$backLog-&gt;count</code>
+      <code>$commodity-&gt;id</code>
+      <code>$task-&gt;source_type</code>
+      <code>$task-&gt;source_type</code>
+    </UndefinedMagicPropertyFetch>
+    <UndefinedPropertyAssignment occurrences="1">
+      <code>$backLog-&gt;status</code>
+    </UndefinedPropertyAssignment>
   </file>
-  <file src="app/Services/Global/LoadBalancer/WeightedRandomBalancer.php">
+  <file src="app/Services/Business/TaskHandlers/HandlerDecorator.php">
+    <ImplicitToStringCast occurrences="3">
+      <code>$e</code>
+      <code>now()</code>
+      <code>now()</code>
+    </ImplicitToStringCast>
+  </file>
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/SfExpress/logic/InboundLogic.php">
+    <InvalidTemplateParam occurrences="4"/>
+  </file>
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryCustomerLabelBatchOrderListService.php">
+    <InvalidArgument occurrences="1">
+      <code>TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['code']</code>
+    </InvalidArgument>
     <InvalidScalarArgument occurrences="1">
-      <code>$totalWeight</code>
+      <code>$imgRotateDegree</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Internal/Logistics/Asendia.php">
-    <NoInterfaceProperties occurrences="2">
-      <code>$this-&gt;order-&gt;orderId</code>
-      <code>$this-&gt;order-&gt;weight</code>
-    </NoInterfaceProperties>
-  </file>
-  <file src="app/Services/Internal/Logistics/Carrier.php">
-    <InvalidScalarArgument occurrences="2">
-      <code>rand()</code>
-      <code>rand()</code>
-    </InvalidScalarArgument>
-    <NoInterfaceProperties occurrences="1">
-      <code>$this-&gt;order-&gt;orderId</code>
-    </NoInterfaceProperties>
-    <UndefinedClass occurrences="1">
-      <code>Log</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/Internal/Logistics/Dhl.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php">
     <InvalidOperand occurrences="1">
-      <code>$this-&gt;order-&gt;weight</code>
+      <code>$actualWeight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Internal/Logistics/FedEx.php">
-    <NoInterfaceProperties occurrences="11">
-      <code>$this-&gt;order-&gt;actual_weight</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;orderId</code>
-      <code>$this-&gt;order-&gt;total_volume</code>
-      <code>$this-&gt;order-&gt;user_id</code>
-      <code>$this-&gt;order-&gt;weight</code>
-      <code>$this-&gt;order-&gt;width</code>
-      <code>$this-&gt;order-&gt;width</code>
-    </NoInterfaceProperties>
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Tools/TemuTools.php">
+    <UndefinedInterfaceMethod occurrences="1">
+      <code>path</code>
+    </UndefinedInterfaceMethod>
   </file>
-  <file src="app/Services/Internal/Logistics/FedExLarge.php">
-    <NoInterfaceProperties occurrences="6">
-      <code>$this-&gt;order-&gt;actual_weight</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;total_volume</code>
-      <code>$this-&gt;order-&gt;user_id</code>
-      <code>$this-&gt;order-&gt;width</code>
-    </NoInterfaceProperties>
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/TikTok/Logic/CancelOrdersLogic.php">
+    <InvalidArgument occurrences="2">
+      <code>collect([$tkOrder])</code>
+      <code>collect([$tkOrder])</code>
+    </InvalidArgument>
   </file>
-  <file src="app/Services/Internal/Logistics/LogisticsService.php">
-    <NoInterfaceProperties occurrences="4">
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;weight</code>
-      <code>$this-&gt;order-&gt;width</code>
-    </NoInterfaceProperties>
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/TikTok/Logic/ShippingChannelLogic.php">
+    <InvalidArgument occurrences="1">
+      <code>collect($items)</code>
+    </InvalidArgument>
   </file>
-  <file src="app/Services/Internal/Logistics/Osm.php">
+  <file src="app/Services/Business/ThirdpartyLogicServices/Service/TikTok/Tools/TikTokTools.php">
+    <UndefinedInterfaceMethod occurrences="1">
+      <code>path</code>
+    </UndefinedInterfaceMethod>
+  </file>
+  <file src="app/Services/External/EBay/EBayService.php">
     <InvalidOperand occurrences="1">
-      <code>$this-&gt;order-&gt;weight</code>
+      <code>$order-&gt;weight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Internal/Logistics/PostCad.php">
-    <UndefinedMagicPropertyFetch occurrences="8">
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;total_volume</code>
-      <code>$this-&gt;order-&gt;weight</code>
-      <code>$this-&gt;order-&gt;width</code>
-      <code>$this-&gt;order-&gt;width</code>
-    </UndefinedMagicPropertyFetch>
+  <file src="app/Services/External/ExchangeRate.php">
+    <UndefinedMethod occurrences="1">
+      <code>getElementsByTagName</code>
+    </UndefinedMethod>
   </file>
-  <file src="app/Services/Internal/Logistics/UniUni.php">
-    <UndefinedMagicPropertyFetch occurrences="8">
-        <code>$this-&gt;order-&gt;height</code>
-        <code>$this-&gt;order-&gt;height</code>
-        <code>$this-&gt;order-&gt;length</code>
-        <code>$this-&gt;order-&gt;length</code>
-        <code>$this-&gt;order-&gt;total_volume</code>
-        <code>$this-&gt;order-&gt;weight</code>
-        <code>$this-&gt;order-&gt;width</code>
-        <code>$this-&gt;order-&gt;width</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Services/Internal/Logistics/Ups.php">
-    <NoInterfaceProperties occurrences="11">
-      <code>$this-&gt;order-&gt;actual_weight</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;height</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;length</code>
-      <code>$this-&gt;order-&gt;orderId</code>
-      <code>$this-&gt;order-&gt;total_volume</code>
-      <code>$this-&gt;order-&gt;user_id</code>
-      <code>$this-&gt;order-&gt;weight</code>
-      <code>$this-&gt;order-&gt;width</code>
-      <code>$this-&gt;order-&gt;width</code>
-    </NoInterfaceProperties>
-    <UndefinedDocblockClass occurrences="1">
-      <code>LogicException</code>
-    </UndefinedDocblockClass>
-  </file>
-  <file src="app/Services/Internal/Logistics/VoidCarrier.php">
-    <InvalidNullableReturnType occurrences="1">
-      <code>array</code>
-    </InvalidNullableReturnType>
-    <NullableReturnStatement occurrences="1">
-      <code>null</code>
-    </NullableReturnStatement>
-  </file>
-  <file src="app/Services/Internal/Notify/Feishu.php">
-    <ForbiddenCode occurrences="1">
-      <code>var_dump($exception-&gt;getMessage())</code>
-    </ForbiddenCode>
-    <UndefinedClass occurrences="1">
-      <code>\Log</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/Business/Payment/JoinPayBankService.php">
-    <UndefinedClass occurrences="2">
-      <code>\Log</code>
-      <code>\Log</code>
-    </UndefinedClass>
+  <file src="app/Services/External/GoogleGeoService.php">
+    <ImplicitToStringCast occurrences="1">
+      <code>$response-&gt;getBody()</code>
+    </ImplicitToStringCast>
   </file>
   <file src="app/Services/External/Payment/JoinPaySDK/utils/AESUtil.php">
     <InvalidScalarArgument occurrences="2">
@@ -2496,21 +1714,16 @@
       <code>SDKException::BIZ_ERROR</code>
     </InvalidScalarArgument>
   </file>
-  <file src="app/Services/Business/Payment/PaymentService.php">
-    <UndefinedClass occurrences="2">
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
+  <file src="app/Services/Global/LoadBalancer/WeightedRandomBalancer.php">
+    <InvalidScalarArgument occurrences="1">
+      <code>$totalWeight</code>
+    </InvalidScalarArgument>
   </file>
-  <file src="app/Services/External/Sales/WalmartService.php">
-    <UndefinedClass occurrences="1">
-      <code>\Log</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Services/Business/ShippingChannels/ShippingChannels/ZipToExpChannel.php">
-    <TypeDoesNotContainType occurrences="1">
-      <code>$value != $price</code>
-    </TypeDoesNotContainType>
+  <file src="app/Services/Global/SequinModelGlobalCaching/CacheableBuilder.php">
+    <NullArgument occurrences="2">
+      <code>$this-&gt;softDeleteStatusToModel($model)</code>
+      <code>$this-&gt;softDeleteStatusToModel($model)</code>
+    </NullArgument>
   </file>
   <file src="app/Services/Global/SingletonPool/SingletonPoolAbstract.php">
     <RedundantCast occurrences="1">
@@ -2520,30 +1733,128 @@
       <code>$poolService-&gt;isConstructedAsSingleton</code>
     </UndefinedPropertyFetch>
   </file>
-  <file src="app/Services/Business/TaskHandlers/HandlerDecorator.php">
-    <ImplicitToStringCast occurrences="3">
-      <code>$e</code>
-      <code>now()</code>
-      <code>now()</code>
-    </ImplicitToStringCast>
+  <file src="app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php">
+    <UndefinedClass occurrences="1">
+      <code>Sniff</code>
+    </UndefinedClass>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Business/TemuQueryCustomerLabelBatchOrderListService.php">
-    <InvalidArgument occurrences="1">
-      <code>TemuController::UN_SUPPORT_LABEL_IMAGE_TYPE['code']</code>
-    </InvalidArgument>
-    <InvalidScalarArgument occurrences="1">
-      <code>$imgRotateDegree</code>
+  <file src="app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php">
+    <UndefinedClass occurrences="1">
+      <code>Sniff</code>
+    </UndefinedClass>
+  </file>
+  <file src="app/Services/Internal/Logistics/Asendia.php">
+    <NoInterfaceProperties occurrences="2">
+      <code>$this-&gt;order-&gt;orderId</code>
+      <code>$this-&gt;order-&gt;weight</code>
+    </NoInterfaceProperties>
+  </file>
+  <file src="app/Services/Internal/Logistics/Carrier.php">
+    <InvalidScalarArgument occurrences="2">
+      <code>rand()</code>
+      <code>rand()</code>
     </InvalidScalarArgument>
+    <NoInterfaceProperties occurrences="1">
+      <code>$this-&gt;order-&gt;orderId</code>
+    </NoInterfaceProperties>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Logic/OrderFeeLogic.php">
+  <file src="app/Services/Internal/Logistics/Dhl.php">
     <InvalidOperand occurrences="1">
-      <code>$actualWeight</code>
+      <code>$this-&gt;order-&gt;weight</code>
     </InvalidOperand>
   </file>
-  <file src="app/Services/Business/ThirdpartyLogicServices/Service/Temu/Tools/TemuTools.php">
-    <UndefinedClass occurrences="1">
-      <code>\Storage</code>
-    </UndefinedClass>
+  <file src="app/Services/Internal/Logistics/FedEx.php">
+    <NoInterfaceProperties occurrences="11">
+      <code>$this-&gt;order-&gt;actual_weight</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;orderId</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;user_id</code>
+      <code>$this-&gt;order-&gt;weight</code>
+      <code>$this-&gt;order-&gt;width</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </NoInterfaceProperties>
+  </file>
+  <file src="app/Services/Internal/Logistics/FedExLarge.php">
+    <NoInterfaceProperties occurrences="6">
+      <code>$this-&gt;order-&gt;actual_weight</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;user_id</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </NoInterfaceProperties>
+  </file>
+  <file src="app/Services/Internal/Logistics/LogisticsService.php">
+    <NoInterfaceProperties occurrences="4">
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;weight</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </NoInterfaceProperties>
+  </file>
+  <file src="app/Services/Internal/Logistics/Osm.php">
+    <InvalidOperand occurrences="1">
+      <code>$this-&gt;order-&gt;weight</code>
+    </InvalidOperand>
+  </file>
+  <file src="app/Services/Internal/Logistics/PostCad.php">
+    <UndefinedMagicPropertyFetch occurrences="8">
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;weight</code>
+      <code>$this-&gt;order-&gt;width</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/Internal/Logistics/UniUni.php">
+    <UndefinedMagicPropertyFetch occurrences="8">
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;weight</code>
+      <code>$this-&gt;order-&gt;width</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </UndefinedMagicPropertyFetch>
+  </file>
+  <file src="app/Services/Internal/Logistics/Ups.php">
+    <NoInterfaceProperties occurrences="11">
+      <code>$this-&gt;order-&gt;actual_weight</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;height</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;length</code>
+      <code>$this-&gt;order-&gt;orderId</code>
+      <code>$this-&gt;order-&gt;total_volume</code>
+      <code>$this-&gt;order-&gt;user_id</code>
+      <code>$this-&gt;order-&gt;weight</code>
+      <code>$this-&gt;order-&gt;width</code>
+      <code>$this-&gt;order-&gt;width</code>
+    </NoInterfaceProperties>
+    <UndefinedDocblockClass occurrences="1">
+      <code>LogicException</code>
+    </UndefinedDocblockClass>
+  </file>
+  <file src="app/Services/Internal/Logistics/VoidCarrier.php">
+    <InvalidNullableReturnType occurrences="1">
+      <code>array</code>
+    </InvalidNullableReturnType>
+    <NullableReturnStatement occurrences="1">
+      <code>null</code>
+    </NullableReturnStatement>
+  </file>
+  <file src="app/Services/Internal/Notify/Feishu.php">
+    <ForbiddenCode occurrences="1">
+      <code>var_dump($exception-&gt;getMessage())</code>
+    </ForbiddenCode>
   </file>
   <file src="app/ShippingChannel.php">
     <InvalidScalarArgument occurrences="3">
@@ -2551,155 +1862,18 @@
       <code>$zone</code>
       <code>1.3</code>
     </InvalidScalarArgument>
-    <NoInterfaceProperties occurrences="6">
-      <code>$order-&gt;box</code>
+    <NoInterfaceProperties occurrences="4">
       <code>$order-&gt;id</code>
       <code>$order-&gt;id</code>
       <code>$order-&gt;id</code>
-      <code>$order-&gt;is_transport</code>
       <code>$order-&gt;user_id</code>
     </NoInterfaceProperties>
     <UndefinedMagicPropertyFetch occurrences="2">
       <code>$warehouse-&gt;code</code>
       <code>$warehouse-&gt;code</code>
     </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/ShippingChannelmaster.php">
-    <InvalidScalarArgument occurrences="3">
-      <code>$volumeWeight</code>
-      <code>$zone</code>
-      <code>1.3</code>
-    </InvalidScalarArgument>
-    <NoInterfaceProperties occurrences="6">
-      <code>$order-&gt;box</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;is_transport</code>
-      <code>$order-&gt;user_id</code>
-    </NoInterfaceProperties>
-    <TypeDoesNotContainNull occurrences="3">
-      <code>is_null($volumeEquation)</code>
-      <code>is_null($volumeEquation)</code>
-      <code>is_null($volumeLimit)</code>
-    </TypeDoesNotContainNull>
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$warehouse-&gt;code</code>
-      <code>$warehouse-&gt;code</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/ShippingNewChannel.php">
-    <InvalidScalarArgument occurrences="3">
-      <code>$volumeWeight</code>
-      <code>$zone</code>
-      <code>1.3</code>
-    </InvalidScalarArgument>
-    <NoInterfaceProperties occurrences="6">
-      <code>$order-&gt;box</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;id</code>
-      <code>$order-&gt;is_transport</code>
-      <code>$order-&gt;user_id</code>
-    </NoInterfaceProperties>
-    <NoValue occurrences="1">
-      <code>return $this-&gt;zone_table;</code>
-    </NoValue>
-    <TypeDoesNotContainNull occurrences="3">
-      <code>is_null($volumeEquation)</code>
-      <code>is_null($volumeEquation)</code>
-      <code>is_null($volumeLimit)</code>
-    </TypeDoesNotContainNull>
-    <TypeDoesNotContainType occurrences="2">
-      <code>is_array($this-&gt;zone_table)</code>
-      <code>isset($this-&gt;zone_table)</code>
-    </TypeDoesNotContainType>
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$warehouse-&gt;code</code>
-      <code>$warehouse-&gt;code</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/ShippingOrder.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
-    <UndefinedThisPropertyAssignment occurrences="5">
-      <code>$this-&gt;charged_meta</code>
-      <code>$this-&gt;label_fetched</code>
-      <code>$this-&gt;label_image_url</code>
-      <code>$this-&gt;price_table</code>
-      <code>$this-&gt;shipping_charge</code>
-    </UndefinedThisPropertyAssignment>
-    <UndefinedThisPropertyFetch occurrences="12">
-      <code>$this-&gt;height</code>
-      <code>$this-&gt;length</code>
-      <code>$this-&gt;priceTable</code>
-      <code>$this-&gt;price_table</code>
-      <code>$this-&gt;price_table</code>
-      <code>$this-&gt;ref_no</code>
-      <code>$this-&gt;shipping_channel_meta</code>
-      <code>$this-&gt;shipping_charge</code>
-      <code>$this-&gt;state_table</code>
-      <code>$this-&gt;total_volume</code>
-      <code>$this-&gt;weight</code>
-      <code>$this-&gt;width</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/Traits/AdminRoleUser.php">
-    <NoInterfaceProperties occurrences="2">
-      <code>Auth::guard('admin')-&gt;user()-&gt;role</code>
-      <code>Auth::guard('admin')-&gt;user()-&gt;username</code>
-    </NoInterfaceProperties>
-    <ParamNameMismatch occurrences="5">
-      <code>$ability</code>
-      <code>$ability</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-    </ParamNameMismatch>
-    <TypeDoesNotContainType occurrences="3">
-      <code>$role</code>
-      <code>$role</code>
-      <code>Auth::guard('admin')-&gt;user()-&gt;role</code>
-    </TypeDoesNotContainType>
-  </file>
-  <file src="app/Traits/ChargeTable.php">
-    <InvalidScalarArgument occurrences="1">
-      <code>$sum</code>
-    </InvalidScalarArgument>
-  </file>
-  <file src="app/Traits/CurrencyStorage.php">
-    <UndefinedMagicPropertyFetch occurrences="4">
-      <code>$storage-&gt;warehouse_id</code>
-      <code>$storage-&gt;warehouse_id</code>
-      <code>$storageBatch-&gt;warehouse_id</code>
-      <code>$storageBatch-&gt;warehouse_id</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/Traits/HasPriceTable.php">
-    <UndefinedThisPropertyAssignment occurrences="6">
-      <code>$this-&gt;addtion_price_table</code>
-      <code>$this-&gt;addtion_price_table</code>
-      <code>$this-&gt;addtion_price_table</code>
-      <code>$this-&gt;addtion_price_table</code>
-      <code>$this-&gt;addtion_price_table</code>
-      <code>$this-&gt;addtion_price_table</code>
-    </UndefinedThisPropertyAssignment>
-    <UndefinedThisPropertyFetch occurrences="1">
-      <code>$this-&gt;addtion_price_table</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/Traits/ImagesToPdf.php">
-    <UndefinedClass occurrences="3">
-      <code>Log</code>
-      <code>Log</code>
-      <code>\Storage</code>
-    </UndefinedClass>
   </file>
   <file src="app/Traits/ResourceController.php">
-    <UndefinedClass occurrences="1">
-      <code>\Route</code>
-    </UndefinedClass>
     <UndefinedThisPropertyFetch occurrences="5">
       <code>$this-&gt;columns</code>
       <code>$this-&gt;columns</code>
@@ -2708,117 +1882,9 @@
       <code>$this-&gt;viewNameSpace</code>
     </UndefinedThisPropertyFetch>
   </file>
-  <file src="app/Traits/Role.php">
-    <ParamNameMismatch occurrences="1">
-      <code>$warehouse</code>
-    </ParamNameMismatch>
-  </file>
-  <file src="app/Traits/RoleUser.php">
-    <NoInterfaceProperties occurrences="2">
-      <code>Auth::guard('admin')-&gt;user()-&gt;role</code>
-      <code>Auth::guard('admin')-&gt;user()-&gt;username</code>
-    </NoInterfaceProperties>
-    <ParamNameMismatch occurrences="5">
-      <code>$ability</code>
-      <code>$ability</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-      <code>$currentWarehouse</code>
-    </ParamNameMismatch>
-    <TooManyArguments occurrences="1">
-      <code>getPermissions</code>
-    </TooManyArguments>
-  </file>
-  <file src="app/Traits/ShippingChannelComparator.php">
-    <InvalidFunctionCall occurrences="1">
-      <code>call_user_func_array([parent::class, $method], $arguments)</code>
-    </InvalidFunctionCall>
-    <ParentNotFound occurrences="1">
-      <code>parent::class</code>
-    </ParentNotFound>
-  </file>
-  <file src="app/User.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Carbon::now()</code>
-    </ImplicitToStringCast>
-    <UndefinedClass occurrences="4">
-      <code>\Auth</code>
-      <code>\Auth</code>
-      <code>\DB</code>
-      <code>\DB</code>
-    </UndefinedClass>
-    <UndefinedThisPropertyFetch occurrences="1">
-      <code>$this-&gt;employee_token</code>
-    </UndefinedThisPropertyFetch>
-  </file>
-  <file src="app/UserEmployee.php">
-    <UndefinedClass occurrences="2">
-      <code>\Auth</code>
-      <code>\App</code>
-    </UndefinedClass>
-  </file>
-  <file src="app/Warehouse.php">
-    <UndefinedMagicPropertyFetch occurrences="2">
-      <code>$warehouse-&gt;currency</code>
-      <code>$warehouse-&gt;currency</code>
-    </UndefinedMagicPropertyFetch>
-  </file>
-  <file src="app/WarehouseStorage.php">
-    <TooManyArguments occurrences="1">
-      <code>select</code>
-    </TooManyArguments>
-  </file>
-  <file src="app/WarehouseStorageBox.php">
-    <ImplicitToStringCast occurrences="2">
-      <code>InboundOrder::orderIdPrefix()</code>
-      <code>InboundOrder::orderIdPrefix()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/WarehouseStorageBoxCommodity.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
-    <NoValue occurrences="1">
-      <code>return $originPrice;</code>
-    </NoValue>
-    <RedundantCondition occurrences="1">
-      <code>$originPrice == 0</code>
-    </RedundantCondition>
-  </file>
-  <file src="app/WarehouseStorageHistory.php">
-    <InvalidArgument occurrences="1">
-      <code>$this</code>
-    </InvalidArgument>
-    <NoValue occurrences="1">
-      <code>return $originPrice;</code>
-    </NoValue>
-    <RedundantCondition occurrences="1">
-      <code>$originPrice == 0</code>
-    </RedundantCondition>
-  </file>
-  <file src="app/Http/Controllers/HybridPicking/HybridPickingOrderJobsController.php">
-   <TooManyArguments occurrences="1">
-      <code>select</code>
-    </TooManyArguments>
-  </file>
-  <file src="app/Models/FinancialTransaction.php">
-    <ImplicitToStringCast occurrences="1">
-      <code>Builder::from()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
-   <ImplicitToStringCast occurrences="1">
-      <code>Builder::from()</code>
-    </ImplicitToStringCast>
-  </file>
-  <file src="app/Http/Controllers/Admin/FinancialTransactionsController.php">
-    <InvalidArgument occurrences="1">
-      <code>request('perPage', 50)</code>
-    </InvalidArgument>
-  </file>
-  <file src="app/Services/Business/Recharge/RechargeRecordManager.php">
-    <UndefinedClass occurrences="1">
-      <code>\Auth</code>
-    </UndefinedClass>
+  <file src="app/TransferOrderDeliveryBoxShippingAdapter.php">
+    <UndefinedThisPropertyAssignment occurrences="1">
+      <code>$this-&gt;tracking_no</code>
+    </UndefinedThisPropertyAssignment>
   </file>
 </files>
