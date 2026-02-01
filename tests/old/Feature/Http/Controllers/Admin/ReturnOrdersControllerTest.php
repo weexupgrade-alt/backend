@@ -105,6 +105,23 @@ class ReturnOrdersControllerTest extends FeatureTestCase
                 'message' => "Tracking 格式无效，仅支持: 'PAGM' 开头, 'GF' 开头, 'UUS' 开头, '1Z' 开头(18位), '420' 开头(30位), 或长度为 34, 22, 12 的纯数字。",
                 'code' => 422,
             ]);
+
+        // queryOrderId1 缺失 - 验证必填字段
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', []);
+        $response->assertStatus(400)
+            ->assertExactJson([
+                // @codingStandardsIgnoreLine
+                'message' => 'query order id1 字段必须填写',
+                'code' => 400,
+            ]);
+
+        // commit 为空时，返回 queryOrderId1 和空 items
+        $response = $this->adminSignIn()->json('GET', 'admin/return-orders/put-away', ['queryOrderId1' => 'R826932303240001']);
+        $response->assertStatus(200);
+        $resData = json_decode($response->getContent(), true);
+        $this->assertArrayHasKey('queryOrderId1', $resData['data']);
+        $this->assertArrayHasKey('items', $resData['data']);
+        $this->assertEmpty($resData['data']['items']);
     }
 
     /**
