@@ -262,6 +262,7 @@ class HybridPickingController extends Controller
         }
         // 格式化回调数据
         $callBackFormatDatas = [];
+        $finishedWallCell = null; // 已完成的分拣墙格子
         foreach ($tasks as $task) {
             $orderJob = HybridPickingOrderJob::query()
                 ->with('tasks')
@@ -287,6 +288,12 @@ class HybridPickingController extends Controller
 
             if (!$orderJobTask->canPut()) {
                 throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是已拣货，不能完成二次分拣");
+            }
+
+            $task['resort_qty'] = isset($task['resort_qty']) ? $task['resort_qty'] : $task['exec_qty'];
+
+            if ($orderJob->tasks->sum('exec_qty') == ($orderJob->tasks->sum('resort_qty') + $task['resort_qty'])) {
+                $finishedWallCell = $task['resort_wall_cell'] ?? null;
             }
 
             $data = [
@@ -319,6 +326,7 @@ class HybridPickingController extends Controller
                 'TaskLocation' => $orderJobTask->task_location,
                 'TaskQty' => $orderJobTask->task_qty,
                 'ExecQty' => $task['exec_qty'],
+                'ResortQty' => $task['resort_qty'],
                 'ExecUser' => $task['exec_user'] ?? auth()->user()->name,
                 'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
                 'ExecRobot' => null,
@@ -360,7 +368,9 @@ class HybridPickingController extends Controller
             }
         }
 
-        return $this->response();
+        return $this->response(
+            ['finished_wall_cell' => $finishedWallCell]
+        );
     }
 }
 // @codingStandardsIgnoreEnd

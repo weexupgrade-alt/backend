@@ -25,6 +25,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrde
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrderHostShowExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Services\Business\InboundOrder\PutAway\PutAwayService;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\External\WeChatService;
 use App\Services\Global\ImageService;
@@ -914,186 +915,18 @@ trait AdminWarehouseEntriesController
     // 上架接口
     public function doPutAway(Request $request)
     {
-        $id = $request->input('id');
-        $res = null;
+        $requestData = $request->all();
 
+        $id = $request->input('id');
         /** @var InboundOrder $entry */
         $entry = $this->findResourceById($id);
 
-        // 是否为转运，转运头程占据转运专用的箱子储位或卡车储位
         /** @var bool|null $isTransport */
         $isTransport = $entry->is_transport ?? null;
-        /**
-         * 货柜规格，和是否有当前卸柜费的判断和存储移到了清点环节进行
-         */
-        // 验证上架数据
-        Validator::make(
-            $request->all(),
-            $isTransport ? StorageManager::validateTransportShelvesArray() : array_merge(
-                StorageManager::validateShelvesArray(),
-                // 新增关于 stocktake_item_id 的验证，此验证只针对小包头程上架
-                [
-                    'shelves_data.*.stocktake_item_id' => [
-                        'required',
-                        'min:1',
-                        new SnowflakeId(Helper::trans('admin-warehouse-entries.snowflake-id.stocktake-detail')),
-                    ]
-                ]
-            ),
-            array_merge(
-                StorageManager::validateShelvesErrorMessageArray(),
-                ($isTransport ?
-                    [
-                        'shelves_data.*.box_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.transport-box-required'),
-                    ] :
-                    [
-                        'shelves_data.*.stocktake_item_id.required' => Helper::trans('admin-warehouse-entries.do-put-away.stocktake-item-required'),
-                    ])
-            )
-        )->validate();
+        $type = $isTransport ? 'inbound_transport_put_away' : 'inbound_put_away';
 
-        // 上架数据
-        $shelvesData = $request->input('shelves_data', null);
-        if (empty($shelvesData) || !is_array($shelvesData)) {
-            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.data-error'), 400);
-        }
-        // 上架对应清点单id
-        $stockTakeId = $request->input('stocktake_id', null);
-        if (empty($stockTakeId)) {
-            return $this->response([], Helper::trans('admin-warehouse-entries.do-put-away.stocktake-missing'), 400);
-        }
-
-        if (!$entry) {  /** @phpstan-ignore-line */
-            return $this->response([], Helper::trans('admin-warehouse-entries.count-detail.not-found'), 404);
-        }
-
-        // 在这里进行一个判断，
-        // 如果是快递类型的头程上架，那么上架数量，+ 已上架数量，
-        // 是否超过了 箱子预处理的最大数量
-//        if ($entry->entry_type == InboundOrder::TYPE_EXPRESS && !$entry->is_transport) {
-//            // 查看本次上架的箱子，有哪些是已经上架过的，上架过的，不允许在此上架
-//            // 拿取本次上架的所有清点单详情id
-//            $stocktakeItems = collect($shelvesData)->pluck('stocktake_item_id')->unique()->toArray();
-//            // 拿取所有清点详情内的箱子id
-//            $stocktakeItemBoxIds = InboundOrderStocktakeItem::query()
-//                ->whereIn('id', $stocktakeItems)
-//                ->get()
-//                ->flatMap(fn($item) => explode(',', $item->box_id))
-//                ->unique()
-//                ->filter()
-//                ->values()
-//                ->toArray();
-//            $entry->boxes()
-//                ->whereIn('boxId', $stocktakeItemBoxIds)
-//                ->get()
-//                ->each(function (InboundOrderBox $box) {
-//                    if ($box->state == InboundOrderBox::STATE_CHECKED) {
-//                        throw new LogicException('箱子 ' . $box->boxId . ' 已经上架过，不能再次上架');
-//                    }
-//                });
-//            $totalPutCount = $entry->item_real_count;
-//            $needPutCount = collect($shelvesData)->sum('count');
-//            // 预处理数量
-//            $receivedCount = $entry->calGetReceivedCount();
-//            if ($needPutCount + $totalPutCount > $receivedCount) {
-//                throw new LogicException('本次清点需要上架的数量，加上此入库单已经上架的数量，已经超过了已签收箱子内产品的数量');
-//            }
-//        }
-
-        // 是否为卡车批次以及实到的卡板数（每个卡板包含多个箱子，每个卡板对应一个卡车储位）
-        $isTruck = $entry->is_truck ?? null;
-        $arrivedTruckCount = $entry->arrived_truck_count ?? null;
-
-        // 验证上架数据和清点数据是否一致
-        StorageManager::validateStockTakeAndPutAwayDataAgree(
-            $stockTakeId,
-            $shelvesData,
-            $isTransport,
-            $isTruck,
-            $arrivedTruckCount
-        );
-
-        /**
-         * 货柜规格相关的判断与录入放到了清点环节
-         */
-
-        /**
-         * 大宗货物独有逻辑，大宗货物不能上架流通区
-         */
-//        StorageManager::tempBulkEntriesPutAwayNotRack($shelvesData);
-
-        // 执行上架操作之前，锁定准备上架的这批储位
-        $storageManager = new StorageManager();
-        $storageNumberList = $storageManager->getPutAwayContainerAndArea($shelvesData);
-        // 查看 是否有其他管理员正在执行上架操作
-        $storageManager->batchStorageIsLock($storageNumberList, $entry->warehouse_id);
-
-        try {
-            DB::transaction(function () use (
-                &$res,
-                $storageManager,
-                $storageNumberList,
-                $entry,
-                $shelvesData,
-                $stockTakeId,
-                $isTransport
-            ) {
-                // 进行尝试占用的判断，查看这批上架是否符合规范
-                WarehouseStorage::tryHoldJudge($shelvesData, $entry->warehouse_id, $isTransport);
-                // 储位排他锁
-                $storageManager->exclusiveBatchStorageLock(
-                    StorageManager::SOURCE_TYPE_PUTAWAY,
-                    $entry->id,
-                    InboundOrder::class,
-                    \auth()->id(),
-                    $entry->warehouse_id,
-                    $shelvesData,
-                    $isTransport,
-                );
-                $res = $entry->runCharge([$shelvesData, $stockTakeId, $isTransport]);
-
-                // 解除储位锁定
-                $storageManager->batchStorageDeleteLock(
-                    $storageNumberList,
-                    $entry->warehouse_id,
-                    StorageManager::SOURCE_TYPE_PUTAWAY
-                );
-            });
-        } catch (\Throwable $e) {
-            // 解除储位锁定
-            $storageManager->batchStorageDeleteLock(
-                $storageNumberList,
-                $entry->warehouse_id,
-                StorageManager::SOURCE_TYPE_PUTAWAY
-            );
-            // 记录下系统级异常错误信息
-            if ($e instanceof \Exception) {
-                Helper::writeLog(
-                    'warehouse_3_0_error_info',
-                    // @codingStandardsIgnoreLine
-                    json_encode(['小包头程上架异常', $e->getMessage(), $e->getTraceAsString()])
-                );
-            }
-            throw $e;
-        }
-
-        try {
-            $wxUser = WxUser::where('user_id', $entry->user_id)->first();
-            if ($wxUser) {
-                $wechatService = new WeChatService();
-
-                $params = [
-                    // @codingStandardsIgnoreLine
-                    'first' => ['value' => '头程：' . $entry->entryId . '已上架'],
-                    'keyword1' => ['value' => Carbon::now()->toDateTimeString()],
-                    'keyword2' => ['value' => $entry->warehouse->getAddress()],
-                ];
-                $templateId = config('weixin.template.warehousing_notice');
-                $wechatService->sendTpl($templateId, $params, $wxUser->openid);
-            }
-        } catch (\Exception $exception) {
-            Helper::WriteLog('send_error', 'Common:' . $exception->getMessage());
-        }
+        $service = PutAwayService::getService($type, $requestData);
+        $res = $service->handle();
 
         return $this->response($res);
     }

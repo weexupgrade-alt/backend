@@ -350,9 +350,9 @@ class BulkOutboundOrderManagerTest extends UnitTestCase
             ['charge_base' => 0,'currency' => 'USD','shipping_channel' => 'FedEx_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
             ['charge_base' => 12,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => '2025-09-29'],
             ['charge_base' => 65,'currency' => 'USD','shipping_channel' => 'FedEx_GRD_LARGE','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => '2025-09-29'],
-            ['charge_base' => 24,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => ''],
-            ['charge_base' => 130,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => ''],
-            ['charge_base' => 308,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2,'date_time' => ''],
+            ['charge_base' => 24,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 1,'over_weight_count' => 1,'over_large_count' => 0,'date_time' => '2026-01-18'],
+            ['charge_base' => 130,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 0,'over_weight_count' => 0,'over_large_count' => 1,'date_time' => '2026-01-18'],
+            ['charge_base' => 308,'currency' => 'USD','shipping_channel' => 'UPS_GRD','over_long_count' => 2,'over_weight_count' => 2,'over_large_count' => 2,'date_time' => '2026-01-18'],
         ];
 
         foreach ($testList as $item) {
@@ -391,6 +391,7 @@ class BulkOutboundOrderManagerTest extends UnitTestCase
             if($item['charge_base'] == 0){
                 $this->assertNull($busyCharge);
             }else{
+                $this->assertNotNull($busyCharge, "测试数据:" . json_encode($item));
                 $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
             }
             // 还原当前时间
@@ -444,6 +445,7 @@ class BulkOutboundOrderManagerTest extends UnitTestCase
             $order->boxes = array_fill(0, $item['boxes_count'], $box);
             $manager->chargeable = $order;
             $busyCharge = $manager->getBusySeasonCharge();
+            $this->assertNotNull($busyCharge, "测试数据:" . json_encode($item));
             $this->assertEquals($item['charge_base'], $busyCharge->price(), "测试数据:" . json_encode($item));
             // 还原当前时间
             Carbon::setTestNow();

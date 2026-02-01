@@ -35,7 +35,7 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
 
     public function testHandleWhenNotify()
     {
-        Carbon::setTestNow(Carbon::parse('2026-01-25'));
+        Carbon::setTestNow(Carbon::parse('2026-02-25'));
         $command = $this->app->make(TakeEffectLaterCheckCommand::class);
 
         $reflection = new \ReflectionClass($command);
@@ -45,7 +45,7 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $schedules = [
             [
                 "name" => "新版处理费（加元）",
-                "date" => "2026-02-01",
+                "date" => "2026-03-01",
                 "status" => "unconfirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
             ]
         ];
@@ -69,7 +69,7 @@ class TakeEffectLaterCheckCommandTest extends FeatureTestCase
         $schedules = [
             [
                 "name" => "新版处理费（加元）",
-                "date" => "2026-02-01",
+                "date" => "2026-03-01",
                 "status" => "confirmed" // 与业务确认最终生效后，手动改为 confirmed ，则不再发送提醒
             ]
         ];

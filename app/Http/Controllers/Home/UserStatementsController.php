@@ -12,6 +12,7 @@ use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Internal\Notify\Feishu;
+use App\Services\Internal\UserPanel\UserPanelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -68,10 +69,13 @@ class UserStatementsController extends BaseController
                 }
             }
 //            $fileName .= '-statements.csv';
+            /** @var UserPanelService $service */
             $service = app('user_panel');
-            $res = $service->statementsExport($query);
+            // 获取请求用户面板的加工参数，用于异步服务使用
+            $queryUser = ['query' => $query];
+            $service->beforeRequestParamsHandle('POST', $queryUser, "CLIENT", false);
             try {
-                $dataRedis['list'] = $res;
+                $dataRedis['query'] = $queryUser;
                 $makeData = ClientUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     Auth::user(),
