@@ -3234,5 +3234,13 @@
   "return-order.query_stock_take.validation.queryOrderId1-string": "queryOrderId1 must be a string",
   "return-order.query_stock_take.validation.queryOrderId2-string": "queryOrderId2 must be a string",
   "return-order.query_stock_take.validation.commit-string": "commit must be a string",
+  "return_plan.query_stock_take.validation.source_type-required": "Source type is required",
+  "return_plan.query_stock_take.validation.source_type-string": "Source type must be a string",
+  "return_plan.query_stock_take.validation.source_type-in": "Invalid source type",
+  "return_plan.query_stock_take.validation.source_id-required": "Source ID is required",
+  "return_plan.query_stock_take.validation.source_id-numeric": "Source ID must be numeric",
+  "return_plan.query_stock_take.validation.tracking-required": "Tracking number is required",
+  "return_plan.query_stock_take.validation.tracking-string": "Tracking number must be a string",
+  "return_plan.query_stock_take.validation.order_id-string": "Order ID must be a string",
   "the.end.line":  "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

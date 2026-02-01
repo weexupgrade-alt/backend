@@ -1052,5 +1052,42 @@ class StockTakeTest extends FeatureTestCase
         $this->assertEquals($bulkWarehouseStorage->refresh()->commodity_id, $bulkCommodity->id);
         $this->assertEquals($stock->refresh()->status, InboundOrderStocktake::STATUS_FINISHED);
     }
+
+    /**
+     * 测试 getStockTake 接口的参数验证
+     * @test
+     * @group get-stock-take-validation
+     */
+    public function testGetStockTakeValidation()
+    {
+        $url = route('admin.warehouse-storage.get-stock-take');
+
+        // 1. source_type 必填验证
+        $response = $this->adminSignIn()->get($url . '?tracking=123');
+        $response->assertStatus(400);
+        $this->assertStringContainsString('source type', $response->json('message'));
+
+        // 2. source_type 枚举验证
+        $response = $this->adminSignIn()->get($url . '?source_type=invalid_type&source_id=1');
+        $response->assertStatus(400);
+
+        // 3. tracking 方式下查询不存在的数据，返回空数组
+        $response = $this->adminSignIn()->get($url . '?source_type=return_plan&tracking=unexist_tracking');
+        $response->assertOk();
+        $response->assertJson(['data' => []]);
+
+        // 4. source_id 方式下查询不存在的数据，返回空数组
+        $response = $this->adminSignIn()->get($url . '?source_type=entries&source_id=999999');
+        $response->assertOk();
+        $response->assertJson(['data' => []]);
+
+        // 5. source_id 必须是数字
+        $response = $this->adminSignIn()->get($url . '?source_type=entries&source_id=abc');
+        $response->assertStatus(400);
+
+        // 6. order_id 必须是字符串
+        $response = $this->adminSignIn()->get($url . '?source_type=entries&source_id=1&order_id[]=1');
+        $response->assertStatus(400);
+    }
 }
 // @codingStandardsIgnoreEnd

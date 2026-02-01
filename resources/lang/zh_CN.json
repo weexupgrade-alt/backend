@@ -3143,5 +3143,13 @@
   "return-order.query_stock_take.validation.queryOrderId1-string": "queryOrderId1 必须是字符串",
   "return-order.query_stock_take.validation.queryOrderId2-string": "queryOrderId2 必须是字符串",
   "return-order.query_stock_take.validation.commit-string": "commit 必须是字符串",
+  "return_plan.query_stock_take.validation.source_type-required": "来源类型不能为空",
+  "return_plan.query_stock_take.validation.source_type-string": "来源类型必须是字符串",
+  "return_plan.query_stock_take.validation.source_type-in": "来源类型无效",
+  "return_plan.query_stock_take.validation.source_id-required": "来源ID不能为空",
+  "return_plan.query_stock_take.validation.source_id-numeric": "来源ID必须是数字",
+  "return_plan.query_stock_take.validation.tracking-required": "追踪号不能为空",
+  "return_plan.query_stock_take.validation.tracking-string": "追踪号必须是字符串",
+  "return_plan.query_stock_take.validation.order_id-string": "订单ID必须是字符串",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
