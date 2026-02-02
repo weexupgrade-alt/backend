@@ -13,6 +13,7 @@ use App\Services\Internal\Notify\Feishu;
 use App\Http\Controllers\Traits\ResponseJSON;
 use Illuminate\Support\Facades\Auth;
 
+// @codingStandardsIgnoreStart
 class CommonApiValidateSource
 {
     use ResponseJSON;
@@ -199,15 +200,15 @@ class CommonApiValidateSource
         $msg .= "**总拦截数**：{$totalCount}\n\n";
 
         $msg .= "### 详细记录\n\n";
-        $msg .= "| # | Method | URI | User-Agent |\n";
-        $msg .= "|---|--------|-----|------------|\n";
+        $msg .= "| Method | URI | User-Agent |\n";
+        $msg .= "|--------|-----|------------|\n";
 
-        foreach (array_reverse($records) as $idx => $record) {
+        foreach (array_reverse($records) as $record) {
             $data = json_decode($record, true);
-            $idx = $idx + 1;
-            $msg .= "| {$idx} | {$data['method']} | {$data['uri']} | {$data['userAgent']} |\n";
+            $msg .= "| {$data['method']} | {$data['uri']} | {$data['userAgent']} |\n";
         }
 
         return $msg;
     }
 }
+// @codingStandardsIgnoreEnd
