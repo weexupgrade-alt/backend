@@ -3,6 +3,54 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '65c33503-ace4-45c8-8085-9bd45dd0bffd',
+        'title' => [
+            'cn' => '至美通春节放假通知放假通知',
+            'en' => 'Zipto Chinese New Year Holiday Notice Holiday Notice',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户：<br><br>
+
+春节即将来临，至美通全体同仁提前向各位新老客户致以诚挚的祝福和问候。祝您在新的一年里万事如意、幸福安康！<br><br>
+
+2026年春节期间，至美通美国海外仓不放假（当地周末正常休息）！订单正常发货！<br><br>
+
+至美通中国公司将于2026年2月14日至2月23日放假10天，2月24日（周二）正式开始上班，2月28日（周六）调休上班。<br><br>
+
+放假期间：<br>
+至美通深圳、长沙、宁波、上海、郑州等地的仓库暂停收货；<br>
+客服团队周日不上班，其他时间（早上九点到下午五点）白天正常值班、晚班暂停。<br><br>
+
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年02月03日',
+            'en' => 'Dear Zipto Customers,<br><br>
+
+The Chinese New Year is approaching. All colleagues at Zipto would like to extend our sincere wishes and greetings to both new and existing customers in advance. We wish you all the best, happiness, and good health in the coming year!<br><br>
+
+During the 2026 Chinese New Year period, Zipto\'s US overseas warehouses will remain open (closed on local weekends as usual)! Orders will be shipped normally!<br><br>
+
+Zipto\'s China office will be closed for 10 days from February 14 to February 23, 2026. Work will officially resume on Tuesday, February 24, with a make-up workday on Saturday, February 28.<br><br>
+
+During the holiday period:<br>
+Warehouses in Shenzhen, Changsha, Ningbo, Shanghai, Zhengzhou, and other locations will suspend receiving goods;<br>
+The customer service team will be off duty on Sundays. During other times (9:00 AM to 5:00 PM), daytime shifts will operate normally, while night shifts will be suspended.<br><br>
+
+Please make your shipping arrangements in advance according to the holiday schedule.<br>
+If your company has any questions regarding this, please contact your Zipto sales manager.<br>
+We sincerely appreciate your understanding and support!<br><br>
+
+Best regards,<br>
+Zipto Supply Chain<br>
+February 3, 2026',
+        ],
+        'end_at' => '2026-03-01',
+    ],
+    [
         'uuid' => 'a0544ef7-8c00-4171-aa66-50710ae32592',
         'title' => [
             'cn' => '2026至美通报价更新',
