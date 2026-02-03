@@ -22,7 +22,7 @@ RUN chmod +x /var/www/webapp/bin/supervisord_0.6.3_linux_amd64 \
     # && cp -r /tmp/yarn-install/public/* /var/www/webapp/public/ \
     && mv /tmp/yarn-install/node_modules /var/www/webapp/ \
     # && awk '{gsub("/public", "");print}' /tmp/yarn-install/mix-manifest.json > public/mix-manifest.json \
-    && sed -i 's/rights=\"none\" pattern=\"PDF\"/rights=\"read|write\" pattern=\"PDF\"/g' /etc/ImageMagick-6/policy.xml \
+    && sed -i 's/rights=\"none\" pattern=\"PDF\"/rights=\"read|write\" pattern=\"PDF\"/g' /etc/ImageMagick-7/policy.xml \
     && chown -R www-data /var/www/webapp
 RUN chmod a+x /var/www/webapp/wait-for-it.sh
 CMD bash /var/www/webapp/start-up.sh
