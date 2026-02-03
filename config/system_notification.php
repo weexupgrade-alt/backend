@@ -5,8 +5,8 @@ return [
     [
         'uuid' => '65c33503-ace4-45c8-8085-9bd45dd0bffd',
         'title' => [
-            'cn' => '至美通春节放假通知放假通知',
-            'en' => 'Zipto Chinese New Year Holiday Notice Holiday Notice',
+            'cn' => '至美通春节放假通知',
+            'en' => 'Zipto Chinese New Year Holiday Notice',
         ],
         'content' => [
             'cn' => '尊敬的至美通客户：<br><br>
