@@ -1111,11 +1111,6 @@ parameters:
 			path: app/OutboundOrderPickingBatch.php
 
 		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
-			count: 1
-			path: app/Providers/AppServiceProvider.php
-
-		-
 			message: "#^PHPDoc type array of property App\\\\Providers\\\\AuthServiceProvider\\:\\:\\$policies is not covariant with PHPDoc type array\\<class\\-string, class\\-string\\> of overridden property Illuminate\\\\Foundation\\\\Support\\\\Providers\\\\AuthServiceProvider\\:\\:\\$policies\\.$#"
 			count: 1
 			path: app/Providers/AuthServiceProvider.php
@@ -1419,11 +1414,6 @@ parameters:
 			message: "#^Variable \\$r might not be defined\\.$#"
 			count: 1
 			path: app/Services/External/Sales/WalmartService.php
-
-		-
-			message: "#^Access to an undefined property App\\\\Services\\\\Global\\\\SingletonPool\\\\SingletonPoolService\\:\\:\\$isConstructedAsSingleton\\.$#"
-			count: 1
-			path: app/Services/Global/SingletonPool/SingletonPoolAbstract.php
 
 		-
 			message: "#^Call to method addError\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"

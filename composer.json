@@ -95,10 +95,12 @@
             "php artisan key:generate"
         ],
         "post-install-cmd": [
-            "Illuminate\\Foundation\\ComposerScripts::postInstall"
+            "Illuminate\\Foundation\\ComposerScripts::postInstall",
+            "php -r \"\\$file = 'vendor/laravel/horizon/src/Listeners/StoreJob.php'; if (file_exists(\\$file)) { \\$content = file_get_contents(\\$file); \\$old = 'public function handle(JobPending \\$event)'; \\$new = 'public function handle(JobPending|\\Laravel\\Horizon\\Events\\JobPushed \\$event)'; \\$content = str_replace(\\$old, \\$new, \\$content); file_put_contents(\\$file, \\$content); echo 'Horizon StoreJob 类型修复完成\\n'; } else { echo 'Horizon StoreJob 文件不存在，无法修复\\n'; }\""
         ],
         "post-update-cmd": [
-            "Illuminate\\Foundation\\ComposerScripts::postUpdate"
+            "Illuminate\\Foundation\\ComposerScripts::postUpdate",
+            "php -r \"\\$file = 'vendor/laravel/horizon/src/Listeners/StoreJob.php'; if (file_exists(\\$file)) { \\$content = file_get_contents(\\$file); \\$old = 'public function handle(JobPending \\$event)'; \\$new = 'public function handle(JobPending|\\Laravel\\Horizon\\Events\\JobPushed \\$event)'; \\$content = str_replace(\\$old, \\$new, \\$content); file_put_contents(\\$file, \\$content); echo 'Horizon StoreJob 类型修复完成\\n'; } else { echo 'Horizon StoreJob 文件不存在，无法修复\\n'; }\""
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
