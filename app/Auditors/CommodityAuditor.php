@@ -8,6 +8,7 @@ use OwenIt\Auditing\Auditor;
 use OwenIt\Auditing\Contracts\Audit;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Contracts\AuditDriver;
+use OwenIt\Auditing\Contracts\Resolver;
 use OwenIt\Auditing\Resolvers\IpAddressResolver;
 use OwenIt\Auditing\Resolvers\UserAgentResolver;
 use OwenIt\Auditing\Contracts\UserResolver;
@@ -91,7 +92,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
      */
     protected function resolveUser()
     {
-        $userResolver = Config::get('audit.resolver.user');
+        $userResolver = Config::get('audit.user.resolver');
 
         if (is_subclass_of($userResolver, UserResolver::class)) {
             return call_user_func([$userResolver, 'resolve']);
@@ -109,9 +110,9 @@ class CommodityAuditor extends Auditor implements AuditDriver
      */
     protected function resolveUrl(): string
     {
-        $urlResolver = Config::get('audit.resolver.url');
+        $urlResolver = Config::get('audit.resolvers.url');
 
-        if (is_subclass_of($urlResolver, UrlResolver::class)) {
+        if (is_subclass_of($urlResolver, Resolver::class)) {
             return call_user_func([$urlResolver, 'resolve']);
         }
 
@@ -127,7 +128,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
      */
     protected function resolveIpAddress(): string
     {
-        $ipAddressResolver = Config::get('audit.resolver.ip_address');
+        $ipAddressResolver = Config::get('audit.resolvers.ip_address');
 
         if (is_subclass_of($ipAddressResolver, IpAddressResolver::class)) {
             return call_user_func([$ipAddressResolver, 'resolve']);
@@ -145,7 +146,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
      */
     protected function resolveUserAgent()
     {
-        $userAgentResolver = Config::get('audit.resolver.user_agent');
+        $userAgentResolver = Config::get('audit.resolvers.user_agent');
 
         if (is_subclass_of($userAgentResolver, UserAgentResolver::class)) {
             return call_user_func([$userAgentResolver, 'resolve']);
