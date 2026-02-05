@@ -759,14 +759,7 @@ class HybridPickingOrderJob extends Model implements Auditable
 
                                     // 不是 TOTEFULL 标记失败
                                     if (HybridPickingOrderJobTask::EXCEPTION_CODE_TOTEFULL != $task['ExceptionCode']) {
-                                        // 标准拣货作业，且已拣数量大于0 时不标记任务失败
-                                        if (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method && 0 != $hybridPickingOrderJobTask->exec_qty) {
-                                            // 标准拣货作业，且已拣数量大于0 时不标记任务失败
-                                            $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_PICKCOMPLETED;
-                                        } else {
-                                            // 其他异常标记失败「single 拣货作业或标准拣货作业已拣数量为0」
                                             $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
-                                        }
                                     }
 
                                     // SHORT DAMAGED 标记对应的出库单拣货失败
@@ -860,10 +853,10 @@ class HybridPickingOrderJob extends Model implements Auditable
                                 $orderJob->save();
                             } elseif (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method) {
                                 // 标准作业「STANDARD」
-                                // 1. 有进行中、PICKCOMPLETED 任务时-不标记作业失败
-                                // 2. 没有进行中、PICKCOMPLETED 任务时-标记作业失败
+                                // 1. 有进行中 任务时-不标记作业失败
+                                // 2. 没有进行中 任务时-标记作业失败，不进入二次分拣
                                 if (0 == $orderJob->tasks()
-                                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
+                                    ->whereIn('state', [HybridPickingOrderJobTask::STATE_PROCESSING])
                                     ->count()
                                 ) {
                                     // 没有进行中、PICKCOMPLETED 任务时-标记作业失败
