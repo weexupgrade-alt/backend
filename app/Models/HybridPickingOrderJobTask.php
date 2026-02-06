@@ -290,7 +290,11 @@ class HybridPickingOrderJobTask extends Model implements Auditable
      */
     public static function orderOutbound(int $orderId)
     {
-        $tasks = self::where('orderable_id', $orderId)->where('state', self::STATE_SCANNED)->get();
+        // 查询已分拣和已扫描的任务
+        $tasks = self::where('orderable_id', $orderId)->whereIn('state', [
+            self::STATE_SCANNED,
+            self::STATE_SORTED
+        ])->get();
         foreach ($tasks as $task) {
             $task->state = self::STATE_OUTBOUND;
             $task->save();
