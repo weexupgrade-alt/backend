@@ -169,7 +169,7 @@ class AutoOutboundEveryday extends Command
 
         foreach ($rawData as $index => $row) {
             $rowNumber = (int)$index + 2; // +2 因为数组从0开始，且去掉了表头
-            $this->line("正在校验第{$rowNumber}行数据");
+            // $this->line("正在校验第{$rowNumber}行数据");
 
             // 校验基本信息
             if (!$this->validateBasicInfo($row, (int)$rowNumber)) {
@@ -206,7 +206,7 @@ class AutoOutboundEveryday extends Command
         }
 
         // 1. 下载和解析Excel文件
-        $this->info('正在下载并解析Excel文件...');
+        // $this->info('正在下载并解析Excel文件...');
         try {
             if (is_string($file)) {
                 Storage::put("auto_outbound_order.xlsx", file_get_contents($file));
@@ -241,7 +241,7 @@ class AutoOutboundEveryday extends Command
         $this->info("共读取到 " . count($rawData) . " 条数据");
 
         // 3. 数据校验
-        $this->info('正在进行数据校验...');
+        $this->info('开始数据校验...');
         if (!$this->validateRawData($rawData)) {
             $this->error('数据校验失败');
             Storage::delete("auto_outbound_order.xlsx");
