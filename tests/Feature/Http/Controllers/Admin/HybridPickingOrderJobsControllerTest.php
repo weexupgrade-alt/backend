@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobPicking;
 use App\Models\HybridPickingOrderJobTask;
@@ -147,8 +148,15 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $admin1 = factory(AdminUser::class)->create();
         $admin2 = factory(AdminUser::class)->create();
 
+        // 根据商品旧条码查询
+        $oldBarcode = 'IMOLDBACODE,IMALSOOLDBARCODE';
+        factory(Commodity::class)->create([
+            'barCode' => $task->item_upc,
+            'platformBarCodes' => $oldBarcode,
+        ]);
+
         $this->adminSignIn($admin1)->get(
-            route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
+            route("admin.hybrid-picking.scan-order", ['query' => 'IMALSOOLDBARCODE']),
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => false]);
@@ -1050,6 +1058,33 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
             'tote_sn' => $tote->tote_sn,
             'barcode' => $task->item_upc,
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($task->id, data_get($response->json(), 'data.task.id'));
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+
+        // 根据商品旧条码查询
+        $oldBarcode = 'IMOLDBACODE,IMALSOOLDBARCODE';
+        factory(Commodity::class)->create([
+            'barCode' => $task->item_upc,
+            'platformBarCodes' => $oldBarcode,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => 'IMOLDBACODE',
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($task->id, data_get($response->json(), 'data.task.id'));
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => 'IMALSOOLDBARCODE',
             'warehouse_id' => $tote->warehouse_id,
         ]);
 

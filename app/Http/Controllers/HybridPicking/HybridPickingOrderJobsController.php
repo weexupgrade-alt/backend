@@ -76,9 +76,11 @@ class HybridPickingOrderJobsController extends Controller
             $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
+                // 获取商品当前条码
+                $barcodeOrSku = Commodity::getCommodityCurrentBarcode($barcodeOrSku);
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
                     $subQuery->where('item_no', $barcodeOrSku)
-                        ->orWhere('item_upc', $barcodeOrSku);
+                        ->orWhere('item_upc', $barcodeOrSku); // 需要兼容旧条码搜索
                 });
             }
         });
@@ -155,9 +157,11 @@ class HybridPickingOrderJobsController extends Controller
                     return $sub->where('resort_wall_cell', $query);
                 });
             } else {
+                // 获取商品当前条码
+                $query = Commodity::getCommodityCurrentBarcode($query);
                 $taskQuery = $taskQuery->whereHas('job', function ($sub) {
                     return $sub->where('single_unit', true);
-                })->where('item_upc', $query);
+                })->where('item_upc', $query); // 需要兼容旧条码搜索
             }
             $taskCount = $taskQuery->count();
             if ($taskCount == 0) {
@@ -655,6 +659,9 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入产品条码");
         }
 
+        // 获取商品当前条码
+        $barcode = Commodity::getCommodityCurrentBarcode($barcode);
+
         $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
         ->where('current_tote_id', $tote->id)
         ->first();
@@ -676,7 +683,7 @@ class HybridPickingOrderJobsController extends Controller
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
-            ->where('task.item_upc', $barcode)
+            ->where('task.item_upc', $barcode) // 需要兼容旧条码搜索
             ->orderByDesc('task.exec_qty');
 
         $task = $tasksQuery->first();
