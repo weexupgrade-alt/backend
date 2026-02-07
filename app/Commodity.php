@@ -1374,10 +1374,15 @@ class Commodity extends AppModel implements PrintAble, Auditable
     {
         $currentBarcode = $barcode;
 
+        // 如果条码为空，直接返回
+        if (empty($barcode)) {
+            return $currentBarcode;
+        }
+
         $commodity = Commodity::query()
             ->where(function (Builder $query) use ($barcode) {
                 $query->where('barCode', $barcode)
-                    ->orWhere('platformBarCodes', 'like', "%{$barcode}%");
+                    ->orWhereRaw('? = ANY(string_to_array("platformBarCodes", \',\'))', [$barcode]);
             })
             ->first();
 
