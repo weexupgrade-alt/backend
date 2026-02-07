@@ -99,6 +99,10 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     public function testTaskWhenValidQueryParameters()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
+        $commodity = $task->commodity;
+        $commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $commodity->save();
+
         $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc', 'withTrashed', 'batchId'];
         foreach ($query_list as $key) {
             $queryData = [
@@ -124,9 +128,14 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 测试时间查询
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
-        $this->adminSignIn()->get(
+
+        $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.order-job-tasks", ['created_at' => $dateStart . ' - ' . $dateEnd]),
-        )->assertStatus(200)
+        );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => $commodity->platformBarCodes,
+        ])->assertStatus(200)
         ->assertSee($task->id);
     }
 
@@ -885,16 +894,20 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
-        factory(HybridPickingOrderJobTask::class)->create([
+        $task = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
         ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
 
         $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-tote'), [
             'tote_sn' => $tote->tote_sn,
             'warehouse_id' => $tote->warehouse_id,
         ]);
 
+        $response->assertJsonFragment(['old_barcodes' => 'IMOLDBARCODE,IMALSOOLDBARCODE']);
         $response->assertStatus(200);
         $this->assertEquals($job->id, data_get($response->json(), 'data.tasks.0.job_id'));
     }
@@ -943,10 +956,13 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'state' => HybridPickingOrderJob::STATE_PROCESSING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
-        factory(HybridPickingOrderJobTask::class)->create([
+        $task = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
         ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
 
         $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-wall'), [
             'tote_sn' => $tote->tote_sn,
@@ -954,6 +970,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'warehouse_id' => $wall->warehouse_id,
         ]);
 
+        $response->assertJsonFragment(['old_barcodes' => 'IMOLDBARCODE,IMALSOOLDBARCODE']);
         $response->assertStatus(200);
         $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
         $response->assertJsonPath('data.alreadyBindWall', false);

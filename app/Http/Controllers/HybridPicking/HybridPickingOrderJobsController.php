@@ -104,6 +104,7 @@ class HybridPickingOrderJobsController extends Controller
 
         $query = $this->chainQueryWithRequest(
             HybridPickingOrderJobTask::query()
+                ->with('commodity')
                 ->when($withTrashed, function (Builder $query) {
                     $query->withTrashed();
                 })
@@ -463,11 +464,13 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell','task.resort_qty']
+                ['task.id', 'task.commodity_id', 'task.item_upc', 'commodity.platformBarCodes as old_barcodes', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell','task.resort_qty']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
@@ -555,11 +558,13 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
+                ['task.id', 'task.commodity_id', 'task.item_upc', 'commodity.platformBarCodes as old_barcodes', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Helper;
 use App\OutboundOrder;
 use App\Traits\HasSnowflakePrimary;
@@ -164,6 +165,7 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     ];
     protected $appends = [
         'scan_user_name', // 显示扫描管理员名字
+        'old_barcodes', // 旧条码
     ];
 
     public static function boot()
@@ -233,6 +235,15 @@ class HybridPickingOrderJobTask extends Model implements Auditable
     }
 
     /**
+     * 关联产品
+     * @return mixed
+     */
+    public function commodity()
+    {
+        return $this->belongsTo(Commodity::class, 'commodity_id')->withTrashed();
+    }
+
+    /**
      * 获取扫描管理员姓名
      */
     public function getScanUserNameAttribute()
@@ -245,6 +256,14 @@ class HybridPickingOrderJobTask extends Model implements Auditable
             }
         }
         return $userName;
+    }
+
+    /**
+     * 产品旧条码
+     */
+    public function getOldBarcodesAttribute()
+    {
+        return $this->commodity->platformBarCodes ?? '';
     }
 
     /**
