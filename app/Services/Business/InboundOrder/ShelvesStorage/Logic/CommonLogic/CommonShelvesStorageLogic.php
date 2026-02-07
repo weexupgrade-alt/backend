@@ -37,6 +37,7 @@ class CommonShelvesStorageLogic
 
         // 是否超大储位推荐
         $isLarge = $data['isLarge'] ?? false;
+        $isLarge = filter_var($isLarge, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
         // 针对传递的数据判断是否可以推荐储位
         if (empty($stockTakeId)) {

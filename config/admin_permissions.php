@@ -325,6 +325,22 @@ return [
                 ],
             ],
             [
+                'key' => 'warehouse-entries-recommend-large-volume',
+                'name' => '获取超大体积货物推荐储位',
+                'name_en' => 'Recommend storage locations for oversized cargo items',
+                'values' => [
+                    'admin.warehouse-entries.shelves-storage-large-volume'
+                ],
+            ],
+            [
+                'key' => 'upload-file-complete-stock-take',
+                'name' => '通过上传文件进行上架前清点',
+                'name_en' => 'Carry out the pre-listing inventory by uploading files',
+                'values' => [
+                    'admin.warehouse-entries.upload-file-complete-stock-take'
+                ],
+            ],
+            [
                 'key' => 'warehouse-storage-container',
                 'name' => '获取储位信息',
                 'name_en' => 'Get Storage Information',

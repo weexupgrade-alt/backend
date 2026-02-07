@@ -317,6 +317,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
         'warehouse-entries/upload-file-complete-stock-take',
         'WarehouseEntriesController@uploadFileCompleteStockTake'
     )->name('admin.warehouse-entries.upload-file-complete-stock-take');
+
     //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');

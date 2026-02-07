@@ -386,7 +386,20 @@ class ShelvesManager
         $layer = null;
 
         // 在这里整理一下已占有储位的信息，拿取到最近一次上架的储位信息。
-        $storageInfo = collect($this->commodityStorageInfo['storageInfo']);
+        $allStorageInfo = collect($this->commodityStorageInfo['storageInfo']);
+
+        if ($this->isLargeVolume) {
+            // 大储位上架：只保留 container_id >= 1000000 的储位
+            $storageInfo = $allStorageInfo->filter(function ($item) {
+                return intval($item->container_id) >= 1000000;
+            });
+        } else {
+            // 小储位上架：只保留 container_id < 1000000 的储位
+            $storageInfo = $allStorageInfo->filter(function ($item) {
+                return intval($item->container_id) < 1000000;
+            });
+        }
+
         // 首先拿取现有储位id
         $nowContainerId = $storageInfo->pluck('container_id')->unique()->toArray();
         // 找到最近上架的储位
@@ -403,7 +416,7 @@ class ShelvesManager
         }
 
         /** @var WarehouseStorage $container */
-        foreach ($this->commodityStorageInfo['storageInfo'] as $container) {
+        foreach ($storageInfo as $container) {
             // 如果已占用多个储位，那么流通区跳过, 否则的话，说明只占用了一个储位，那么不管占用的这个是流通区还是密集区都要考虑存放
             if (count($this->commodityStorageInfo['storageInfo']) > 1) {
                 if ($container->storage_area == Warehouse::AREA_RACK) {
