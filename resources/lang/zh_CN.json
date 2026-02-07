@@ -3022,7 +3022,7 @@
   "financial-transactions.statement.refund-exceed": "提交失败，:statementId 历史累计返款金额超出当前计划返款金额 :diff :currency",
   "financial-transactions.statement.refund-neq-amount": "提交失败，流水返款金额总和与返款总额不匹配",
   "financial-transactions.charged-at-after-today": "提交失败，失效日期必须晚于今天",
-  "financial-transactions.only-creator-can-revert" : "只允许创建者撤回自己的操作记录为草稿",
+  "financial-transactions.only-creator-can-revert": "只允许创建者撤回自己的操作记录为草稿",
   "financial-transactions.inbound-order.wrong-state": "头程号 :entryId 的状态不是运输中，已预约，清点中和已上架",
   "backend-task.financial-transaction-special-refund-excel-reader.name": "批量特殊返款导入",
   "backend-task.financial-transaction-statement-refund-excel-reader.name": "批量流水返款导入",
@@ -3139,5 +3139,6 @@
   "sf.platform-order-cannot-delete-here": "该订单已发送至第三方合作平台，无法操作。",
   "outbound-orders.duplicate.warehouse-mismatch": "原订单仓库与当前默认仓库不一致，不支持重发",
   "warehouse-entries.store.too-many-boxes": "箱子以及箱子物品数量过多，请使用批量创建功能来进行创建或修改。",
+  "outbound-orders.print-pick-list.no-backlog-found": "订单尚未生成下架方案，不能打印拣货单",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }
