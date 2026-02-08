@@ -10,12 +10,15 @@ use App\Http\Requests\Admin\WarehouseEntries\BindBoxTrackingRequest;
 use App\Http\Requests\Admin\WarehouseEntries\PreprocessInboundBoxRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ReceivedBoxesRequest;
 use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageInfoRequest;
+use App\Http\Requests\Admin\WarehouseEntries\ShelvesStorageLargeVolumeInfoRequest;
 use App\Http\Requests\Admin\WarehouseEntries\SpreadBatchDeleteRequest;
+use App\Http\Requests\Admin\WarehouseEntries\UploadFileCompleteStockTakeRequest;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\MessageHelper;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
 use App\Services\Business\InboundOrder\ShelvesStorage\ShelvesStorageService;
+use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\JsonResponse;
 
@@ -47,6 +50,35 @@ class WarehouseEntriesController extends BaseController
         $service = ShelvesStorageService::getService('mix', $requestData);
         $data = $service->handle();
         return $this->response(compact('data'));
+    }
+
+    /**
+     * 获取超大体积上架单储位推荐信息
+     * 这是个简易版的推荐储位上架，仅针对超大体积商品，可以去掉多余的通用逻辑
+     * @param ShelvesStorageLargeVolumeInfoRequest $request
+     * @return JsonResponse
+     * @throws LogicException
+     */
+    public function shelvesStorageLargeVolumeInfo(ShelvesStorageLargeVolumeInfoRequest $request)
+    {
+        $requestData = $request->all();
+        $service = ShelvesStorageService::getService('large_volume', $requestData);
+        $data = $service->handle();
+
+        return $this->response(compact('data'));
+    }
+
+    /**
+     * 上传文件自动完成头程单清点
+     */
+    public function uploadFileCompleteStockTake(UploadFileCompleteStockTakeRequest $request)
+    {
+        $requestData = $request->all();
+
+        $service = StockTakeService::getService('inbound_upload_file_stock_take', $requestData);
+        $entryId = $service->handle();
+
+        return $this->response($entryId);
     }
 
     /**

@@ -18,23 +18,15 @@ class BulkWarehouseEntriesTransportStockTakeManager extends StockTakeManager
     /** @var InboundOrder $entry  */
     public $entry = null;
 
-    /** 是否卡车属性 */
-    public $isTruck;
-
-    public $arrivedTruckCount;
-
     public function validateData(): void
     {
         parent::validateData();
 
         // 只有第一次可以修改 是否卡车属性
-        $this->isTruck = request('is_truck', null);
         $existStockTake = InboundOrderStocktake::query()->where('source_id', $this->sourceId)->exists();
         if ($this->isTruck !== null && $existStockTake && $this->getEntry()->is_truck != $this->isTruck) {
             throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.cannot-modify-truck-attribute'));
         }
-
-        $this->arrivedTruckCount = request('arrivedTruckCount', null);
 
         if (!$this->containerStandard && $this->getEntry()->entry_type == InboundOrder::TYPE_FULL) {
             throw new LogicException(Helper::trans('bulk-warehouse-entries-transport.validate-data.container-standard-required'));

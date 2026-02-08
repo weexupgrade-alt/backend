@@ -439,7 +439,8 @@ class StorageManager
         $userId,
         array $withoutGlobalScopes = [],
         bool $containerIsNullException = true,
-        $layer = null
+        $layer = null,
+        $isLargeVolume = false
     ) {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -466,8 +467,14 @@ class StorageManager
         $query->when($layer, function ($query) use ($layer) {
             return $query->where('layer', $layer);
         });
+        // 如果需要超大储位的时候，从100w以上储位拿取
+        if ($isLargeVolume) {
+            $query->whereRaw('container_id::int >= 1000000');
+        } else {
+            $query->whereRaw('container_id::int < 1000000');
+        }
         if ($warehouseArea == Warehouse::AREA_STACK) {
-            $query = $this->setStackContainerArea($userId, $warehouseId, $query);
+            $query = $this->setStackContainerArea($userId, $warehouseId, $query, $isLargeVolume);
         }
         $container = $query
             ->orderByRaw("CAST(container_id AS BIGINT) ASC")
@@ -481,7 +488,9 @@ class StorageManager
                     $excludeIds,
                     $userId,
                     $withoutGlobalScopes,
-                    $containerIsNullException
+                    $containerIsNullException,
+                    null,
+                    $isLargeVolume
                 );
             }
             if (is_null($container)) {
@@ -499,10 +508,14 @@ class StorageManager
      * 如果用户有配置了密集区储位，那么从这个区域读取
      * 如果用户没有配置密集区储位，那么则从未被指定给特定用户的储位中读取
      */
-    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query)
+    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query, $isLargeVolume)
     {
         $allUserConfig = config('stack_storage');
         if (!$allUserConfig['open']) { //如果未启用，直接返回
+            return $query;
+        }
+        // 如果是超大储位推荐的话，那么无视这些密集区配置，直接按照超大储位的查询逻辑来查储位
+        if ($isLargeVolume) {
             return $query;
         }
         // 存在配置

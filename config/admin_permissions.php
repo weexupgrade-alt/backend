@@ -639,6 +639,15 @@ return [
                     ],
                 ],
             ],
+            [
+                'key' => 'admin-warehouse-entries-shelves-storage-large-volume',
+                'name' => '超大产品上架超大储位',
+                'name_en' => 'Large-sized products are placed in large storage areas.',
+                'values' => [
+                    'admin.warehouse-entries.shelves-storage-large-volume',
+                    'admin.warehouse-entries.upload-file-complete-stock-take',
+                ],
+            ],
         ],
     ],
     [

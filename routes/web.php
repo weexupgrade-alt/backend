@@ -303,7 +303,21 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
      * 储位3.0新增接口
      */
     // 获取推荐储位
-    Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
+    Route::get(
+        'warehouse-entries/recommend',
+        'WarehouseEntriesController@shelvesStorageInfo'
+    )->name('admin.warehouse-entries.recommend');
+    // 获取超大体积产品的推荐储位
+    Route::get(
+        'warehouse-entries/recommend-large-volume',
+        'WarehouseEntriesController@shelvesStorageLargeVolumeInfo'
+    )->name('admin.warehouse-entries.shelves-storage-large-volume');
+    // 通过文件自动完成清点
+    Route::post(
+        'warehouse-entries/upload-file-complete-stock-take',
+        'WarehouseEntriesController@uploadFileCompleteStockTake'
+    )->name('admin.warehouse-entries.upload-file-complete-stock-take');
+
     //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');

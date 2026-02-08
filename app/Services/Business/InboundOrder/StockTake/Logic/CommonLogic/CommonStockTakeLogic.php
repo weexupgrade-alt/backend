@@ -36,6 +36,7 @@ class CommonStockTakeLogic
         $params = [
             'is_truck' => $data['is_truck'] ?? null,
             'is_inbound_first' => $data['is_inbound_first'] ?? null,
+            'arrivedTruckCount' => $data['arrivedTruckCount'] ?? null,
         ];
 
         try {
