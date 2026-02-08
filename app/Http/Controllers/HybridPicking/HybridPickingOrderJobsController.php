@@ -4,7 +4,6 @@ namespace App\Http\Controllers\HybridPicking;
 
 use App\AdminUser;
 use App\Commodity;
-use App\Console\Commands\Sys\Hybrid\HybridOrderJobCheck;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Controller;
@@ -45,9 +44,12 @@ class HybridPickingOrderJobsController extends Controller
     public function index(HybridPickingOrderJobsRequest $request)
     {
         $searchList = [
-            'equals' => ['id', 'state', 'job_method', 'warehouse_id', 'admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
+            'equals' => ['id', 'state', 'job_method', 'admin_id', 'robot_id', 'robot_sn', 'tote_id', 'tote_sn', 'batch_id', 'bin_id', 'label_sn'],
             'between' => ['job_date'],
         ];
+
+        /** @psalm-suppress UndefinedMagicMethod */
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
 
         // tasks 查询条件
         $orderId = $request->input('orderId');
@@ -70,7 +72,7 @@ class HybridPickingOrderJobsController extends Controller
                 ->orderByDesc('created_at'),
             $request,
             $searchList
-        );
+        )->where('warehouse_id', $warehouseId);
 
         $query = $query->whereHas('tasks', function ($query) use ($orderId, $barcodeOrSku) {
             $query->withTrashed();
