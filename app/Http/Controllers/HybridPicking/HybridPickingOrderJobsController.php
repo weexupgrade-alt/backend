@@ -78,9 +78,11 @@ class HybridPickingOrderJobsController extends Controller
             $query->withTrashed();
             $orderId && $query->where('order_sn', $orderId);
             if ($barcodeOrSku) {
+                // 获取商品当前条码
+                $barcodeOrSku = Commodity::getCommodityCurrentBarcode($barcodeOrSku);
                 $query->where(function ($subQuery) use ($barcodeOrSku) {
                     $subQuery->where('item_no', $barcodeOrSku)
-                        ->orWhere('item_upc', $barcodeOrSku);
+                        ->orWhere('item_upc', $barcodeOrSku); // 需要兼容旧条码搜索
                 });
             }
         });
@@ -104,6 +106,7 @@ class HybridPickingOrderJobsController extends Controller
 
         $query = $this->chainQueryWithRequest(
             HybridPickingOrderJobTask::query()
+                ->with('commodity')
                 ->when($withTrashed, function (Builder $query) {
                     $query->withTrashed();
                 })
@@ -159,9 +162,11 @@ class HybridPickingOrderJobsController extends Controller
                     return $sub->where('resort_wall_cell', $query);
                 });
             } else {
+                // 获取商品当前条码
+                $query = Commodity::getCommodityCurrentBarcode($query);
                 $taskQuery = $taskQuery->whereHas('job', function ($sub) {
                     return $sub->where('single_unit', true);
-                })->where('item_upc', $query);
+                })->where('item_upc', $query); // 需要兼容旧条码搜索
             }
             $taskCount = $taskQuery->count();
             if ($taskCount == 0) {
@@ -307,16 +312,20 @@ class HybridPickingOrderJobsController extends Controller
         // 二次分拣任务情况统计
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
+
         $data = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
                 'task.item_upc',
+                'commodity.platformBarCodes as old_barcodes',
                 DB::raw('SUM(task.exec_qty) as total')
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
-            ->groupBy('task.item_upc')
+            ->groupBy('task.item_upc', 'commodity.platformBarCodes')
             ->orderByDesc('total')
             ->paginate($perPage);
         return $this->response($data);
@@ -336,11 +345,13 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $baseQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
+                ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
@@ -412,10 +423,12 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
+                ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
@@ -463,11 +476,13 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell','task.resort_qty']
+                ['task.id', 'task.commodity_id', 'task.item_upc', 'commodity.platformBarCodes as old_barcodes', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell','task.resort_qty']
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
@@ -556,6 +571,7 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $incompleteTasks = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
@@ -576,8 +592,9 @@ class HybridPickingOrderJobsController extends Controller
 
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
+                ['task.id', 'task.commodity_id', 'task.item_upc', 'commodity.platformBarCodes as old_barcodes', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
@@ -678,6 +695,9 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入产品条码");
         }
 
+        // 获取商品当前条码
+        $barcode = Commodity::getCommodityCurrentBarcode($barcode);
+
         $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
         ->where('current_tote_id', $tote->id)
         ->first();
@@ -689,18 +709,20 @@ class HybridPickingOrderJobsController extends Controller
 
         $orderJobTableName = (new HybridPickingOrderJob())->getTable();
         $orderJobTaskTableName = (new HybridPickingOrderJobTask())->getTable();
+        $commodityTableName = (new Commodity())->getTable();
 
         $tasksQuery = DB::table($orderJobTaskTableName . ' as task')
             ->join($orderJobTableName . ' as job', 'task.job_id', '=', 'job.id')
+            ->join($commodityTableName . ' as commodity', 'task.commodity_id', '=', 'commodity.id')
             ->select(
-                ['task.id', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
+                ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.tote_sn','job.resort_wall_cell']
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
             ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
-            ->where('task.item_upc', $barcode)
+            ->where('task.item_upc', $barcode) // 需要兼容旧条码搜索
             ->orderByDesc('task.exec_qty');
 
         $task = $tasksQuery->first();
