@@ -2875,6 +2875,7 @@
   "backend-task.admin-commodity-discard-finish.name": "Host batch complete one-piece drop shipping discard order",
   "backend-task.return-order-excel-writer.name": "Host return order export",
   "backend-task.charge-order-excel-writer.name": "Host charge order export",
+  "backend-task.images_to_pdf.name": "Images to PDF conversion",
   "backend-task.outbound-orders-excel-writer.name": "Host outbound order export",
   "backend-task.warehouse-commodities-excel-writer.name": "Host inventory query export",
   "backend-task.inbound-order-excel-writer.name": "Host forecast inbound list export",

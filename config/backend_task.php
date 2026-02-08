@@ -49,6 +49,7 @@ use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\Business\BackendTask\BTaskAdminImagesToPdf;
 use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
@@ -438,6 +439,12 @@ return [
                 return Helper::trans('backend-task.charge-order-excel-writer.name');
             },
         ],
+        BTaskAdminImagesToPdf::TYPE => [
+            'class' => BTaskAdminImagesToPdf::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.images_to_pdf.name');
+            },
+        ]
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [

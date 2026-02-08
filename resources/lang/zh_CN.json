@@ -2776,6 +2776,7 @@
   "backend-task.admin-commodity-discard-finish.name": "host 批量完成一件代发弃置单",
   "backend-task.return-order-excel-writer.name": "host 退件订单导出",
   "backend-task.charge-order-excel-writer.name": "host 充值记录导出",
+  "backend-task.images_to_pdf.name": "图片转PDF",
   "backend-task.outbound-orders-excel-writer.name": "host 出库订单导出",
   "backend-task.warehouse-commodities-excel-writer.name": "host 库存查询导出",
   "backend-task.inbound-order-excel-writer.name": "host 预报入库清单导出",
