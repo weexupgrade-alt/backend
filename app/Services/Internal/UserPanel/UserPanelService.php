@@ -178,18 +178,22 @@ class UserPanelService
     /**
      * 将数据中的空数组转换为 hash
      */
-    public static function convertDataConfigArrayToHash($data)
+    public static function convertDataConfigArrayToHash($data, $skip = [])
     {
         if (isset($data['data']) && empty($data['data'])) {
             return $data;
         }
         if (is_array($data)) {
             if (empty($data)) {
-                return new \stdClass();
+                return (object)[];
             }
             $result = [];
             foreach ($data as $key => $value) {
-                $result[$key] = self::convertDataConfigArrayToHash($value);
+                if (in_array($key, $skip)) {
+                    $result[$key] = $value;
+                } else {
+                    $result[$key] = self::convertDataConfigArrayToHash($value, $skip);
+                }
             }
             return $result;
         }
@@ -824,7 +828,7 @@ class UserPanelService
         $data = $this->requestAuthentic("ChargePackages", "GET", "/charge_packages", [
             'query' => $queryData
         ]);
-        return self::convertDataConfigArrayToHash($data);
+        return self::convertDataConfigArrayToHash($data, ['depends_on']);
     }
 
     /**
@@ -836,7 +840,7 @@ class UserPanelService
     public function postChargePackagesForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData, ['depends_on'])
         ];
         return $this->requestAuthentic("ChargePackages", "POST", "/charge_packages/save", $jsonData);
     }
@@ -852,7 +856,7 @@ class UserPanelService
         $data = $this->requestAuthentic("ChargeItems", "GET", "/charge_items", [
             'query' => $queryData
         ]);
-        return self::convertDataConfigArrayToHash($data);
+        return self::convertDataConfigArrayToHash($data, ['depends_on']);
     }
 
     /**
@@ -864,7 +868,7 @@ class UserPanelService
     public function postChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData, ['depends_on'])
         ];
         return $this->requestAuthentic("ChargeItems", "POST", "/charge_items/create", $jsonData);
     }
@@ -878,7 +882,7 @@ class UserPanelService
     public function updateChargeItemsForTransfer(array $postData): mixed
     {
         $jsonData = [
-            'json' => $postData
+            'json' => self::convertDataConfigArrayToHash($postData, ['depends_on'])
         ];
         return $this->requestAuthentic("ChargeItems", "PUT", "/charge_items/update", $jsonData);
     }
