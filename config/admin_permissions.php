@@ -325,22 +325,6 @@ return [
                 ],
             ],
             [
-                'key' => 'warehouse-entries-recommend-large-volume',
-                'name' => '获取超大体积货物推荐储位',
-                'name_en' => 'Recommend storage locations for oversized cargo items',
-                'values' => [
-                    'admin.warehouse-entries.shelves-storage-large-volume'
-                ],
-            ],
-            [
-                'key' => 'upload-file-complete-stock-take',
-                'name' => '通过上传文件进行上架前清点',
-                'name_en' => 'Carry out the pre-listing inventory by uploading files',
-                'values' => [
-                    'admin.warehouse-entries.upload-file-complete-stock-take'
-                ],
-            ],
-            [
                 'key' => 'warehouse-storage-container',
                 'name' => '获取储位信息',
                 'name_en' => 'Get Storage Information',
@@ -648,6 +632,15 @@ return [
                     'robot-management' => [
                         'robot-restock',
                     ],
+                ],
+            ],
+            [
+                'key' => 'admin-warehouse-entries-shelves-storage-large-volume',
+                'name' => '超大产品上架超大储位',
+                'name_en' => 'Large-sized products are placed in large storage areas.',
+                'values' => [
+                    'admin.warehouse-entries.shelves-storage-large-volume',
+                    'admin.warehouse-entries.upload-file-complete-stock-take',
                 ],
             ],
         ],
@@ -1045,14 +1038,6 @@ return [
                     'admin.delivery-boxes.destroy',
                     'admin.outbound-order-delivery-boxes.delete-all',
                     'admin.outbound-order-delivery-boxes.batch-store',
-                ],
-            ],
-            [
-                'key' => 'admin-warehouse-entries-shelves-storage-large-volume',
-                'name' => '超大产品上架超大储位',
-                'values' => [
-                    'admin.warehouse-entries.shelves-storage-large-volume',
-                    'admin.warehouse-entries.upload-file-complete-stock-take',
                 ],
             ],
         ],
