@@ -232,6 +232,12 @@ return [
                 'path' => '/admin/return-plan-entry-storage',
                 'name' => '储位管理',
                 'name_en' => 'Container management'
+            ],
+            [
+                'key' => 'container-set-status',
+                'path' => '/admin/storage/storage-allow-type-list',
+                'name' => '储位状态设置',
+                'name_en' => 'Container status setting'
             ]
         ],
     ],

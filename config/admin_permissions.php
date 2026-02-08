@@ -315,6 +315,11 @@ return [
                     'admin.warehouse-storage.storage-allow-type-list',
                     'admin.warehouse-storage.set-storage-allow-type'
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'container-set-status',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-entries-recommend',
