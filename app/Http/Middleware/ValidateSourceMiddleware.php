@@ -18,6 +18,9 @@ class ValidateSourceMiddleware
 {
     use ResponseJSON;
 
+    // 测试用静态变量
+    public static ?int $testReturnValue = null;
+
     // AES加密秘钥
     public const ENCRYPT_KEY = '99e150aabc154d1d9a8b0115d310cdf1';
     // AES加密方法
@@ -213,6 +216,11 @@ class ValidateSourceMiddleware
 
     public static function decryptString($value)
     {
+        // 测试模式下使用预设返回值
+        if (self::$testReturnValue !== null) {
+            return self::$testReturnValue;
+        }
+
         $payload = json_decode($value, true);
         $iv = hex2bin($payload['iv']);
         return openssl_decrypt(hex2bin($payload['encrypted']), self::ENCRYPT_METHOD, self::ENCRYPT_KEY, 1, $iv);
