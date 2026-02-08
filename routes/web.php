@@ -449,6 +449,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 渠道设置
     Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
+    Route::get('shipping-channels/meta-data', 'ShippingChannelsController@metadata')->name('admin.shipping-channels.metadata');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 
