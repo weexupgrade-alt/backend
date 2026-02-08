@@ -12,6 +12,7 @@ use App\Http\Requests\Admin\ShippingChannelsController\UpdateRequest;
 use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use App\Warehouse;
+use Illuminate\Http\JsonResponse;
 
 class ShippingChannelsController extends Controller
 {
@@ -93,7 +94,8 @@ class ShippingChannelsController extends Controller
     public function edit($key)
     {
         $channel_file = ShippingChannel::get($key)->toArray();
-        $channel_file['common_parameters'] = ShippingChannel::COMMON_PARAMETERS;
+        $channel_file['common_parameters'] = collect(ShippingChannel::COMMON_PARAMETERS)->filter(fn ($item) => $item != 'enabled_parameters')->toArray();
+        $channel_file['common_parameters'] = array_values($channel_file['common_parameters']);
         return $this->response([
             'channel_file' => $channel_file,
             'channel_current' => $channel_file,
@@ -101,30 +103,45 @@ class ShippingChannelsController extends Controller
         ]);
     }
 
-    public function update($key, UpdateRequest $request)
+    /**
+     * @throws LogicException
+     */
+    public function update($key, UpdateRequest $request): JsonResponse
     {
-        $data = $request->except([
-            // 排除通用参数字段
-            'common_parameters'
-        ]);
-        // 通用参数是否全部提交
-        // 判断 common_parameters 中的字段是否全部在 $data 中
-        $dataKeys = array_keys($data);
-        $commonDiff = array_diff(ShippingChannel::COMMON_PARAMETERS, $dataKeys);
-        if (!empty($commonDiff)) {
-            throw new LogicException(Helper::trans('shipping-channels.update.common-parameters-not-submitted', ['parameters' => implode(',', $commonDiff)]));
-        }
+        // 仅排除请求中的 common_parameters 字段
+        $payload = $request->except(['common_parameters']);
 
-        // 已启用参数是否全部提交
-        $enableDiff = array_diff($data['enabled_parameters'], $dataKeys);
-        if (!empty($enableDiff)) {
-            throw new LogicException(Helper::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $enableDiff)]));
-        }
+        // 获取可编辑字段
+        $canEditPayload = Helper::getEditPayload($payload, 'main');
 
         // 更新 channels_config 表
-        foreach ($data as $channelKey => $channelValue) {
+        foreach ($canEditPayload as $channelKey => $channelValue) {
             ChannelsConfig::set($key, $channelKey, $channelValue);
         }
+
         return $this->response();
+    }
+
+    /**
+     * 获取渠道的元数据
+     *
+     * @return JsonResponse
+     */
+    public function metadata(): JsonResponse
+    {
+        $channelMetadata = config('shipping.channel_meta_data', []);
+        // 去除一些属性
+        unset($channelMetadata['enabled_parameters']);
+
+        $language = app()->getLocale();
+        $describeKey = $language === 'en_US' ? 'describe_english' : 'describe_chinese';
+        $referKey = $language === 'en_US' ? 'refer_english' : 'refer_chinese';
+
+        foreach ($channelMetadata as &$channelMetadatum) {
+            $channelMetadatum['describe'] = $channelMetadatum[$describeKey];
+            $channelMetadatum['refer'] = $channelMetadatum[$referKey];
+        }
+
+        return $this->response($channelMetadata);
     }
 }

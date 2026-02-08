@@ -68,6 +68,7 @@ use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskDailyTaskAutoOutbound;
 use App\Helper;
 
 return [
@@ -96,6 +97,13 @@ return [
             'class' => BTaskWarehouseEntriesDelete::class,
             'name' => function () {
                 return Helper::trans('backend-task.warehouse-entries-delete.name');
+            },
+        ],
+
+        BTaskDailyTaskAutoOutbound::TYPE => [
+            'class' => BTaskDailyTaskAutoOutbound::class,
+            'name' => function () {
+                return Helper::trans('backend-task.daily-task-auto-outbound.name');
             },
         ],
 

@@ -449,6 +449,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 渠道设置
     Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
+    Route::get('shipping-channels/meta-data', 'ShippingChannelsController@metadata')->name('admin.shipping-channels.metadata');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 
@@ -537,7 +538,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::put('permissions/{permission}', 'AdminPermissionsController@update')->name('admin.permissions.update');
     Route::delete('permissions/{permission}', 'AdminPermissionsController@destroy')->name('admin.permissions.destroy');
 
-
+    // 每日任务
+    // 每日任务列表
+    Route::get('daily-tasks', 'DailyTasksController@index')->name('admin.daily-tasks.index');
+    // 每日自动出库
+    Route::post('daily-tasks/auto-outbound', 'DailyTasksController@autoOutbound')->name('admin.daily-tasks.auto-outbound');
 
     // 查看审核人员
     Route::get('financial-transactions/reviewer', 'FinancialTransactionsController@reviewer')->name('admin.financial-transactions.reviewer');

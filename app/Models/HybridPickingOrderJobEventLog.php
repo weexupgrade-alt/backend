@@ -60,6 +60,7 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
      * 表单验证字段中文对照表
      * @var string[]
      */
+    // @codingStandardsIgnoreStart
     public static $validationAttributes = [
         'jobable_id'        => '作业id',
         'jobable_type'      => '作业类型',
@@ -74,6 +75,7 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
         'exception_reason'  => '异常原因',
         'created_at'        => '创建时间',
     ];
+    // @codingStandardsIgnoreEnd
 
     public const EXCEPTION_TIME_OUT         = 'TIMEOUT';
     public const EXCEPTION_JOB_NOT_FOUND    = 'JOB-NOT-FOUND';
@@ -98,14 +100,5 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
         $jobClass = $this->getRawOriginal('jobable_type');
         /** @psalm-suppress UndefinedClass */
         return $jobClass::withTrashed()->find($this->jobable_id);
-    }
-
-    public function getJobableTypeAttribute($value)
-    {
-        if (HybridPickingOrderJob::class == $value) {
-            return 'hybridPickingOrderJob';
-        } else {
-            return $value;
-        }
     }
 }

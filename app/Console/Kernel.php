@@ -82,6 +82,7 @@ use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser2
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\Acl\AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816;
+use App\Console\Commands\Ones\Acl\AddDailyTasksPermissionsToAdminRole20260131;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BatchUpdateWrongSignatureFeeOrders;
@@ -369,6 +370,7 @@ class Kernel extends ConsoleKernel
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
         AddChargeOrdersPermissionsToAdminRole20250831::class,
         AddOfflineChargePermissionsToAdminRole20251103::class,
+        AddDailyTasksPermissionsToAdminRole20260131::class,
 
         // 分箱优化，新增2个接口权限处理
         AddOrderBoxStorePermissionsToAdminRole20251231::class,
