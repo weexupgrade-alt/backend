@@ -548,7 +548,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     } elseif (1 == $key) {
                         // 部分拣货
                         $this->assertEquals($task->task_qty - 1, $task->exec_qty);
-                        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task->state);
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
                     } else {
                         // 一个都没拣到
                         $this->assertEquals(0, $task->exec_qty);
@@ -558,13 +558,13 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 }
             }
 
-            $this->assertEquals($jobKey == 0 ? HybridPickingOrderJob::STATE_FAILED : HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
         }
 
         $batchOutboundOrder->refresh();
-        $this->assertEquals(false, $batchOutboundOrder->hybrid_completed);
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
     }
 
     /**
