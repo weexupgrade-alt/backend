@@ -6,7 +6,6 @@ use App\Models\HybridPickingOrderJobEventLog;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Support\Facades\Log;
 use Tests\old\FeatureTestCase;
 
 class HybridPickingEventLogsControllerTest extends FeatureTestCase
@@ -29,6 +28,7 @@ class HybridPickingEventLogsControllerTest extends FeatureTestCase
         $log = factory(HybridPickingOrderJobEventLog::class)->create();
 
         $query_list = [
+            'warehouse_id',
             'jobable_id',
             'jobable_type',
             'event_name',
@@ -42,6 +42,10 @@ class HybridPickingEventLogsControllerTest extends FeatureTestCase
             'event_result',
         ];
         foreach ($query_list as $key) {
+            if ('warehouse_id' == $key) {
+                $log->{$key} = $log->jobable->warehouse_id;
+            }
+
             if ('jobable_type' == $key) {
                 $log->{$key} = 'hybridPickingOrderJob';
             }
@@ -53,9 +57,6 @@ class HybridPickingEventLogsControllerTest extends FeatureTestCase
             $response =  $this->adminSignIn()->get(
                 route("admin.hybrid-picking.event-logs.index", [$key => $log->{$key}]),
             );
-
-            Log::info(route("admin.hybrid-picking.event-logs.index", [$key => $log->{$key}]));
-            Log::info($response->getContent());
 
             $response->assertStatus(200)
             ->assertSee($log->id);
