@@ -2611,5 +2611,33 @@ return [
             ],
         ],
     ],
+    [
+        'key' => 'daily-tasks',
+        'name' => '每日任务',
+        'name_en' => 'Daily Tasks',
+        'children' => [
+            [
+                'key' => 'daily-tasks-index',
+                'name' => '每日任务列表',
+                'name_en' => 'Daily Tasks List',
+                'values' => [
+                    'admin.daily-tasks.index',
+                ],
+                'related_menus' => [
+                    'daily-tasks' => [
+                        'daily-task-list',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'daily-task-auto-outbound',
+                'name' => '每日自动出库',
+                'name_en' => 'Daily Task Auto Outbound',
+                'values' => [
+                    'admin.daily-tasks.auto-outbound',
+                ],
+            ],
+        ],
+    ],
 ];
 // @codingStandardsIgnoreEnd
