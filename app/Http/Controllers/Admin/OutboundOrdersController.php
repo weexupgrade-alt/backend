@@ -1157,6 +1157,11 @@ class OutboundOrdersController extends BaseController
                 }
             }
 
+            // 订单未生成下架方案，不能打印拣货单
+            if (count($pickLists) === 0) {
+                throw new LogicException(Helper::trans("outbound-orders.print-pick-list.no-backlog-found"));
+            }
+
             /** @var WarehouseStorageCommodityBacklog $pickList */
             foreach ($pickLists as $pickList) {
                 /** @psalm-suppress UndefinedMagicPropertyAssignment */
