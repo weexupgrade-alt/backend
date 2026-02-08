@@ -1260,7 +1260,6 @@ LUA;
                 array_diff($payload['enabled_parameters'], ShippingChannel::COMMON_PARAMETERS)
             );
 
-            $submittedKeys = array_diff($submittedKeys, ShippingChannel::COMMON_PARAMETERS);
             // 通用参数缺失校验：要求 COMMON_PARAMETERS 中的字段必须全部提交
             $missingCommon = array_diff(ShippingChannel::COMMON_PARAMETERS, $submittedKeys);
             if (!empty($missingCommon)) {

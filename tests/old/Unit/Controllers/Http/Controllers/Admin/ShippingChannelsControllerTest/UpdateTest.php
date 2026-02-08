@@ -39,7 +39,7 @@ class UpdateTest extends UnitTestCase
         foreach ($datasUpdate as $key => $dataUpdate) {
             $channelDatas[$key] = $dataUpdate;
         }
-        array_push($channelDatas['enabled_parameters'], 'disabled', 'price', 'fule_rate');
+        array_push($channelDatas['enabled_parameters'], 'price', 'fule_rate');
 
         $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
         $response->assertStatus(200);
