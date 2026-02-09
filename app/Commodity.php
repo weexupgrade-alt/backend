@@ -27,6 +27,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -1362,5 +1363,33 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function sfCommodity(): HasOne
     {
         return $this->hasOne(SfCommodity::class, 'commodity_id', 'id');
+    }
+
+    /**
+     * 获取商品当前条码
+     * @param string $barcode
+     * @return mixed
+     */
+    public static function getCommodityCurrentBarcode(string $barcode)
+    {
+        $currentBarcode = $barcode;
+
+        // 如果条码为空，直接返回
+        if (empty($barcode)) {
+            return $currentBarcode;
+        }
+
+        $commodity = Commodity::query()
+            ->where(function (Builder $query) use ($barcode) {
+                $query->where('barCode', $barcode)
+                    ->orWhereRaw('? = ANY(string_to_array("platformBarCodes", \',\'))', [$barcode]);
+            })
+            ->first();
+
+        if ($commodity) {
+            $currentBarcode = $commodity->barCode;
+        }
+
+        return $currentBarcode;
     }
 }

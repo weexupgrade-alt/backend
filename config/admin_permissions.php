@@ -315,6 +315,11 @@ return [
                     'admin.warehouse-storage.storage-allow-type-list',
                     'admin.warehouse-storage.set-storage-allow-type'
                 ],
+                'related_menus' => [
+                    'storage-management' => [
+                        'container-set-status',
+                    ],
+                ],
             ],
             [
                 'key' => 'warehouse-entries-recommend',
@@ -632,6 +637,15 @@ return [
                     'robot-management' => [
                         'robot-restock',
                     ],
+                ],
+            ],
+            [
+                'key' => 'admin-warehouse-entries-shelves-storage-large-volume',
+                'name' => '超大产品上架超大储位',
+                'name_en' => 'Large-sized products are placed in large storage areas.',
+                'values' => [
+                    'admin.warehouse-entries.shelves-storage-large-volume',
+                    'admin.warehouse-entries.upload-file-complete-stock-take',
                 ],
             ],
         ],
@@ -2602,6 +2616,34 @@ return [
                 'values' => [
                     'admin.financial-transactions.approve',
                     'admin.financial-transactions.reject'
+                ],
+            ],
+        ],
+    ],
+    [
+        'key' => 'daily-tasks',
+        'name' => '每日任务',
+        'name_en' => 'Daily Tasks',
+        'children' => [
+            [
+                'key' => 'daily-tasks-index',
+                'name' => '每日任务列表',
+                'name_en' => 'Daily Tasks List',
+                'values' => [
+                    'admin.daily-tasks.index',
+                ],
+                'related_menus' => [
+                    'daily-tasks' => [
+                        'daily-task-list',
+                    ],
+                ],
+            ],
+            [
+                'key' => 'daily-task-auto-outbound',
+                'name' => '每日自动出库',
+                'name_en' => 'Daily Task Auto Outbound',
+                'values' => [
+                    'admin.daily-tasks.auto-outbound',
                 ],
             ],
         ],

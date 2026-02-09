@@ -16,6 +16,7 @@ class ConfirmVendorsTransferRequest extends Request
                 'min:0'
             ],
             'remark' => [
+                'nullable',
                 'string'
             ],
             'verify_status' => [

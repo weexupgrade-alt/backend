@@ -27,13 +27,17 @@ class CommonShelvesStorageLogic
 
         $warehouseId = $data['warehouse_id'] ?? null;
         // 是否批量根据清点数据来进行储位推荐
-        $isBatch = $data['is_batch_stocktake'] ?? null;
+        $isBatch = $data['is_batch_stocktake'] ?? false;
         $stockTakeId = $data['stocktake_id'] ?? null;
         $sourceId = $data['source_id'] ?? null;
         $sourceType = $data['source_type'] ?? null;
 
         $barCode = $data['barCode'] ?? null;
         $count = $data['count'] ?? null;
+
+        // 是否超大储位推荐
+        $isLarge = $data['isLarge'] ?? false;
+        $isLarge = filter_var($isLarge, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
         // 针对传递的数据判断是否可以推荐储位
         if (empty($stockTakeId)) {
@@ -49,7 +53,8 @@ class CommonShelvesStorageLogic
             $sourceType,
             $sourceId,
             $stockTakeId,
-            $isBatch
+            $isBatch,
+            $isLarge
         ) {
             if (!empty($stockTakeId)) {
                 // 这里要分出来一个分支，如果是批量根据清点数据来进行储位推荐，那么这里要查出来多个清点单
@@ -137,7 +142,9 @@ class CommonShelvesStorageLogic
                                 $stockTakeItem->warehouse_id,
                                 $stockTakeCount,
                                 $stockTake->source,
-                                $stockTake->source_id
+                                $stockTake->source_id,
+                                $stockTake->is_transport,
+                                $isLarge
                             );
                             $shelvesStorageInfo = $manager->shelvesStorageInfo();
                             foreach ($shelvesStorageInfo as $key => $info) {
@@ -173,7 +180,8 @@ class CommonShelvesStorageLogic
                             $stockTake->source,
                             $stockTake->source_id,
                             $entry->user_id,
-                            $stockTake->is_transport
+                            $stockTake->is_transport,
+                            $isLarge // 是否超大储位推荐
                         );
                         $shelvesStorageInfo = $manager->shelvesStorageInfo();
                         $returnData['data'] += $shelvesStorageInfo;

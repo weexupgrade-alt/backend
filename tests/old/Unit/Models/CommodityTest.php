@@ -135,4 +135,20 @@ class CommodityTest extends FeatureTestCase
         // 第二次尝试获得锁，应当会等待 20秒, 而不会抛出异常 ; 所以这里断言会比 20 秒大
         $this->assertTrue(time() - $time >= 20);
     }
+
+    /**
+     * 测试获取产品当前条码
+     * @return void
+     */
+    public function testCommodityGetCommodityCurrentBarcodeSuccess()
+    {
+        $commodity = factory(Commodity::class)->create();
+        $commodity->platformBarCodes = '123456,789012';
+        $commodity->save();
+        $this->assertEquals($commodity->barCode, Commodity::getCommodityCurrentBarcode('123456'));
+        $this->assertEquals($commodity->barCode, Commodity::getCommodityCurrentBarcode('789012'));
+
+        $this->assertNotEquals($commodity->barCode, Commodity::getCommodityCurrentBarcode('123'));
+        $this->assertNotEquals($commodity->barCode, Commodity::getCommodityCurrentBarcode('78901'));
+    }
 }

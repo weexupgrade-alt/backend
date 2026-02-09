@@ -69,6 +69,9 @@ class ScanToteControllerTest extends FeatureTestCase
             'state' => HybridPickingOrderJobTask::STATE_CREATED
         ]);
 
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
+
         $task2 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
             'item_length' => 2,
@@ -100,6 +103,11 @@ class ScanToteControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.get-order-job", ['warehouse_id' => $job->warehouse_id, 'tote_sn' => "X1001"]),
         );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => $task->commodity->platformBarCodes,
+        ]);
+
         $response->assertStatus(200);
         $response->assertJsonFragment(['tote_sn' => 'X1001']);
         $response->assertJsonFragment(['tote_type' => 'X1']);

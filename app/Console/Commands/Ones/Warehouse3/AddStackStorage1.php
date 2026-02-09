@@ -11,9 +11,10 @@ use Godruoyi\Snowflake\Snowflake;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
+// @codingStandardsIgnoreStart
 class AddStackStorage1 extends Command
 {
-    protected $signature = 'ones:warehouse3:add-stack-storage1 {--start=0} {--end=0} {--warehouse=null} {--area=null} {--save=0}';
+    protected $signature = 'ones:warehouse3:add-stack-storage1 {--start=0} {--end=0} {--warehouse=null} {--area=null} {--save=0} {--layer=1}';
 
     protected $description = '储位3.0上线后，仓库新增储位脚本';
 
@@ -32,6 +33,7 @@ class AddStackStorage1 extends Command
         $warehouseId = $this->option('warehouse');
         $save = intval($this->option('save'));
         $storageArea = $this->option('area');
+        $layer = $this->option('layer');
 
         if ($storageArea == 'stack') {
             $this->storageArea = Warehouse::AREA_STACK;
@@ -107,6 +109,7 @@ class AddStackStorage1 extends Command
                     'container_type' => Warehouse::CONTAINER_AREA_TYPE_DEFAULT,
                     'allow_type' => 'all',
                     'is_transport' => false,
+                    'layer' => $layer,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -134,3 +137,4 @@ class AddStackStorage1 extends Command
         }
     }
 }
+// @codingStandardsIgnoreEnd
