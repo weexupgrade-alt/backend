@@ -23,6 +23,17 @@ $factory->define(Warehouse::class, function (Faker $faker) {
         'type' => $faker->word(),
         'gmt_offset' => $faker->word(),
         'currency' => 'USD',
+        'feature_config' => json_encode([
+            'inbound_create' => true,
+            'outbound_create' => [
+                'outbound_order' => true,
+                'customer_label' => true,
+                'bill_to_third' => true,
+                'transfer' => true,
+            ],
+            'return_create' => true,
+            'return_warehouse_create' => true,
+        ])
     ];
 })->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker) {
 //    for ($i = 1; $i <= 100 ; $i++){

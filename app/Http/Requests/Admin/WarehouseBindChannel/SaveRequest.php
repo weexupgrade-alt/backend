@@ -18,9 +18,17 @@ class SaveRequest extends FormRequest
                 'required',
                 'array'
             ],
-            'channels.*' => [
+            'channels.*.key' => [
                 'required',
                 'string'
+            ],
+            'channels.*.is_support_outbound_create' => [
+                'required',
+                'boolean'
+            ],
+            'channels.*.is_support_return_create' => [
+                'required',
+                'boolean'
             ],
         ];
     }

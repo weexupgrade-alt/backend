@@ -10,6 +10,7 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Business\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Business\Notify\SfNotify;
@@ -1116,6 +1117,9 @@ class InboundOrder extends AppModel implements Auditable
 
             $model->entryId = self::calcEntryId($model->user_id);
             $model->state = self::initState();
+
+            // 检查仓库是否支持创建入库单
+            FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_INBOUND_CREATE);
         });
 
         self::created(function ($model) {

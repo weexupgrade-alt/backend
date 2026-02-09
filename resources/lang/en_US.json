@@ -3257,6 +3257,12 @@
   "return_plan.query_stock_take.validation.source_id-numeric": "Source ID must be numeric",
   "return_plan.query_stock_take.validation.tracking-required": "Tracking number is required",
   "return_plan.query_stock_take.validation.tracking-string": "Tracking number must be a string",
+  "warehouse-not-support-sub-feature": "Warehouse :code does not support creating :feature of type :subType",
+  "warehouse-not-support-feature": "Warehouse :code does not support :feature",
+  "warehouse-channel-not-support-outbound": "Channel :channel under this warehouse does not support Outbound Order creation",
+  "warehouse-channel-not-support-return": "Channel :channel under this warehouse does not support Return Order creation",
+  "channel-not-support-outbound": "Channel :channel does not support Outbound Order creation",
+  "channel-not-support-return": "Channel :channel does not support Return Order creation",
   "return_plan.query_stock_take.validation.order_id-string": "Order ID must be a string",
   "the.end.line":  "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

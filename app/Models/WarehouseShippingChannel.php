@@ -15,6 +15,8 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $channel_key
  * @property bool $statusWarehouseBindChannel
  * @property int $id
+ * @property bool $is_support_outbound_create true 支持。false 不支持。
+ * @property bool $is_support_return_create true 支持。false 不支持。
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property bool $status true 启用。false 禁用。
@@ -33,6 +35,14 @@ class WarehouseShippingChannel extends Model implements Auditable
     protected $fillable = [
         'warehouse_id',
         'channel_key',
+        'is_support_outbound_create',
+        'is_support_return_create',
+    ];
+
+    protected $casts = [
+        'is_support_outbound_create' => 'boolean',
+        'is_support_return_create' => 'boolean',
+        'status' => 'boolean',
     ];
 
     public static function getWarehouseBindChannelList($warehouseId)

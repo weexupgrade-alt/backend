@@ -37,6 +37,15 @@ class UpdateRequest extends FormRequest
                 'nullable',
                 Rule::in(Warehouse::getCurrencyList()),
             ],
+            'feature_config' => 'nullable|array',
+            'feature_config.inbound_create' => 'boolean',
+            'feature_config.outbound_create' => 'array',
+            'feature_config.outbound_create.outbound_order' => 'boolean',
+            'feature_config.outbound_create.customer_label' => 'boolean',
+            'feature_config.outbound_create.bill_to_third' => 'boolean',
+            'feature_config.outbound_create.transfer' => 'boolean',
+            'feature_config.return_create' => 'boolean',
+            'feature_config.return_warehouse_create' => 'boolean',
         ];
     }
 

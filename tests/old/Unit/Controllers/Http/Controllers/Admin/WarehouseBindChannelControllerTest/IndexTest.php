@@ -83,9 +83,11 @@ class IndexTest extends TestCase
         $this->assertArrayHasKey('all_channel', $content['data']);
         $this->assertArrayHasKey('support', $content['data']['all_channel']);
         $this->assertArrayHasKey('not_support', $content['data']['all_channel']);
-        $this->assertContains('PAC_SS', $content['data']['bind_channel']);
-        $this->assertContains('POST_CAD', $content['data']['bind_channel']);
-        $this->assertContains('UPS_GRD', $content['data']['bind_channel']);
+        
+        $bindChannelKeys = array_column($content['data']['bind_channel'], 'key');
+        $this->assertContains('PAC_SS', $bindChannelKeys);
+        $this->assertContains('POST_CAD', $bindChannelKeys);
+        $this->assertContains('UPS_GRD', $bindChannelKeys);
     }
 
     /**
@@ -111,7 +113,7 @@ class IndexTest extends TestCase
         $response = $this->post($url, [
             'warehouse_id' => 1233,
             'channels' => [
-                'PAC_SS',
+                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
             ],
         ]);
         $content = json_decode($response->content(), true);
@@ -121,7 +123,7 @@ class IndexTest extends TestCase
         $response = $this->post($url, [
             'warehouse_id' => 1,
             'channels' => [
-                'TEST_CHANNEL',
+                ['key' => 'TEST_CHANNEL', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
             ],
         ]);
         $content = json_decode($response->content(), true);
@@ -132,8 +134,8 @@ class IndexTest extends TestCase
         $response = $this->post($url, [
             'warehouse_id' => 1,
             'channels' => [
-                'PAC_SS',
-                'POST_CAD',
+                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
+                ['key' => 'POST_CAD', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
             ],
         ]);
         $response->assertOk();
