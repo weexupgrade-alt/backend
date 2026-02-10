@@ -3099,7 +3099,8 @@
   "outbound-order-transfer.boxes-no": "The inbound order :entryId no longer has available boxes",
   "outbound-order-transfer.invalid": "The inbound order :entryId is invalid. It must be a transfer order in mounted status, and contain at least one box not linked to any outbound order.",
   "outbound-order-transfer.product-not-exist": "Product ID :commodityId does not exist",
-  "admin-permissions.permission-not-exist": "permission not exist",    "offline-recharge.submit-failed": "Offline recharge application submission failed",
+  "admin-permissions.permission-not-exist": "permission not exist",
+  "offline-recharge.submit-failed": "Offline recharge application submission failed",
   "offline-recharge.not-offline-order": "This order is not an offline recharge order",
   "offline-recharge.amount-formart-error": "Amount format is incorrect (maximum 10 digits, 2 decimal places)",
   "offline-recharge.bank-transaction-no-min": "Minimum service fee is 0",
@@ -3258,5 +3259,6 @@
   "return_plan.query_stock_take.validation.tracking-required": "Tracking number is required",
   "return_plan.query_stock_take.validation.tracking-string": "Tracking number must be a string",
   "return_plan.query_stock_take.validation.order_id-string": "Order ID must be a string",
-  "the.end.line":  "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突",
+  "admin-middleware.app-version-invalid": "App version is invalid , please upgrade"
 }

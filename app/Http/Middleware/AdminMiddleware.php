@@ -5,10 +5,11 @@ namespace App\Http\Middleware;
 use App\Helper;
 use App\AdminRolePermission;
 use App\AdminUserPermission;
+use App\Http\Controllers\Mobile\MobileAppController;
 use App\Http\Controllers\Traits\ResponseJSON;
 use App\Models\AdminLogin;
-use App\Models\AdminVersion;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Setting;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
@@ -123,6 +124,9 @@ class AdminMiddleware
         if ($this->uniqueLogin($currentAdmin, $request)) {
             return $this->response([], Helper::trans('admin-middleware.unique-login.logged-in-another-device'), 401);
         }
+        if ($this->strictVersionValidate($request)) {
+            return $this->response([], Helper::trans('admin-middleware.app-version-invalid'), 499);
+        }
 
         return $next($request);
     }
@@ -144,6 +148,22 @@ class AdminMiddleware
         // 校验jwt是否过期的同时校验jwt是否同一个
         if (strtotime($login->last_login) > $payload['iat'] || $login->jwt_id != $payload['jti']) {
             return true;
+        }
+        return false;
+    }
+    /**
+     * PDA 校验版本号
+     * return bool
+     */
+    public function strictVersionValidate($request)
+    {
+        $source = $request->headers->get('Zipto-Source') == 'PDA' ? 'App' : 'Web';
+        if ($source == "App") {
+            preg_match('/\d+(?:\.\d+)+/', $request->headers->get('App-Version'), $match);
+            $version = $match[0] ?? '0';
+            $validVersion = Setting::get(MobileAppController::APP_VERSION_KEY, '1');
+            // APP 版本小于系统版本, 提示升级
+            return Helper::compareVersions($version, $validVersion) < 0;
         }
         return false;
     }
