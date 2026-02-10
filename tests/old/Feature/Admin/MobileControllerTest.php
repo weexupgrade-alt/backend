@@ -102,7 +102,7 @@ class MobileControllerTest extends FeatureTestCase
         $new = '9.99.999.9999';
         $old ='1.22.333.4444';
         Setting::set(MobileAppController::APP_VERSION_KEY,$old);
-        $body = ['action'=>'published','release' => $new];
+        $body = ['action'=>'published','release' => ['tag_name' => $new]];
         $secret = config('mobile.webhook.secret');
         // 无鉴权
         $this->postJson(route('mobile.github-release'),$body)
@@ -117,7 +117,7 @@ class MobileControllerTest extends FeatureTestCase
             'version' => $old
         ]);
         // 版本号老
-        $body = ['action'=>'published','release' => '1.11.999'];
+        $body = ['action'=>'published','release' => ['tag_name' =>'1.11.999']];
         $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
         $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
         ->assertStatus(200)
@@ -125,7 +125,7 @@ class MobileControllerTest extends FeatureTestCase
             'version' => $old
         ]);
         // action 缺失
-        $body = ['release' => $new];
+        $body = ['release' => ['tag_name' => $new]];
         $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
         $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
         ->assertStatus(200)
@@ -133,7 +133,7 @@ class MobileControllerTest extends FeatureTestCase
             'version' => $old
         ]);
         // 更新成功
-        $body = ['action'=>'published','release' => $new];
+        $body = ['action'=>'published','release' => ['tag_name' => $new]];
         $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
         $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
         ->assertStatus(200)
