@@ -1236,7 +1236,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         // 构造失败的拣货作业
         $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_CANCELED);
-        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_FAILED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL);
         $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_COMPLETED);
 
         /**

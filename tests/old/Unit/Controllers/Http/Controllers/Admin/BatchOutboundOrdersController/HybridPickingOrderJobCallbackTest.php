@@ -558,7 +558,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 }
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
         }
@@ -724,7 +724,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task3->state);
 
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL, $job->state);
     }
 
     /**
