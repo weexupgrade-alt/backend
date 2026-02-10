@@ -1148,7 +1148,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => HybridPickingOrderJob::STATE_CREATED
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');

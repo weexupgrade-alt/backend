@@ -54,7 +54,7 @@ class AutoCancelHybridJobsTest extends FeatureTestCase
             $orderJob = factory(HybridPickingOrderJob::class)->create([
                 'created_at' => $timepoint,
             ]);
-            $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
+            $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_PICKING;
             $orderJob->save();
             factory(HybridPickingOrderJobTask::class)->create([
                 'job_id' => $orderJob->id,
@@ -97,7 +97,7 @@ class AutoCancelHybridJobsTest extends FeatureTestCase
         Queue::fake();
         // 应该取消的作业
         $orderJob = factory(HybridPickingOrderJob::class)->create();
-        $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
+        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_PICKING;
         $orderJob->save();
         factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $orderJob->id,
@@ -107,7 +107,7 @@ class AutoCancelHybridJobsTest extends FeatureTestCase
         $this->artisan('hybrid:auto-cancel-jobs')
         ->assertSuccessful();
         // 因为扣费锁而没有执行自动取消
-        $this->assertEquals(HybridPickingOrderJob::STATE_CREATED, $orderJob->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_PICKING, $orderJob->refresh()->state);
         //主动解锁
         $this->artisan("manuals:charge:delete-lock-for-schedules-making --lockType='Small'")->assertSuccessful();
     }

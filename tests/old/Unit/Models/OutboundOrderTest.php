@@ -1344,7 +1344,7 @@ class OutboundOrderTest extends FeatureTestCase
     public function cancelHybridPickingOrderJobWhenDeleteOutboundOrderSuccess()
     {
         $testStates = [
-            HybridPickingOrderJob::STATE_CREATED,
+            HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
             HybridPickingOrderJob::STATE_PROCESSING,
         ];
 

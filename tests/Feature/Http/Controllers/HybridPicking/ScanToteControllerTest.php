@@ -33,7 +33,7 @@ class ScanToteControllerTest extends FeatureTestCase
     public function testOrderJobStatusSuccess()
     {
         $job = factory(HybridPickingOrderJob::class)->create(
-            ['state' => HybridPickingOrderJob::STATE_CREATED]
+            ['state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]
         );
         $job->warehouse_id = 1;
         $job->tote_sn = $job->tote->tote_sn;
@@ -58,7 +58,7 @@ class ScanToteControllerTest extends FeatureTestCase
     public function testGetOrderJobSuccess()
     {
         $job = factory(HybridPickingOrderJob::class)->create(
-            ['state' => HybridPickingOrderJob::STATE_CREATED]
+            ['state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]
         );
 
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -155,7 +155,7 @@ class ScanToteControllerTest extends FeatureTestCase
         $jobs = [];
         for ($i = 0; $i < 5; $i++) {
             $job = factory(HybridPickingOrderJob::class)->create([
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'warehouse_id' => 1,
                 'tote_type' => 'X1',
                 'job_method' => 'SINGLE'
@@ -243,7 +243,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         for ($i = 0; $i < 3; $i++) {
             $job = factory(HybridPickingOrderJob::class)->create([
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'warehouse_id' => 1,
                 'tote_type' => 'X3',
                 'job_method' => 'STANDARD'
@@ -301,7 +301,7 @@ class ScanToteControllerTest extends FeatureTestCase
         $orderJobService->setWarehouse(Warehouse::find(1));
 
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_CREATED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
             'warehouse_id' => 1,
             'tote_type' => 'X3',
             'job_method' => 'STANDARD'
@@ -480,7 +480,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_CREATED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
             'warehouse_id' => 1,
             'tote_type' => 'X1',
             'job_method' => 'SINGLE'
@@ -511,7 +511,7 @@ class ScanToteControllerTest extends FeatureTestCase
             // 验证任务状态没有被更新（事务回滚）
             $this->assertDatabaseHas('hybrid_picking_order_jobs', [
                 'id' => $job->id,
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'picking_batch_id' => null
             ]);
         } finally {

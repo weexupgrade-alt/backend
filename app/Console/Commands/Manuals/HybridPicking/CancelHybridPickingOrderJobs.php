@@ -58,7 +58,7 @@ class CancelHybridPickingOrderJobs extends Command
         }
 
         HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_CREATED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
             ->chunkById(100, function ($hybridPickingOrderJobs) {
                 // 重置数据
                 $this->orderJobs = new Collection();

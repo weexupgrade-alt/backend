@@ -625,7 +625,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                     'warehouse_id'  => $this->warehouse_id,
                     'batch_id'  => $this->id,
                     'admin_id'      => $adminId,
-                    'state'         => HybridPickingOrderJob::STATE_CREATED,
+                    'state'         => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                     'is_new_hold'   => false,
                     'job_date'      => \now(),
                     'job_method'    =>  $singleUnit ? HybridPickingOrderJob::JOB_METHOD_SINGLE : HybridPickingOrderJob::JOB_METHOD_STANDARD,

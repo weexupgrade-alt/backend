@@ -37,10 +37,10 @@ class ScanToteController extends Controller
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
         // 扫描料箱
-        $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
+        $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
             ->where('warehouse_id', $warehouse->id)
             ->count();
-        $groupByToteType = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
+        $groupByToteType = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
             ->where('warehouse_id', $warehouse->id)
             ->selectRaw('tote_type, count(*) as total')
             ->groupBy('tote_type')
