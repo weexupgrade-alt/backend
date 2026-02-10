@@ -82,9 +82,8 @@ class HybridPickingOrderJob extends Model implements Auditable
     use SoftDeletes;
     use HybridPickingTrait;
 
-    // public const STATE_CREATED = 'CREATED'; // 已创建 @deprecated
     public const STATE_WAITING_FOR_PICKING = 'WAITING_FOR_PICKING'; // 等待拣货
-    public const STATE_PROCESSING = 'PROCESSING'; // 处理中
+    public const STATE_PICKING = 'PICKING'; // 拣货中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_SORTED = 'SORTED'; // 已拣货
     public const STATE_SCANNED = 'SCANNED'; // 已扫描
@@ -142,7 +141,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     {
         return [
             self::STATE_WAITING_FOR_PICKING,
-            self::STATE_PROCESSING,
+            self::STATE_PICKING,
             self::STATE_SORTED,
             self::STATE_SCANNED,
             self::STATE_OUTBOUND,
@@ -270,7 +269,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         if (
             !\in_array(
                 $this->state,
-                [HybridPickingOrderJob::STATE_PROCESSING]
+                [HybridPickingOrderJob::STATE_PICKING]
             )
             || $this->picks->count() > 0
         ) {
@@ -456,7 +455,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                     $orderJob->tote_sn = $toteBin->tote->tote_sn;
                     $orderJob->bin_id = $toteBin->id;
                     $orderJob->label_sn = $toteBin->label_sn;
-                    $orderJob->state = HybridPickingOrderJob::STATE_PROCESSING;
+                    $orderJob->state = HybridPickingOrderJob::STATE_PICKING;
                     $orderJob->save();
 
                     // 更新任务状态

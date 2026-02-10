@@ -1207,7 +1207,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         // 构造进行中的拣货作业
         \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
         ]);
 
         $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');

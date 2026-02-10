@@ -78,7 +78,7 @@ class HybridPickingController extends Controller
                 ->with('tasks')
                 ->withTrashed()
                 ->find($callbackData['id']);
-            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+            if($orderJob->state != HybridPickingOrderJob::STATE_PICKING){
                 continue; // 跳过非进行中的作业
             }
             $data = [
@@ -173,7 +173,7 @@ class HybridPickingController extends Controller
             ->with('tasks')
             ->withTrashed()
             ->find($id);
-        if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+        if($orderJob->state != HybridPickingOrderJob::STATE_PICKING){
             return $this->response(); // 跳过非进行中的作业
         }
         $data = [
@@ -273,7 +273,7 @@ class HybridPickingController extends Controller
                 continue; // 跳过不存在的作业
             }
 
-            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+            if($orderJob->state != HybridPickingOrderJob::STATE_PICKING){
                 continue; // 跳过非进行中的作业
             }
 

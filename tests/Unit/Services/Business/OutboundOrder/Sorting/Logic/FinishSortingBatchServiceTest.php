@@ -48,7 +48,7 @@ class FinishSortingBatchServiceTest extends TestCase
         $batch = $this->createBatchForFinish(OutboundOrderPickingBatch::SORT_WITH_HYBRID);
         factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batch->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
         ]);
 
         $this->expectException(LogicException::class);

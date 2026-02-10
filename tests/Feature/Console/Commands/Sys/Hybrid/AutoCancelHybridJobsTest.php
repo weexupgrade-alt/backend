@@ -78,12 +78,12 @@ class AutoCancelHybridJobsTest extends FeatureTestCase
     {
         Queue::fake();
         $orderJob = factory(HybridPickingOrderJob::class)->create();
-        $orderJob->state = HybridPickingOrderJob::STATE_PROCESSING;
+        $orderJob->state = HybridPickingOrderJob::STATE_PICKING;
         $orderJob->save();
         Queue::assertNothingPushed();
         $this->artisan('hybrid:auto-cancel-jobs')
         ->assertSuccessful();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->refresh()->state);
     }
 
     /**

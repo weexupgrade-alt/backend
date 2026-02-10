@@ -48,7 +48,7 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
 
         // 创建一个超时但状态不是 SORTED 的作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'updated_at' => Carbon::now()->subHours(10), // 10小时前，已超时但状态不对
         ]);
 

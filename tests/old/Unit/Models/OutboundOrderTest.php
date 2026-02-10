@@ -1345,7 +1345,7 @@ class OutboundOrderTest extends FeatureTestCase
     {
         $testStates = [
             HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
-            HybridPickingOrderJob::STATE_PROCESSING,
+            HybridPickingOrderJob::STATE_PICKING,
         ];
 
         foreach ($testStates as $testState) {

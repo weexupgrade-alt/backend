@@ -479,7 +479,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     // {
     //     $task = factory(HybridPickingOrderJobTask::class)->create();
     //     $job = HybridPickingOrderJob::find($task->job_id);
-    //     $job->state = HybridPickingOrderJob::STATE_PROCESSING;
+    //     $job->state = HybridPickingOrderJob::STATE_PICKING;
     //     $job->single_unit = true;
     //     $job->save();
     //     $task->state = HybridPickingOrderJobTask::STATE_PROCESSING;
@@ -526,7 +526,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -600,7 +600,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -752,7 +752,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建已有分拣批次ID的任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -782,7 +782,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -882,7 +882,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建状态不正确的任务
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -912,7 +912,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -974,7 +974,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -1011,7 +1011,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         factory(HybridPickingOrderJobTask::class)->create([
@@ -1085,7 +1085,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -1147,7 +1147,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -1229,7 +1229,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         ]);
         $job = factory(HybridPickingOrderJob::class)->create([
             'resort_wall_cell' => $cell->name,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING, // an incorrect state
+            'state' => HybridPickingOrderJob::STATE_PICKING, // an incorrect state
         ]);
         $cell->current_job_id = $job->id;
         $cell->save();
