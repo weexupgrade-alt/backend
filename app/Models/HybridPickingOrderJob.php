@@ -85,7 +85,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     public const STATE_WAITING_FOR_PICKING = 'WAITING_FOR_PICKING'; // 等待拣货
     public const STATE_PICKING = 'PICKING'; // 拣货中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
-    public const STATE_SORTED = 'SORTED'; // 已拣货
+    public const STATE_WAITING_FOR_OUTBOUND = 'WAITING_FOR_OUTBOUND'; // 等待出库
     public const STATE_SCANNED = 'SCANNED'; // 已扫描
     public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
@@ -142,7 +142,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         return [
             self::STATE_WAITING_FOR_PICKING,
             self::STATE_PICKING,
-            self::STATE_SORTED,
+            self::STATE_WAITING_FOR_OUTBOUND,
             self::STATE_SCANNED,
             self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
@@ -646,7 +646,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                             ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
                             ->count()
                     ) {
-                        $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
+                        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND;
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
                     } elseif (
@@ -826,7 +826,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                             ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
                             ->count()
                     ) {
-                        $orderJob->state = HybridPickingOrderJob::STATE_SORTED;
+                        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND;
                         // 订单完成拣货
                         self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
 

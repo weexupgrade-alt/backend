@@ -1195,7 +1195,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         ]);
         $job = factory(HybridPickingOrderJob::class)->create([
             'resort_wall_cell' => $cell->name,
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
         ]);
         $cell->current_job_id = $job->id;
         $cell->save();
