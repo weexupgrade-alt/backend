@@ -323,7 +323,7 @@ class HybridPickingOrderJobsController extends Controller
                 DB::raw('SUM(task.exec_qty) as total')
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->groupBy('task.item_upc', 'commodity.platformBarCodes')
             ->orderByDesc('total')
@@ -354,7 +354,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.item_upc', $barcode);
 
@@ -431,7 +431,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.resort_batch_id', $resortBatchId)
             ->orderByDesc('task.exec_qty');
@@ -486,7 +486,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->orderByDesc('task.exec_qty');
@@ -598,7 +598,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->orderByDesc('task.exec_qty');
@@ -719,7 +719,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->where('task.item_upc', $barcode) // 需要兼容旧条码搜索

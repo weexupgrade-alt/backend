@@ -183,7 +183,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'tote_sn' => 'X1001',
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -271,7 +271,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'tote_sn' => 'X3001',
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -332,7 +332,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'id' => $job->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -384,7 +384,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建已绑定的拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'warehouse_id' => 1,
             'tote_sn' => 'X1003',
             'picking_batch_id' => 12345
@@ -422,7 +422,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建已绑定的拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'warehouse_id' => 1,
             'tote_sn' => 'X1004',
             'picking_batch_id' => 54321

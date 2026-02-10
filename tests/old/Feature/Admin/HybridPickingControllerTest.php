@@ -35,7 +35,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -63,7 +63,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         ]);
 
         $job2 = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'label_sn' => 'LABEL002',
             'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE
         ]);
@@ -141,7 +141,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // SINGLE 作业会被跳过，所以状态不会变
         $job2->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $job2->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $job2->state);
 
         // 订单状态
         $order1->refresh();
@@ -223,7 +223,7 @@ class HybridPickingControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -297,7 +297,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -354,7 +354,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -409,7 +409,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001',
             'job_method' => 'STANDARD'

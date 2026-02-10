@@ -66,7 +66,7 @@ class ScanToteController extends Controller
         if ($pickingBatchId != null) {
             $orderJob = HybridPickingOrderJob::select('tote_sn')->where('warehouse_id', $warehouseId)
                 ->where('picking_batch_id', $pickingBatchId)
-                ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+                ->where('state', HybridPickingOrderJob::STATE_PICKING)
                 ->first();
             if (!$orderJob) {
                 throw new LogicException(Helper::trans('hybrid-picking-job.picking-batch-not-found'));

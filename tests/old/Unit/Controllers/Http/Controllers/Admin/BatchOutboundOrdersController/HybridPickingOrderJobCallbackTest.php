@@ -67,7 +67,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         }
 
         // 整体任务来说 应该还没有完成，
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->state);
 
         // 这个时候在调用整体完成接口，看下情况，看下后续是否会报错
         $formData = [
@@ -309,7 +309,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(HybridPickingOrderJobTask::STATE_PROCESSING, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
             }
-            $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
         }
@@ -579,7 +579,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         ]);
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => $toteBin->label_sn,
         ]);
@@ -664,7 +664,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 
         // 因为存在 processing 和 pickcompleted 任务，所以作业状态不变
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $job->state);
 
         $task->state = HybridPickingOrderJobTask::STATE_FAILED;
         $task->save();

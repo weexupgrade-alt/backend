@@ -83,7 +83,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
     {
         Queue::fake();
         $orderJob = factory(HybridPickingOrderJob::class)->create();
-        $orderJob->state = HybridPickingOrderJob::STATE_PROCESSING;
+        $orderJob->state = HybridPickingOrderJob::STATE_PICKING;
         $orderJob->save();
         factory(HybridPickingOrderJobEventLog::class)->create([
             'jobable_id' => $orderJob->id,
@@ -103,7 +103,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
         Queue::assertNothingPushed();
         $this->artisan('manuals:hybrid-picking:cancel-order-jobs')
         ->assertSuccessful();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->refresh()->state);
     }
 
     /**
