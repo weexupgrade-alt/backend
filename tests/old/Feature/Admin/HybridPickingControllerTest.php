@@ -137,7 +137,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 验证作业状态更新
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $job->state);
 
         // SINGLE 作业会被跳过，所以状态不会变
         $job2->refresh();

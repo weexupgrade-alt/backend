@@ -585,7 +585,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                 ->whereNotIn('state', [
                     HybridPickingOrderJob::STATE_CANCELED,
                     HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
-                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
                     HybridPickingOrderJob::STATE_SCANNED,
                     HybridPickingOrderJob::STATE_OUTBOUND,
                     HybridPickingOrderJob::STATE_COMPLETED,

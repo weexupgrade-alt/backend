@@ -153,7 +153,7 @@ class HybridPickingOrderJobsController extends Controller
             } elseif ($searchWallCell) {
                 if ($searchWallCell->current_job_id != null) {
                     $job = HybridPickingOrderJob::find($searchWallCell->current_job_id);
-                    if (!in_array($job->state, [HybridPickingOrderJob::STATE_SORTED, HybridPickingOrderJob::STATE_SCANNED])) {
+                    if (!in_array($job->state, [HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, HybridPickingOrderJob::STATE_SCANNED])) {
                         // @codingStandardsIgnoreLine
                         throw new LogicException("该分拣墙格子的订单尚未完成二次分拣");
                     }

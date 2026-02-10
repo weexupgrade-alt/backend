@@ -120,7 +120,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
@@ -190,7 +190,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
@@ -828,7 +828,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
