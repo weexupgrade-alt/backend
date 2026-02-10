@@ -64,7 +64,7 @@ class HybridPickingOrderJobsController extends Controller
                 })
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
-                        HybridPickingOrderJob::STATE_FAILED,
+                        HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                         HybridPickingOrderJob::STATE_MANUAL_SORTED,
                         HybridPickingOrderJob::STATE_DESTROYED,
                     ]);
@@ -679,6 +679,7 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入料箱编号");
         }
 
+        /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
 

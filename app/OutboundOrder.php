@@ -2254,7 +2254,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     HybridPickingOrderJob::STATE_SCANNED,
                     HybridPickingOrderJob::STATE_OUTBOUND,
                     HybridPickingOrderJob::STATE_COMPLETED,
-                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                     HybridPickingOrderJob::STATE_CANCELED,
                 ])
                 ->orderByDesc('created_at')

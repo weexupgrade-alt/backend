@@ -584,7 +584,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             $notCompleteNum = $this->hybridPickingOrderJobs()
                 ->whereNotIn('state', [
                     HybridPickingOrderJob::STATE_CANCELED,
-                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                     HybridPickingOrderJob::STATE_SORTED,
                     HybridPickingOrderJob::STATE_SCANNED,
                     HybridPickingOrderJob::STATE_OUTBOUND,

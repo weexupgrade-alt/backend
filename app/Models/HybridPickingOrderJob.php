@@ -89,7 +89,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     public const STATE_SCANNED = 'SCANNED'; // 已扫描
     public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
-    public const STATE_FAILED = 'FAILED'; // 失败
+    public const STATE_WAITING_FOR_MANUAL = 'WAITING_FOR_MANUAL'; // 等待人工处理
     public const STATE_DELETED = 'DELETED'; // 已删除
     public const STATE_MANUAL_SORTED = 'MANUAL_SORTED'; // 已人工分拣
     public const STATE_DESTROYED = 'DESTROYED'; // 已作废
@@ -146,7 +146,7 @@ class HybridPickingOrderJob extends Model implements Auditable
             self::STATE_SCANNED,
             self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
-            self::STATE_FAILED,
+            self::STATE_WAITING_FOR_MANUAL,
             self::STATE_CANCELED,
             self::STATE_DELETED,
             self::STATE_MANUAL_SORTED,
@@ -194,7 +194,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     public function isJobPickFailed(): bool
     {
         return in_array($this->state, [
-            static::STATE_FAILED,
+            static::STATE_WAITING_FOR_MANUAL,
             static::STATE_DESTROYED,
             static::STATE_MANUAL_SORTED
         ]);
@@ -208,8 +208,8 @@ class HybridPickingOrderJob extends Model implements Auditable
     {
         $actions = ['view-tasks', 'view-logs'];
 
-        if ($this->isJobPickFailed()) { //拣货失败
-            if ($this->state == static::STATE_FAILED) {
+        if ($this->isJobPickFailed()) { // 拣货失败
+            if ($this->state == static::STATE_WAITING_FOR_MANUAL) {
                 $actions = array_merge($actions, ['finish', 'destory']);
             }
             return $actions;
@@ -658,7 +658,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                             ->where('state', HybridPickingOrderJobTask::STATE_FAILED)
                             ->count()
                     ) {
-                        $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL;
                     }
                     $orderJob->save();
 
@@ -849,7 +849,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                             // 「SINGLE」作业有失败任务时-标记作业失败
                             if (HybridPickingOrderJob::JOB_METHOD_SINGLE == $orderJob->job_method) {
                                 // 有失败的任务，标记作业失败
-                                $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL;
                                 $orderJob->save();
                             } elseif (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method) {
                                 // 标准作业「STANDARD」
@@ -860,7 +860,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                     ->count()
                                 ) {
                                     // 没有进行中、PICKCOMPLETED 任务时-标记作业失败
-                                    $orderJob->state = HybridPickingOrderJob::STATE_FAILED;
+                                    $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL;
                                     $orderJob->save();
                                 }
                             }

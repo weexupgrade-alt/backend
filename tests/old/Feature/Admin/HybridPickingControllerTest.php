@@ -284,7 +284,7 @@ class HybridPickingControllerTest extends FeatureTestCase
         $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
 
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL, $job->state);
     }
 
     /**
