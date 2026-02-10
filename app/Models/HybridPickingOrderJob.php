@@ -82,7 +82,8 @@ class HybridPickingOrderJob extends Model implements Auditable
     use SoftDeletes;
     use HybridPickingTrait;
 
-    public const STATE_CREATED = 'CREATED'; // 已创建
+    // public const STATE_CREATED = 'CREATED'; // 已创建 @deprecated
+    public const STATE_WAITING_FOR_PICKING = 'WAITING_FOR_PICKING'; // 等待拣货
     public const STATE_PROCESSING = 'PROCESSING'; // 处理中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_SORTED = 'SORTED'; // 已拣货
@@ -140,7 +141,7 @@ class HybridPickingOrderJob extends Model implements Auditable
     public static function getStateLists()
     {
         return [
-            self::STATE_CREATED,
+            self::STATE_WAITING_FOR_PICKING,
             self::STATE_PROCESSING,
             self::STATE_SORTED,
             self::STATE_SCANNED,
@@ -630,7 +631,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                                         $hybridPickingOrderJobTask->state = HybridPickingOrderJobTask::STATE_FAILED;
                                     }
                                 }
-                                
+
                                 $hybridPickingOrderJobTask->save();
                             }
                         }

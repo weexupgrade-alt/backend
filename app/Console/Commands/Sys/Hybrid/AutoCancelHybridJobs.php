@@ -59,7 +59,7 @@ class AutoCancelHybridJobs extends Command
         HybridPickingOrderJob::query()
             ->where('created_at', '>', $timepoint)
             ->whereIn('state', [
-                HybridPickingOrderJob::STATE_CREATED,
+                HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 HybridPickingOrderJob::STATE_PROCESSING
             ])
             ->chunkById(100, function ($orderJobs) {

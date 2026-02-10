@@ -59,7 +59,7 @@ class CancelHybridPickingRequest extends Request
                         $batchOutboundOrder = $this->input('batchOutboundOrder');
                         if ($batchOutboundOrder) { /** @phpstan-ignore-line */
                             $hybridPickingOrderJobs =  $batchOutboundOrder->hybridPickingOrderJobs()
-                                ->whereIn('state', [HybridPickingOrderJob::STATE_PROCESSING, HybridPickingOrderJob::STATE_CREATED])
+                                ->whereIn('state', [HybridPickingOrderJob::STATE_PROCESSING, HybridPickingOrderJob::STATE_WAITING_FOR_PICKING])
                                 ->get();
                         }
                         if (0 == $hybridPickingOrderJobs->count()) {
@@ -71,7 +71,7 @@ class CancelHybridPickingRequest extends Request
                         if (
                             !\in_array(
                                 $orderJob->state,
-                                [HybridPickingOrderJob::STATE_PROCESSING, HybridPickingOrderJob::STATE_CREATED]
+                                [HybridPickingOrderJob::STATE_PROCESSING, HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]
                             )
                         ) {
                             return $fail($this->attributes()['hybridPickingJobId'] . '-' . $orderJob->id . '-不是「已创建」或「处理中」状态不支持取消');
