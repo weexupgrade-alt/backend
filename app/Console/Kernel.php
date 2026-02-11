@@ -194,6 +194,7 @@ use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermiss
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
 use App\Console\Commands\Ones\HybridPicking\AddWalls;
+use App\Console\Commands\Ones\Release\HybridPicking\ChangeHybridPickingOrderJobsState;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
@@ -417,6 +418,8 @@ class Kernel extends ConsoleKernel
 
         RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022::class,
         AddSaveUserPaymentTermsPermissionsToAdminUser20251022::class,
+
+        ChangeHybridPickingOrderJobsState::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
