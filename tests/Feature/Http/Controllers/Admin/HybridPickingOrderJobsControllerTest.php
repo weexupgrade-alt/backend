@@ -527,7 +527,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -601,7 +601,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -783,7 +783,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_RESORT,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
