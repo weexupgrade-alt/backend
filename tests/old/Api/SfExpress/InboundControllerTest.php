@@ -184,6 +184,9 @@ class InboundControllerTest extends FeatureTestCase
     /**
      * @group SfExpress
      * 入库单下发接口 - 字段验证失败
+     *
+     * 注意：控制器层验证已移除，验证现在在 service 层处理
+     * 当验证失败时，返回的是 PART 状态和失败的 PurchaseOrder 结果，而非 Error 格式
      */
     public function testStoreFieldValidateFail()
     {
@@ -197,8 +200,13 @@ class InboundControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
         $content = $response->getContent();
-        $this->assertStringContainsString('<Response', $content);
-        $this->assertStringContainsString('<Error code="' . SfExpressController::ERROR_VALIDATION_FAILED['code'] . '">CompanyCode is required.</Error>', $content);
+        // 验证现在在 service 层处理，返回的是 PurchaseOrder 失败结果
+        $this->assertStringContainsString('<Response service="DOWNLOAD_PURCHASE_ORDER_SERVICE">', $content);
+        $this->assertStringContainsString('<Head>PART</Head>', $content);
+        $this->assertStringContainsString('<AcceptedTransactions>0</AcceptedTransactions>', $content);
+        $this->assertStringContainsString('<RejectedTransactions>1</RejectedTransactions>', $content);
+        $this->assertStringContainsString('<Result>2</Result>', $content);
+        $this->assertStringContainsString('<Note>CompanyCode is required.</Note>', $content);
     }
 
     /**
