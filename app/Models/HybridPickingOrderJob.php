@@ -86,6 +86,8 @@ class HybridPickingOrderJob extends Model implements Auditable
     public const STATE_PICKING = 'PICKING'; // 拣货中
     public const STATE_CANCELED = 'CANCELED'; // 已取消
     public const STATE_WAITING_FOR_OUTBOUND = 'WAITING_FOR_OUTBOUND'; // 等待出库
+    public const STATE_WAITING_FOR_RESORT = 'WAITING_FOR_RESORT'; // 等待二次分拣
+    public const STATE_RESORTING = 'RESORTING'; // 二次分拣中
     public const STATE_SCANNED = 'SCANNED'; // 已扫描
     public const STATE_OUTBOUND = 'OUTBOUND'; // 已出库
     public const STATE_COMPLETED = 'COMPLETED'; // 已完成
@@ -143,6 +145,8 @@ class HybridPickingOrderJob extends Model implements Auditable
             self::STATE_WAITING_FOR_PICKING,
             self::STATE_PICKING,
             self::STATE_WAITING_FOR_OUTBOUND,
+            self::STATE_WAITING_FOR_RESORT,
+            self::STATE_RESORTING,
             self::STATE_SCANNED,
             self::STATE_OUTBOUND,
             self::STATE_COMPLETED,
@@ -826,9 +830,15 @@ class HybridPickingOrderJob extends Model implements Auditable
                             ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
                             ->count()
                     ) {
-                        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND;
-                        // 订单完成拣货
-                        self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                        // 「SINGLE」作业直接标记为「等待出库」
+                        if (HybridPickingOrderJob::JOB_METHOD_SINGLE == $orderJob->job_method) {
+                            $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND;
+                            // 订单完成拣货
+                            self::processOutboundOrder($outboundOrder, 'finish_sort', $requestData);
+                        } elseif (HybridPickingOrderJob::JOB_METHOD_STANDARD == $orderJob->job_method) {
+                            // 标准作业「STANDARD」,标记为「等待二次分拣」
+                            $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_RESORT;
+                        }
 
                         // 子任务已全部完成，还有异常，说明回调顺序错乱
                         if ($exceptionCount > 0) {
