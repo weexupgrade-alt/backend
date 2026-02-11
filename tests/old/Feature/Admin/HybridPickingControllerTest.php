@@ -35,7 +35,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -223,7 +223,7 @@ class HybridPickingControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -297,7 +297,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -354,7 +354,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -409,7 +409,7 @@ class HybridPickingControllerTest extends FeatureTestCase
 
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001',
             'job_method' => 'STANDARD'

@@ -323,7 +323,7 @@ class HybridPickingOrderJobsController extends Controller
                 DB::raw('SUM(task.exec_qty) as total')
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->groupBy('task.item_upc', 'commodity.platformBarCodes')
             ->orderByDesc('total')
@@ -354,7 +354,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.item_upc', $barcode);
 
@@ -431,7 +431,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJob::STATE_WAITING_FOR_RESORT) // 查询「等待二次分拣」的作业
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING) // 查询「二次分拣中」的作业
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.resort_batch_id', $resortBatchId)
             ->orderByDesc('task.exec_qty');
