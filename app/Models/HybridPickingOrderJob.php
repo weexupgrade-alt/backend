@@ -853,7 +853,7 @@ class HybridPickingOrderJob extends Model implements Auditable
                     // 作业下属子任务是否全部完成
                     if (
                         0 == $orderJob->tasks()
-                            ->where('state', '<>', HybridPickingOrderJobTask::STATE_SORTED)
+                            ->whereNotIn('state', [HybridPickingOrderJobTask::STATE_SORTED, HybridPickingOrderJobTask::STATE_PICKCOMPLETED])
                             ->count()
                     ) {
                         // 「SINGLE」作业直接标记为「等待出库」
