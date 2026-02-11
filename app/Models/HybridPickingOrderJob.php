@@ -130,6 +130,7 @@ class HybridPickingOrderJob extends Model implements Auditable
         'last_callback_event',
         'can_cancel', // 是否可以取消作业
         'actions', // 可执行的操作
+        'human_state', // 可读的状态
     ];
 
     public static $callbackEventsMap = [
@@ -137,6 +138,22 @@ class HybridPickingOrderJob extends Model implements Auditable
         'PICK'                  => '拣选',
         'PICKCOMPLETE'          => '拣选完成',
         'TOTEMOVE'              => '料箱移动',
+    ];
+
+    public static $callbackHumanStatesMap = [
+        self::STATE_WAITING_FOR_PICKING => '等待拣货',
+        self::STATE_PICKING => '拣货中',
+        self::STATE_CANCELED => '已取消',
+        self::STATE_WAITING_FOR_OUTBOUND => '等待出库',
+        self::STATE_WAITING_FOR_RESORT => '等待二次分拣',
+        self::STATE_RESORTING => '二次分拣中',
+        self::STATE_SCANNED => '已扫描',
+        self::STATE_OUTBOUND => '已出库',
+        self::STATE_COMPLETED => '已完成',
+        self::STATE_WAITING_FOR_MANUAL => '等待人工处理',
+        self::STATE_DELETED => '已删除',
+        self::STATE_MANUAL_SORTED => '已人工分拣',
+        self::STATE_DESTROYED => '已作废',
     ];
 
     public static function getStateLists()
@@ -173,6 +190,15 @@ class HybridPickingOrderJob extends Model implements Auditable
             $model->state = self::STATE_DELETED;
             $model->save();
         });
+    }
+
+    /**
+     * 获取作业的可读状态
+     * @return string
+     */
+    public function getHumanStateAttribute(): string
+    {
+        return self::$callbackHumanStatesMap[$this->state] ?? $this->state ?? '';
     }
 
     /**
