@@ -782,7 +782,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_RESORT,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -908,11 +908,12 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      */
     public function testResortScanToteSuccess()
     {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
         $tote = factory(RobotTote::class)->create();
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => $states[array_rand($states)],
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -965,6 +966,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      */
     public function testResortScanWallSuccess()
     {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
         $tote = factory(RobotTote::class)->create();
         $wall = factory(HybridPickingWall::class)->create([
             'warehouse_id' => $tote->warehouse_id,
@@ -974,7 +976,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => $states[array_rand($states)],
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -1003,6 +1005,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
      */
     public function testResortScanWallWhenAlreadyBound()
     {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
         $tote = factory(RobotTote::class)->create();
         $wall = factory(HybridPickingWall::class)->create([
             'warehouse_id' => $tote->warehouse_id,
@@ -1011,7 +1014,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => $states[array_rand($states)],
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         factory(HybridPickingOrderJobTask::class)->create([
@@ -1085,7 +1088,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $job = factory(HybridPickingOrderJob::class)->create([
             'tote_sn' => $tote->tote_sn,
             'tote_id' => $tote->id,
-            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
         $task = factory(HybridPickingOrderJobTask::class)->create([
