@@ -85,11 +85,12 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 测试时间查询
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($job->id)
         ->assertSee($task->id);
+        $response->assertSee('human_state');
     }
 
     /**
