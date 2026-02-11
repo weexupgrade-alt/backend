@@ -127,11 +127,11 @@ class HybridPickingOrderJobsController extends Controller
     public function scanOrder(HybridPickingScanOrderReqeust $request)
     {
         $query = $request->input('query');
-        $searchWallCell = HybridPickingWallCell::where('name', $query)->first();
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
         $searchOrderId = OutboundOrder::where('orderId', $query)->exists();
         $adminId = auth()->user()->id;
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $searchWallCell = HybridPickingWallCell::where('name', $query)->where('warehouse_id', $warehouseId)->first();
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $searchOrderId, $adminId, &$data, $searchWallCell, $warehouseId) {
             $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)
