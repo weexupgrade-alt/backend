@@ -1191,11 +1191,13 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     public function testScanOrderWhenWallCellProvided()
     {
         $cell = factory(HybridPickingWallCell::class)->create([
-            'name' => $this->faker->lexify('W-??????????')
+            'name' => $this->faker->lexify('W-??????????'),
+            'warehouse_id' => 1
         ]);
         $job = factory(HybridPickingOrderJob::class)->create([
             'resort_wall_cell' => $cell->name,
             'state' => HybridPickingOrderJob::STATE_SORTED,
+            'warehouse_id' => 1
         ]);
         $cell->current_job_id = $job->id;
         $cell->save();
@@ -1225,11 +1227,13 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     public function testScanOrderWhenWallCellProvidedButJobNotSorted()
     {
         $cell = factory(HybridPickingWallCell::class)->create([
-            'name' => $this->faker->lexify('W-??????????')
+            'name' => $this->faker->lexify('W-??????????'),
+            'warehouse_id' => 1
         ]);
         $job = factory(HybridPickingOrderJob::class)->create([
             'resort_wall_cell' => $cell->name,
             'state' => HybridPickingOrderJob::STATE_PROCESSING, // an incorrect state
+            'warehouse_id' => 1
         ]);
         $cell->current_job_id = $job->id;
         $cell->save();

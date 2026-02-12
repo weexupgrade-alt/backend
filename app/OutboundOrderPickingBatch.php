@@ -780,6 +780,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
                 // 释放料箱
                 $hybridPickingOrderJob->releaseToteBin();
+                // 释放分拣墙
+                $hybridPickingOrderJob->releaseWallCell();
 
                 // 取消子任务
                 foreach ($hybridPickingOrderJob->tasks as $task) {
