@@ -51,7 +51,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
             $orderJob = factory(HybridPickingOrderJob::class)->create([
                 'created_at' => Carbon::yesterday()->addHours(1),
             ]);
-            $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
+            $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_PICKING;
             $orderJob->save();
             factory(HybridPickingOrderJobTask::class)->create([
                 'job_id' => $orderJob->id,
@@ -83,7 +83,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
     {
         Queue::fake();
         $orderJob = factory(HybridPickingOrderJob::class)->create();
-        $orderJob->state = HybridPickingOrderJob::STATE_PROCESSING;
+        $orderJob->state = HybridPickingOrderJob::STATE_PICKING;
         $orderJob->save();
         factory(HybridPickingOrderJobEventLog::class)->create([
             'jobable_id' => $orderJob->id,
@@ -103,7 +103,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
         Queue::assertNothingPushed();
         $this->artisan('manuals:hybrid-picking:cancel-order-jobs')
         ->assertSuccessful();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->refresh()->state);
     }
 
     /**
@@ -117,7 +117,7 @@ class CancelHybridPickingOrderJobsTest extends FeatureTestCase
         Queue::fake();
         // 应该取消的作业
         $orderJob = factory(HybridPickingOrderJob::class)->create();
-        $orderJob->state = HybridPickingOrderJob::STATE_CREATED;
+        $orderJob->state = HybridPickingOrderJob::STATE_WAITING_FOR_PICKING;
         $orderJob->save();
         factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $orderJob->id,

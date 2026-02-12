@@ -54,7 +54,7 @@ class HybridOrderJobCheck extends Command
                 $jobCountByDB = HybridPickingOrderJob::query()
                     ->where('warehouse_id', $warehouse->id)
                     ->where('tote_type', $toteType)
-                    ->where('state', HybridPickingOrderJob::STATE_CREATED)
+                    ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
                     ->count();
                 // @codingStandardsIgnoreLine
                 $info = "仓库 {$warehouse->code} 料箱类型:{$toteType} 队列数量:{$jobCountByRedisList} 数据库数量:{$jobCountByDB}";

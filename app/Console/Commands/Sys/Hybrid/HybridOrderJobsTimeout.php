@@ -43,7 +43,7 @@ class HybridOrderJobsTimeout extends Command
     {
 
         $timeoutJobsCount = HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_SORTED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND)
             ->where('updated_at', '<', Carbon::now()->subHours(self::TIMEOUT_HOUR_THRESHOLD))
             ->count();
         if ($timeoutJobsCount > 0) {

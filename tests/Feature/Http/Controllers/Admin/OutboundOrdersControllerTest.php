@@ -1493,7 +1493,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id
         ]);
-        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_FAILED;
+        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL;
         $hybridPickingOrderJobTask->job->save();
         $batchOutboundOrder = $hybridPickingOrderJobTask->job->batchOutboundOrder;
         $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;

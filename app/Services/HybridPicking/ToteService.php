@@ -178,7 +178,7 @@ class ToteService
         /** @psalm-suppress TooManyArguments */
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
-            ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+            ->whereIn('state', [HybridPickingOrderJob::STATE_PICKING, HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING])
             ->with('tasks', function ($query) {
                 $query->with('picks')
                     // 只查询未提交的任务
