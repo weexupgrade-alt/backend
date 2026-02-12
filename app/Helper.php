@@ -1347,6 +1347,7 @@ LUA;
             'LM', // USPS: LM326698123US
             'CR', // CRXL25486298
             'JY', // UNIUNI: JY25CA00U002114711
+            'SPX', // SPX: SPXMKE113700242919
         ];
 
         foreach ($customPrefixes as $prefix) {
