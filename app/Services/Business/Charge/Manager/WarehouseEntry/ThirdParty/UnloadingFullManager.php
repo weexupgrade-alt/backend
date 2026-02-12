@@ -174,25 +174,29 @@ class UnloadingFullManager extends ChargeManager
             }
         }
         $boxes = [];
+        $allCommodities = [];
         foreach ($this->chargeable->boxes as $box) {
             $skusCount = 0;
             $itemsCount = 0;
-            $commodities = [];
+            $boxCommodities = [];
             foreach ($box->items as $item) {
                 $commodityId = $item->commodity_id;
                 $count = $item->real_count > 0 ? $item->real_count : $item->count;
-                if (!isset($commodities[$commodityId])) {
+                if (!in_array($commodityId, $boxCommodities)) {
                     // 箱子中首次出现的产品
                     $skusCount++;
+                    $boxCommodities[] = $commodityId;
+                }
+                if (!isset($allCommodities[$commodityId])) {
+                    // 入库单中首次出现的产品
                     $commodity = Commodity::find($commodityId);
-                    $commodities[$commodityId] = ['length' => $commodity->length, 'width' => $commodity->width,'height' => $commodity->height,'weight' => $commodity->weight,'count' => $count];
+                    $allCommodities[$commodityId] = ['id' => $commodityId, 'length' => $commodity->length, 'width' => $commodity->width,'height' => $commodity->height,'weight' => $commodity->weight,'count' => $count];
                 } else {
-                    // 箱子中多次出现的产品
-                    $commodities[$commodityId]['count'] += $count;
+                    $allCommodities[$commodityId]['count'] += $count;
                 }
                 $itemsCount += $count;
             }
-            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount ,'box_id' => $box->boxId, 'commodities' => array_values($commodities)];
+            $boxes[] = ['skus_count' => $skusCount,'items_count' => $itemsCount ,'box_id' => $box->boxId];
         }
         // 计费需要计算的额外参数
         $extraParam = [
@@ -201,7 +205,8 @@ class UnloadingFullManager extends ChargeManager
             'arrived_truck_count' => $arrivedTruckCount,
             'is_live_unloading' => $this->chargeable->has_live_unloading_charge ?? false,
             'boxes_count' => count($boxes),
-            'boxes' => $boxes,
+            'boxes' => $boxes, // 箱子维度的信息
+            'all_commodities' => array_values($allCommodities), // 商品SKU维度的信息
             'chargeable_id' => (string)$this->chargeable->id,
             'chargeable_class' => get_class($this->chargeable),
         ];
