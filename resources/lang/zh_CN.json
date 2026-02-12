@@ -2465,6 +2465,7 @@
   "admin-middleware.handle.perpage-exceed-limit": "perpage超过限制，操作被拒绝，请联系管理员。",
   "admin-middleware.handle.permission-denied": "无权限，操作被拒绝，请联系管理员。",
   "admin-middleware.unique-login.logged-in-another-device": "您已在另一台设备上登录，您已被登出",
+  "admin-middleware.app-version-invalid": "APP版本过低，请升级后再试",
   "query-orders-home.batch-store.success-import": "成功导入:count条记录",
   "query-orders-home.batch-delete.success-cancel": "成功作废:count条记录",
   "commodity-discard.confirm.state-not-allowed": "当前状态不能确认",

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Controllers\Mobile\MobileAppController;
 use App\Models\AppCodeLogin;
+use App\Setting;
 use Carbon\Carbon;
 use Database\Seeders\TestingSeeder;
 use Tests\old\FeatureTestCase;
@@ -92,4 +94,72 @@ class MobileControllerTest extends FeatureTestCase
         ->assertStatus(422)
         ->assertSee('u65e0\u6548\u7684Code'); //无效的Code
     }
+    /**
+     * 测试更新版本号
+     */
+    public function testUpdateAppVersion()
+    {
+        $new = '9.99.999.9999';
+        $old ='1.22.333.4444';
+        Setting::set(MobileAppController::APP_VERSION_KEY,$old);
+        $body = ['action'=>'published','release' => ['tag_name' => $new]];
+        $secret = config('mobile.webhook.secret');
+        // 无鉴权
+        $this->postJson(route('mobile.github-release'),$body)
+        ->assertStatus(200)
+        ->assertJson([
+            'version' => $old
+        ]);
+        // 鉴权失败
+        $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> '123'])
+        ->assertStatus(200)
+        ->assertJson([
+            'version' => $old
+        ]);
+        // 版本号老
+        $body = ['action'=>'published','release' => ['tag_name' =>'1.11.999']];
+        $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
+        $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
+        ->assertStatus(200)
+        ->assertJson([
+            'version' => $old
+        ]);
+        // action 缺失
+        $body = ['release' => ['tag_name' => $new]];
+        $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
+        $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
+        ->assertStatus(200)
+        ->assertJson([
+            'version' => $old
+        ]);
+        // 更新成功
+        $body = ['action'=>'published','release' => ['tag_name' => $new]];
+        $signature = 'sha256=' . hash_hmac('sha256', json_encode($body), $secret);
+        $this->postJson(route('mobile.github-release'),$body,['X-Hub-Signature-256'=> $signature])
+        ->assertStatus(200)
+        ->assertJson([
+            'version' => $new
+        ]);
+    }
+    /**
+     * 测试PDA带版本号访问
+     */
+    public function testAppVersionRequest()
+    {
+        $currentVersion = '1.22.333.4444';
+        Setting::set(MobileAppController::APP_VERSION_KEY,$currentVersion);
+
+        // 不带版本号
+        $this->adminSignIn()->get(route('admin.me'), ['Zipto-Source' => 'PDA'])
+        ->assertStatus(499);
+        $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [], ['Zipto-Source' => 'PDA'])
+        ->assertStatus(499);
+        // 版本过低
+        $this->adminSignIn()->get(route('admin.me'), ['Zipto-Source' => 'PDA','App-Version' => '1.22.333.4443'])
+        ->assertStatus(499);
+        // 正常访问
+        $this->adminSignIn()->get(route('admin.me'), ['Zipto-Source' => 'PDA','App-Version' => $currentVersion])
+        ->assertStatus(200);
+    }
+
 }
