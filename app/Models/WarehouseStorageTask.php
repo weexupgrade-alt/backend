@@ -9,6 +9,7 @@ use App\Http\Requests\Admin\WarehouseStorageTask\FinishBulkCommodityRequest;
 use App\Http\Requests\Admin\WarehouseStorageTask\FinishCommodityRequest;
 use App\InventoryLog;
 use App\MessageHelper;
+use App\OrderItem;
 use App\OutboundOrder;
 use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
@@ -437,11 +438,12 @@ class WarehouseStorageTask extends Model implements Auditable
     /**
      * @param $targetContainer
      * @param $orderArea
+     * @param $backlogs 出库单下架方案数据，传入此参数会同步转移下架方案
      * @return void
      * @throws LogicException
      * @throws \App\Exceptions\InventoryException
      */
-    public function finishCommodityTransfer($targetContainer, $orderArea)
+    public function finishCommodityTransfer($targetContainer, $orderArea, $backlogs = null)
     {
         SimpleRoughLock::banByLock(SimpleRoughLock::TYPE_CHARGE_SCHEDULES_SMALL_MAKING);
         if (!in_array($this->status, [self::STATUS_DRAFT, self::STATUS_STARTING])) {
@@ -474,7 +476,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 ]));
             }
         }
-        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass) {
+        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass, $backlogs) {
             // 先切换数据类型
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
@@ -508,6 +510,7 @@ class WarehouseStorageTask extends Model implements Auditable
             // 老的箱子不用管， 看情况是否创建新的箱子
             $targetContainer->commodity_id = $this->commodity_id;
             $storageBox = $targetContainer->createOrFindStorageBox($isNewStorage);
+            $batchMapIds = [];
 
             if (in_array($this->source_type, [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER])) {
                 // 同区域转移，把原储位的所有批次，储位号都改为目标储位的储位号
@@ -520,8 +523,9 @@ class WarehouseStorageTask extends Model implements Auditable
                     $batch->box_id = $storageBox->id;
                     $batch->save();
                     $this->createTransferLog($fromContainer, $targetContainer, $batch, $batch->mounted_count);
+                    $batchMapIds[$batch->id] = $batch->id;
                 }
-                if ($targetContainer->take_batch_time == null || $targetContainer->take_batch_time > $fromContainer->take_batch_time) {
+                if ($targetContainer->take_batch_time == null || ($fromContainer->take_batch_time != null && ($targetContainer->take_batch_time > $fromContainer->take_batch_time))) {
                     // 如果目标储位的取货时间为空，或者比原储位的取货时间晚，那么就修改；
                     $targetContainer->take_batch_id = $fromContainer->take_batch_id;
                     $targetContainer->take_batch_time = $fromContainer->take_batch_time;
@@ -562,6 +566,7 @@ class WarehouseStorageTask extends Model implements Auditable
                         $targetContainer->take_batch_id = $targetBatch->id;
                         $targetContainer->take_batch_time = $targetBatch->put_on_at;
                     }
+                    $batchMapIds[$batch->id] = $targetBatch->id;
                 }
 
                 // 变更发货区域
@@ -597,6 +602,98 @@ class WarehouseStorageTask extends Model implements Auditable
                 $releaseFrom = null;
             }
             $fromContainer->tryRelease($releaseFrom);
+
+            //下架方案转移
+            if ($backlogs) {
+                //下架方案转移，只支持源储位全部库存转出。
+                //验证源储位是否已释放
+                if (!is_null($fromContainer->commodity_id)) {
+                    throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.must-from-container-empty"));
+                }
+                $backlogsOrders = [];
+                if ($isNewStorage) {
+                    //占据的新储位，则只需要把下架方案的储位信息改为目标储位
+                    foreach ($backlogs as $backlog) {
+                        $backlog->warehouses_storages_id = $targetContainer->id;
+                        $backlog->container_id = $targetContainer->container_id;
+                        $backlog->storage_area = $targetContainer->storage_area;
+                        if (!isset($batchMapIds[$backlog->batch_id])) {
+                            throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.batch-map-error"));
+                        }
+                        $backlog->batch_id = $batchMapIds[$backlog->batch_id];//改新批次id
+                        $backlog->save();
+
+                        if (isset($backlogsOrders[$backlog->source_id])) {
+                            $backlogsOrders[$backlog->source_id]['count'] += $backlog->count;
+                        } else {
+                            $backlogsOrders[$backlog->source_id] = [
+                                'source_id' => $backlog->source_id,
+                                'count' => $backlog->count,
+                                'source' => $backlog->source,
+                            ];
+                        }
+                    }
+                } else {
+                    //非占据的新储位，则需要要先把原下架方案取消掉，重新生成新的下架方案。（先进先出规则）
+                    foreach ($backlogs as $backlog) {
+                        if (
+                            $backlog->status == WarehouseStorageCommodityBacklog::STATUS_DRAFT &&
+                            $backlog->source == WarehouseStorageCommodityBacklog::SOURCE_ORDER
+                        ) {
+                            //取消原下架方案
+                            $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CANCEL;
+                            $backlog->save();
+
+                            if (isset($backlogsOrders[$backlog->source_id])) {
+                                $backlogsOrders[$backlog->source_id]['count'] += $backlog->count;
+                            } else {
+                                $backlogsOrders[$backlog->source_id] = [
+                                    'source_id' => $backlog->source_id,
+                                    'count' => $backlog->count,
+                                    'source' => $backlog->source,
+                                ];
+                            }
+                        }
+                    }
+                    //原储位已被取消下架方案数据重新到新储位来生成新的下架方案
+                    foreach ($backlogsOrders as $backlogOrder) {
+                        WarehouseStorageCommodityBacklog::generate(
+                            $targetContainer->commodity_id,
+                            $targetContainer->warehouse_id,
+                            $backlogOrder['count'],
+                            $backlogOrder['source_id'],
+                            $backlogOrder['source'],
+                            [$targetContainer->id] //只从这个储位生成
+                        );
+                    }
+                }
+
+                //重新打水印
+                foreach ($backlogsOrders as $backlogOrder) {
+                    $order = OutboundOrder::query()->where("id", $backlogOrder['source_id'])->first();
+                    if ($order) {
+                        try {
+                            $allSufficiency = $order->items->every(function ($item) {
+                                return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
+                            });
+
+                            if (
+                                $order->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($order->state, [ //已分拣之前的状态，需要打水印
+                                    OutboundOrder::STATE_WAITING_FOR_SORT,
+                                    OutboundOrder::STATE_SORTING,
+                                    OutboundOrder::STATE_CONFIRMING,
+                                    OutboundOrder::STATE_ACCOUNTING_INVENTORY
+                                ])
+                            ) {
+                                $order->checkRobotPickable();
+                                $order->labelImageWatermarkByKafka();
+                            }
+                        } catch (LogicException $e) {
+                            Helper::writeLog('item_lock', $e->getMessage());
+                        }
+                    }
+                }
+            }
         });
     }
 
@@ -622,14 +719,27 @@ class WarehouseStorageTask extends Model implements Auditable
         });
     }
 
-    public static function commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count)
+    /**
+     * @param $commodityId
+     * @param $warehouseId
+     * @param $recommendContainers
+     * @param $fromContainer
+     * @param $sourceType
+     * @param $count
+     * @param $isCheckBackLogWhenTransfer 是否跳过下架方案的检测（在库存转移时，跳过下架方案检测）
+     * @return WarehouseStorageTask|null
+     * @throws \Throwable
+     */
+    public static function commodityTransferGenerate($commodityId, $warehouseId, $recommendContainers, $fromContainer, $sourceType, $count, $isCheckBackLogWhenTransfer = false)
     {
         $user = auth('admin')->user() ?
             auth('admin')->user() : Auth::guard('web')->user();
         $task = null;
 
-        \DB::transaction(function () use ($count, $sourceType, $fromContainer, $recommendContainers, $user, $warehouseId, $commodityId, &$task) {
-            self::notBacklogWhenTransfer($commodityId, $warehouseId, $sourceType);
+        \DB::transaction(function () use ($count, $sourceType, $fromContainer, $recommendContainers, $user, $warehouseId, $commodityId, &$task, $isCheckBackLogWhenTransfer) {
+            if (!$isCheckBackLogWhenTransfer) {
+                self::notBacklogWhenTransfer($commodityId, $warehouseId, $sourceType);
+            }
 
             // 大宗/小包商品转移取储位的全部数量
             $transferCount = in_array($sourceType, [self::SOURCE_COMMODITY_TRANSFER, self::SOURCE_BULK_COMMODITY_TRANSFER]) ? $fromContainer->total_mounted_count : $count;
@@ -660,7 +770,9 @@ class WarehouseStorageTask extends Model implements Auditable
                     $transferCount,
                     $task->id,
                     $sourceType,
-                    [$fromContainer->id] //只从这个储位扣减
+                    [$fromContainer->id], //只从这个储位扣减
+                    null,
+                    $isCheckBackLogWhenTransfer,
                 );
             }
             foreach ($recommendContainers as $container) {
