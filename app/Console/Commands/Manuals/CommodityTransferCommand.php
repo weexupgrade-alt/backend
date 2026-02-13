@@ -1070,6 +1070,7 @@ class CommodityTransferCommand extends Command
         }
         $task = WarehouseStorageTask::find($task->id);
         $backlogs = null;
+        /** @var WarehouseStorage $fromContainer */
         $fromContainer = WarehouseStorage::query()
             ->find($task->log->meta['from_container_id']);
         if ($fromContainer->backlogs()->sum('count') > 0) {
