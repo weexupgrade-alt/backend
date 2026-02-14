@@ -3168,5 +3168,7 @@
   "return_plan.query_stock_take.validation.tracking-required": "追踪号不能为空",
   "return_plan.query_stock_take.validation.tracking-string": "追踪号必须是字符串",
   "return_plan.query_stock_take.validation.order_id-string": "订单ID必须是字符串",
+  "sf.async-create-inbound-order-failed": "顺丰入库单异步创建失败，入库单号：:trackingNumber，请尽快排查处理",
+  "backend-task.sf-express-inbound-order-excel-reader.name": "顺丰-批量导入入库单",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

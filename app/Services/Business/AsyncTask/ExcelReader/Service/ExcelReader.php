@@ -8,6 +8,7 @@ use App\Helper;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderCustomerLabelReader;
 use App\Services\Business\AsyncTask\ExcelReader\Service\Client\Outbound\OutboundOrderReader;
+use App\User;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Auth;
 use Vtiful\Kernel\Excel;
@@ -180,6 +181,54 @@ class ExcelReader
         return [
             'res'       => $res,
             'taskCount' => count($taskIds),
+            'taskName'  => $excelReader::getName(),
+            'id'        => $backendId,
+            'language' => App::getLocale()
+        ];
+    }
+
+    /**
+     * User: Yan
+     * @param $excelReader
+     * @param $data // 批量导入的数据，适用于非文件批量导入的场景
+     * @param $taskId // 顺丰运单号等单个订单的唯一标识，适用于非文件批量导入的场景
+     * @return array
+     * 创建异步任务 - 适用于导入数据为json的情况，适用于非文件批量导入
+     * 目前支持 - 批量导入入库单异步任务，后续如果有其他非文件批量导入的需求，可以继续使用这个方法创建异步任务
+     * 仅支持单个订单 N 个箱子的操作，后续如果有其他场景需要批量导入多个订单多个箱子，可以再进行调整
+     */
+    public function pushProcessArray($excelReader, $data, $taskId): array
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $taskHash = [
+            'type'    => $excelReader::TYPE,
+            'user_id' => $user->id,
+        ];
+        $makeData = $excelReader::makeNew(
+            [$taskId],
+            Auth::user(),
+            [
+                $taskHash,
+                'concurrency' => $excelReader::$concurrency
+            ],
+            date('Y-m-d H:i:s', time())
+        );
+        $backendId = $makeData->getModelId();
+        $res = (new AsyncTaskService())
+            ->redisLPush(
+                $excelReader::TYPE,
+                [
+                    'id'      => $backendId,
+                    'user_id' => $user->id,
+                    'data' => $data,
+                    'language' => App::getLocale(),
+                    'request_id' => request()->header('z-request-id') ?? '',
+                ]
+            );
+        return [
+            'res'       => $res,
+            'taskCount' => 1,
             'taskName'  => $excelReader::getName(),
             'id'        => $backendId,
             'language' => App::getLocale()

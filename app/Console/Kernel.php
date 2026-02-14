@@ -120,6 +120,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
+use App\Console\Commands\SfExpress\SfInboundOrderRepush;
 use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Console\Commands\Sys\AsyncTask\KillQueueTask;
 use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
@@ -490,6 +491,7 @@ class Kernel extends ConsoleKernel
         InboundOrderPushCheck::class,
         InboundOrderStatusCheck::class,
         SfRePushErrorRequest::class,
+        SfInboundOrderRepush::class,
 
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
