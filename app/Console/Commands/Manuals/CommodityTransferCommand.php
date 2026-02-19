@@ -560,7 +560,7 @@ class CommodityTransferCommand extends Command
                 'storage' => $toStorage,
                 'line' => $line,
             ]);
-            if (is_null($toStorage->commodity_id)) {
+            if (is_null($toStorage->commodity_id) || $toStorage->commodity_id == $commodity->id) {
                 $datas->push($tmp);
             }
             $storageKey = $toArea . '_' . $containerId;
@@ -607,10 +607,10 @@ class CommodityTransferCommand extends Command
             }
             $fromContainersCount = count($fromContainers);
             $toContainersCount = $toData->count();
-            if ($fromContainersCount == $toContainersCount) {
+            if ($fromContainersCount >= $toContainersCount) {
                 //一对一储位转移
                 foreach ($fromContainers as $k => $item) {
-                    $toContainerItem = $toData[$k];
+                    $toContainerItem = $toData[$k] ?? $toData->last();
                     $needData[$barCode][] = [
                         'warehouse_id' => $warehouseId,                                 //仓库id
                         'commodity_id' => $commodity->id,                               //产品id
