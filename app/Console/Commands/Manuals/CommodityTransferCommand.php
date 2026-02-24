@@ -1364,7 +1364,7 @@ class CommodityTransferCommand extends Command
             $taskInfo = null;
             try {
                 $taskInfo = $this->createCommodityTransfer($commodity, $warehouseId, $fromArea, $fromContainerId, $sourceType, $count, $isCheckBackLogWhenTransfer);
-                $this->finishTransfer($taskInfo, $toArea, $toContainerId, $orderArea);
+                $this->finishTransfer($taskInfo, $toArea, $toContainerId, $orderArea, $isCheckBackLogWhenTransfer);
                 $this->info("条码：" . $barCode . " warehouseId：" . $warehouseId . " 转出储位：" . $fromArea . '-' . $fromContainerId . " 转入储位：" . $toArea . '-' . $toContainerId . " 数量：" . $count . " 转移成功");
             } catch (\Throwable $e) {
                 $this->error("条码为 {$barCode} 的商品转移出错：" . $e->getMessage());
@@ -1389,7 +1389,7 @@ class CommodityTransferCommand extends Command
      * @return void
      * @throws LogicException
      */
-    private function finishTransfer(WarehouseStorageTask $task, $storageArea, $containerId, $orderArea)
+    private function finishTransfer(WarehouseStorageTask $task, $storageArea, $containerId, $orderArea, $isCheckBackLogWhenTransfer = false)
     {
         $storageClass = WarehouseStorage::class;
         /** @var WarehouseStorage|null $targetContainer */
@@ -1421,7 +1421,7 @@ class CommodityTransferCommand extends Command
             /** @var WarehouseStorage $fromContainer */
             $fromContainer = WarehouseStorage::query()
                 ->find($task->log->meta['from_container_id']);
-            if ($fromContainer->backlogs()->sum('count') > 0) {
+            if ($fromContainer->backlogs()->sum('count') > 0 && $isCheckBackLogWhenTransfer) {
                 //有下架方案。获取此储位的下架方案数据
                 $backlogs = WarehouseStorageCommodityBacklog::where([
                     'commodity_id' => $fromContainer->commodity_id,
