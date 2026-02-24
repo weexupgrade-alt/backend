@@ -72,7 +72,9 @@ class CommodityTransferCommand extends Command
         if ($rule) {
             call_user_func([$this, $rule], $data);
         } else {
-            $this->transferStart($data);
+            $transferAllMountCount = intval($this->option('all_mount_count')); //是否转移储位所有库存
+            $transferAllMountCount = $transferAllMountCount > 0;
+            $this->transferStart($data, $transferAllMountCount);
         }
         Storage::delete("commodity_transfer_import.csv");
     }
@@ -637,6 +639,7 @@ class CommodityTransferCommand extends Command
                 $cycleTransferData = $cycleKeys = $usedFreeStorage = [];
                 $isCycleError = false;
                 while (isset($fromData[$toKey])) {
+                    /** @psalm-suppress ForbiddenCode */
                     var_dump('while=====>toKey：' . $toKey);
                     if (!in_array($toKey, $cycleKeys)) {
                         $cycleKeys[] = $toKey;
@@ -648,7 +651,8 @@ class CommodityTransferCommand extends Command
                             'warehouse_id' => $tmpWarehouseId,
                         ])->whereNull('commodity_id')
                             ->whereRaw('container_id::int <= 40000 and container_id::int > 30000');
-                        if (!empty($usedFreeStorage)) {
+                        /** @psalm-suppress TypeDoesNotContainType */
+                        if (!empty($usedFreeStorage)) {  /** @phpstan-ignore-line */
                             $freeStorageQuery->whereNotIn('container_id', $usedFreeStorage);
                         }
 
@@ -728,6 +732,7 @@ class CommodityTransferCommand extends Command
                             break;
                         } else {
                             $commodity = $nextFromStorage->commodity;
+                            /** @phpstan-ignore-next-line */
                             if (!$commodity) {
                                 $this->error('行号：' . $nextFrom['line'] . '，转出(旧)储位：' . $nextFrom['from_area'] . '-' . $nextFrom['from_containerId'] . ' 的产品' . $nextFromStorage->commodity_id . '不存在');
                                 $isCycleError = true;
@@ -750,6 +755,7 @@ class CommodityTransferCommand extends Command
                         }
                     } else {
                         $commodity = $nextFromStorage->commodity;
+                        /** @phpstan-ignore-next-line */
                         if (!$commodity) {
                             $this->error('行号：' . $nextFrom['line'] . '，转出(旧)储位：' . $nextFrom['from_area'] . '-' . $nextFrom['from_containerId'] . ' 的产品' . $nextFromStorage->commodity_id . '不存在');
                             $isCycleError = true;
@@ -802,6 +808,7 @@ class CommodityTransferCommand extends Command
                 }
             }
             $commodity = $fromStorage->commodity;
+            /** @phpstan-ignore-next-line */
             if (!$commodity) {
                 $this->error('行号：' . $line . '，转出(旧)储位：' . $fromContainerArea . '-' . $fromContainerId . ' 的产品' . $fromStorage->commodity_id . '不存在');
                 continue;
@@ -1228,13 +1235,12 @@ class CommodityTransferCommand extends Command
 
     /**
      * @param $data
+     * @param $transferAllMountCount 是否转移储位所有库存数量（true：转移储位所有库存数量，false：转移指定数量）
      * @return bool
      */
-    public function transferStart($data)
+    public function transferStart($data, $transferAllMountCount = false)
     {
-        $transferAllMountCount = intval($this->option('all_mount_count')); //是否转移储位所有库存
-        $transferAllMountCount = $transferAllMountCount > 0;
-        $isCheckBackLogWhenTransfer = false; //转移时是否同步转移下架方案，只有转移储位所有库存才能转移下架方案
+        $isCheckBackLogWhenTransfer = false;
         $result = true;
         // 数据格式：仓库,产品条码,转移数量,转出储位区域,转出储位编号,转入储位区域,转入储位编号,产品发货区域（跨区转移变更发货区域需填写）
         // 同区转移不需要填写转移数量，可为空。也不需要填写产品发货区域，为空

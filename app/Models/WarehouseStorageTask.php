@@ -708,8 +708,6 @@ class WarehouseStorageTask extends Model implements Auditable
                         $picksLists = $checkHybridList->picks;
                         if ($picksLists->isNotEmpty()) {
                             foreach ($picksLists as $picksList) {
-                                $picksList->storage_area = $targetContainer->storage_area;
-                                $picksList->container_id = $targetContainer->container_id;
                                 $picksList->task_location = $targetContainer->storage_area . '-' . $targetContainer->container_id;
                                 $picksList->save();
                             }
