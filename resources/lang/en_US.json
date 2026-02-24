@@ -1688,6 +1688,8 @@
     "warehouse-storage-task.get-task-and-check-if-mutax.manual-task-exists": "Barcode: :barCode has ongoing manual restocking task, cannot start robot restocking",
     "warehouse-storage-task.finish-commodity-transfer.must-rack": "Transfer from stack to rack area must change shipping area to rack",
     "warehouse-storage-task.finish-commodity-transfer.need-empty": "Transfer from rack to stack area requires rack inventory to be 0 before changing shipping area to stack",
+    "warehouse-storage-task.finish-commodity-transfer.must-from-container-empty": "Source storage must be cleared before proceeding with the transfer",
+    "warehouse-storage-task.finish-commodity-transfer.batch-map-error": "Batch mapping exception in stock transfer picking strategy",
     "warehouse-storage-task.start-generate-shelves-data.bulk-not-found": "Bulk commodity info not found for bulk-to-common transfer, cannot proceed",
     "warehouse-storage-task.start-generate-shelves-data.common-not-found": "Common commodity info not found for common-to-bulk transfer, cannot proceed",
     "outbound-order-delivery-box.creating.only-one-box-allowed": "This order type can only create one box.",
