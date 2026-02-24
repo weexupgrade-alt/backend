@@ -198,7 +198,8 @@ class HybridPickingOrderJob extends Model implements Auditable
      */
     public function getHumanStateAttribute(): string
     {
-        return self::$callbackHumanStatesMap[$this->state] ?? $this->state ?? '';
+        // 由后端返回 key ，前端进行map 和翻译
+        return $this->state ?? '';
     }
 
     /**
