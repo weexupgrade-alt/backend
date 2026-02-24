@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\BackendTask;
 use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -11,6 +12,8 @@ use App\InventoryLog;
 use App\MessageHelper;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\OutboundOrderPickingBatch;
+use App\Services\Business\BackendTask\BTaskAdminBatchOutboundOrderPrintLabels;
 use App\Services\Business\BusinessEvents\BusinessEventsInventory;
 use App\Services\Business\Inventory\StorageManager\ShelvesManager;
 use App\Services\Business\Inventory\WarehouseManager;
@@ -286,7 +289,7 @@ class WarehouseStorageTask extends Model implements Auditable
         // manual-restock 手动补货
         // outbound-restock 出库补货
 
-         return $this->getAdminActions();
+        return $this->getAdminActions();
     }
 
     public function getAdminActions()
@@ -643,6 +646,21 @@ class WarehouseStorageTask extends Model implements Auditable
                             //取消原下架方案
                             $backlog->status = WarehouseStorageCommodityBacklog::STATUS_CANCEL;
                             $backlog->save();
+                            /** @var WarehouseStorage|null $container */
+                            $container = $backlog->container()->first();
+                            //原储位最老批次还原
+                            if ($container->take_batch_time == null || $container->take_batch_time > $backlog->put_on_at) {
+                                $container->take_batch_time = $backlog->put_on_at;
+                                $container->take_batch_id = $backlog->batch_id;
+                                $container->save();
+
+                                //转入储位最老批次同步修改
+                                if ($targetContainer->take_batch_time == null || $targetContainer->take_batch_time > $container->take_batch_time) {
+                                    $targetContainer->take_batch_time = $container->take_batch_time;
+                                    $targetContainer->take_batch_id = $container->take_batch_id;
+                                    $targetContainer->save();
+                                }
+                            }
 
                             if (isset($backlogsOrders[$backlog->source_id])) {
                                 $backlogsOrders[$backlog->source_id]['count'] += $backlog->count;
@@ -668,6 +686,58 @@ class WarehouseStorageTask extends Model implements Auditable
                     }
                 }
 
+                //二次分拣hybrid_picking_order_job_tasks 数据迁移
+                $checkHybridLists = HybridPickingOrderJobTask::query()
+                    ->whereIn('state', [
+                        HybridPickingOrderJobTask::STATE_CREATED,
+                        HybridPickingOrderJobTask::STATE_PROCESSING,
+                        HybridPickingOrderJobTask::STATE_FAILED,
+                    ])->where([
+                        'warehouse_id' => $this->warehouse_id,
+                        'commodity_id' => $this->commodity_id,
+                        'storage_area' => $fromContainer->storage_area,
+                        'container_id' => $fromContainer->container_id,
+                    ])->get();
+                if ($checkHybridLists->isNotEmpty()) {
+                    foreach ($checkHybridLists as $checkHybridList) {
+                        $checkHybridList->storage_area = $targetContainer->storage_area;
+                        $checkHybridList->container_id = $targetContainer->container_id;
+                        $checkHybridList->task_location = $targetContainer->storage_area . '-' . $targetContainer->container_id;
+                        $checkHybridList->save();
+                        //二次分拣 hybrid_picking_order_job_pickings 数据迁移
+                        $picksLists = $checkHybridList->picks;
+                        if ($picksLists->isNotEmpty()) {
+                            foreach ($picksLists as $picksList) {
+                                $picksList->storage_area = $targetContainer->storage_area;
+                                $picksList->container_id = $targetContainer->container_id;
+                                $picksList->task_location = $targetContainer->storage_area . '-' . $targetContainer->container_id;
+                                $picksList->save();
+                            }
+                        }
+                    }
+                }
+
+                //机器人robot_order_job_tasks 数据迁移
+                $checkRobotLists = RobotOrderJobTask::query()
+                    ->whereIn('state', [
+                        RobotOrderJobTask::STATE_CREATED,
+                        RobotOrderJobTask::STATE_PROCESSING,
+                        RobotOrderJobTask::STATE_FAILED,
+                    ])->where([
+                        'warehouse_id' => $this->warehouse_id,
+                        'commodity_id' => $this->commodity_id,
+                        'storage_area' => $fromContainer->storage_area,
+                        'container_id' => $fromContainer->container_id,
+                    ])->get();
+                if ($checkRobotLists->isNotEmpty()) {
+                    foreach ($checkRobotLists as $checkRobotList) {
+                        $checkRobotList->storage_area = $targetContainer->storage_area;
+                        $checkRobotList->container_id = $targetContainer->container_id;
+                        $checkRobotList->task_location = $targetContainer->storage_area . '-' . $targetContainer->container_id;
+                        $checkRobotList->save();
+                    }
+                }
+
                 //重新打水印
                 foreach ($backlogsOrders as $backlogOrder) {
                     $order = OutboundOrder::query()->where("id", $backlogOrder['source_id'])->first();
@@ -677,6 +747,7 @@ class WarehouseStorageTask extends Model implements Auditable
                                 return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
                             });
 
+                            $isLabelImageWatermark = false;
                             if (
                                 $order->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($order->state, [ //已分拣之前的状态，需要打水印
                                     OutboundOrder::STATE_WAITING_FOR_SORT,
@@ -687,6 +758,23 @@ class WarehouseStorageTask extends Model implements Auditable
                             ) {
                                 $order->checkRobotPickable();
                                 $order->labelImageWatermarkByKafka();
+                                $isLabelImageWatermark = true;
+                            }
+                            //检查当前订单是否有批次正在分拣中
+                            if ($isLabelImageWatermark && $order->batch_id) {
+                                $batchInfo = OutboundOrderPickingBatch::query()->where('id', $order->batch_id)->first();
+                                if ($batchInfo && $batchInfo->state == OutboundOrderPickingBatch::STATE_SORTING) {
+                                    //检查批次是否有已完成的打印标签的任务，如果有则删除，让重新生成新的标签
+                                    $tasks = BackendTask::query()->where('type', BTaskAdminBatchOutboundOrderPrintLabels::TYPE)
+                                        ->where('status', BackendTask::STATUS_ENDED)
+                                        ->whereJsonContains('params->ids', (string)$order->batch_id)
+                                        ->get();
+                                    if ($tasks->isNotEmpty()) {
+                                        foreach ($tasks as $task) {
+                                            $task->delete();
+                                        }
+                                    }
+                                }
                             }
                         } catch (LogicException $e) {
                             Helper::writeLog('item_lock', $e->getMessage());
