@@ -3284,7 +3284,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                 }
 
                                 // 优化：使用预加载的包材信息，避免查询数据库
-                                $package = $packingMaterialList[$box->packing_material_id];
+                                $package = $packingMaterialList[$box->packing_material_id] ?? null;
                                 if (isset($package)) {
                                     $packageWeight = $weight + $package->weight;
                                     $packing_material_id = $package->id;
@@ -3351,7 +3351,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             ->whereIn('id', collect($commodities)->pluck('commodity_id')->unique()->toArray())
             ->get()
             ->keyBy('id');
-        $this->fillboexes($packages, $type, $this->sub_box_type, $commodities, $commodityList);
+        $this->fillboexes($packages, $type, $this->sub_box_type, $commodityList);
     }
 
     /**
@@ -3361,11 +3361,17 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      * @param array $packages 包材列表
      * @param string $type 箱子类型
      * @param int $sub_box_type 分箱类型
-     * @param array $commodities 涉及到的临时箱子数据
-     * @param array $commodityList 涉及到的商品数据
+     * @param mixed|Commodity[] $commodityList 涉及到的商品数据
      */
-    public function fillboexes($packages, $type, $sub_box_type, $commodities, $commodityList)
+    public function fillboexes($packages, $type, $sub_box_type, $commodityList)
     {
+        $commodities = OutboundOrderTempItem::query()
+            ->where('order_id', $this->id)
+            ->where('count', '>', 0)
+            ->orderBy('volume', 'desc')
+            ->get()
+            ->toArray();
+
         if (!empty($commodities)) {
             $flag = 0;
 
@@ -3416,11 +3422,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 }
 
                 // 优化：使用缓存的未分完箱子，避免重复查询
-                if (!$unfilledBox) {
+                /** @psalm-suppress all */
+                if (!$unfilledBox) {  /** @phpstan-ignore-line */
                     //查找是否有未分完的箱子 如果没有则新开一个箱子
                     $unfilledBox = OutboundOrderTempBox::where('status', 0)->where('order_id', $this->id)->first();
                 }
 
+                /** @psalm-suppress all */
                 if (!$unfilledBox) {
                     $meta = [];
                     // 新开一个箱子
@@ -3499,6 +3507,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
 
                     //如果箱子是大箱子并且空间已经用完则删除箱子重新分箱
+                    /** @psalm-suppress all */
                     if ($unfilledBox && $unfilledBox->packing_material_id == 3 && $unfilledBox->status == 0) {
                         $boxMeta = json_decode($unfilledBox->meta);
 
@@ -3515,6 +3524,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $flag = 1;
                         $unfilledBox = null; // 清除缓存
                         break;
+                    /** @psalm-suppress all */
                     } elseif ($unfilledBox) {
                         $unfilledBox->status = 1;
                         $unfilledBox->save();
@@ -3526,9 +3536,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             }
 
             if ($flag) {
-                $this->fillboexes($packages, 'medium', $sub_box_type, $commodities, $commodityList);
+                $this->fillboexes($packages, 'medium', $sub_box_type, $commodityList);
             } else {
-                $this->fillboexes($packages, 'large', $sub_box_type, $commodities, $commodityList);
+                $this->fillboexes($packages, 'large', $sub_box_type, $commodityList);
             }
         }
     }

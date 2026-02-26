@@ -302,6 +302,7 @@ class OutboundOrderTest extends TestCase
     {
         $packages = [
             ['id' => 1, 'volume' => 72000, 'width' => 60, 'height' => 40, 'length' => 30],
+            ['id' => 1, 'volume' => 72000, 'width' => 60, 'height' => 40, 'length' => 30],
         ];
 
         $item = [
@@ -470,7 +471,7 @@ class OutboundOrderTest extends TestCase
     /**
      * 测试: 转运订单判断
      */
-    public function testIsTransferSuccess()
+    public function testSubBoxesWithIsTransferSuccess()
     {
         $this->assertEquals('transfer', $this->order->order_type);
         $this->assertTrue($this->order->isTransfer());
