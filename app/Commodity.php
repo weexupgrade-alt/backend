@@ -1384,10 +1384,28 @@ class Commodity extends AppModel implements PrintAble, Auditable
                 $query->where('barCode', $barcode)
                     ->orWhereRaw('? = ANY(string_to_array("platformBarCodes", \',\'))', [$barcode]);
             })
-            ->first();
+            ->get();
+        if ($commodity->count() > 1) {
+            $error = "出现新旧条码冲突，匹配条码 {$barcode} 的产品存在多个，分别为：" . PHP_EOL;
+            foreach ($commodity as $item) {
+                $error .= "产品名称: {$item->declareChineseName}, 条码: {$item->barCode}, 旧条码: {$item->platformBarCodes}; " . PHP_EOL;
+            }
+            $request = request();
+            $user = $request->user();
+            // @codingStandardsIgnoreStart
+            NotifyServer::sendInfo(
+                "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
+                    "请求地址：{$request->url()};" . PHP_EOL .
+                    $error,
+                [Feishu::TAG_SYSTEM],
+                Feishu::LEVEL_ERROR
+            );
+            // @codingStandardsIgnoreEnd
+            throw new LogicException($error);
+        }
 
-        if ($commodity) {
-            $currentBarcode = $commodity->barCode;
+        if ($commodity->isNotEmpty()) {
+            $currentBarcode = $commodity->first()->barCode;
         }
 
         return $currentBarcode;

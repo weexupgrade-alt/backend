@@ -29,7 +29,7 @@ class CorrectHybridPickingOrderJobsStateWhichNotScannedTest extends FeatureTestC
 
             $task->orderable->state = OutboundOrder::STATE_FINISHED;
             $task->orderable->save();
-            $task->job->state = HybridPickingOrderJob::STATE_SORTED;
+            $task->job->state = HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND;
             $task->job->save();
 
             $batchOutboundOrder = OutboundOrderPickingBatch::query()->find($task->job->batch_id);

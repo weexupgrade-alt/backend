@@ -9,11 +9,15 @@ use App\Models\AdminLogin;
 use App\Models\AppCodeLogin;
 use Illuminate\Http\Request;
 use App\Helper;
+use App\Setting;
 
 class MobileAppController extends Controller
 {
+    public const APP_VERSION_KEY = 'APP-VERSION';
+
     public function getLatestVersion()
     {
+        Helper::deprecatedLog('MobileAppController::getLatestVersion');
         $config = config('mobile.releases.latest');
 
         return $this->response($config);
@@ -52,5 +56,36 @@ class MobileAppController extends Controller
             'token_type' => 'bearer',
             'expires_in' => auth('admin')->factory()->getTTL() * 60
         ]);
+    }
+    public function githubRelease(Request $request)
+    {
+        $currentVersion = Setting::get(self::APP_VERSION_KEY, '1');
+        // GITHUB 鉴权
+        if ($this->verifySignature($request->getContent(), $request->headers->get('X-Hub-Signature-256', ''))) {
+            if ($request->input('action') == 'published') {
+                preg_match('/\d+(?:\.\d+)+/', $request->input('release.tag_name'), $match); // 只获取正确格式的版本号
+                $release = $match[0] ?? '0';
+                if (Helper::compareVersions($release, $currentVersion) === 1) {
+                    Setting::set(self::APP_VERSION_KEY, $release);
+                    // 更新成功后返回新的版本号
+                    return response()->json(['version' => $release]);
+                }
+            }
+        }
+        // 默认返回当前版本号
+        return response()->json(['version' => $currentVersion]);
+    }
+
+    /**
+     * 验证 Webhook 签名
+     */
+    private function verifySignature(string $payload, string $signature): bool
+    {
+        $secret = config('mobile.webhook.secret');
+        // GitHub 使用 HMAC SHA256 签名
+        $expectedSignature = 'sha256=' . hash_hmac('sha256', $payload, $secret);
+
+        // 使用时间安全的字符串比较来防止时序攻击
+        return hash_equals($expectedSignature, $signature);
     }
 }

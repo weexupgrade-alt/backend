@@ -312,10 +312,15 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
      * @param $commodityId
      * @param $warehouseId
      * @param $count
+     * @param $sourceId
+     * @param $source
+     * @param array $inContainerIds
+     * @param null $area
+     * @param bool $outBacklogsDraft 是否把草稿状态的下架方案排除掉来计算已占用库存，默认为 false （库存转移时，下架方案同步转移）
      * 生成下架方案
      * note: 请确保在事务中调用此函数
      */
-    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source, $inContainerIds = [], $area = null)
+    public static function generate($commodityId, $warehouseId, $count, $sourceId, $source, $inContainerIds = [], $area = null, $outBacklogsDraft = false)
     {
         $containers = self::getContainers($commodityId, $warehouseId, $source, $inContainerIds, $area);
 
@@ -381,7 +386,11 @@ class WarehouseStorageCommodityBacklog extends Model implements Auditable
                 Helper::writeLog('backlog', "current batch: ");
                 Helper::writeLog('backlog', $batch);
                 // 这个批次可能已有部分用于其他下架方案了，所以可用库存 需要减去该批次 在其他下架方案中已用的数量(草稿中的)
-                $batchAvailable = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                if ($outBacklogsDraft) {
+                    $batchAvailable = $batch->mounted_count;
+                } else {
+                    $batchAvailable = $batch->mounted_count - $batch->backlogsDraft()->sum('count');
+                }
                 Helper::writeLog('backlog', "batchAvailable: " . $batchAvailable);
                 if ($batchAvailable <= 0) {
                     continue;

@@ -33,7 +33,7 @@ class HybridOrderJobCheckTest extends FeatureTestCase
         factory(HybridPickingOrderJob::class, 3)->create([
             'warehouse_id' => $warehouse->id,
             'tote_type' => 'C',
-            'state' => HybridPickingOrderJob::STATE_CREATED
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING
         ]);
 
         Artisan::call('sys:hybrid:order-job-check');

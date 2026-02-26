@@ -64,10 +64,13 @@ class HybridPickingOrderJobsController extends Controller
                 })
                 ->when($filterFailed, function (Builder $query) {
                     $query->whereIn('state', [
-                        HybridPickingOrderJob::STATE_FAILED,
+                        HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                         HybridPickingOrderJob::STATE_MANUAL_SORTED,
                         HybridPickingOrderJob::STATE_DESTROYED,
-                    ]);
+                    ])
+                    ->orderByRaw("state = ? DESC", [
+                        HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL
+                    ]);  // 让等待人工处理排在前面
                 })
                 ->orderByDesc('created_at'),
             $request,
@@ -127,11 +130,11 @@ class HybridPickingOrderJobsController extends Controller
     public function scanOrder(HybridPickingScanOrderReqeust $request)
     {
         $query = $request->input('query');
-        $searchWallCell = HybridPickingWallCell::where('name', $query)->first();
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
         $searchOrderId = OutboundOrder::where('orderId', $query)->exists();
         $adminId = auth()->user()->id;
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $searchWallCell = HybridPickingWallCell::where('name', $query)->where('warehouse_id', $warehouseId)->first();
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $searchOrderId, $adminId, &$data, $searchWallCell, $warehouseId) {
             $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)
@@ -153,7 +156,7 @@ class HybridPickingOrderJobsController extends Controller
             } elseif ($searchWallCell) {
                 if ($searchWallCell->current_job_id != null) {
                     $job = HybridPickingOrderJob::find($searchWallCell->current_job_id);
-                    if (!in_array($job->state, [HybridPickingOrderJob::STATE_SORTED, HybridPickingOrderJob::STATE_SCANNED])) {
+                    if (!in_array($job->state, [HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, HybridPickingOrderJob::STATE_SCANNED])) {
                         // @codingStandardsIgnoreLine
                         throw new LogicException("该分拣墙格子的订单尚未完成二次分拣");
                     }
@@ -323,7 +326,7 @@ class HybridPickingOrderJobsController extends Controller
                 DB::raw('SUM(task.exec_qty) as total')
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->groupBy('task.item_upc', 'commodity.platformBarCodes')
             ->orderByDesc('total')
@@ -354,7 +357,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.label_sn','task.resort_user_id']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.item_upc', $barcode);
 
@@ -431,7 +434,7 @@ class HybridPickingOrderJobsController extends Controller
                 ['task.id', 'task.commodity_id', 'commodity.platformBarCodes as old_barcodes', 'task.item_upc', 'task.exec_qty', 'task.job_id as job_id', 'task.resort_batch_id', 'job.resort_wall_cell']
             )
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING) // 查询「二次分拣中」的作业
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('task.resort_batch_id', $resortBatchId)
             ->orderByDesc('task.exec_qty');
@@ -486,7 +489,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->whereIn('job.state', [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING]) // 查询「等待二次分拣」和「二次分拣中」的作业
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->orderByDesc('task.exec_qty');
@@ -580,7 +583,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->whereIn('task.state', [HybridPickingOrderJobTask::STATE_PROCESSING, HybridPickingOrderJobTask::STATE_PICKED])
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_PICKING)
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->get();
@@ -598,7 +601,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->whereIn('job.state', [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING]) // 查询「等待二次分拣」和「二次分拣中」的作业
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->orderByDesc('task.exec_qty');
@@ -636,6 +639,8 @@ class HybridPickingOrderJobsController extends Controller
                         if ($task->job_id == $jobIds[$index]) {
                             $task->resort_wall_cell = $cell->name;
                             $job = HybridPickingOrderJob::lockForUpdate()->find($task->job_id);
+                            // 更新拣货作业状态为「二次分拣中」
+                            $job->state = HybridPickingOrderJob::STATE_RESORTING;
                             $job->resort_wall_cell = $cell->name;
                             $job->save();
                         }
@@ -679,6 +684,7 @@ class HybridPickingOrderJobsController extends Controller
             throw new LogicException("请输入料箱编号");
         }
 
+        /** @psalm-suppress UndefinedMagicMethod */
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
 
@@ -719,7 +725,7 @@ class HybridPickingOrderJobsController extends Controller
             )
             ->where('job.warehouse_id', $warehouseId)
             ->where('task.state', HybridPickingOrderJobTask::STATE_PICKCOMPLETED)
-            ->where('job.state', HybridPickingOrderJobTask::STATE_PROCESSING)
+            ->where('job.state', HybridPickingOrderJob::STATE_RESORTING) // 查询「二次分拣中」的作业
             ->where('job.job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
             ->where('job.tote_sn', $toteSn)
             ->where('task.item_upc', $barcode) // 需要兼容旧条码搜索

@@ -42,13 +42,13 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建一个未超时的 SORTED 状态作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(6), // 6小时前，未超时
         ]);
 
         // 创建一个超时但状态不是 SORTED 的作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'updated_at' => Carbon::now()->subHours(10), // 10小时前，已超时但状态不对
         ]);
 
@@ -65,13 +65,13 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建一个超时的 SORTED 状态作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(10), // 10小时前，已超时
         ]);
 
         // 验证超时作业数量
         $timeoutJobsCount = HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_SORTED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND)
             ->where('updated_at', '<', Carbon::now()->subHours(HybridOrderJobsTimeout::TIMEOUT_HOUR_THRESHOLD))
             ->count();
 
@@ -90,19 +90,19 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建多个超时的 SORTED 状态作业
         factory(HybridPickingOrderJob::class, 3)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(12), // 12小时前，已超时
         ]);
 
         // 创建一个未超时的作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(6), // 6小时前，未超时
         ]);
 
         // 验证超时作业数量
         $timeoutJobsCount = HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_SORTED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND)
             ->where('updated_at', '<', Carbon::now()->subHours(HybridOrderJobsTimeout::TIMEOUT_HOUR_THRESHOLD))
             ->count();
 
@@ -124,7 +124,7 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建一个恰好8小时的 SORTED 状态作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(8), // 恰好8小时前
         ]);
 
@@ -141,13 +141,13 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建一个超过8小时1分钟的 SORTED 状态作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(8)->subMinute(1), // 8小时1分钟前
         ]);
 
         // 验证超时作业数量
         $timeoutJobsCount = HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_SORTED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND)
             ->where('updated_at', '<', Carbon::now()->subHours(HybridOrderJobsTimeout::TIMEOUT_HOUR_THRESHOLD))
             ->count();
 
@@ -166,20 +166,20 @@ class HybridOrderJobsTimeoutTest extends FeatureTestCase
     {
         // 创建一个超时的 SORTED 状态作业，然后软删除
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(10),
         ]);
         $job->delete(); // 软删除
 
         // 创建一个正常的超时作业
         factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_SORTED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
             'updated_at' => Carbon::now()->subHours(10),
         ]);
 
         // 验证超时作业数量，软删除的不应该被统计
         $timeoutJobsCount = HybridPickingOrderJob::query()
-            ->where('state', HybridPickingOrderJob::STATE_SORTED)
+            ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND)
             ->where('updated_at', '<', Carbon::now()->subHours(HybridOrderJobsTimeout::TIMEOUT_HOUR_THRESHOLD))
             ->count();
 

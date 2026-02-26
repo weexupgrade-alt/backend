@@ -42,7 +42,10 @@ class OfflineRechargeManager
             }
             $chargeOrder = ChargeOrder::findOrFail($chargeOrderId);
 
-            if ($reviewData['service_fee_amount'] + $reviewData['remittance_amount_credited'] != $chargeOrder->amount) {
+            $sumAmount = bcadd($reviewData['service_fee_amount'], $reviewData['remittance_amount_credited'], 2);
+            $compareResult = bccomp($sumAmount, $chargeOrder->amount, 2);
+
+            if ($compareResult !== 0) {
                 throw new LogicException(Helper::trans('offline-recharge.amount-not-equal'));
             }
 

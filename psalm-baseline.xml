@@ -69,6 +69,11 @@
       <code>RobotTrait</code>
       <code>\App</code>
     </UndefinedClass>
+    <UndefinedMagicPropertyFetch occurrences="3">
+      <code>$item-&gt;declareChineseName</code>
+      <code>$item-&gt;barCode</code>
+      <code>$item-&gt;platformBarCodes</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/CommodityDiscard.php">
     <UndefinedClass occurrences="1">

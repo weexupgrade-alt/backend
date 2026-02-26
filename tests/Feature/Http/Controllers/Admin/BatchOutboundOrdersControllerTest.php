@@ -1148,7 +1148,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => HybridPickingOrderJob::STATE_CREATED
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING
         ]);
 
         $response = $this->adminSignIn()->patch('/admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/cancel');
@@ -1207,7 +1207,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
         // 构造进行中的拣货作业
         \factory(HybridPickingOrderJob::class)->create([
             'batch_id' => $batchOutboundOrder->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
         ]);
 
         $response = $this->adminSignIn()->json('PATCH', 'admin/batch-outbound-orders/' . $batchOutboundOrder->id . '/finish');
@@ -1236,7 +1236,7 @@ class BatchOutboundOrdersControllerTest extends FeatureTestCase
 
         // 构造失败的拣货作业
         $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_CANCELED);
-        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_FAILED);
+        $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL);
         $this->mockHybridPickingOrderJob($batchOutboundOrder->id, HybridPickingOrderJob::STATE_COMPLETED);
 
         /**

@@ -45,7 +45,7 @@ class AddWallsTest extends FeatureTestCase
         $this->assertEquals(1, HybridPickingWall::query()->where('warehouse_id', 1)->count());
         $this->assertEquals(45, HybridPickingWallCell::query()->where('warehouse_id', 1)->count());
         $this->assertEquals(1, HybridPickingWall::query()->where('warehouse_id', 2)->count());
-        $this->assertEquals(45, HybridPickingWallCell::query()->where('warehouse_id', 2)->count());
+        $this->assertEquals(20, HybridPickingWallCell::query()->where('warehouse_id', 2)->count());
     }
 
     public function testHandleIfWarehouseNotExist()

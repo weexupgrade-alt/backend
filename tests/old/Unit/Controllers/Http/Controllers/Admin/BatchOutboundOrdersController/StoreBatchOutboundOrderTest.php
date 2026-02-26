@@ -572,7 +572,7 @@ class StoreBatchOutboundOrderTest extends RobotTestCase
             10,
             HybridPickingOrderJob::query()
                 ->where('batch_id', $batchOutboundOrder->id)
-                ->where('state', RobotOrderJob::STATE_CREATED)
+                ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
                 ->count()
         );
         $this->assertNull(Cache::get('batch_create_hybrid_job_' . $batchOutboundOrder->id));

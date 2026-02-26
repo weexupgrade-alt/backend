@@ -9,6 +9,7 @@ return [
         'key' => 'QAGSw76XqTYdf43jdm5aJVun6xrFQ3vc',
         'algo' => 'sha256'
     ],
+    'webhook' => ['secret' => 'eUnD73FArmzxpFoLnuktJW9s4Z8S5D42'],
     "releases" => [
         'latest' => [
             "version" => "1.0.1",
