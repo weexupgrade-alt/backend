@@ -3225,9 +3225,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
     public function subBoxes()
     {
-        // 获取包材（箱子）体积
         $packages = [];
-        $packingMaterialList = PackingMaterial::query()->where('currency', $this->currency)->get();
+        $packingMaterialList = PackingMaterial::query()
+            ->where('currency', $this->currency)
+            ->get()
+            ->keyBy('id');
+
         foreach ($packingMaterialList as $package) {
             $width = floor($package->width);
             $height = floor($package->height);
@@ -3244,11 +3247,13 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
         try {
             DB::transaction(
-                function () use ($packages) {
+                function () use ($packages, $packingMaterialList) {
                     $rows = [];
                     OutboundOrderTempItem::where('order_id', $this->id)->delete();
                     OutboundOrderTempBox::where('order_id', $this->id)->delete();
-                    $items = $this->items;
+
+                    // 优化：使用 eager loading 预加载商品关联，避免 N+1 查询
+                    $items = $this->items()->with('commodity')->get();
 
                     foreach ($items as $item) {
                         //计算商品总体积
@@ -3269,9 +3274,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                     OutboundOrderTempBox::where('order_id', $this->id)->chunk(
                         100,
-                        function ($boxes) {
-                            $deliverBoxes = [];
-                            $itemsData = [];
+                        function ($boxes) use ($packingMaterialList) {
                             foreach ($boxes as $box) {
                                 $meta = json_decode($box->meta);
 
@@ -3280,8 +3283,9 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     $weight = $weight + $val->weight;
                                 }
 
-                                $package = PackingMaterial::find($box->packing_material_id);
-                                if ($package) {
+                                // 优化：使用预加载的包材信息，避免查询数据库
+                                $package = $packingMaterialList[$box->packing_material_id];
+                                if (isset($package)) {
                                     $packageWeight = $weight + $package->weight;
                                     $packing_material_id = $package->id;
                                 } else {
@@ -3302,8 +3306,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     ]);
                                 }
                             }
-                            OutboundOrderBox::insert($deliverBoxes);
-                            OutboundOrderBoxItem::insert($itemsData);
                         }
                     );
                     OutboundOrderTempItem::where('order_id', $this->id)->delete();
@@ -3326,34 +3328,56 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         }
     }
 
+    /**
+     * 自动分箱入口
+     *
+     * @param array $packages 包材列表
+     * @param string $type 箱子类型
+     */
     public function autoSubbox($packages, $type)
     {
-        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
-            ->where('count', '>', 0)
-            ->orderBy('volume', 'desc')
-            ->count();
-        if ($commodites == 0) {
-            return;
-        }
-        $this->fillboexes($packages, $type, $this->sub_box_type);
-    }
-
-    public function fillboexes($packages, $type, $sub_box_type)
-    {
-        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
+        // 优化：直接查询一次，后续使用内存中的数据
+        $commodities = OutboundOrderTempItem::query()
+            ->where('order_id', $this->id)
             ->where('count', '>', 0)
             ->orderBy('volume', 'desc')
             ->get()
             ->toArray();
+        if (count($commodities) == 0) {
+            return;
+        }
+        // 优化：将产品数据查询出来备用
+        $commodityList = Commodity::query()
+            ->whereIn('id', collect($commodities)->pluck('commodity_id')->unique()->toArray())
+            ->get()
+            ->keyBy('id');
+        $this->fillboexes($packages, $type, $this->sub_box_type, $commodities, $commodityList);
+    }
 
-        if (!empty($commodites)) {
+    /**
+     * 核心填充算法
+     * 优化：缓存箱子查询结果
+     *
+     * @param array $packages 包材列表
+     * @param string $type 箱子类型
+     * @param int $sub_box_type 分箱类型
+     * @param array $commodities 涉及到的临时箱子数据
+     * @param array $commodityList 涉及到的商品数据
+     */
+    public function fillboexes($packages, $type, $sub_box_type, $commodities, $commodityList)
+    {
+        if (!empty($commodities)) {
             $flag = 0;
-            foreach ($commodites as $key => $commodity) {
+
+            // 优化：缓存未分完的箱子，避免重复查询
+            $unfilledBox = null;
+
+            foreach ($commodities as $key => $commodity) {
                 if ($commodity['count'] == 0) {
                     continue;
                 }
 
-                $number = $this->calFillNumber($packages, $commodity, count($commodites), $type);
+                $number = $this->calFillNumber($packages, $commodity, count($commodities), $type);
 
                 if (!isset($number['total_number'])) {
                     $number['total_number'] = 0;
@@ -3391,12 +3415,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     continue;
                 }
 
-                //查找是否有未分完的箱子 如果没有则新开一个箱子
-                $box = OutboundOrderTempBox::where('status', 0)->where('order_id', $this->id)->first();
+                // 优化：使用缓存的未分完箱子，避免重复查询
+                if (!$unfilledBox) {
+                    //查找是否有未分完的箱子 如果没有则新开一个箱子
+                    $unfilledBox = OutboundOrderTempBox::where('status', 0)->where('order_id', $this->id)->first();
+                }
 
-                if (!$box) {
+                if (!$unfilledBox) {
                     $meta = [];
-
+                    // 新开一个箱子
+                    $box = [];
                     $box['order_id'] = $commodity['order_id'];
                     $box['packing_material_id'] = $number['package_id'];
 
@@ -3429,22 +3457,25 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                     OutboundOrderTempItem::where('id', $commodity['id'])->update(['count' => $commodity['count'] - $count]);
 
+                    // 优化：清除缓存的箱子，在循环开始重新查询新的可用箱子
+                    $unfilledBox = null;
                     break;
                 } else {
-                    if ($box->box_number > 0 && $sub_box_type == 1) {
-                        $boxItem = Commodity::find($box->commodity_id);
-                        $commodites = OutboundOrderTempItem::where('order_id', $this->id)
+                    if ($unfilledBox->box_number > 0 && $sub_box_type == 1) {
+                        $boxItem = $commodityList[$unfilledBox->commodity_id];
+//                        $boxItem = Commodity::find($unfilledBox->commodity_id);
+                        $remainingCommodites = OutboundOrderTempItem::where('order_id', $this->id)
                             ->where('count', '>', 0)
                             ->orderBy('volume', 'asc')
                             ->get()
                             ->toArray();
 
-                        foreach ($commodites as $item) {
+                        foreach ($remainingCommodites as $item) {
                             $result = $this->calculatecBoxSize($boxItem, $item);
                             if ($result) {
-                                $itemNumber = min($box->box_number, $item['count']);
-                                $box->box_number = $box->box_number - $itemNumber;
-                                $boxMeta = json_decode($box->meta);
+                                $itemNumber = min($unfilledBox->box_number, $item['count']);
+                                $unfilledBox->box_number = $unfilledBox->box_number - $itemNumber;
+                                $boxMeta = json_decode($unfilledBox->meta);
 
                                 $boxMeta[] = [
                                     'commodity_id' => $item['commodity_id'],
@@ -3452,23 +3483,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                                     'weight' => round($itemNumber * $item['weight'], 2)
                                 ];
 
-                                $box->meta = json_encode($boxMeta);
-                                $box->status = $box->box_number == 0 ? 1 : 0;
-                                $box->save();
+                                $unfilledBox->meta = json_encode($boxMeta);
+                                $unfilledBox->status = $unfilledBox->box_number == 0 ? 1 : 0;
+                                $unfilledBox->save();
 
                                 OutboundOrderTempItem::where('id', $item['id'])->update(['count' => $item['count'] - $itemNumber]);
                             }
 
-                            if ($box->status == 1) {
+                            if ($unfilledBox->status == 1) {
                                 $flag = 0;
+                                $unfilledBox = null; // 清除缓存
                                 break;
                             }
                         }
                     }
 
                     //如果箱子是大箱子并且空间已经用完则删除箱子重新分箱
-                    if ($box->packing_material_id == 3 && $box->status == 0) {
-                        $boxMeta = json_decode($box->meta);
+                    if ($unfilledBox && $unfilledBox->packing_material_id == 3 && $unfilledBox->status == 0) {
+                        $boxMeta = json_decode($unfilledBox->meta);
 
                         foreach ($boxMeta as $bm) {
                             $bTempItem = OutboundOrderTempItem::where('order_id', $this->id)
@@ -3479,22 +3511,24 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                             }
                         }
 
-                        $box->delete();
+                        $unfilledBox->delete();
                         $flag = 1;
+                        $unfilledBox = null; // 清除缓存
                         break;
-                    } else {
-                        $box->status = 1;
-                        $box->save();
+                    } elseif ($unfilledBox) {
+                        $unfilledBox->status = 1;
+                        $unfilledBox->save();
                         $flag = 0;
+                        $unfilledBox = null; // 清除缓存
                         break;
                     }
                 }
             }
 
             if ($flag) {
-                $this->fillboexes($packages, 'medium', $sub_box_type);
+                $this->fillboexes($packages, 'medium', $sub_box_type, $commodities, $commodityList);
             } else {
-                $this->fillboexes($packages, 'large', $sub_box_type);
+                $this->fillboexes($packages, 'large', $sub_box_type, $commodities, $commodityList);
             }
         }
     }
