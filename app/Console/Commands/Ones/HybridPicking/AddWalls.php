@@ -50,13 +50,25 @@ class AddWalls extends Command
         // 获取仓库ID参数，用逗号分隔
         $warehouseIds = explode(',', $this->option('warehouseIds') ?? '1');
 
+
         $this->info('开始初始化仓库...');
         $bar = $this->output->createProgressBar(count($warehouseIds));
         $bar->start();
         DB::transaction(function () use ($warehouseIds, $wallCount,  &$bar) {
+            // IL1 是9列，IL2是4列
+            $colsByWarehouse = [
+                1 => 9, 
+                2 => 4
+            ];
             foreach ($warehouseIds as $warehouseId) {
+                
                 $this->info("开始初始化仓库ID为 {$warehouseId} 的料箱...");
-
+                $cols = $colsByWarehouse[(int)$warehouseId] ?? 0;
+                if ($cols == 0) {
+                    $this->error("仓库ID为 {$warehouseId} 的不支持开通分拣墙，请检查");
+                    continue;
+                }
+                $this->info("当前仓库为 5 行 {$cols} 列...");
                 // 检查仓库ID是否存在
                 if (!Warehouse::where('id', $warehouseId)->exists()) {
                     $this->error("仓库ID为 {$warehouseId} 的仓库不存在，跳过初始化。");
@@ -80,7 +92,7 @@ class AddWalls extends Command
                     ]);
 
                     foreach (range('A', 'E') as $c) {
-                        for ($r = 1; $r <= 9; $r++) {
+                        for ($r = 1; $r <= $cols; $r++) {
                             $cellName = $wallName . '-' . $c . '-' . $r;
                             HybridPickingWallCell::create([
                                 'wall_id' => $wall->id,

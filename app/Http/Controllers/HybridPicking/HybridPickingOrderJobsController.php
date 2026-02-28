@@ -67,7 +67,10 @@ class HybridPickingOrderJobsController extends Controller
                         HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                         HybridPickingOrderJob::STATE_MANUAL_SORTED,
                         HybridPickingOrderJob::STATE_DESTROYED,
-                    ]);
+                    ])
+                    ->orderByRaw("state = ? DESC", [
+                        HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL
+                    ]);  // 让等待人工处理排在前面
                 })
                 ->orderByDesc('created_at'),
             $request,
@@ -127,11 +130,11 @@ class HybridPickingOrderJobsController extends Controller
     public function scanOrder(HybridPickingScanOrderReqeust $request)
     {
         $query = $request->input('query');
-        $searchWallCell = HybridPickingWallCell::where('name', $query)->first();
         $searchLabelSn = RobotToteBin::where('label_sn', $query)->exists();
         $searchOrderId = OutboundOrder::where('orderId', $query)->exists();
         $adminId = auth()->user()->id;
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $searchWallCell = HybridPickingWallCell::where('name', $query)->where('warehouse_id', $warehouseId)->first();
         $data = null;
         DB::transaction(function () use ($query, $searchLabelSn, $searchOrderId, $adminId, &$data, $searchWallCell, $warehouseId) {
             $taskQuery = HybridPickingOrderJobTask::where('order_completed', false)

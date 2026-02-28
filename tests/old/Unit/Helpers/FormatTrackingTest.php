@@ -495,6 +495,15 @@ class FormatTrackingTest extends TestCase
                 ]
             ],
 
+            // SPX
+            [
+                'SPXMKE113700242919',
+                [
+                    'originalTrackingNo' => 'SPXMKE113700242919',
+                    'formatedTrackingNo' => 'SPXMKE113700242919',
+                    'result'             => true
+                ]
+            ]
         ];
     }
 

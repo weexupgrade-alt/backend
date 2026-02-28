@@ -666,7 +666,8 @@ class Kernel extends ConsoleKernel
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
 
-        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
+        // 暂停机器人自动创建批次
+        // $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();
