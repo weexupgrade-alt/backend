@@ -211,6 +211,12 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
     // 导入中 Ids 的 redis KEY
     public const IMPORT_ING_ID_LIST_REDIS_KEY = Helper::REDIS_KEY_PREFIX . "import:outboundIds";
 
+    /**
+     * 当前正在执行的后台任务 ID，用于异步任务传递
+     * @var int|null
+     */
+    public static $currentBackendTaskId = null;
+
 
     public function getOrderType()
     {
@@ -999,6 +1005,10 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         $message['fileUrls'] = [$url];
         $message['labelMd5Suffix'] = $this->label_watermark_md5;
         $message['sort_area'] = $this->sort_area;
+        // 如果是在后台任务中执行，将任务ID传递给Kafka消息，用于异步失败处理
+        if (self::$currentBackendTaskId) {
+            $message['backendTaskId'] = self::$currentBackendTaskId;
+        }
 
         $desc = str_replace("\r\n", "\n", $desc);
         $pos = $watermarkParams['g'] ?? 'sw';
