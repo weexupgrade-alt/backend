@@ -17,6 +17,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\MessageHelper;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Business\InboundOrder\Preprocess\PreprocessService;
 use App\Services\Business\InboundOrder\ShelvesStorage\ShelvesStorageService;
 use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
@@ -100,36 +101,7 @@ class WarehouseEntriesController extends BaseController
 
     public function bindBoxTracking(BindBoxTrackingRequest $request)
     {
-        // 进行tracking 的绑定， 以及给客户发送站内信
-        /** @var InboundOrderBox $box */
-        $box = $request->input('box');
-        /** @var InboundOrder $inbound */
-        $inbound = $request->input('inbound');
-        $trackingNo = $request->input('tracking_no');
-
-        // tracking 在半年内不能重复绑定
-        $existe = InboundOrderBox::query()
-            ->where('created_at', '>=', now()->subDays(180))
-            ->where('tracking_no', $trackingNo)
-            ->exists();
-        if ($existe) {
-            throw new LogicException(
-                Helper::trans('warehouse-entries.bind-box-tracking.tracking-repeat')
-            );
-        }
-
-        $box->tracking_no = $trackingNo;
-        $box->tracking_at = now();
-        $box->save();
-
-        // 发送站内信
-        MessageHelper::bindingBoxTrackingSuccess(
-            $inbound->user_id,
-            $inbound->entryId,
-            $box->boxId,
-            $trackingNo,
-            $inbound->warehouse_id
-        );
+        PreprocessService::getService('bind_box_tracking', $request->all())->handle();
 
         return $this->response();
     }
