@@ -479,7 +479,8 @@ class WarehouseStorageTask extends Model implements Auditable
                 ]));
             }
         }
-        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass, $backlogs) {
+        $backlogsOrders = [];
+        \DB::transaction(function () use ($orderArea, $targetContainer, $fromContainer, $storageClass, $commodityClass, $backlogs, &$backlogsOrders) {
             // 先切换数据类型
             $targetContainer->save();
             // 如果 target 是新的储位，其 maxcount 为 0，需要修改为 from 的 maxcount
@@ -613,7 +614,7 @@ class WarehouseStorageTask extends Model implements Auditable
                 if (!is_null($fromContainer->commodity_id)) {
                     throw new LogicException(Helper::trans("warehouse-storage-task.finish-commodity-transfer.must-from-container-empty"));
                 }
-                $backlogsOrders = [];
+
                 if ($isNewStorage) {
                     //占据的新储位，则只需要把下架方案的储位信息改为目标储位
                     foreach ($backlogs as $backlog) {
@@ -672,6 +673,12 @@ class WarehouseStorageTask extends Model implements Auditable
                                 ];
                             }
                         }
+                    }
+                    if (!is_null($fromContainer->commodity_id)) {
+                        //释放原储位，再次清空最老批次字段
+                        $fromContainer->take_batch_time = null;
+                        $fromContainer->take_batch_id = null;
+                        $fromContainer->save();
                     }
                     //原储位已被取消下架方案数据重新到新储位来生成新的下架方案
                     foreach ($backlogsOrders as $backlogOrder) {
@@ -735,52 +742,52 @@ class WarehouseStorageTask extends Model implements Auditable
                         $checkRobotList->save();
                     }
                 }
-
-                //重新打水印
-                foreach ($backlogsOrders as $backlogOrder) {
-                    $order = OutboundOrder::query()->where("id", $backlogOrder['source_id'])->first();
-                    if ($order) {
-                        try {
-                            $allSufficiency = $order->items->every(function ($item) {
-                                return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
-                            });
-
-                            $isLabelImageWatermark = false;
-                            if (
-                                $order->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($order->state, [ //已分拣之前的状态，需要打水印
-                                    OutboundOrder::STATE_WAITING_FOR_SORT,
-                                    OutboundOrder::STATE_SORTING,
-                                    OutboundOrder::STATE_CONFIRMING,
-                                    OutboundOrder::STATE_ACCOUNTING_INVENTORY
-                                ])
-                            ) {
-                                $order->checkRobotPickable();
-                                $order->labelImageWatermarkByKafka();
-                                $isLabelImageWatermark = true;
-                            }
-                            //检查当前订单是否有批次正在分拣中
-                            if ($isLabelImageWatermark && $order->batch_id) {
-                                $batchInfo = OutboundOrderPickingBatch::query()->where('id', $order->batch_id)->first();
-                                if ($batchInfo && $batchInfo->state == OutboundOrderPickingBatch::STATE_SORTING) {
-                                    //检查批次是否有已完成的打印标签的任务，如果有则删除，让重新生成新的标签
-                                    $tasks = BackendTask::query()->where('type', BTaskAdminBatchOutboundOrderPrintLabels::TYPE)
-                                        ->where('status', BackendTask::STATUS_ENDED)
-                                        ->whereJsonContains('params->ids', (string)$order->batch_id)
-                                        ->get();
-                                    if ($tasks->isNotEmpty()) {
-                                        foreach ($tasks as $task) {
-                                            $task->delete();
-                                        }
-                                    }
-                                }
-                            }
-                        } catch (LogicException $e) {
-                            Helper::writeLog('item_lock', $e->getMessage());
-                        }
-                    }
-                }
             }
         });
+
+        //重新打水印
+        foreach ($backlogsOrders as $backlogOrder) {
+            $order = OutboundOrder::query()->where("id", $backlogOrder['source_id'])->first();
+            if ($order) {
+                try {
+                    $allSufficiency = $order->items->every(function ($item) {
+                        return $item->refresh()->lock_status == OrderItem::SKU_SUFFINCIENCY;
+                    });
+
+                    $isLabelImageWatermark = false;
+                    if (
+                        $order->order_type != OutboundOrder::TYPE_TRANSFER && $allSufficiency && in_array($order->state, [ //已分拣之前的状态，需要打水印
+                            OutboundOrder::STATE_WAITING_FOR_SORT,
+                            OutboundOrder::STATE_SORTING,
+                            OutboundOrder::STATE_CONFIRMING,
+                            OutboundOrder::STATE_ACCOUNTING_INVENTORY
+                        ])
+                    ) {
+                        $order->checkRobotPickable();
+                        $order->labelImageWatermarkByKafka();
+                        $isLabelImageWatermark = true;
+                    }
+                    //检查当前订单是否有批次正在分拣中
+                    if ($isLabelImageWatermark && $order->batch_id) {
+                        $batchInfo = OutboundOrderPickingBatch::query()->where('id', $order->batch_id)->first();
+                        if ($batchInfo && $batchInfo->state == OutboundOrderPickingBatch::STATE_SORTING) {
+                            //检查批次是否有已完成的打印标签的任务，如果有则删除，让重新生成新的标签
+                            $tasks = BackendTask::query()->where('type', BTaskAdminBatchOutboundOrderPrintLabels::TYPE)
+                                ->where('status', BackendTask::STATUS_ENDED)
+                                ->whereJsonContains('params->ids', (string)$order->batch_id)
+                                ->get();
+                            if ($tasks->isNotEmpty()) {
+                                foreach ($tasks as $task) {
+                                    $task->delete();
+                                }
+                            }
+                        }
+                    }
+                } catch (LogicException $e) {
+                    Helper::writeLog('item_lock', $e->getMessage());
+                }
+            }
+        }
     }
 
     public function updateRecommendContainer($containers)
