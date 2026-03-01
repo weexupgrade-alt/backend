@@ -143,6 +143,15 @@ class SfInboundOrder extends Model implements Auditable
         '6' => 'express', // 快递
         '7' => 'partly', // 铁运散货
     ];
+    public const SF_TRANSPORT_TYPE_BIG_MAP = [
+        '1' => 'Express', // 空运
+        '2' => 'Full', // 海运整柜
+        '3' => 'Partly', // 海运散货
+        '4' => 'Express', // 陆运
+        '5' => 'Full', // 陆运整柜
+        '6' => 'Express', // 快递
+        '7' => 'Partly', // 铁运散货
+    ];
 
     // 顺丰柜型-判断装载类型（仅适用于整柜）
     // 默认 SF 装载类型为落地柜，具体让管理员在入库的时候选择
@@ -313,9 +322,6 @@ class SfInboundOrder extends Model implements Auditable
                 'name'   => 'accept',//完成接单
                 'from'   => static::STATE_DRAFT,
                 'to'     => static::STATE_ACCEPTED,
-                'before' => function () {
-                    $this->storeInboundOrder();
-                },
                 'after'  => function () {
                     $this->afterAccept();
                 }

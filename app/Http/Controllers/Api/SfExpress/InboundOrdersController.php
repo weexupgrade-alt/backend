@@ -61,9 +61,7 @@ class InboundOrdersController extends SfExpressController
                 $service = SfService::getService(SfInboundOrder::class);
                 /** @var SfInboundOrdersService $service */
                 $inbound = $service->store($purchase, $userId);
-                if ($inbound->canRunEvent('accept')) {
-                    $inbound->runEvent('accept');
-                }
+                $inbound->storeInboundOrder();
                 DB::commit();
 
                 $accepted++;

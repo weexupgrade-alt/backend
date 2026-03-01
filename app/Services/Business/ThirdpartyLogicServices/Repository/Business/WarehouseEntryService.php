@@ -94,20 +94,19 @@ class WarehouseEntryService
         // 记录item 总数
         $itemCount = 0;
         foreach ($data['boxes'] as $value) {
-            $box = new InboundOrderBox(['boxId' => $value['box_id']]);
-            $box->entry_id = $warehouseEntry->id;
-            $box->save();
+            $box = $warehouseEntry->boxes()->updateOrCreate(
+                ['boxId' => $value['box_id']],
+                ['boxId' => $value['box_id']]
+            );
 
             foreach ($value['items'] as $item) {
-                $boxItem = new InboundOrderBoxItem([
+                $box->items()->create([
                     'commodity_id' => $item['id'],
                     'count'        => $item['count']
                 ]);
-                $itemCount += $item['count'];
-                $box->items()->save($boxItem);
-            }
 
-            $warehouseEntry->boxes()->save($box);
+                $itemCount += $item['count'];
+            }
         }
         // 保存 item 总数
         $warehouseEntry->item_count = $itemCount;
