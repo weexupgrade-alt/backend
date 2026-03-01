@@ -58,9 +58,9 @@ class CustomerLabelOrderPushCheck extends Command
                         // 这里按 push_type 判断：确认失败/系统回滚/管理员删除 三种删除类推送
                         $cancelPushLog = $pushSuccessLogs->filter(function ($pushLog) {
                             return in_array($pushLog->push_type, [
-                                SfCustomerLabelOrder:: DELETE_REASON_SYSTEM_CONFIRM_FAIL,
-                                SfCustomerLabelOrder:: DELETE_REASON_SYSTEM_ROLLBACK,
-                                SfCustomerLabelOrder:: DELETE_REASON_ADMIN_DELETE
+                                'customer-label-order-system-rollback',
+                                'sf-customer-label-order-confirm-fail',
+                                'sf-customer-label-order-admin-delete-status'
                             ], true);
                         });
                         if ($cancelPushLog->isEmpty()) {
