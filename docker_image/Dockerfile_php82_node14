@@ -44,5 +44,11 @@ RUN apt-get install -y wget unzip
 RUN pecl install xlswriter \
         && echo "extension=xlswriter.so" > /usr/local/etc/php/conf.d/xlswriter.ini
 
+# 安装 OpenTelemetry 扩展
+RUN pecl install opentelemetry protobuf grpc \
+    && docker-php-ext-enable opentelemetry \
+    && docker-php-ext-enable protobuf \
+    && docker-php-ext-enable grpc
+
 COPY php.ini /usr/local/etc/php/
 COPY www.conf /usr/local/etc/php-fpm.d/
