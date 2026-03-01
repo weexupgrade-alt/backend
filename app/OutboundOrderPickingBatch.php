@@ -597,6 +597,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
             if (0 == $notCompleteNum) {
                 $this->hybrid_completed = true;
+                // 自动完成混合拣货批次
+                $this->runEvent('finish_sort');
             } else {
                 $this->hybrid_completed = false;
             }

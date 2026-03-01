@@ -33,6 +33,7 @@ use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
 use App\Console\Commands\Manuals\HybridPicking\CancelHybridPickingOrderJobs;
+use App\Console\Commands\Manuals\HybridPicking\FinishPickingBatch;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
@@ -333,6 +334,7 @@ class Kernel extends ConsoleKernel
 
         // 混合拣货
         CancelHybridPickingOrderJobs::class,
+        FinishPickingBatch::class,
         // 基于Horizon队列监控辅助脚本
         QueueMonitorHandling::class,
 
