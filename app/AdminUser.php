@@ -384,16 +384,27 @@ class AdminUser extends Authenticatable implements RoleUserContract, Auditable, 
                                         ->eachById(function (AdminUserPermission $adminUserPermission) {
                                             // 如果是实际权限，删除对应的策略
                                             if (!$adminUserPermission->ismenu) {
-                                                $res = Enforcer::deletePermissionForUser(
-                                                    (string)$adminUserPermission->admin_user_id,
-                                                    (string)$adminUserPermission->warehouse_id,
-                                                    $adminUserPermission->permission,
-                                                    $adminUserPermission->admin_attributes,
-                                                    $adminUserPermission->effect
-                                                );
+                                                // 同一条路由，如果不存在当前权限以外的权限条目则删除策略
+                                                if (
+                                                    !$this->adminUserPermissions()
+                                                        ->where('warehouse_id', $adminUserPermission->warehouse_id)
+                                                        ->where('id', '<>', $adminUserPermission->id)
+                                                        ->where('permission', $adminUserPermission->permission)
+                                                        ->where('ismenu', false)
+                                                        ->where('effect', $adminUserPermission->effect)
+                                                        ->exists()
+                                                ) {
+                                                    $res = Enforcer::deletePermissionForUser(
+                                                        (string)$adminUserPermission->admin_user_id,
+                                                        (string)$adminUserPermission->warehouse_id,
+                                                        $adminUserPermission->permission,
+                                                        $adminUserPermission->admin_attributes,
+                                                        $adminUserPermission->effect
+                                                    );
 
-                                                Helper::writeLog('admin-user-sync-permissions', '更新二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
-                                                Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                                    Helper::writeLog('admin-user-sync-permissions', '更新二级权限-策略-' . $adminUserPermission->permission . '-是否删除成功');
+                                                    Helper::writeLog('admin-user-sync-permissions', (string)$res);
+                                                }
                                             }
                                         });
                                     $subGroupPermission->children()->delete();

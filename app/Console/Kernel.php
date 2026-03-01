@@ -33,6 +33,7 @@ use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
 use App\Console\Commands\Manuals\HybridPicking\CancelHybridPickingOrderJobs;
+use App\Console\Commands\Manuals\HybridPicking\FinishPickingBatch;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
@@ -76,11 +77,13 @@ use App\Console\Commands\Ones\Acl\PermissionsAssignmentCheck;
 use App\Console\Commands\Ones\Acl\RemoveAdminRolePermissionWhichExcess;
 use App\Console\Commands\Ones\Acl\RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612;
 use App\Console\Commands\Ones\Acl\AddHybridPickingResortPermissionsToAdminRole20250923;
+use App\Console\Commands\Ones\Acl\AddMoreHybridPickingResortPermissionsToAdminRole20260120;
 use App\Console\Commands\Ones\Acl\AddOutboundOrderPrintLabelAndGetTrackingPermissionsToAdminRole20251201;
 use App\Console\Commands\Ones\Acl\AddSaveUserPaymentTermsPermissionsToAdminUser20251022;
 use App\Console\Commands\Ones\Acl\RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022;
 use App\Console\Commands\Ones\Acl\UpdateUserEmployeePermission20250306;
 use App\Console\Commands\Ones\Acl\AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816;
+use App\Console\Commands\Ones\Acl\AddDailyTasksPermissionsToAdminRole20260131;
 use App\Console\Commands\Ones\AddOriginTrackingNumberToTemuQueryBulkBatchOrders;
 use App\Console\Commands\Ones\AlterCommodityNeedMeasure;
 use App\Console\Commands\Ones\BatchUpdateWrongSignatureFeeOrders;
@@ -118,6 +121,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
+use App\Console\Commands\SfExpress\SfInboundOrderRepush;
 use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Console\Commands\Sys\AsyncTask\KillQueueTask;
 use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
@@ -191,6 +195,8 @@ use App\Console\Commands\Ones\Release\Acl\ImportAdminPermissionsToDatabase;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminRoleMenusFromAdminRolePermissions;
 use App\Console\Commands\Ones\Release\Acl\SyncAdminUserMenusFromAdminUserPermissions;
 use App\Console\Commands\Ones\Robot\AddW30Totes;
+use App\Console\Commands\Ones\HybridPicking\AddWalls;
+use App\Console\Commands\Ones\Release\HybridPicking\ChangeHybridPickingOrderJobsState;
 use App\Console\Commands\Ones\Robot\ChangeW30ToteToW3X;
 use App\Console\Commands\Sys\Label\ValidateOutboundOrdersLabelConsistency;
 use App\Console\Commands\Sys\Charge\AutoOutboundWaitingForSortAndSortingOrders;
@@ -257,6 +263,7 @@ class Kernel extends ConsoleKernel
         InitPackingMaterialStocks::class,
         InitRobotToteAndBin::class,
         AddW30Totes::class,
+        AddWalls::class,
         InitShippingZoneAndPriceTable::class,
 
         // 同步
@@ -328,6 +335,7 @@ class Kernel extends ConsoleKernel
 
         // 混合拣货
         CancelHybridPickingOrderJobs::class,
+        FinishPickingBatch::class,
         // 基于Horizon队列监控辅助脚本
         QueueMonitorHandling::class,
 
@@ -357,6 +365,7 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 二次分拣权限
         AddHybridPickingResortPermissionsToAdminRole20250923::class,
+        AddMoreHybridPickingResortPermissionsToAdminRole20260120::class,
         AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816::class,
         // 给管理员分配 v3 支持的 ERP 列表权限
         AddV3ERPListPermissionsToAdminRole20250709::class,
@@ -365,6 +374,7 @@ class Kernel extends ConsoleKernel
         AddHybridCompleteTaskPermissionsToAdminRole20250819::class,
         AddChargeOrdersPermissionsToAdminRole20250831::class,
         AddOfflineChargePermissionsToAdminRole20251103::class,
+        AddDailyTasksPermissionsToAdminRole20260131::class,
 
         // 分箱优化，新增2个接口权限处理
         AddOrderBoxStorePermissionsToAdminRole20251231::class,
@@ -411,6 +421,8 @@ class Kernel extends ConsoleKernel
 
         RemoveSaveUserPaymentTermsPermissionsFromAdminRole20251022::class,
         AddSaveUserPaymentTermsPermissionsToAdminUser20251022::class,
+
+        ChangeHybridPickingOrderJobsState::class,
 
         // --- ones 一次性命令 结束 ---
         CheckCurrencyConsistenceCommand::class, // 定时脚本检验扣费时候的币种和原始订单是否一致
@@ -481,6 +493,7 @@ class Kernel extends ConsoleKernel
         InboundOrderPushCheck::class,
         InboundOrderStatusCheck::class,
         SfRePushErrorRequest::class,
+        SfInboundOrderRepush::class,
 
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
@@ -657,7 +670,8 @@ class Kernel extends ConsoleKernel
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
 
-        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
+        // 暂停机器人自动创建批次
+        // $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();

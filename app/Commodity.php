@@ -27,6 +27,7 @@ use App\Traits\HasSnowflakePrimary;
 use App\Traits\RobotTrait;
 use App\Traits\HybridPickingTrait;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -1362,5 +1363,51 @@ class Commodity extends AppModel implements PrintAble, Auditable
     public function sfCommodity(): HasOne
     {
         return $this->hasOne(SfCommodity::class, 'commodity_id', 'id');
+    }
+
+    /**
+     * 获取商品当前条码
+     * @param string $barcode
+     * @return mixed
+     */
+    public static function getCommodityCurrentBarcode(string $barcode)
+    {
+        $currentBarcode = $barcode;
+
+        // 如果条码为空，直接返回
+        if (empty($barcode)) {
+            return $currentBarcode;
+        }
+
+        $commodity = Commodity::query()
+            ->where(function (Builder $query) use ($barcode) {
+                $query->where('barCode', $barcode)
+                    ->orWhereRaw('? = ANY(string_to_array("platformBarCodes", \',\'))', [$barcode]);
+            })
+            ->get();
+        if ($commodity->count() > 1) {
+            $error = "出现新旧条码冲突，匹配条码 {$barcode} 的产品存在多个，分别为：" . PHP_EOL;
+            foreach ($commodity as $item) {
+                $error .= "产品名称: {$item->declareChineseName}, 条码: {$item->barCode}, 旧条码: {$item->platformBarCodes}; " . PHP_EOL;
+            }
+            $request = request();
+            $user = $request->user();
+            // @codingStandardsIgnoreStart
+            NotifyServer::sendInfo(
+                "请求用户：" . (is_null($user) ? "Console" : "{$user->id}({$user->name})") . PHP_EOL .
+                    "请求地址：{$request->url()};" . PHP_EOL .
+                    $error,
+                [Feishu::TAG_SYSTEM],
+                Feishu::LEVEL_ERROR
+            );
+            // @codingStandardsIgnoreEnd
+            throw new LogicException($error);
+        }
+
+        if ($commodity->isNotEmpty()) {
+            $currentBarcode = $commodity->first()->barCode;
+        }
+
+        return $currentBarcode;
     }
 }

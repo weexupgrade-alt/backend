@@ -40,6 +40,9 @@ class ShelvesManager
     public bool $isTransport;
     public int $sourceUserId;
 
+    // 是否超大件的产品需要储位推荐，如果是的话，推荐特定储位
+    public bool $isLargeVolume = false;
+
     /**
      * 获取直接储位推荐数据
      */
@@ -81,8 +84,16 @@ class ShelvesManager
     //暂时设置过期时间还是300秒 5分钟。
     public const RECENT_SHELVES_REDIS_KEY_FOR_COMMODITY_ID_AND_WAREHOUSE_ID = Helper::REDIS_KEY_PREFIX . 'recent_shelves_redis_key_for_commodity_id_%s_and_warehouse_id_%s';
 
-    public function __construct(string $dataType, int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $isTransport = false)
-    {
+    public function __construct(
+        string $dataType,
+        int $commodityId,
+        int $warehouseId,
+        int $count,
+        $sourceType,
+        $sourceId,
+        $isTransport = false,
+        $isLargeVolume = false,
+    ) {
         if ($sourceType != self::SOURCE_TYPE_BULK_COMMODITY) {
             // 查看商品是否存在
             $commodity = Commodity::query()
@@ -99,6 +110,7 @@ class ShelvesManager
         $this->count = $count;
         $this->sourceType = $sourceType;
         $this->sourceId = $sourceId;
+        $this->isLargeVolume = $isLargeVolume;
         /** @var AdminUser $adminUser */
         $adminUser = auth('admin')->user();
         $this->userId = $adminUser->id;
@@ -116,7 +128,10 @@ class ShelvesManager
         ]);
 
         // 获取商品储位信息
-        $this->commodityStorageInfo = $this->storageManage->getCommodityStorageInfo($this->commodityId, $this->warehouseId);
+        $this->commodityStorageInfo = $this->storageManage->getCommodityStorageInfo(
+            $this->commodityId,
+            $this->warehouseId
+        );
     }
 
     /**
@@ -335,8 +350,8 @@ class ShelvesManager
             ];
         } else {
             $return = [];
-            //转运只推荐密集区和卡板区储位
-            if (!$this->isTransport) {
+            //转运只推荐密集区和卡板区储位, 如果是超大储位的话，也是只推荐一个密集区储位
+            if (!$this->isTransport && !$this->isLargeVolume) {
                 $newAreaRack = $this->getNewStorage($this->warehouseId, Warehouse::AREA_RACK, [], false);
                 if ($newAreaRack) {
                     $return[] = $this->handleContainerData($newAreaRack);
@@ -371,7 +386,20 @@ class ShelvesManager
         $layer = null;
 
         // 在这里整理一下已占有储位的信息，拿取到最近一次上架的储位信息。
-        $storageInfo = collect($this->commodityStorageInfo['storageInfo']);
+        $allStorageInfo = collect($this->commodityStorageInfo['storageInfo']);
+
+        if ($this->isLargeVolume) {
+            // 大储位上架：只保留 container_id >= 1000000 的储位
+            $storageInfo = $allStorageInfo->filter(function ($item) {
+                return intval($item->container_id) >= 1000000;
+            });
+        } else {
+            // 小储位上架：只保留 container_id < 1000000 的储位
+            $storageInfo = $allStorageInfo->filter(function ($item) {
+                return intval($item->container_id) < 1000000;
+            });
+        }
+
         // 首先拿取现有储位id
         $nowContainerId = $storageInfo->pluck('container_id')->unique()->toArray();
         // 找到最近上架的储位
@@ -388,7 +416,7 @@ class ShelvesManager
         }
 
         /** @var WarehouseStorage $container */
-        foreach ($this->commodityStorageInfo['storageInfo'] as $container) {
+        foreach ($storageInfo as $container) {
             // 如果已占用多个储位，那么流通区跳过, 否则的话，说明只占用了一个储位，那么不管占用的这个是流通区还是密集区都要考虑存放
             if (count($this->commodityStorageInfo['storageInfo']) > 1) {
                 if ($container->storage_area == Warehouse::AREA_RACK) {
@@ -473,8 +501,13 @@ class ShelvesManager
     /**
      * 拿取一个新的储位，并且记录新储位的id，不重复推荐
      */
-    public function getNewStorage($warehouseId, $warehouseArea, $withoutGlobalScopes = [], $containerIsNullException = true, $layer = null)
-    {
+    public function getNewStorage(
+        $warehouseId,
+        $warehouseArea,
+        $withoutGlobalScopes = [],
+        $containerIsNullException = true,
+        $layer = null
+    ) {
         if (!$this->isTransport) {
             /** @var Commodity|null $commodity */
             $commodity = Commodity::query()->find($this->commodityId);
@@ -496,7 +529,8 @@ class ShelvesManager
             $userId,
             $withoutGlobalScopes,
             $containerIsNullException,
-            $layer
+            $layer,
+            $this->isLargeVolume
         );
         if (!is_null($newStorage)) {
             // 推荐过的储位，不重复推荐

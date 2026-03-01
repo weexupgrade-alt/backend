@@ -584,8 +584,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
             $notCompleteNum = $this->hybridPickingOrderJobs()
                 ->whereNotIn('state', [
                     HybridPickingOrderJob::STATE_CANCELED,
-                    HybridPickingOrderJob::STATE_FAILED,
-                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
                     HybridPickingOrderJob::STATE_SCANNED,
                     HybridPickingOrderJob::STATE_OUTBOUND,
                     HybridPickingOrderJob::STATE_COMPLETED,
@@ -597,6 +597,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
             if (0 == $notCompleteNum) {
                 $this->hybrid_completed = true;
+                // 自动完成混合拣货批次
+                $this->runEvent('finish_sort');
             } else {
                 $this->hybrid_completed = false;
             }
@@ -625,7 +627,7 @@ class OutboundOrderPickingBatch extends Model implements Auditable
                     'warehouse_id'  => $this->warehouse_id,
                     'batch_id'  => $this->id,
                     'admin_id'      => $adminId,
-                    'state'         => HybridPickingOrderJob::STATE_CREATED,
+                    'state'         => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                     'is_new_hold'   => false,
                     'job_date'      => \now(),
                     'job_method'    =>  $singleUnit ? HybridPickingOrderJob::JOB_METHOD_SINGLE : HybridPickingOrderJob::JOB_METHOD_STANDARD,
@@ -780,6 +782,8 @@ class OutboundOrderPickingBatch extends Model implements Auditable
 
                 // 释放料箱
                 $hybridPickingOrderJob->releaseToteBin();
+                // 释放分拣墙
+                $hybridPickingOrderJob->releaseWallCell();
 
                 // 取消子任务
                 foreach ($hybridPickingOrderJob->tasks as $task) {

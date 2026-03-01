@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\SfExpress;
 
 use App\Exceptions\LogicException;
 use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersCancelRequest;
-use App\Http\Requests\SfExpress\InboundOrdersController\InboundOrdersStoreRequest;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfInboundOrdersService;
@@ -30,15 +29,16 @@ class InboundOrdersController extends SfExpressController
     public function store(Request $request): array
     {
         $routeName = Route::currentRouteName() ?? '';
-        $validator = validator(
-            $request->all(),
-            (new InboundOrdersStoreRequest())->rules(),
-            (new InboundOrdersStoreRequest())->messages()
-        );
-
-        if ($validator->fails()) {
-            return self::validationErrorResponse($routeName, $validator);
-        }
+        // 这里避免超大请求导致性能问题，注释掉验证，移动到service层做局部验证
+        // $validator = validator(
+        //     $request->all(),
+        //     (new InboundOrdersStoreRequest())->rules(),
+        //     (new InboundOrdersStoreRequest())->messages()
+        // );
+        //
+        // if ($validator->fails()) {
+        //     return self::validationErrorResponse($routeName, $validator);
+        // }
 
         $requestData = $request->input('request');
         // 校验服务名称
@@ -61,9 +61,7 @@ class InboundOrdersController extends SfExpressController
                 $service = SfService::getService(SfInboundOrder::class);
                 /** @var SfInboundOrdersService $service */
                 $inbound = $service->store($purchase, $userId);
-                if ($inbound->canRunEvent('accept')) {
-                    $inbound->runEvent('accept');
-                }
+                $inbound->storeInboundOrder();
                 DB::commit();
 
                 $accepted++;

@@ -232,6 +232,12 @@ return [
                 'path' => '/admin/return-plan-entry-storage',
                 'name' => '储位管理',
                 'name_en' => 'Container management'
+            ],
+            [
+                'key' => 'container-set-status',
+                'path' => '/admin/storage/storage-allow-type-list',
+                'name' => '储位状态设置',
+                'name_en' => 'Container status setting'
             ]
         ],
     ],
@@ -474,6 +480,20 @@ return [
                 'path' => '/admin/support-tickets',
                 'name' => '工单列表',
                 'name_en' => 'Support tickets list'
+            ]
+        ],
+    ],
+    [
+        'key' => 'daily-tasks',
+        'name' => '每日任务管理',
+        'icon' => 'tasks',
+        'name_en' => 'Todo Tasks',
+        'children' => [
+            [
+                'key' => 'daily-task-list',
+                'path' => '/admin/daily-tasks',
+                'name' => '每日任务列表',
+                'name_en' => 'Daily tasks'
             ]
         ],
     ],

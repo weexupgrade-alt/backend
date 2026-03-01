@@ -19,14 +19,14 @@ use App\InboundOrderStocktake;
 use App\InventoryLog;
 use App\ReturnOrder;
 use App\ReturnPlanEntry;
-use App\ReturnPlanEntryBox;
-use App\Services\Business\Inventory\StockTakeManager\StockTakeManager;
-use App\Services\Business\Inventory\StockTakeManager\WarehouseEntriesStockTakeManager;
-use App\Services\Business\Inventory\StorageManager\ShelvesManager;
+use App\Services\Business\InboundOrder\ShelvesStorage\ShelvesStorageService;
+use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
+use App\Services\Business\ReturnPlan\QueryStockTake\QueryStockTakeService;
 use App\WarehouseStorage;
 use App\WarehouseStorageBoxCommodity;
 use Illuminate\Http\JsonResponse;
+use Throwable;
 
 class WarehouseStorageController extends BaseController
 {
@@ -49,194 +49,36 @@ class WarehouseStorageController extends BaseController
         return $this->response($container);
     }
 
+    /**
+     * @throws LogicException
+     */
     public function getStockBarcodeRecommend(GetStockBarcodeRecommendRequest $request)
     {
-        $warehouseId = $request->input('warehouseId');
-        $entryId = $request->input('entryId');
-        /** @var Commodity $commodity */
-        $commodity = $request->input('commodity');
+        $requestData = $request->all();
+        $service = ShelvesStorageService::getService('inbound_order_remaining_commodity', $requestData);
+        $data = $service->handle();
 
-        // 拿取头程单信息
-        $inboundOrder = InboundOrder::query()
-            ->where('entryId', $entryId)
-            ->where('warehouse_id', $warehouseId)
-            ->first();
-
-        if (empty($inboundOrder)) {
-            throw new LogicException(
-                Helper::trans('warehouse-storage.get-stock-barcode-recommend.entry-not-found', [
-                    'entryId' => $entryId
-                ])
-            );
-        }
-
-        // 拿取此头程内所有的清点单和清点详请
-        $stocktake = InboundOrderStocktake::query()
-            ->whereIn('source', [
-                InboundOrderStocktake::SOURCE_TYPE_BULK_ENTRIES_NON_TRANSPORT,
-                InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES
-            ])
-            ->where('source_id', $inboundOrder->id)
-            ->where('status', '<>', InboundOrderStocktake::STATUS_FINISHED)
-            ->get();
-
-        // 此数值为此头程清点单内，此商品已清点还未上架的数量。
-        $commodityCount = 0;
-        // 接下来去循环所有的清点详情，找到对应的产品数据
-        $stocktake->each(function ($item) use ($commodity, &$commodityCount) {
-            $item->items->each(function ($item) use ($commodity, &$commodityCount) {
-                if ($item->commodity_id == $commodity->id) {
-                    $commodityCount += $item->count - $item->put_item_count;
-                }
-            });
-        });
-
-        // 针对需要上架的产品数量进行储位推荐
-        $data = [
-            'data' => [],
-        ];
-        // 走单个商品推荐
-        $manager = new ShelvesManager(
-            "",
-            $commodity->id,
-            $warehouseId,
-            $commodityCount,
-            ShelvesManager::SOURCE_TYPE_WAREHOUSE_ENTRIES,
-            $inboundOrder->id
-        );
-
-        $shelvesStorageInfo = $manager->shelvesStorageInfo();
-        $data['data'] += $shelvesStorageInfo;
-        $data['total'] = count($data['data']);
-        // 在返回之前，查看本次推荐的储位当中是否有缓存的储位，现阶段是一个总览的显示，不用每个储位的缓存时间都拉出来，
-        $cacheStorageTime = collect($data['data'])->max('cacheStorageTime');
-        $data['cacheStorageTime'] = $cacheStorageTime;
-        $data['commodityCount'] = $commodityCount;
-        $data['nowQueryTime'] = time();
         return $this->response(compact('data'));
     }
 
+    /**
+     * @throws LogicException
+     * @throws Throwable
+     */
     public function stockTake(StockTakeRequest $request)
     {
-        $commodities = $request->input('commodities', null);
-        $boxes = $request->input('boxes', null);
-        $sourceId = $request->input('source_id', null);
-        $sourceType = $request->input('source_type', null);
-        $containerStandard = $request->input('container_standard', null);
-        $hasLiveUnloadingCharge = $request->input('has_live_unloading_charge', null);
-        $tracking = $request->input('tracking', null);
-        $loadType = $request->input('loadType', null); // 整柜装载类型
-        // 机器人清点任务部分在机器人上架中处理，此处为人工（非机器人）清点部分
-        $isRobotJob = false;
-        // 参数越来越多，以后针对于个别的清点类型需要的参数，放到$params里面来进行传递
-        $params = [
-            'is_truck' => $request->input('is_truck', null),
-            'is_inbound_first' => $request->input('is_inbound_first', null),
-        ];
+        $data = $request->all();
 
-        try {
-            /** @var StockTakeManager $managerClass */
-            $managerClass = InboundOrderStocktake::getStockTakeManager($sourceType);
-            /** @var WarehouseEntriesStockTakeManager $manager */
-            $manager = new $managerClass($commodities, $sourceType, $sourceId, $containerStandard, $hasLiveUnloadingCharge, $isRobotJob, $boxes, $tracking, $params, $loadType);
-            $res = $manager->stockTake();
-        } catch (\LogicException $e) {
-            Helper::writeLog('stock-take-manager-err-log', [
-                'message' => $e->getMessage(),
-                'info' => $e->getTraceAsString()
-            ]);
-            return $this->response([], $e->getMessage(), 400);
-        } catch (\Throwable $e) {
-            Helper::writeLog('stock-take-manager-err-log', [
-                'message' => $e->getMessage(),
-                'info' => $e->getTraceAsString()
-            ]);
-            throw $e;
-//            return $this->response([], $e->getMessage(), 422);
-        }
+        $service = StockTakeService::getService($data['source_type'], $data);
+        $res = $service->handle();
+
         return $this->response($res);
     }
 
     public function getStockTake(GetStockTakeRequest $request)
     {
-        $sourceType = $request->input('source_type', null);
-        $sourceId = $request->input('source_id', null);
-        $tracking = $request->input('tracking', null);
-
-        if (!empty($tracking)) {
-            // tracking 支持多选
-            $trackingList = explode(',', $tracking);
-            $box = ReturnPlanEntryBox::query()->whereIn('trackingNumber', $trackingList)->get();
-            if ($box->count() > 0) {
-                $sourceId = implode(',', $box->pluck('entry_id')->unique()->toArray());
-            } else {
-                // tracking 查询比较特殊，独立于 sourceId 的查询，这里如果查询不到箱子，则返回一个空数据，表明没有清点数据
-                return $this->response();
-            }
-        }
-
-        //source = entries 的，是需要包含 entries ， bulk_entries_transport 和bulk_entries_non_transport 这三种都能查出来
-        if (in_array($sourceType, InboundOrderStocktake::getEntrySourceList())) {
-            $whereInSource = InboundOrderStocktake::getEntrySourceList();
-        } else {
-            $whereInSource = [
-                $sourceType
-            ];
-        }
-        $query = InboundOrderStocktake::query()
-            ->whereIn('source', $whereInSource)
-            ->when($sourceId, function ($query) use ($sourceId) {
-                $sourceIds = explode(',', $sourceId);
-                $query->whereIn('source_id', $sourceIds);
-            })
-//            ->when($tracking, function ($query) use ($tracking) {
-//                $box = ReturnPlanEntryBox::where('trackingNumber', $tracking)->first();
-//                if (empty($box)) {
-//                    return null;
-//                }
-//                $query->where('source_id', $box->entry_id);
-//            })
-            ->where('is_robot_job', false);
-
-        $orderId = $request->input('order_id', null);
-        // 如果现在是头程清点，并且orderId 不为空，那么进行一个查询
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_WAREHOUSE_ENTRIES && !empty($orderId)) {
-            // 分割一下orderId
-            $exps = explode('.', $orderId);
-            if (count($exps) == 2) {
-                $boxId = $exps[1];
-                // 做一个 has的属性筛选
-                $query->whereHas('items', function ($query) use ($boxId) {
-                    $query->where('box_id', $boxId);
-                });
-            }
-        }
-
-        $with = [
-            'items.commodity',
-            'boxes.box.items.commodity',
-            'items.bulkCommodity',
-        ];
-
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
-            $with[] = 'items.returnBox';
-        }
-
-        $results = $query->orderBy('status', 'desc')
-            ->with($with)->get();
-
-        if ($sourceType == InboundOrderStocktake::SOURCE_TYPE_RETURN_PLAN) {
-            $results = $results->map(function ($result) {
-                // 假设 items 是一个集合，并且你只需要第一个 item 的 returnBox 的 trackingNumber
-                if ($result->items->isNotEmpty()) {
-                    $firstItem = $result->items->first();
-                    if ($firstItem->returnBox) {
-                        $result->trackingNumber = $firstItem->returnBox->trackingNumber;
-                    }
-                }
-                return $result;
-            });
-        }
+        $service = QueryStockTakeService::getService('mix', $request->all());
+        $results = $service->handle();
         return $this->response($results);
     }
 

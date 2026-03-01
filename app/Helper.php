@@ -1347,6 +1347,7 @@ LUA;
             'LM', // USPS: LM326698123US
             'CR', // CRXL25486298
             'JY', // UNIUNI: JY25CA00U002114711
+            'SPX', // SPX: SPXMKE113700242919
         ];
 
         foreach ($customPrefixes as $prefix) {
@@ -1359,5 +1360,85 @@ LUA;
         $returnArr['result'] = $result;
 
         return $returnArr;
+    }
+
+
+    /**
+     * @desc 通过渠道元数据配置文件获取 渠道可编辑属性
+     * @desc 主要用于在编辑渠道时，获取可编辑的字段
+     * @desc 通过 config/shipping.php 中 channel_meta_data 配置文件获取
+     * @desc scope 字段可以指定在哪些场景下可编辑
+     * @desc 如果 scope 不匹配，则该字段不可编辑
+     *
+     * @param  array   $payload
+     * @param  string  $scope
+     *
+     * @return array
+     * @throws LogicException
+     */
+    public static function getEditPayload(array $payload, string $scope): array
+    {
+        // 已提交字段集合
+        $submittedKeys = array_keys($payload);
+
+
+        // 只有全局配置检查 common_parameters
+        if ($scope === 'main') {
+            // 全局属性提交这里需要注意，前端会将 common_parameters 的内容也放在，enabled_parameters 提交上来，此处需要过滤掉
+            $payload['enabled_parameters'] = array_values(
+                array_diff($payload['enabled_parameters'], ShippingChannel::COMMON_PARAMETERS)
+            );
+
+            // 通用参数缺失校验：要求 COMMON_PARAMETERS 中的字段必须全部提交
+            $missingCommon = array_diff(ShippingChannel::COMMON_PARAMETERS, $submittedKeys);
+            if (!empty($missingCommon)) {
+                throw new LogicException(self::trans('shipping-channels.update.common-parameters-not-submitted', ['parameters' => implode(',', $missingCommon)]));
+            }
+        }
+
+        // 已启用参数缺失校验：enabled_parameters 列表中的字段必须全部提交
+        $missingEnabled = array_diff($payload['enabled_parameters'], $submittedKeys);
+        if (!empty($missingEnabled)) {
+            throw new LogicException(self::trans('shipping-channels.update.enabled-parameters-not-submitted', ['parameters' => implode(',', $missingEnabled)]));
+        }
+
+        $channelMetadata = config('shipping.channel_meta_data', []);
+        $canEditKey = array_filter($channelMetadata, fn($field) => $field['can_edit'] && in_array($scope, $field['scope'], true));
+
+        return array_intersect_key($payload, $canEditKey);
+    }
+
+
+    /**
+     * 比较两个版本号
+     * @param string $version1 第一个版本号
+     * @param string $version2 第二个版本号
+     * @return int 1: v1 > v2, -1: v1 < v2, 0: v1 = v2
+     */
+    public static function compareVersions(string $version1, string $version2): int
+    {
+        // 处理包含特殊字符的版本号（如v1.2.3）
+        $v1 = preg_replace('/[^0-9.]/', '', $version1);
+        $v2 = preg_replace('/[^0-9.]/', '', $version2);
+
+        $v1Parts = explode('.', $v1);
+        $v2Parts = explode('.', $v2);
+
+        $maxLength = max(count($v1Parts), count($v2Parts));
+
+        for ($i = 0; $i < $maxLength; $i++) {
+            $v1Part = isset($v1Parts[$i]) ? (int)$v1Parts[$i] : 0;
+            $v2Part = isset($v2Parts[$i]) ? (int)$v2Parts[$i] : 0;
+
+            if ($v1Part > $v2Part) {
+                return 1;
+            }
+
+            if ($v1Part < $v2Part) {
+                return -1;
+            }
+        }
+
+        return 0;
     }
 }

@@ -43,6 +43,7 @@ use App\OutboundOrder;
 use App\OutboundOrderBox;
 use App\PackingMaterial;
 use App\Services\Business\AsyncTask\AsyncTaskService;
+use App\Services\Business\OutboundOrder\Tracking\ConfirmTrackingService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Outbound\OutboundOrdersExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Outbound\OutboundOrderWriter;
 use App\Services\Business\BackendTask\BTaskAdminBulkOutboundOrderGetLabels;
@@ -664,6 +665,7 @@ class OutboundOrdersController extends BaseController
             ) {
                 $hybridOrderJob->state = HybridPickingOrderJob::STATE_DESTROYED;
                 $hybridOrderJob->save();
+                $hybridOrderJob->releaseWallCell();
 
                 // 检查对应混合拣货批次的完成情况
                 $hybridOrderJob->batchOutboundOrder->checkIsHybridCompleted();
@@ -722,6 +724,7 @@ class OutboundOrdersController extends BaseController
                     ->first()
             ) {
                 $hybridOrderJob->state = HybridPickingOrderJob::STATE_MANUAL_SORTED;
+                $hybridOrderJob->releaseWallCell();
                 $hybridOrderJob->save();
 
                 // 检查对应混合拣货批次的完成情况
@@ -774,7 +777,7 @@ class OutboundOrdersController extends BaseController
         return $this->response(['redirect' => url('admin.outbound-orders.index')], Helper::trans("outbound-orders.sub-box.success"));
     }
 
-    public function changeState($id, ChangeStateRequest $request)
+    public function changeState($id, ChangeStateRequest $request): JsonResponse
     {
         $order = $this->getOneOrder($id);
         $message = null;
@@ -782,21 +785,8 @@ class OutboundOrdersController extends BaseController
         $eventName = $request->input('event');
 
         if ($eventName == 'confirm-tracking') {
-            $channel = $order->shipping_channel_key;
-            foreach ($order->boxes()->get() as $boxIndex => $box) {
-                // 没填Tracking
-                if (is_null($box->tracking_no)) {
-                    if ($channel == 'truck' && $boxIndex != 0) {
-                    } else {
-                        // @codingStandardsIgnoreLine
-                        $message = '发货信息1中的第' . ($boxIndex + 1) . '箱无Tracking信息，请补充';
-                        throw new LogicException(Helper::trans("outbound-orders.change-state.missing-tracking", [
-                            'boxIndex' => $boxIndex + 1
-                        ]));
-                    }
-                }
-            }
-            $order->runEvent('confirm_tracking');
+            //批量中转订单-确认发货的
+            ConfirmTrackingService::getService('confirm_tracking', ['id' => $id])->handle();
             $message = Helper::trans("outbound-orders.change-state.confirm-success");
         }
 
@@ -1153,6 +1143,11 @@ class OutboundOrdersController extends BaseController
                         $pickLists[$backLog->warehouses_storages_id]->count += $backLog->count;
                     }
                 }
+            }
+
+            // 订单未生成下架方案，不能打印拣货单
+            if (count($pickLists) === 0) {
+                throw new LogicException(Helper::trans("outbound-orders.print-pick-list.no-backlog-found"));
             }
 
             /** @var WarehouseStorageCommodityBacklog $pickList */

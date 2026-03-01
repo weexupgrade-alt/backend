@@ -16,13 +16,21 @@ class TransportShelvesManager extends ShelvesManager
      * @param int $commodityId 产品ID
      * @param int $warehouseId 仓库ID
      * @param int $count 上架的箱子数
-     * @param $sourceType       清点来源
-     * @param $sourceId         清点来源ID
-     * @param $isTransport      是否转运
+     * @param string|mixed $sourceType       清点来源
+     * @param string|mixed $sourceId         清点来源ID
+     * @param bool|mixed $isTransport      是否转运
      * @throws LogicException
      */
-    public function __construct(int $commodityId, int $warehouseId, int $count, $sourceType, $sourceId, $sourceUserId, $isTransport = false)
-    {
+    public function __construct(
+        int $commodityId,
+        int $warehouseId,
+        int $count,
+        $sourceType,
+        $sourceId,
+        $sourceUserId,
+        $isTransport = false,
+        $isLargeVolume = false
+    ) {
         if (!$isTransport) {
             throw new LogicException(Helper::trans('transport-shelves.construct.only-transport-allowed'));
         }
@@ -33,6 +41,7 @@ class TransportShelvesManager extends ShelvesManager
         $this->sourceType = $sourceType;
         $this->sourceId = $sourceId;
         $this->sourceUserId = $sourceUserId;
+        $this->isLargeVolume = $isLargeVolume;
         /** @var AdminUser $adminUser */
         $adminUser = auth('admin')->user();
         $this->userId = $adminUser->id;
@@ -50,6 +59,10 @@ class TransportShelvesManager extends ShelvesManager
         ]);
 
         // 获取商品储位信息
-        $this->commodityStorageInfo = $this->storageManage->getTransportStorageInfo($this->sourceId, $this->warehouseId);
+        /** @psalm-suppress all */
+        $this->commodityStorageInfo = $this->storageManage->getTransportStorageInfo(
+            $this->sourceId,
+            $this->warehouseId
+        );
     }
 }

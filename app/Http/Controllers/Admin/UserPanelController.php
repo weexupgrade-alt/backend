@@ -483,15 +483,56 @@ class UserPanelController extends BaseController
 
     /**
      * 保存用户渠道配置数据-转发前端请求
-     * @param SaveVendorsTransferRequest $request
-     * @param int $id
+     *
+     * @param  SaveVendorsTransferRequest  $request
+     * @param  int                         $id
+     *
      * @return JsonResponse
      * @throws GuzzleException
+     * @throws LogicException
      */
     public function saveVendorsTransfer(SaveVendorsTransferRequest $request, int $id)
     {
         $data = $request->validated();
         $this->userPanel->beforeRequestGetCurrenyForWarehouse($data['warehouse_id'], $data);
+
+        // 渠道 分区表 价格表(物流渠道价格表,非转运仓租价格表) 都会走这个接口转发到用户面板保存 && 提交的是全参数提交 这里需要根据不同的mode来做不同的处理
+        if (($data['mode'] ?? '') === 'shipping') {
+            //在这里根据不同的type来做不同的过滤处理
+            $payload = $data['config_draft'] ?? [];
+            $canEditPayload = $payload;
+            switch ($data['type'] ?? '') {
+                case 'channel_config':
+                    // 这里为全参数提交进行参数检查和过滤
+                    $canEditPayload = Helper::getEditPayload($payload, 'userPanel');
+                    // 渠道配置文件里禁止更新 zone_table price_table 这里多加一层检查
+                    unset($canEditPayload['zone_table'], $canEditPayload['price_table']);
+                    // 面板不支持更新 enabled_parameters
+                    unset($canEditPayload['enabled_parameters']);
+                    break;
+                case 'zone_table':
+                    if (empty($canEditPayload['zone_table']) || empty($canEditPayload['zone_table_file'])) {
+                        throw new LogicException(Helper::trans('shipping-channels.user-panel.missing-zone-table'));
+                    }
+                    // 直接清空数组
+                    $canEditPayload = [];
+                    // 重新设置 只保留要提交的值
+                    $canEditPayload['zone_table'] = $payload['zone_table'];
+                    $canEditPayload['zone_table_file'] = $payload['zone_table_file'];
+                    break;
+                case 'price_table':
+                    if (empty($canEditPayload['price_table']) || empty($canEditPayload['price_table_file'])) {
+                        throw new LogicException(Helper::trans('shipping-channels.user-panel.missing-price-table'));
+                    }
+                    // 直接清空数组
+                    $canEditPayload = [];
+                    // 重新设置 只保留要提交的值
+                    $canEditPayload['price_table'] = $payload['price_table'];
+                    $canEditPayload['price_table_file'] = $payload['price_table_file'];
+                    break;
+            }
+            $data['config_draft'] = $canEditPayload;
+        }
 
         $retData = $this->userPanel->postVendorsSaveForTransfer($id, $data);
         if ($retData['code'] == 200 && isset($retData['data']['user_id'])) {
@@ -1251,10 +1292,14 @@ class UserPanelController extends BaseController
             }
 
             $startTime = date('Y-m-d H:i:s', time());
-            $res = $this->userPanel->postExportStatementsForTransfer($query);
+            // 获取请求用户面板的加工参数，用于异步服务使用
+            $queryUser = ['query' => $query];
+            $this->userPanel->beforeRequestParamsHandle('POST', $queryUser, "CLIENT", false);
+
             $user = Auth::guard('admin')->user();
+
             try {
-                $dataRedis['list'] = $res;
+                $dataRedis['query'] = $queryUser;
                 $makeData = HostUserStatementsExcelWriter::makeNew(
                     [SnowflakeService::getInstance()->snowflake->id()],
                     $user,

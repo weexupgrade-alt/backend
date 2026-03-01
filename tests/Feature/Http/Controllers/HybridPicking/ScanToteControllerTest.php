@@ -33,7 +33,7 @@ class ScanToteControllerTest extends FeatureTestCase
     public function testOrderJobStatusSuccess()
     {
         $job = factory(HybridPickingOrderJob::class)->create(
-            ['state' => HybridPickingOrderJob::STATE_CREATED]
+            ['state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]
         );
         $job->warehouse_id = 1;
         $job->tote_sn = $job->tote->tote_sn;
@@ -58,7 +58,7 @@ class ScanToteControllerTest extends FeatureTestCase
     public function testGetOrderJobSuccess()
     {
         $job = factory(HybridPickingOrderJob::class)->create(
-            ['state' => HybridPickingOrderJob::STATE_CREATED]
+            ['state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]
         );
 
         $task = factory(HybridPickingOrderJobTask::class)->create([
@@ -68,6 +68,9 @@ class ScanToteControllerTest extends FeatureTestCase
             'item_width' => 1,
             'state' => HybridPickingOrderJobTask::STATE_CREATED
         ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
 
         $task2 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
@@ -100,6 +103,11 @@ class ScanToteControllerTest extends FeatureTestCase
         $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.get-order-job", ['warehouse_id' => $job->warehouse_id, 'tote_sn' => "X1001"]),
         );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => $task->commodity->platformBarCodes,
+        ]);
+
         $response->assertStatus(200);
         $response->assertJsonFragment(['tote_sn' => 'X1001']);
         $response->assertJsonFragment(['tote_type' => 'X1']);
@@ -147,7 +155,7 @@ class ScanToteControllerTest extends FeatureTestCase
         $jobs = [];
         for ($i = 0; $i < 5; $i++) {
             $job = factory(HybridPickingOrderJob::class)->create([
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'warehouse_id' => 1,
                 'tote_type' => 'X1',
                 'job_method' => 'SINGLE'
@@ -175,7 +183,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'tote_sn' => 'X1001',
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -235,7 +243,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         for ($i = 0; $i < 3; $i++) {
             $job = factory(HybridPickingOrderJob::class)->create([
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'warehouse_id' => 1,
                 'tote_type' => 'X3',
                 'job_method' => 'STANDARD'
@@ -263,7 +271,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'tote_sn' => 'X3001',
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -293,7 +301,7 @@ class ScanToteControllerTest extends FeatureTestCase
         $orderJobService->setWarehouse(Warehouse::find(1));
 
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_CREATED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
             'warehouse_id' => 1,
             'tote_type' => 'X3',
             'job_method' => 'STANDARD'
@@ -324,7 +332,7 @@ class ScanToteControllerTest extends FeatureTestCase
         // 验证任务状态已更新为 PROCESSING
         $this->assertDatabaseHas('hybrid_picking_order_jobs', [
             'id' => $job->id,
-            'state' => HybridPickingOrderJob::STATE_PROCESSING
+            'state' => HybridPickingOrderJob::STATE_PICKING
         ]);
     }
 
@@ -339,7 +347,7 @@ class ScanToteControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $response->assertJsonFragment(['message' => '料箱编号格式错误']);
+        $response->assertJsonFragment(['message' => '料箱编号不存在']);
     }
 
     /**
@@ -353,7 +361,7 @@ class ScanToteControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422);
-        $response->assertJsonFragment(['message' => '料箱不存在']);
+        $response->assertJsonFragment(['message' => '料箱编号不存在']);
     }
 
     /**
@@ -376,7 +384,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建已绑定的拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'warehouse_id' => 1,
             'tote_sn' => 'X1003',
             'picking_batch_id' => 12345
@@ -414,7 +422,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建已绑定的拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'warehouse_id' => 1,
             'tote_sn' => 'X1004',
             'picking_batch_id' => 54321
@@ -472,7 +480,7 @@ class ScanToteControllerTest extends FeatureTestCase
 
         // 创建拣货任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_CREATED,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
             'warehouse_id' => 1,
             'tote_type' => 'X1',
             'job_method' => 'SINGLE'
@@ -503,7 +511,7 @@ class ScanToteControllerTest extends FeatureTestCase
             // 验证任务状态没有被更新（事务回滚）
             $this->assertDatabaseHas('hybrid_picking_order_jobs', [
                 'id' => $job->id,
-                'state' => HybridPickingOrderJob::STATE_CREATED,
+                'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
                 'picking_batch_id' => null
             ]);
         } finally {

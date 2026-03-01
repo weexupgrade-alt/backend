@@ -28,7 +28,7 @@ class AutoOutboundEveryday extends Command
      *
      * @var string
      */
-    protected $signature = 'auto-outbound-everyday {--file=}';
+    protected $signature = 'auto-outbound-everyday {--file=} {--verify=false}';
 
     /**
      * The console command description.
@@ -169,7 +169,7 @@ class AutoOutboundEveryday extends Command
 
         foreach ($rawData as $index => $row) {
             $rowNumber = (int)$index + 2; // +2 因为数组从0开始，且去掉了表头
-            $this->line("正在校验第{$rowNumber}行数据");
+            // $this->line("正在校验第{$rowNumber}行数据");
 
             // 校验基本信息
             if (!$this->validateBasicInfo($row, (int)$rowNumber)) {
@@ -195,30 +195,31 @@ class AutoOutboundEveryday extends Command
      * Execute the console command.
      * @throws LogicException
      */
-    public function handle(): void
+    public function handle(): int
     {
         $file = $this->option('file');
+        $verify = (bool)$this->option('verify');
 
         if (!$file) {
             $this->error('请指定文件路径');
-            return;
+            return -1;
         }
-
+        $fileName = md5((string)$file) . '-' . "auto_outbound_order.xlsx";
         // 1. 下载和解析Excel文件
-        $this->info('正在下载并解析Excel文件...');
+        // $this->info('正在下载并解析Excel文件...');
         try {
             if (is_string($file)) {
-                Storage::put("auto_outbound_order.xlsx", file_get_contents($file));
+                Storage::put($fileName, file_get_contents($file));
             } else {
                 throw new \Exception('Invalid file parameter');
             }
         } catch (\Exception $e) {
             $this->error('文件下载失败: ' . $e->getMessage());
-            return;
+            return -2;
         }
 
         // 2. 直接解析Excel数据
-        $sheets = Excel::toArray(new AutoOutboundImport(), storage_path('app/auto_outbound_order.xlsx'));
+        $sheets = Excel::toArray(new AutoOutboundImport(), storage_path('app/'.$fileName));
         $rawData = $sheets[0];
 
         // 去掉表头
@@ -233,30 +234,33 @@ class AutoOutboundEveryday extends Command
 
         if (empty($rawData)) {
             $this->error('文件中没有有效数据');
-            Storage::delete("auto_outbound_order.xlsx");
-            return;
+            Storage::delete($fileName);
+            return -3;
         }
 
         $this->info("共读取到 " . count($rawData) . " 条数据");
 
         // 3. 数据校验
-        $this->info('正在进行数据校验...');
+        $this->info('开始数据校验...');
         if (!$this->validateRawData($rawData)) {
             $this->error('数据校验失败');
-            Storage::delete("auto_outbound_order.xlsx");
-            return;
+            Storage::delete($fileName);
+            return -4;
         }
         $this->info('数据校验通过');
 
+        if($verify === true) {
+            // 仅验证模式，退出程序
+            Storage::delete($fileName);
+            return 0;
+        }
+
         // 4. 处理每条数据
-        $bar = $this->output->createProgressBar(count($rawData));
-        $bar->start();
 
         $processedCount = 0;
         $skippedCount = 0;
 
         foreach ($rawData as $index => $row) {
-            $bar->advance();
 
             try {
                 $this->processRow((int)$index + 1, $row, $processedCount, $skippedCount);
@@ -268,7 +272,6 @@ class AutoOutboundEveryday extends Command
             }
         }
 
-        $bar->finish();
         $this->newLine(2);
 
         // 5. 输出处理结果
@@ -277,7 +280,9 @@ class AutoOutboundEveryday extends Command
         $this->info("跳过处理: {$skippedCount} 个项目");
 
         // 6. 清理临时文件
-        Storage::delete("auto_outbound_order.xlsx");
+        Storage::delete($fileName);
+
+        return 0;
     }
 
     /**

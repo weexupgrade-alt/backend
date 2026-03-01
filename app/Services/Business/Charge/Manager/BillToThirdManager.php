@@ -168,9 +168,9 @@ class BillToThirdManager extends BulkOutboundOrderManager
         ], $this->chargeable->currency);
         $charge += $perTrayCharge * $this->getTrayCount();
 
-        // 2026年2月1日之前加元沿用旧的计费逻辑（美元不管时间都使用最新价格：取 1、2 步费用之和为最终处理费，加元：只取第2步的价格）
+        // 2026年12月1日之前加元沿用旧的计费逻辑（美元不管时间都使用最新价格：取 1、2 步费用之和为最终处理费，加元：只取第2步的价格）
         // @codingStandardsIgnoreLine
-        if (Carbon::now()->lt(Helper::generateFutureTiming('2026-02-01', '新版处理费收取（加元）'))) {
+        if (Carbon::now()->lt(Helper::generateFutureTiming('2026-12-01', '新版处理费收取（加元）'))) {
             $handleCharge = Helper::getCurrencyData([
                 Warehouse::CURRENCY_USD => $handleCharge + $charge,
                 Warehouse::CURRENCY_CAD => $charge,

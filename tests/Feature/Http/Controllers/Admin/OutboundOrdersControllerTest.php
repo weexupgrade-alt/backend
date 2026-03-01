@@ -20,6 +20,7 @@ use App\WarehouseStorageHistory;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\AdminUser;
 use App\BackendTask;
+use App\Helper;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
@@ -799,8 +800,24 @@ class OutboundOrdersControllerTest extends FeatureTestCase
              * body = [{"token":"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vMTcyLjMxLjM2LjE5L2FkbWluL2xvZ2luIiwiaWF0IjoxNjgwNDk5OTU0LCJleHAiOjE2ODA1ODYzNTQsIm5iZiI6MTY4MDQ5OTk1NCwianRpIjoiZTNXWmNLYmRBVWx5Q2VWSiIsInN1YiI6IjM1MDM1MTQwNzgzMDAxNjAwMCIsInBydiI6ImQ0NWY0ZGI2ODhjYjdlY2U5NzI2NWZhZGEwY2NhYmE5YTVjMWI3ZGYifQ._TeZSsXmyU12wwLwf6bmGGWIEdhfU1j7dQReQXqAJXc","language":"zh_CN"}]
              */
             $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/print-pick-list', $body);
-            $response->assertStatus(200);
+            $response->assertStatus(422);
         }
+    }
+
+    public function testPrintPickListWhenNoBacklogFound()
+    {
+        $bulkOutboundOrder = factory(OutboundOrder::class)->create([
+            'order_type' => OutboundOrder::TYPE_TRANSFER
+        ]);
+        $bulkOutboundOrder->state = $bulkOutboundOrder::STATE_WAITING_FOR_SUB_BOX;
+        $bulkOutboundOrder->save();
+
+        $response = $this->adminSignIn()->json('GET', 'admin/outbound-orders/' . $bulkOutboundOrder->id . '/print-pick-list');
+        $response->assertStatus(422);
+        $response->assertExactJson([
+            'code' => 0,
+            'message' => Helper::trans("outbound-orders.print-pick-list.no-backlog-found"),
+        ]);
     }
 
     /**
@@ -1476,7 +1493,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $hybridPickingOrderJobTask = \factory(HybridPickingOrderJobTask::class)->create([
             'orderable_id' => $order->id
         ]);
-        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_FAILED;
+        $hybridPickingOrderJobTask->job->state = HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL;
         $hybridPickingOrderJobTask->job->save();
         $batchOutboundOrder = $hybridPickingOrderJobTask->job->batchOutboundOrder;
         $batchOutboundOrder->sort_with = OutboundOrderPickingBatch::SORT_WITH_HYBRID;

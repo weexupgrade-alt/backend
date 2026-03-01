@@ -69,6 +69,11 @@
       <code>RobotTrait</code>
       <code>\App</code>
     </UndefinedClass>
+    <UndefinedMagicPropertyFetch occurrences="3">
+      <code>$item-&gt;declareChineseName</code>
+      <code>$item-&gt;barCode</code>
+      <code>$item-&gt;platformBarCodes</code>
+    </UndefinedMagicPropertyFetch>
   </file>
   <file src="app/CommodityDiscard.php">
     <UndefinedClass occurrences="1">
@@ -2800,6 +2805,9 @@
    <TooManyArguments occurrences="1">
       <code>select</code>
     </TooManyArguments>
+    <UndefinedMagicMethod occurrences="4">
+      <code>inputValueEmptyDefault</code>
+    </UndefinedMagicMethod>
   </file>
   <file src="app/Models/FinancialTransaction.php">
     <ImplicitToStringCast occurrences="1">

@@ -22,7 +22,7 @@ class ToteService
     private ?RobotTote $tote;
     private ?string $toteType = null;
 
-    public const FIXED_JOB_NUM = 80; // 单单固定获取80个任务
+    public const FIXED_JOB_NUM = 200; // 单单固定获取80个任务
 
     public function __construct(private OrderJobService $orderJobService)
     {
@@ -178,7 +178,7 @@ class ToteService
         /** @psalm-suppress TooManyArguments */
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
-            ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+            ->whereIn('state', [HybridPickingOrderJob::STATE_PICKING, HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING])
             ->with('tasks', function ($query) {
                 $query->with('picks')
                     // 只查询未提交的任务
@@ -191,6 +191,14 @@ class ToteService
     {
         // SINGLE 类型获得固定数量的作业
         $warehouseId = $this->getTote()->warehouse_id;
+
+        // 按仓库返回不同的作业数量
+        $jobLimitByWarehouse = [
+            1 => 400,
+            2 => 50
+        ];
+        $jobLimit = $jobLimitByWarehouse[$warehouseId] ?? self::FIXED_JOB_NUM;
+
         // 获取当前仓库的所有拣货任务
         $tasks =  HybridPickingOrderJobTask::where('warehouse_id', $warehouseId)
             ->where('state', HybridPickingOrderJobTask::STATE_CREATED)
@@ -199,7 +207,7 @@ class ToteService
             })
             ->orderBy('storage_area')
             ->orderBy('container_id')
-            ->limit(self::FIXED_JOB_NUM)
+            ->limit($jobLimit)
             ->lockForUpdate() // 悲观锁
             ->get();
         return HybridPickingOrderJob::whereIn('id', $tasks->pluck('job_id')->toArray())->get();
@@ -220,9 +228,18 @@ class ToteService
         $dynamicJobs = $toteConfig['dynamic_jobs'];
 
         $toteBins = $this->getTote()->bins;
+
+        $warehouseId = $this->getTote()->warehouse_id;
+        // 按仓库返回不同的作业数量
+        $jobLimitByWarehouse = [
+            1 => 45,
+            2 => 20
+        ];
+        $jobLimit = $jobLimitByWarehouse[$warehouseId] ?? 45;
+        $jobCount = 0;
         // 给料箱格子分配任务
         try {
-            DB::transaction(function () use ($toteBins, $toteType, $dynamicJobs, &$orderJobs, $pickingBatchId) {
+            DB::transaction(function () use ($toteBins, $toteType, $dynamicJobs, &$orderJobs, $pickingBatchId, $jobCount, $jobLimit) {
                 foreach ($toteBins as $toteBin) {
                     if ($dynamicJobs) {
                         $orderJobs = $this->getOrderJobsByType($toteType);
@@ -238,6 +255,10 @@ class ToteService
                             }
                         });
                     } else {
+                        $jobCount++;
+                        if ($jobCount > $jobLimit) {
+                            break;
+                        }
                         $orderJob =  $this->getOrderJobService()->getJob($toteType);
 
                         if ($orderJob == null) {

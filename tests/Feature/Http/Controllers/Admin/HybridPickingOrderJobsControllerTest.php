@@ -3,9 +3,13 @@
 namespace Tests\Feature\Admin;
 
 use App\AdminUser;
+use App\Commodity;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobPicking;
 use App\Models\HybridPickingOrderJobTask;
+use App\Models\HybridPickingWall;
+use App\Models\HybridPickingWallCell;
+use App\Models\RobotTote;
 use App\Models\RobotToteBin;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -81,11 +85,12 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 测试时间查询
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
-        $this->adminSignIn()->get(
+        $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.order-jobs.index", ['job_date' => $dateStart . ' - ' . $dateEnd]),
         )->assertStatus(200)
         ->assertSee($job->id)
         ->assertSee($task->id);
+        $response->assertSee('human_state');
     }
 
     /**
@@ -95,6 +100,10 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     public function testTaskWhenValidQueryParameters()
     {
         $task = factory(HybridPickingOrderJobTask::class)->create();
+        $commodity = $task->commodity;
+        $commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $commodity->save();
+
         $query_list = ['id', 'state','task_type','job_id','container_id','storage_area','item_no','item_upc', 'withTrashed', 'batchId'];
         foreach ($query_list as $key) {
             $queryData = [
@@ -120,9 +129,14 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 测试时间查询
         $dateStart = Carbon::now()->subDays(1)->format('Y-m-d');
         $dateEnd = Carbon::now()->addDays(1)->format('Y-m-d');
-        $this->adminSignIn()->get(
+
+        $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.order-job-tasks", ['created_at' => $dateStart . ' - ' . $dateEnd]),
-        )->assertStatus(200)
+        );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => $commodity->platformBarCodes,
+        ])->assertStatus(200)
         ->assertSee($task->id);
     }
 
@@ -144,8 +158,15 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $admin1 = factory(AdminUser::class)->create();
         $admin2 = factory(AdminUser::class)->create();
 
+        // 根据商品旧条码查询
+        $oldBarcode = 'IMOLDBACODE,IMALSOOLDBARCODE';
+        factory(Commodity::class)->create([
+            'barCode' => $task->item_upc,
+            'platformBarCodes' => $oldBarcode,
+        ]);
+
         $this->adminSignIn($admin1)->get(
-            route("admin.hybrid-picking.scan-order", ['query' => $task->item_upc]),
+            route("admin.hybrid-picking.scan-order", ['query' => 'IMALSOOLDBARCODE']),
         )->assertStatus(200)
         ->assertSee($order->orderId)
         ->assertJsonFragment(['hit_lock' => false]);
@@ -459,7 +480,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     // {
     //     $task = factory(HybridPickingOrderJobTask::class)->create();
     //     $job = HybridPickingOrderJob::find($task->job_id);
-    //     $job->state = HybridPickingOrderJob::STATE_PROCESSING;
+    //     $job->state = HybridPickingOrderJob::STATE_PICKING;
     //     $job->single_unit = true;
     //     $job->save();
     //     $task->state = HybridPickingOrderJobTask::STATE_PROCESSING;
@@ -506,7 +527,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -517,12 +538,17 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'exec_qty' => 5
         ]);
 
+        $task1->commodity->platformBarCodes = 'olsdTest001';
+        $task1->commodity->save();
+
         $task2 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
             'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
             'item_upc' => 'TEST001',
             'exec_qty' => 3
         ]);
+        $task2->commodity->platformBarCodes = 'olsdTest001';
+        $task2->commodity->save();
 
         $task3 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
@@ -530,6 +556,8 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'item_upc' => 'TEST002',
             'exec_qty' => 10
         ]);
+        $task3->commodity->platformBarCodes = 'olsdTest002';
+        $task3->commodity->save();
 
         $response = $this->adminSignIn()->get(
             route("admin.hybrid-picking.resort-status")
@@ -573,7 +601,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -585,6 +613,9 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'exec_qty' => 5,
             'resort_batch_id' => null
         ]);
+
+        $task1->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOBARCODE';
+        $task1->commodity->save();
 
         $task2 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
@@ -598,6 +629,10 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             route("admin.hybrid-picking.resort-get"),
             ['barcode' => 'TEST001']
         );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => 'IMOLDBARCODE,IMALSOBARCODE'
+        ]);
 
         $response->assertStatus(200);
         $data = $response->json('data');
@@ -718,7 +753,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
     {
         // 创建已有分拣批次ID的任务
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -748,7 +783,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建测试数据
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => 'LABEL001'
         ]);
@@ -760,6 +795,9 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             'exec_qty' => 5,
             'resort_batch_id' => $resortBatchId
         ]);
+
+        $task1->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOBARCODE';
+        $task1->commodity->save();
 
         $task2 = factory(HybridPickingOrderJobTask::class)->create([
             'job_id' => $job->id,
@@ -773,6 +811,10 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
             route("admin.hybrid-picking.resort-query"),
             ['resort_batch_id' => $resortBatchId]
         );
+
+        $response->assertJsonFragment([
+            'old_barcodes' => 'IMOLDBARCODE,IMALSOBARCODE'
+        ]);
 
         $response->assertStatus(200);
         $data = $response->json('data');
@@ -841,7 +883,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         // 创建状态不正确的任务
         $resortBatchId = 123456789;
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
         ]);
 
@@ -859,6 +901,356 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         );
 
         $response->assertStatus(422)
-            ->assertSee('\u672a\u627e\u5230\u5bf9\u5e94\u6279\u6b21\u7684\u4e8c\u6b21\u5206\u62e3\u7684\u4efb\u52a1');
+            ->assertJsonFragment(['message' => '未找到对应批次的二次分拣的任务']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanToteSuccess()
+    {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
+        $tote = factory(RobotTote::class)->create();
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'tote_sn' => $tote->tote_sn,
+            'tote_id' => $tote->id,
+            'state' => $states[array_rand($states)],
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+        ]);
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+        ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-tote'), [
+            'tote_sn' => $tote->tote_sn,
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertJsonFragment(['old_barcodes' => 'IMOLDBARCODE,IMALSOOLDBARCODE']);
+        $response->assertStatus(200);
+        $this->assertEquals($job->id, data_get($response->json(), 'data.tasks.0.job_id'));
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanToteWhenToteNotFound()
+    {
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-tote'), [
+            'tote_sn' => 'NON-EXISTENT-TOTE',
+            'warehouse_id' => 1,
+        ]);
+
+        $response->assertStatus(422)->assertJsonFragment(['message' => '料箱编号不存在']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanToteWhenNoTasks()
+    {
+        $tote = factory(RobotTote::class)->create();
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-tote'), [
+            'tote_sn' => $tote->tote_sn,
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(422)->assertJsonFragment(['message' => '该料箱没有二次分拣的任务']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanWallSuccess()
+    {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
+        $tote = factory(RobotTote::class)->create();
+        $wall = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+            'current_tote_id' => null,
+        ]);
+        factory(HybridPickingWallCell::class)->create(['wall_id' => $wall->id]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'tote_sn' => $tote->tote_sn,
+            'tote_id' => $tote->id,
+            'state' => $states[array_rand($states)],
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+        ]);
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+        ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBARCODE,IMALSOOLDBARCODE';
+        $task->commodity->save();
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-wall'), [
+            'tote_sn' => $tote->tote_sn,
+            'wall_sn' => $wall->name,
+            'warehouse_id' => $wall->warehouse_id,
+        ]);
+
+        $response->assertJsonFragment(['old_barcodes' => 'IMOLDBARCODE,IMALSOOLDBARCODE']);
+        $response->assertStatus(200);
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+        $response->assertJsonPath('data.alreadyBindWall', false);
+        $this->assertDatabaseHas('hybrid_picking_walls', ['id' => $wall->id, 'current_tote_id' => $tote->id]);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanWallWhenAlreadyBound()
+    {
+        $states = [HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING];
+        $tote = factory(RobotTote::class)->create();
+        $wall = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+            'current_tote_id' => $tote->id,
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'tote_sn' => $tote->tote_sn,
+            'tote_id' => $tote->id,
+            'state' => $states[array_rand($states)],
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+        ]);
+        factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-wall'), [
+            'tote_sn' => $tote->tote_sn,
+            'wall_sn' => $wall->name,
+            'warehouse_id' => $wall->warehouse_id,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+        $response->assertJsonPath('data.alreadyBindWall', true);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanWallFailWhenWallBoundToOtherTote()
+    {
+        $tote1 = factory(RobotTote::class)->create();
+        $tote2 = factory(RobotTote::class)->create(['warehouse_id' => $tote1->warehouse_id]);
+        $wall = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote1->warehouse_id,
+            'current_tote_id' => $tote2->id,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-wall'), [
+            'tote_sn' => $tote1->tote_sn,
+            'wall_sn' => $wall->name,
+            'warehouse_id' => $wall->warehouse_id,
+        ]);
+        $response->assertStatus(422)->assertJsonFragment(['message' => '当前分拣墙已绑定其他料箱']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanWallFailWhenToteBoundToOtherWall()
+    {
+        $tote = factory(RobotTote::class)->create();
+        $wall1 = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+            'current_tote_id' => $tote->id,
+        ]);
+        $wall2 = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-wall'), [
+            'tote_sn' => $tote->tote_sn,
+            'wall_sn' => $wall2->name,
+            'warehouse_id' => $wall2->warehouse_id,
+        ]);
+        $response->assertStatus(422)->assertJsonFragment(['message' => '该料箱已绑定其它分拣墙，请勿重复绑定']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanBarcodeSuccess()
+    {
+        $tote = factory(RobotTote::class)->create();
+        $wall = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+            'current_tote_id' => $tote->id,
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'tote_sn' => $tote->tote_sn,
+            'tote_id' => $tote->id,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+        ]);
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+        ]);
+
+        $task->commodity->platformBarCodes = 'IMOLDBACODE1,IMALSOOLDBARCODE2';
+        $task->commodity->save();
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => $task->item_upc,
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertJsonFragment([
+            'old_barcodes' => 'IMOLDBACODE1,IMALSOOLDBARCODE2'
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($task->id, data_get($response->json(), 'data.task.id'));
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+
+        // 根据商品旧条码查询
+        $oldBarcode = 'IMOLDBACODE,IMALSOOLDBARCODE';
+        factory(Commodity::class)->create([
+            'barCode' => $task->item_upc,
+            'platformBarCodes' => $oldBarcode,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => 'IMOLDBACODE',
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($task->id, data_get($response->json(), 'data.task.id'));
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => 'IMALSOOLDBARCODE',
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertEquals($task->id, data_get($response->json(), 'data.task.id'));
+        $this->assertEquals($wall->id, data_get($response->json(), 'data.wall.id'));
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanBarcodeWhenToteNotBound()
+    {
+        $tote = factory(RobotTote::class)->create();
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'tote_sn' => $tote->tote_sn,
+            'tote_id' => $tote->id,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+        ]);
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => $task->item_upc,
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(422)->assertJsonFragment(['message' => '该料箱未绑定分拣墙，请先绑定分拣墙']);
+    }
+
+    /**
+     * @group HybridPicking
+     */
+    public function testResortScanBarcodeWhenNoTask()
+    {
+        $tote = factory(RobotTote::class)->create();
+        $wall = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $tote->warehouse_id,
+            'current_tote_id' => $tote->id,
+        ]);
+
+        $response = $this->adminSignIn()->post(route('admin.hybrid-picking.resort-scan-barcode'), [
+            'tote_sn' => $tote->tote_sn,
+            'barcode' => 'NON-EXISTENT-BARCODE',
+            'warehouse_id' => $tote->warehouse_id,
+        ]);
+
+        $response->assertStatus(422)->assertJsonFragment(['message' => '该条码没有二次分拣任务']);
+    }
+
+    /**
+     * 通过分拣墙格位编码获取对应出库单 - 成功
+     * @group HybridPicking
+     */
+    public function testScanOrderWhenWallCellProvided()
+    {
+        $cell = factory(HybridPickingWallCell::class)->create([
+            'name' => $this->faker->lexify('W-??????????'),
+            'warehouse_id' => 1
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'resort_wall_cell' => $cell->name,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
+            'warehouse_id' => 1
+        ]);
+        $cell->current_job_id = $job->id;
+        $cell->save();
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_SORTED,
+        ]);
+
+        $order = OutboundOrder::find($task->orderable_id);
+        $order->state = OutboundOrder::STATE_SORTED;
+        $order->save();
+
+        $this->adminSignIn()->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $cell->name]),
+        )->assertStatus(200)
+        ->assertSee($order->orderId);
+
+        $this->assertEquals(HybridPickingOrderJobTask::STATE_SCANNED, $task->refresh()->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_SCANNED, $job->refresh()->state);
+    }
+
+    /**
+     * 通过分拣墙格位编码获取对应出库单 - 失败，工作状态不正确
+     * @group HybridPicking
+     */
+    public function testScanOrderWhenWallCellProvidedButJobNotSorted()
+    {
+        $cell = factory(HybridPickingWallCell::class)->create([
+            'name' => $this->faker->lexify('W-??????????'),
+            'warehouse_id' => 1
+        ]);
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'resort_wall_cell' => $cell->name,
+            'state' => HybridPickingOrderJob::STATE_PICKING, // an incorrect state
+            'warehouse_id' => 1
+        ]);
+        $cell->current_job_id = $job->id;
+        $cell->save();
+
+        factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_SORTED,
+        ]);
+
+
+        $this->adminSignIn()->get(
+            route("admin.hybrid-picking.scan-order", ['query' => $cell->name]),
+        )->assertStatus(422)
+        ->assertJsonFragment(['message' => '该分拣墙格子的订单尚未完成二次分拣']);
     }
 }

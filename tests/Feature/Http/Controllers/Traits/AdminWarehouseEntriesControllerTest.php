@@ -989,7 +989,7 @@ class AdminWarehouseEntriesControllerTest extends FeatureTestCase
         $url = route('admin.warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(400);
+        $response->assertStatus(422);
         $this->assertEquals($content['message'], '清点详情字段必须填写');
 
         $requestData = [
@@ -1010,7 +1010,7 @@ class AdminWarehouseEntriesControllerTest extends FeatureTestCase
         $url = route('admin.warehouse-entries.do-put-away');
         $response = $this->adminSignIn()->post($url, $requestData);
         $content = json_decode($response->content(), true);
-        $response->assertStatus(400);
+        $response->assertStatus(422);
         $this->assertEquals($content['message'], '清点详情 参数不合法。');
 
         $requestData = [

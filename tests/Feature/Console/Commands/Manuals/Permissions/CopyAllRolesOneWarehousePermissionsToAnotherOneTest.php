@@ -3,7 +3,6 @@
 namespace Tests\Feature\Console\Commands\Manuals\Permissions;
 
 use App\AdminRole;
-use Database\Seeders\TestingSeeder;
 use Tests\FeatureTestCase;
 
 class CopyAllRolesOneWarehousePermissionsToAnotherOneTest extends FeatureTestCase
@@ -87,6 +86,7 @@ class CopyAllRolesOneWarehousePermissionsToAnotherOneTest extends FeatureTestCas
         ];
 
         $roles = AdminRole::all();
+        $firstRoleId = $roles[0]->id;
         foreach ($roles as $role) {
             $roleId = $role->id;
 
@@ -107,10 +107,25 @@ class CopyAllRolesOneWarehousePermissionsToAnotherOneTest extends FeatureTestCas
         }
 
         // 复制仓库 1 的权限到仓库 2
-        $this->artisan('manuals:permissions:copy-all-roles-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2')->assertSuccessful();
+        $this->artisan('manuals:permissions:copy-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2 --adminRoleId=' . $firstRoleId)->assertSuccessful();
 
-        // 给管理员添加权限 - 保存数据
-        $this->artisan('manuals:permissions:copy-all-roles-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2 --save=1')->assertSuccessful();
+        // 指定角色 - 保存数据
+        $this->artisan('manuals:permissions:copy-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2 --adminRoleId=' . $firstRoleId . ' --save=1')->assertSuccessful();
+
+        // 断言指定角色仓库 2 权限复制成功
+        foreach ($roles as $role) {
+            $role->refresh();
+            if ($firstRoleId == $role->id) {
+                $rolePermissions = json_decode(json_encode($role->role_permissions), true);
+                $this->assertTrue(isset($rolePermissions[2]));
+                $this->assertSame($rolePermissions[1], $rolePermissions[2]);
+            } else {
+                $this->assertTrue(!isset($role->role_permissions[2]));
+            }
+        }
+
+        // 所有角色 - 保存数据
+        $this->artisan('manuals:permissions:copy-one-warehouse-permissions-to-another-one --fromWarehouse=1 --toWarehouse=2 --save=1')->assertSuccessful();
 
         // 断言所有角色仓库 2 权限复制成功
         foreach ($roles as $role) {

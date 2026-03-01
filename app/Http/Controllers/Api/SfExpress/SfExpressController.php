@@ -66,6 +66,8 @@ class SfExpressController extends Controller
     public const ERROR_DUPLICATE_RECEIPT_ID = ['code' => '02027', 'message' => 'Duplicate ReceiptId: '];
     // The ReceiptId has been deleted:
     public const ERROR_RECEIPT_ID_DELETED = ['code' => '02028', 'message' => 'The ReceiptId has been deleted: '];
+    // 入库单创建失败
+    public const ERROR_INBOUND_ORDER_CREATION_FAILED = ['code' => '02026', 'message' => 'Failed to create the inbound order.'];
     // 验证器校验失败
     public static array $servicesMap = [
         'sf.commodity-create'        => 'DOWNLOAD_ITEM_SERVICE',                   // 3.1 商品下发接口

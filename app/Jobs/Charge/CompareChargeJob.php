@@ -8,6 +8,7 @@ use App\Services\Business\Charge\Manager\TransportStorageHistoryManager;
 use App\Services\Business\Charge\Manager\ChargeManager;
 use App\Services\Business\Charge\Manager\PutCommodityBatchManager;
 use App\Services\Business\Charge\Manager\ReturnStorageHistoryManager;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\WarehouseStorage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -51,7 +52,7 @@ class CompareChargeJob implements ShouldQueue
         if (!$this->chargeable) {
             return 0;
         }
-        if ($this->chargeable->user_id == 84571) {
+        if ($this->chargeable->user_id == SfTools::getSfUserId()) {
             // SF 用户不比较计算价格
             return 0;
         }

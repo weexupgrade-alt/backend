@@ -28,4 +28,11 @@ Route::group(['namespace' => 'HybridPicking', 'prefix' => 'admin/hybrid-picking'
     // 完成二次分拣任务
     Route::post('resort-query', 'HybridPickingOrderJobsController@resortQuery')->name('resort-query');
     Route::post('resort-finish', 'HybridPickingController@resortFinish')->name('resort-finish');
+
+    // 二次分拣扫描料箱
+    Route::post('resort-scan-tote', 'HybridPickingOrderJobsController@resortScanTote')->name('resort-scan-tote');
+    // 二次分拣扫描分拣墙
+    Route::post('resort-scan-wall', 'HybridPickingOrderJobsController@resortScanWall')->name('resort-scan-wall');
+    // 二次分拣扫描产品条码
+    Route::post('resort-scan-barcode', 'HybridPickingOrderJobsController@resortScanBarcode')->name('resort-scan-barcode');
 });

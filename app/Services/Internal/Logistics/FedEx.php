@@ -46,6 +46,10 @@ class FedEx extends LogisticsService
             ],
         ];
 
+        if ($this->order->getOrderType() == \App\ReturnOrder::class) {
+            $meta['default']['labelType'] = $this->params['Service']['ReturnLabelType'];
+        }
+
         $meta['package'] = array_merge(
             $meta['package'],
             $this->getReferences()

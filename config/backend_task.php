@@ -49,6 +49,7 @@ use App\Services\Business\BackendTask\BTaskAdminBulkWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardCancel;
 use App\Services\Business\BackendTask\BTaskAdminCommodityDiscardFinish;
 use App\Services\Business\BackendTask\BTaskAdminCommodityStorageCharge;
+use App\Services\Business\BackendTask\BTaskAdminImagesToPdf;
 use App\Services\Business\BackendTask\BTaskAdminOutboundOrdersDelete;
 use App\Services\Business\BackendTask\BTaskAdminReturnBulkStorageHistoryCharge;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
@@ -68,6 +69,7 @@ use App\Services\Business\BackendTask\BTaskRobotTransferPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
+use App\Services\Business\BackendTask\BTaskDailyTaskAutoOutbound;
 use App\Helper;
 
 return [
@@ -96,6 +98,13 @@ return [
             'class' => BTaskWarehouseEntriesDelete::class,
             'name' => function () {
                 return Helper::trans('backend-task.warehouse-entries-delete.name');
+            },
+        ],
+
+        BTaskDailyTaskAutoOutbound::TYPE => [
+            'class' => BTaskDailyTaskAutoOutbound::class,
+            'name' => function () {
+                return Helper::trans('backend-task.daily-task-auto-outbound.name');
             },
         ],
 
@@ -362,6 +371,13 @@ return [
             },
             'reader' => InboundOrderReader::class
         ],
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE => [
+            'class'  => \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::class,
+            'name'   => function () {
+                return Helper::trans('backend-task.sf-express-inbound-order-excel-reader.name');
+            },
+            'reader' => \App\Services\Business\AsyncTask\ExcelReader\Service\SfExpress\Inbound\InboundOrderReader::class
+        ],
         ReturnOrderExcelReader::TYPE => [
             'class'  => ReturnOrderExcelReader::class,
             'name'   => function () {
@@ -430,6 +446,12 @@ return [
                 return Helper::trans('backend-task.charge-order-excel-writer.name');
             },
         ],
+        BTaskAdminImagesToPdf::TYPE => [
+            'class' => BTaskAdminImagesToPdf::class,
+            'name'  => function () {
+                return Helper::trans('backend-task.images_to_pdf.name');
+            },
+        ]
     ],
     // 导出下载任务type配置组
     'typeGroupsWriter' => [
@@ -461,7 +483,9 @@ return [
         OutboundOrderTransferExcelReader::TYPE,
         OutboundOrderBillToThirdExcelReader::TYPE,
         OutboundOrderCustomerLabelExcelReader::TYPE,
-        ReturnPlanEntryExcelReader::TYPE
+        ReturnPlanEntryExcelReader::TYPE,
+        //sf
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE
     ],
 
     'typeGroupsError' => [
@@ -474,6 +498,7 @@ return [
         OutboundOrderCustomerLabelExcelReader::TYPE,
         ReturnPlanEntryExcelReader::TYPE,
         InboundOrderShowExcelWriter::TYPE,
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE
     ],
 
     // 回调标识

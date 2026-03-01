@@ -1,8 +1,11 @@
 <?php
 
-namespace Http\Controllers\Admin\ShippingChannelsControllerTest;
+namespace  Http\Controllers\Admin\ShippingChannelsControllerTest;
 
+use App\ChannelsConfig;
+use App\Exceptions\LogicException;
 use App\ShippingChannel;
+use JsonException;
 use Tests\old\Unit\UnitTestCase;
 
 // @codingStandardsIgnoreStart
@@ -21,9 +24,6 @@ class UpdateTest extends UnitTestCase
         $channelDatas = ShippingChannel::get($channelKey)->toArray();
 
         $datasUpdate = [
-            'name'                   => $channelDatas['name'] . 'updated',
-            'chinese_name'           => $channelDatas['chinese_name'] . 'updated',
-            'english_name'           => $channelDatas['english_name'] . 'updated',
             'disabled'               => false,
             'weight_limit'           => 10,
             'length_limit'           => 20,
@@ -39,7 +39,7 @@ class UpdateTest extends UnitTestCase
         foreach ($datasUpdate as $key => $dataUpdate) {
             $channelDatas[$key] = $dataUpdate;
         }
-        array_push($channelDatas['enabled_parameters'], 'disabled', 'price', 'fule_rate');
+        array_push($channelDatas['enabled_parameters'], 'price', 'fule_rate');
 
         $response = $this->patchJson(route($baseUrl, $channelKey), $channelDatas);
         $response->assertStatus(200);
@@ -198,6 +198,50 @@ class UpdateTest extends UnitTestCase
         $response->assertStatus(422);
         $content = json_decode($response->content(), true);
         $this->assertEquals('已启用参数未全部提交: dimension_limit_unit,price_table', $content['message']);
+    }
+
+    /**
+     * 测试更新时未在元数据中定义的字段不会被更新
+     *
+     * @throws LogicException
+     * @throws JsonException
+     */
+    public function testUpdateNotInMetaData(): void
+    {
+        $this->adminSignIn();
+        $baseUrl = 'admin.shipping-channels.update';
+
+        $channelKey = 'FedEx_GRD_LARGE';
+        $channelData = ShippingChannel::get($channelKey)->toArray();
+
+        // 找到元数据中不可编辑的字段
+        $channelMetadata = config('shipping.channel_meta_data', []);
+        $nonEditableFields = array_filter($channelMetadata, fn($field) => !$field['can_edit'] || !in_array('main', $field['scope'], true));
+        // 拿第一个不可编辑的字段作为测试
+        $nonEditableFieldKey = key($nonEditableFields);
+        $channelData[$nonEditableFieldKey] = 'test_value';
+        // 添加一个不存在于元数据中的字段
+        $channelData['non_existent_field'] = 'test_value1';
+
+        // 记录更新前 channels_config 中不可编辑字段的状态
+        $beforeConfig = ChannelsConfig::query()->where('key', $channelKey)->first();
+        $beforeHasField = array_key_exists($nonEditableFieldKey, $beforeConfig->getAttributes());
+        $beforeValue = $beforeHasField ? $beforeConfig->getAttribute($nonEditableFieldKey) : null;
+
+        $response = $this->patchJson(route($baseUrl, $channelKey), $channelData);
+        $response->assertStatus(200);
+        $content = json_decode($response->content(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertEquals('操作成功', $content['message']);
+
+        // 确认 channels_config 表中没有该字段
+        $channelsConfig = ChannelsConfig::query()->where('key', $channelKey)->first();
+        $this->assertArrayNotHasKey('non_existent_field', $channelsConfig->getAttributes());
+        // 确认不可编辑的字段没有被更新：如果原先存在，则值保持不变；如果原先不存在，则仍不存在
+        if ($beforeHasField) {
+            $this->assertEquals($beforeValue, $channelsConfig->getAttribute($nonEditableFieldKey));
+        } else {
+            $this->assertArrayNotHasKey($nonEditableFieldKey, $channelsConfig->getAttributes());
+        }
     }
 }
 // @codingStandardsIgnoreEnd

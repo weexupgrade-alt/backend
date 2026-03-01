@@ -78,7 +78,7 @@ class HybridPickingController extends Controller
                 ->with('tasks')
                 ->withTrashed()
                 ->find($callbackData['id']);
-            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+            if($orderJob->state != HybridPickingOrderJob::STATE_PICKING){
                 continue; // 跳过非进行中的作业
             }
             $data = [
@@ -173,7 +173,7 @@ class HybridPickingController extends Controller
             ->with('tasks')
             ->withTrashed()
             ->find($id);
-        if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+        if($orderJob->state != HybridPickingOrderJob::STATE_PICKING){
             return $this->response(); // 跳过非进行中的作业
         }
         $data = [
@@ -262,6 +262,7 @@ class HybridPickingController extends Controller
         }
         // 格式化回调数据
         $callBackFormatDatas = [];
+        $finishedWallCell = null; // 已完成的分拣墙格子
         foreach ($tasks as $task) {
             $orderJob = HybridPickingOrderJob::query()
                 ->with('tasks')
@@ -272,7 +273,7 @@ class HybridPickingController extends Controller
                 continue; // 跳过不存在的作业
             }
 
-            if($orderJob->state != HybridPickingOrderJob::STATE_PROCESSING){
+            if($orderJob->state != HybridPickingOrderJob::STATE_RESORTING){
                 continue; // 跳过非进行中的作业
             }
 
@@ -287,6 +288,12 @@ class HybridPickingController extends Controller
 
             if (!$orderJobTask->canPut()) {
                 throw new LogicException("任务 {$orderJobTask->id} 状态 {$orderJobTask->state} 不是已拣货，不能完成二次分拣");
+            }
+
+            $task['resort_qty'] = isset($task['resort_qty']) ? $task['resort_qty'] : $task['exec_qty'];
+
+            if ($orderJob->tasks->sum('exec_qty') == ($orderJob->tasks->sum('resort_qty') + $task['resort_qty'])) {
+                $finishedWallCell = $task['resort_wall_cell'] ?? null;
             }
 
             $data = [
@@ -319,6 +326,7 @@ class HybridPickingController extends Controller
                 'TaskLocation' => $orderJobTask->task_location,
                 'TaskQty' => $orderJobTask->task_qty,
                 'ExecQty' => $task['exec_qty'],
+                'ResortQty' => $task['resort_qty'],
                 'ExecUser' => $task['exec_user'] ?? auth()->user()->name,
                 'ExecDate' => \now()->format('Y-m-d\TH:i:s'),
                 'ExecRobot' => null,
@@ -348,11 +356,20 @@ class HybridPickingController extends Controller
                         $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
                         $hybridPickingOrderJobEventLog->save();
                     } else {
-                        HybridPickingCallbackJob::dispatch([
-                            'hybrid_picking_order_job_id' => $orderJob->id,
-                            'requestData' => $requestData,
-                            'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
-                        ]);
+                        if ($request->headers->get('Zipto-Source') == 'PDA') {
+                            // 通过 PDA 完成二次分拣任务，每次只提交一个任务，走同步执行
+                            HybridPickingCallbackJob::dispatchSync([
+                                'hybrid_picking_order_job_id' => $orderJob->id,
+                                'requestData' => $requestData,
+                                'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                            ]);
+                        } else {
+                            HybridPickingCallbackJob::dispatch([
+                                'hybrid_picking_order_job_id' => $orderJob->id,
+                                'requestData' => $requestData,
+                                'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                            ]);
+                        }
                     }
                 }
             } catch (LogicException $e) {
@@ -360,7 +377,9 @@ class HybridPickingController extends Controller
             }
         }
 
-        return $this->response();
+        return $this->response(
+            ['finished_wall_cell' => $finishedWallCell]
+        );
     }
 }
 // @codingStandardsIgnoreEnd

@@ -303,7 +303,21 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
      * 储位3.0新增接口
      */
     // 获取推荐储位
-    Route::get('warehouse-entries/recommend', 'WarehouseEntriesController@shelvesStorageInfo')->name('admin.warehouse-entries.recommend');
+    Route::get(
+        'warehouse-entries/recommend',
+        'WarehouseEntriesController@shelvesStorageInfo'
+    )->name('admin.warehouse-entries.recommend');
+    // 获取超大体积产品的推荐储位
+    Route::get(
+        'warehouse-entries/recommend-large-volume',
+        'WarehouseEntriesController@shelvesStorageLargeVolumeInfo'
+    )->name('admin.warehouse-entries.shelves-storage-large-volume');
+    // 通过文件自动完成清点
+    Route::post(
+        'warehouse-entries/upload-file-complete-stock-take',
+        'WarehouseEntriesController@uploadFileCompleteStockTake'
+    )->name('admin.warehouse-entries.upload-file-complete-stock-take');
+
     //    Route::get('warehouse-entries/put-away-storage', 'WarehouseEntriesController@doPutAwayStorage')->name('admin.warehouse-entries.put-away-storage');
     // 零星上架
     Route::post('scattered-shelves', 'ScatteredPutAwayController@shelves')->name('admin.scattered-put-away.shelves');
@@ -449,6 +463,7 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
 
     // 渠道设置
     Route::get('shipping-channels/batch-query-warehouse-channels', 'ShippingChannelsController@batchQueryWarehouseChannels')->name('admin.shipping-channels.batch-query-warehouse-channels');
+    Route::get('shipping-channels/meta-data', 'ShippingChannelsController@metadata')->name('admin.shipping-channels.metadata');
     Route::resource('shipping-channels', 'ShippingChannelsController', ['as' => 'admin']);
     Route::get('shipping-channels', 'ShippingChannelsController@all')->name('admin.shipping-channels.all');
 
@@ -537,7 +552,11 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::put('permissions/{permission}', 'AdminPermissionsController@update')->name('admin.permissions.update');
     Route::delete('permissions/{permission}', 'AdminPermissionsController@destroy')->name('admin.permissions.destroy');
 
-
+    // 每日任务
+    // 每日任务列表
+    Route::get('daily-tasks', 'DailyTasksController@index')->name('admin.daily-tasks.index');
+    // 每日自动出库
+    Route::post('daily-tasks/auto-outbound', 'DailyTasksController@autoOutbound')->name('admin.daily-tasks.auto-outbound');
 
     // 查看审核人员
     Route::get('financial-transactions/reviewer', 'FinancialTransactionsController@reviewer')->name('admin.financial-transactions.reviewer');

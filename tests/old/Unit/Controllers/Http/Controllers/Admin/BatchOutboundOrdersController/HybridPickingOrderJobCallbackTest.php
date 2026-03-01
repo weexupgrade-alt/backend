@@ -67,7 +67,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         }
 
         // 整体任务来说 应该还没有完成，
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->state);
 
         // 这个时候在调用整体完成接口，看下情况，看下后续是否会报错
         $formData = [
@@ -120,7 +120,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
@@ -190,7 +190,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }
@@ -309,7 +309,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(HybridPickingOrderJobTask::STATE_PROCESSING, $task->state);
                 $this->assertEquals(1, $task->picks()->count());
             }
-            $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
         }
@@ -548,7 +548,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                     } elseif (1 == $key) {
                         // 部分拣货
                         $this->assertEquals($task->task_qty - 1, $task->exec_qty);
-                        $this->assertEquals(HybridPickingOrderJobTask::STATE_PICKCOMPLETED, $task->state);
+                        $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task->state);
                     } else {
                         // 一个都没拣到
                         $this->assertEquals(0, $task->exec_qty);
@@ -558,13 +558,13 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 }
             }
 
-            $this->assertEquals($jobKey == 0 ? HybridPickingOrderJob::STATE_FAILED : HybridPickingOrderJob::STATE_PROCESSING, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL, $orderJob->state);
             $this->assertEquals(false, $orderJob->bin->occupied);
             $this->assertEquals('拣选完成-异常', $orderJob->last_callback_event);
         }
 
         $batchOutboundOrder->refresh();
-        $this->assertEquals(false, $batchOutboundOrder->hybrid_completed);
+        $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
     }
 
     /**
@@ -579,7 +579,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         ]);
         // 创建测试数据
         $job = factory(HybridPickingOrderJob::class)->create([
-            'state' => HybridPickingOrderJob::STATE_PROCESSING,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
             'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
             'label_sn' => $toteBin->label_sn,
         ]);
@@ -664,7 +664,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
 
         // 因为存在 processing 和 pickcompleted 任务，所以作业状态不变
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_PROCESSING, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_PICKING, $job->state);
 
         $task->state = HybridPickingOrderJobTask::STATE_FAILED;
         $task->save();
@@ -724,7 +724,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
         $this->assertEquals(HybridPickingOrderJobTask::STATE_FAILED, $task3->state);
 
         $job->refresh();
-        $this->assertEquals(HybridPickingOrderJob::STATE_FAILED, $job->state);
+        $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL, $job->state);
     }
 
     /**
@@ -828,7 +828,7 @@ class HybridPickingOrderJobCallbackTest extends HybridPickingTestCase
                 $this->assertEquals(OutboundOrder::STATE_SORTED, $outboundOrder->state);
             }
 
-            $this->assertEquals(HybridPickingOrderJob::STATE_SORTED, $orderJob->state);
+            $this->assertEquals(HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND, $orderJob->state);
             $this->assertEquals('拣选完成', $orderJob->last_callback_event);
             $this->assertEquals(\false, $orderJob->bin->occupied);
         }

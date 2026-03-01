@@ -19,6 +19,7 @@ class HybridPickingEventLogsRequest extends FormRequest
         return [
             'id' => 'numeric|gt:0|nullable',
             'jobable_id'    => 'numeric|gt:0|nullable',
+            'warehouse_id'  => 'numeric|gt:0|nullable',
             'jobable_type'  => [
                 'nullable',
                 Rule::in([

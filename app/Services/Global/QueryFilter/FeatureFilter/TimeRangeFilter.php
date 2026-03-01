@@ -40,7 +40,8 @@ class TimeRangeFilter
                 $from = $this->parseTimestamp($startDate);
                 $to = $this->parseTimestamp($endDate);
 
-                if ($from->floatDiffInMonths($to) > 3) {
+                $limit = $from->copy()->addMonthsNoOverflow(3);// 取三个月后的时间
+                if ($to->gt($limit)) {
                     throw new LogicException(Helper::trans('exceptions.index.time-range-exceeded'));
                 }
                 return [$from, $to, $from, $to, true];

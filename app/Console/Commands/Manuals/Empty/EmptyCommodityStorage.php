@@ -4,7 +4,13 @@ namespace App\Console\Commands\Manuals\Empty;
 
 use App\Commodity;
 use App\CommodityDiscard;
+use App\Helper;
 use App\InventoryLog;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
+use App\Jobs\Temu\OrderDeleteStatus;
+use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
+use App\Jobs\Tiktok\OrderRequestCancel;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\OutboundOrder;
@@ -86,7 +92,25 @@ class EmptyCommodityStorage extends Command
                                 "state" => $order->state,
                                 "warehouse_id" => $order->warehouse_id,
                             ]));
-                        $order->delete();
+                        if ($order->isTemuOrder()) {
+                            if (!$order->isSmallOrder()) {
+                                CustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:bulk-order-admin-delete-status')->afterCommit();
+                            } else {
+                                OrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('temu:order-admin-delete-status')->afterCommit();
+                            }
+                        } elseif ($order->isTiktokOrder()) {
+                            if (!$order->isSmallOrder()) {
+                                CustomerLabelOrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:bulk-order-request-cancel')->afterCommit();
+                            } else {
+                                OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-request-cancel')->afterCommit();
+                            }
+                        } elseif ($order->isSfOrder()) {
+                            if (!$order->isSmallOrder()) {
+                                SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                            }
+                        } else {
+                            $order->delete();
+                        }
                     } else {
                         $this->line("Found order: " . json_encode([
                                 "id" => $order->id,

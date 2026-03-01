@@ -10,6 +10,8 @@ use App\Warehouse;
 use App\Commodity;
 use App\Helper;
 use App\Models\HybridPickingOrderJob;
+use App\Models\HybridPickingWall;
+use App\Models\RobotTote;
 use App\Services\HybridPicking\ToteService;
 use App\Exceptions\LogicException;
 use Milon\Barcode\Facades\DNS1DFacade;
@@ -35,10 +37,10 @@ class ScanToteController extends Controller
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
         // 扫描料箱
-        $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
+        $total = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
             ->where('warehouse_id', $warehouse->id)
             ->count();
-        $groupByToteType = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_CREATED)
+        $groupByToteType = HybridPickingOrderJob::where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)
             ->where('warehouse_id', $warehouse->id)
             ->selectRaw('tote_type, count(*) as total')
             ->groupBy('tote_type')
@@ -59,22 +61,40 @@ class ScanToteController extends Controller
         $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
         $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
 
+
+
         if ($pickingBatchId != null) {
             $orderJob = HybridPickingOrderJob::select('tote_sn')->where('warehouse_id', $warehouseId)
                 ->where('picking_batch_id', $pickingBatchId)
-                ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+                ->where('state', HybridPickingOrderJob::STATE_PICKING)
                 ->first();
             if (!$orderJob) {
                 throw new LogicException(Helper::trans('hybrid-picking-job.picking-batch-not-found'));
             }
             $toteSn = $orderJob->tote_sn;
         }
+
+        $tote = RobotTote::where('tote_sn', $toteSn)->where('warehouse_id', $warehouseId)->first();
+        if (!$tote) {
+            // @codingStandardsIgnoreLine
+            throw new LogicException("料箱编号不存在");
+        }
+
         $this->toteService->setWarehouse($warehouse);
         // 扫描料箱
         $this->toteService->scanTote($toteSn);
         // 检查料箱是否绑定了任务，绑定了则直接返回
         $orderJobs = $this->toteService->getOrderJobs();
         if (count($orderJobs) == 0) {
+            // 检查有没有占用分拣墙
+            $wall = HybridPickingWall::query()->where('warehouse_id', $warehouse->id)
+            ->where('current_tote_id', $tote->id)
+            ->first();
+            if ($wall) {
+                // @codingStandardsIgnoreLine
+                throw new LogicException("当前料箱已与分拣墙绑定，请先完成分拣墙出库");
+            }
+
             // 料箱没有绑定任务，获取推荐的拣货任务
             // 生成拣货ID
             $pickingBatchId = SnowflakeService::getInstance()->snowflake->id();

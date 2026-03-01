@@ -10,6 +10,7 @@ class InboundOrderWriter extends DefaultWriter
 {
     protected function header(): array
     {
+        // @codingStandardsIgnoreStart
         return [
             '仓库',
             'ASN编码',
@@ -26,6 +27,7 @@ class InboundOrderWriter extends DefaultWriter
             '备注',
 //            '发件人',
         ];
+        // @codingStandardsIgnoreEnd
     }
 
 
@@ -37,13 +39,29 @@ class InboundOrderWriter extends DefaultWriter
             // 加载一下商品信息，导出商品SKU * 数量；
             /** @var InboundOrder $item */
             $item->load('items.commodity');
-            $commoditySku = '';
+            $commodityCounts = []; // 用来累加相同 SKU 的数量
             foreach ($item->items as $boxItem) {
-                if (isset($boxItem->commodity->SKU)) {
-                    /** @phpstan-ignore-next-line */
-                    $commoditySku .= $boxItem->commodity->SKU . '*' . $boxItem->count . ';';
+                $sku = $boxItem->commodity->SKU ?? ''; // 没有 SKU 就空
+                if ($sku !== '') {
+                    if (!isset($commodityCounts[$sku])) {
+                        $commodityCounts[$sku] = 0;
+                    }
+                    $commodityCounts[$sku] += $boxItem->count;
                 } else {
-                    $commoditySku .= $boxItem->count . ';';
+                    // 没有 SKU 的，单独用空键累加
+                    if (!isset($commodityCounts[''])) {
+                        $commodityCounts[''] = 0;
+                    }
+                    $commodityCounts[''] += $boxItem->count;
+                }
+            }
+            // 拼接字符串
+            $commoditySku = '';
+            foreach ($commodityCounts as $sku => $count) {
+                if ($sku === '') {
+                    $commoditySku .= $count . ';';
+                } else {
+                    $commoditySku .= $sku . '*' . $count . ';';
                 }
             }
             $row = [

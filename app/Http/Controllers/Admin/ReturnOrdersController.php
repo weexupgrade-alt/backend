@@ -14,9 +14,9 @@ use App\ReturnOrder;
 use App\Services\Business\AsyncTask\AsyncTaskService;
 use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Return\ReturnOrderExcelWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Return\ReturnOrderWriter;
+use App\Services\Business\ReturnOrder\QueryStockTake\ReturnOrderQueryStockTakeService;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
-use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\Warehouse;
 use Exception;
@@ -26,47 +26,9 @@ class ReturnOrdersController extends BaseController
 {
     public function putAway(PutAwayRequest $request)
     {
-        // 原始 tracking
-        $tracking = $request->input('queryOrderId1');
-        $formatedTrackings = Helper::formatTracking($tracking);
-
-        // 若所有条件都不匹配，则验证失败
-        if (!$formatedTrackings['result']) {
-            throw new LogicException(Helper::trans('geometry-externally.upload-post.tracking-invalid'), 422);
-        }
-
-        // 扫描进来的原始orderID或Tracking
-        $queryOrderId1 = $formatedTrackings['originalTrackingNo'];
-        // 使用tracking规范自动调整的Tracking
-        $queryOrderId2 = $formatedTrackings['formatedTrackingNo'];
-        $commit = $request->input('commit');
-
-        $items = [];
-
-        if ($commit && $queryOrderId1) {
-            $order = ReturnOrder::with('items.commodity')->with('items.orderable')
-                ->where('orderId', $queryOrderId1)
-                ->orWhere('tracking_no', $queryOrderId1)
-                ->orWhere('orderId', $queryOrderId2)
-                ->orWhere('tracking_no', $queryOrderId2)
-                ->first();
-            if ($order) {
-                // 检查订单所在仓库与当前登录仓库是否一致
-                WarehouseAcl::validateOrderWarehouseOwnership($order->warehouse_id);
-
-                $items = $order->items;
-                //显性显示出stocktake
-                $items->append('stocktake');
-                $items->each(function ($item) {
-                    $item->orderable->items->each(function ($item) {
-                        $item->append('stocktake');
-                    });
-                });
-            }
-            return $this->response($items);
-        }
-
-        return $this->response(compact('queryOrderId1', 'items'));
+        $service = ReturnOrderQueryStockTakeService::getService('return_order_query_stock_take', $request->all());
+        $res = $service->handle();
+        return $this->response($res);
     }
 
     /**

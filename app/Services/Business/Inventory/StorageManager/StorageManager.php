@@ -56,24 +56,34 @@ class StorageManager
     public static function validateShelvesArray()
     {
         return [
+            // commodity_id 为 需要上架的产品id
+            'shelves_data' => [
+                'required',
+                'array',
+                'bail',
+            ],
             'shelves_data.*.commodity_id' => [
                 'required',
             ],
+            // 头程上架上架的产品数量
             'shelves_data.*.count' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
                 'max:100000',
             ],
+            // 头程上架上架存放的储位区域，分为密集区(AREA_STACK)，流通区(Warehouse::AREA_RACK)
             'shelves_data.*.storage_area' => [
                 'required',
             ],
+            // 储位最大容纳数量
             'shelves_data.*.maxcount' => [
                 'required',
-                'numeric',
+                'integer',
                 'min:1',
                 'max:100000',
             ],
+            // 需要上架的储位编号
             'shelves_data.*.container_id' => [
                 'required'
             ],
@@ -83,15 +93,19 @@ class StorageManager
     public static function validateTransportShelvesArray(): array
     {
         return [
+            // 需要上架的箱子id
             'shelves_data.*.box_id' => [
                 'required',
             ],
+            // 需要上架的储位编号
             'shelves_data.*.container_id' => [
                 'required',
             ],
+            // 头程上架上架存放的储位区域，分为密集区(AREA_STACK)，流通区(Warehouse::AREA_RACK)
             'shelves_data.*.storage_area' => [
                 'required',
             ],
+            // 此参数表示 储位是否放满
             'shelves_data.*.is_full' => [
                 Rule::in(GeneralParameterValidationParams::$validateBoolean),
             ],
@@ -112,6 +126,8 @@ class StorageManager
             'shelves_data.*.maxcount.min' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-min'),
             'shelves_data.*.maxcount.max' => Helper::trans('storage-manager.validate-shelves-error-message-array.maxcount-max'),
             'shelves_data.*.container_id.required' => Helper::trans('storage-manager.validate-shelves-error-message-array.container-id-required'),
+            'shelves.data.required' => Helper::trans('admin-warehouse-entries.do-put-away.data-error'),
+            'shelves.data.array' => Helper::trans('admin-warehouse-entries.do-put-away.data-error'),
             //'shelves_data.*.box_id.required' => '转运上架箱子数据必须填写',
         ];
     }
@@ -423,7 +439,8 @@ class StorageManager
         $userId,
         array $withoutGlobalScopes = [],
         bool $containerIsNullException = true,
-        $layer = null
+        $layer = null,
+        $isLargeVolume = false
     ) {
         // 近期推荐过的储位不在进行重复推荐，
         $sortSetTimeService = new SortedSetTimeService(vsprintf(ShelvesManager::RECENT_SHELVES_STORAGE_FOR_AREA_AND_WAREHOUSE_ID, [
@@ -450,8 +467,14 @@ class StorageManager
         $query->when($layer, function ($query) use ($layer) {
             return $query->where('layer', $layer);
         });
+        // 如果需要超大储位的时候，从100w以上储位拿取
+        if ($isLargeVolume) {
+            $query->whereRaw('container_id::int >= 1000000');
+        } else {
+            $query->whereRaw('container_id::int < 1000000');
+        }
         if ($warehouseArea == Warehouse::AREA_STACK) {
-            $query = $this->setStackContainerArea($userId, $warehouseId, $query);
+            $query = $this->setStackContainerArea($userId, $warehouseId, $query, $isLargeVolume);
         }
         $container = $query
             ->orderByRaw("CAST(container_id AS BIGINT) ASC")
@@ -465,7 +488,9 @@ class StorageManager
                     $excludeIds,
                     $userId,
                     $withoutGlobalScopes,
-                    $containerIsNullException
+                    $containerIsNullException,
+                    null,
+                    $isLargeVolume
                 );
             }
             if (is_null($container)) {
@@ -483,10 +508,14 @@ class StorageManager
      * 如果用户有配置了密集区储位，那么从这个区域读取
      * 如果用户没有配置密集区储位，那么则从未被指定给特定用户的储位中读取
      */
-    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query)
+    private function setStackContainerArea(int $userId, int $warehouseId, Builder $query, $isLargeVolume)
     {
         $allUserConfig = config('stack_storage');
         if (!$allUserConfig['open']) { //如果未启用，直接返回
+            return $query;
+        }
+        // 如果是超大储位推荐的话，那么无视这些密集区配置，直接按照超大储位的查询逻辑来查储位
+        if ($isLargeVolume) {
             return $query;
         }
         // 存在配置
