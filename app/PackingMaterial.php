@@ -22,6 +22,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property string|float $weight
  * @property string|null $barcode
+ * @property string|null $type
  * @property string $currency 多币种参数
  * @property \Illuminate\Support\Carbon|null $deleted_at
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
@@ -43,6 +44,7 @@ class PackingMaterial extends AppModel implements Auditable
     protected array|null $globalCacheKeyColumns = [];
 
     public const BARCODE_PREFIX = '[PKG]';
+    public const TYPE_OTHER = 'other';
 
     protected $fillable = [
         'chinese_name',
@@ -53,6 +55,7 @@ class PackingMaterial extends AppModel implements Auditable
         'height',
         'weight',
         'barcode',
+        'type',
         'currency'
     ];
 
