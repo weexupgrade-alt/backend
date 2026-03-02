@@ -42,6 +42,7 @@
         "malkusch/lock": "^2.1",
         "milon/barcode": "^9.0",
         "open-telemetry/exporter-otlp": "^1.4",
+        "open-telemetry/opentelemetry-auto-guzzle": "^1.2",
         "open-telemetry/opentelemetry-auto-laravel": "^1.4",
         "open-telemetry/sdk": "^1.13",
         "open-telemetry/transport-grpc": "^1.1",
