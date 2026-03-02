@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\FeatureTestCase;

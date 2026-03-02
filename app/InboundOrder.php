@@ -10,7 +10,7 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Business\Notify\SfNotify;

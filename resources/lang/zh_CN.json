@@ -3169,6 +3169,7 @@
   "warehouse-not-support-sub-feature": "仓库 :code 不支持创建类型为 :subType 的 :feature",
   "warehouse-not-support-feature": "仓库 :code 不支持 :feature",
   "warehouse-channel-not-support-outbound": "该仓库下渠道 :channel 不支持创建出库单",
+  "warehouse-channel-not-support-outbound-subtype": "该仓库下渠道 :channel 不支持创建 :subType 类型的出库单",
   "warehouse-channel-not-support-return": "该仓库下渠道 :channel 不支持创建退件单",
   "channel-not-support-outbound": "渠道 :channel 不支持创建出库单",
   "channel-not-support-return": "渠道 :channel 不支持创建退件单",

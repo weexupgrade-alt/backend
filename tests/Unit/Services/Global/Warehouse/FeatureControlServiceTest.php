@@ -1,11 +1,12 @@
 <?php
 
-namespace Tests\Unit\Services\Business;
+namespace Tests\Unit\Services\Global\Warehouse;
 
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Models\WarehouseShippingChannel;
-use App\Services\Business\FeatureControlService;
+use App\OutboundOrder;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\ShippingChannel;
 use App\Warehouse;
 use Tests\TestCase;
@@ -59,7 +60,7 @@ class FeatureControlServiceTest extends TestCase
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('warehouse-not-support-sub-feature', ['code' => $warehouse->code, 'subType' => '一件代发', 'feature' => '出库单']));
-        FeatureControlService::checkWarehouseFeature($warehouse->id, FeatureControlService::FEATURE_OUTBOUND_CREATE, \App\OutboundOrder::TYPE_OUTBOUND_ORDER);
+        FeatureControlService::checkWarehouseFeature($warehouse->id, FeatureControlService::FEATURE_OUTBOUND_CREATE, OutboundOrder::TYPE_OUTBOUND_ORDER);
     }
 
     /**
@@ -75,7 +76,7 @@ class FeatureControlServiceTest extends TestCase
             ]
         ]);
 
-        FeatureControlService::checkWarehouseFeature($warehouse->id, FeatureControlService::FEATURE_OUTBOUND_CREATE, \App\OutboundOrder::TYPE_OUTBOUND_ORDER);
+        FeatureControlService::checkWarehouseFeature($warehouse->id, FeatureControlService::FEATURE_OUTBOUND_CREATE, OutboundOrder::TYPE_OUTBOUND_ORDER);
         $this->assertTrue(true);
     }
 
@@ -114,5 +115,48 @@ class FeatureControlServiceTest extends TestCase
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('warehouse-channel-not-support-outbound', ['channel' => 'ZIPTO_EXP']));
         FeatureControlService::checkChannelFeature('ZIPTO_EXP', FeatureControlService::FEATURE_OUTBOUND_CREATE, $warehouse->id);
+    }
+
+    /**
+     * 测试仓库渠道限制 - 指定出库单类型支持
+     */
+    public function testCheckChannelFeatureWithSubTypeSuccess()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+
+        // 创建绑定关系，支持 'outbound_order' 类型
+        WarehouseShippingChannel::create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'ZIPTO_EXP',
+            'is_support_outbound_create' => true,
+            'supported_outbound_types' => [OutboundOrder::TYPE_OUTBOUND_ORDER]
+        ]);
+
+        // 检查支持的类型，应通过
+        FeatureControlService::checkChannelFeature('ZIPTO_EXP', FeatureControlService::FEATURE_OUTBOUND_CREATE, $warehouse->id, OutboundOrder::TYPE_OUTBOUND_ORDER);
+        $this->assertTrue(true);
+    }
+
+    /**
+     * 测试仓库渠道限制 - 指定出库单类型不支持
+     */
+    public function testCheckChannelFeatureWithSubTypeDisabled()
+    {
+        $warehouse = factory(Warehouse::class)->create();
+
+        // 创建绑定关系，仅支持 outbound_order 类型
+        WarehouseShippingChannel::create([
+            'warehouse_id' => $warehouse->id,
+            'channel_key' => 'ZIPTO_EXP',
+            'is_support_outbound_create' => true,
+            'supported_outbound_types' => [OutboundOrder::TYPE_OUTBOUND_ORDER]
+        ]);
+
+        // 检查不支持的类型 transfer 抛出异常
+        $this->expectException(LogicException::class);
+        $subTypeName = FeatureControlService::FEATURE_OUTBOUND_SUB_TYPE_NAME_MAP[OutboundOrder::TYPE_TRANSFER];
+        $this->expectExceptionMessage(Helper::trans('warehouse-channel-not-support-outbound-subtype', ['channel' => 'ZIPTO_EXP', 'subType' => $subTypeName]));
+        
+        FeatureControlService::checkChannelFeature('ZIPTO_EXP', FeatureControlService::FEATURE_OUTBOUND_CREATE, $warehouse->id, OutboundOrder::TYPE_TRANSFER);
     }
 }

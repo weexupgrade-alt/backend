@@ -3260,6 +3260,7 @@
   "warehouse-not-support-sub-feature": "Warehouse :code does not support creating :feature of type :subType",
   "warehouse-not-support-feature": "Warehouse :code does not support :feature",
   "warehouse-channel-not-support-outbound": "Channel :channel under this warehouse does not support Outbound Order creation",
+  "warehouse-channel-not-support-outbound-subtype": "Channel :channel under this warehouse does not support :subType Outbound Order creation",
   "warehouse-channel-not-support-return": "Channel :channel under this warehouse does not support Return Order creation",
   "channel-not-support-outbound": "Channel :channel does not support Outbound Order creation",
   "channel-not-support-return": "Channel :channel does not support Return Order creation",

@@ -30,7 +30,7 @@ use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Business\Charge\IChargeable;
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\Manager\PackingMaterialStockManager;
 use App\Services\Global\SnowflakeService;
 use App\Services\Global\SysLock\LockDefine;
@@ -2113,7 +2113,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             FeatureControlService::checkWarehouseFeature($model->warehouse_id, FeatureControlService::FEATURE_OUTBOUND_CREATE, $model->order_type);
             if ($model->shipping_channel_key) {
                 // 检查渠道是否支持创建出库单
-                FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_OUTBOUND_CREATE, $model->warehouse_id);
+                FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_OUTBOUND_CREATE, $model->warehouse_id, $model->order_type);
             }
         });
 

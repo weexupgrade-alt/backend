@@ -8,7 +8,7 @@ use App\Helper;
 use App\Http\Requests\Admin\WarehouseAddressController\EditRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\SetDefaultAddressRequest;
 use App\Http\Requests\Admin\WarehouseAddressController\UpdateRequest;
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Warehouse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;

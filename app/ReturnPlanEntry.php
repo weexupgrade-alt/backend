@@ -8,7 +8,7 @@ use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Business;
+namespace App\Services\Global\Warehouse;
 
 use App\Exceptions\LogicException;
 use App\Helper;
@@ -54,7 +54,7 @@ class FeatureControlService
      *
      * @param int $warehouseId 仓库ID
      * @param string $feature 功能标识
-     * @param string|null $subType 子类型 (例如：出库单类型)
+     * @param string|null $subType 子类型 (如：出库单类型)
      * @throws LogicException
      */
     public static function checkWarehouseFeature(int $warehouseId, string $feature, string $subType = null)
@@ -71,7 +71,7 @@ class FeatureControlService
             $isEnabled = $config[$feature];
 
             if (is_array($isEnabled) && $subType) {
-                // 处理子类型 (例如：出库单类型)
+                // 处理子类型 (如：出库单类型)
                 // 转换出库单类型为配置 key
                 if ($feature === self::FEATURE_OUTBOUND_CREATE && isset(self::FEATURE_OUTBOUND_SUB_TYPE_MAP[$subType])) {
                     $configKey = self::FEATURE_OUTBOUND_SUB_TYPE_MAP[$subType];
@@ -99,9 +99,10 @@ class FeatureControlService
      * @param string $channelKey 渠道Key
      * @param string $feature 功能标识 (outbound_create | return_create)
      * @param int|null $warehouseId
+     * @param string|null $subType 子类型 出库单类型
      * @throws LogicException
      */
-    public static function checkChannelFeature(string $channelKey, string $feature, int $warehouseId = null)
+    public static function checkChannelFeature(string $channelKey, string $feature, int $warehouseId = null, string $subType = null)
     {
         if (empty($channelKey)) {
             return;
@@ -109,17 +110,23 @@ class FeatureControlService
 
         // 检查仓库维度的渠道配置
         if ($warehouseId) {
-            $warehouseChannel = WarehouseShippingChannel::where([
-                'warehouse_id' => $warehouseId,
-                'channel_key' => $channelKey,
-                'status' => WarehouseShippingChannel::STATUS_ACTIVE
-            ])->first();
+            $channelsConfig = WarehouseShippingChannel::getWarehouseChannelsConfig($warehouseId);
+            $warehouseChannel = $channelsConfig[$channelKey] ?? null;
 
             if ($warehouseChannel) {
-                if ($feature === self::FEATURE_OUTBOUND_CREATE && !$warehouseChannel->is_support_outbound_create) {
-                    throw new LogicException(Helper::trans('warehouse-channel-not-support-outbound', ['channel' => $channelKey]));
+                if ($feature === self::FEATURE_OUTBOUND_CREATE) {
+                    if (empty($warehouseChannel['is_support_outbound_create'])) {
+                        throw new LogicException(Helper::trans('warehouse-channel-not-support-outbound', ['channel' => $channelKey]));
+                    }
+                    // 检查子类型
+                    if ($subType && !empty($warehouseChannel['supported_outbound_types'])) {
+                        if (!in_array($subType, $warehouseChannel['supported_outbound_types'])) {
+                            $subTypeName = self::FEATURE_OUTBOUND_SUB_TYPE_NAME_MAP[$subType] ?? $subType;
+                            throw new LogicException(Helper::trans('warehouse-channel-not-support-outbound-subtype', ['channel' => $channelKey, 'subType' => $subTypeName]));
+                        }
+                    }
                 }
-                if ($feature === self::FEATURE_RETURN_CREATE && !$warehouseChannel->is_support_return_create) {
+                if ($feature === self::FEATURE_RETURN_CREATE && empty($warehouseChannel['is_support_return_create'])) {
                     throw new LogicException(Helper::trans('warehouse-channel-not-support-return', ['channel' => $channelKey]));
                 }
             }

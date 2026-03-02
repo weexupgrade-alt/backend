@@ -31,7 +31,7 @@ class WarehouseBindChannelController extends BaseController
         $bindChannelList = WarehouseShippingChannel::query()
             ->where('warehouse_id', $warehouseId)
             ->where('status', WarehouseShippingChannel::STATUS_ACTIVE)
-            ->get(['channel_key', 'is_support_outbound_create', 'is_support_return_create'])
+            ->get(['channel_key', 'is_support_outbound_create', 'is_support_return_create', 'supported_outbound_types'])
             ->toArray();
 
         $allChannelKeys = ChannelsConfig::query()->pluck('key')->toArray();
@@ -44,6 +44,7 @@ class WarehouseBindChannelController extends BaseController
                     'key' => $item['channel_key'],
                     'is_support_outbound_create' => (bool)$item['is_support_outbound_create'],
                     'is_support_return_create' => (bool)$item['is_support_return_create'],
+                    'supported_outbound_types' => $item['supported_outbound_types'],
                 ];
             }
         }
@@ -115,6 +116,7 @@ class WarehouseBindChannelController extends BaseController
                 $model->status = WarehouseShippingChannel::STATUS_ACTIVE;
                 $model->is_support_outbound_create = $channelData['is_support_outbound_create'];
                 $model->is_support_return_create = $channelData['is_support_return_create'];
+                $model->supported_outbound_types = $channelData['supported_outbound_types'] ?? null;
                 $model->save();
             }
 

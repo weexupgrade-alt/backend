@@ -10,7 +10,7 @@ use App\Models\LabelChangeLog;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
-use App\Services\Business\FeatureControlService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;

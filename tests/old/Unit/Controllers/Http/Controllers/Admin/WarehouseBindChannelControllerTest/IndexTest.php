@@ -4,6 +4,7 @@ namespace Http\Controllers\Admin\WarehouseBindChannelControllerTest;
 
 use App\ChannelsConfig;
 use App\Models\WarehouseShippingChannel;
+use App\OutboundOrder;
 use App\ShippingChannel;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -187,6 +188,60 @@ class IndexTest extends TestCase
             // 断言存在 in_array
             $this->assertTrue(in_array($item->key, $configContent), "渠道 {$item->key} 不在渠道配置文件中");
         });
+    }
+    /**
+     * 测试保存带有出库单类型限制的渠道绑定
+     */
+    public function testSaveWithOutboundTypes()
+    {
+        $this->adminSignIn();
+        $url = route('admin.warehouse-bind-channels.save');
+
+        $response = $this->post($url, [
+            'warehouse_id' => 1,
+            'channels' => [
+                [
+                    'key' => 'PAC_SS',
+                    'is_support_outbound_create' => true,
+                    'is_support_return_create' => true,
+                    'supported_outbound_types' => [OutboundOrder::TYPE_OUTBOUND_ORDER, OutboundOrder::TYPE_TRANSFER]
+                ],
+            ],
+        ]);
+
+        $response->assertOk();
+
+        $channel = WarehouseShippingChannel::where('warehouse_id', 1)
+            ->where('channel_key', 'PAC_SS')
+            ->first();
+
+        $this->assertNotNull($channel);
+        $this->assertEquals([OutboundOrder::TYPE_OUTBOUND_ORDER, OutboundOrder::TYPE_TRANSFER], $channel->supported_outbound_types);
+    }
+
+    /**
+     * 测试保存无效的出库单类型限制的渠道绑定
+     */
+    public function testSaveWithInvalidOutboundTypes()
+    {
+        $this->adminSignIn();
+        $url = route('admin.warehouse-bind-channels.save');
+
+        $response = $this->post($url, [
+            'warehouse_id' => 1,
+            'channels' => [
+                [
+                    'key' => 'PAC_SS',
+                    'is_support_outbound_create' => true,
+                    'is_support_return_create' => true,
+                    'supported_outbound_types' => ['TYPE']
+                ],
+            ],
+        ]);
+
+        $response->assertStatus(400);
+        $content = json_decode($response->content(), true);
+        $this->assertStringContainsString('channels.0.supported_outbound_types.0', $content['message']);
     }
 }
 // @codingStandardsIgnoreEnd
