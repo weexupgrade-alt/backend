@@ -31,13 +31,16 @@ class BindBoxTrackingServiceTest extends UnitTestCase
             'created_at' => now(),
         ]);
 
+        $box->state = InboundOrderBox::STATE_RECEIVED;
+        $box->save();
+
         $trackingNo = 'TRACKING' . time() . rand(1000, 9999);
 
         \Illuminate\Support\Facades\Queue::fake();
 
         // 执行
         $service = new BindBoxTrackingService([
-            'box' => $box,
+            'boxId' => $box->id,
             'inbound' => $inbound,
             'tracking_no' => $trackingNo,
         ]);
@@ -76,13 +79,16 @@ class BindBoxTrackingServiceTest extends UnitTestCase
             'tracking_no' => null,
         ]);
 
+        $newBox->state = InboundOrderBox::STATE_RECEIVED;
+        $newBox->save();
+
         // 预期抛出异常
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage(Helper::trans('warehouse-entries.bind-box-tracking.tracking-repeat'));
 
         // 执行
         $service = new BindBoxTrackingService([
-            'box' => $newBox,
+            'boxId' => $newBox->id,
             'inbound' => $inbound,
             'tracking_no' => $trackingNo,
         ]);

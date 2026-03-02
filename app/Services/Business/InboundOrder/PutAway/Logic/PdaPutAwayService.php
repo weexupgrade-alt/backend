@@ -43,7 +43,6 @@ class PdaPutAwayService extends ServiceAbstract
             ->get();
 
         if (count($stocktakes) == 0) {
-            /** @phpstan-ignore-line */
             throw new LogicException(
                 Helper::trans(
                     'warehouse.no_stocktake_data_found',
