@@ -111,42 +111,12 @@ class WarehouseEntriesController extends BaseController
      */
     public function receivedBoxes(ReceivedBoxesRequest $request)
     {
-        $entryId = $request->input('entryId', null);
-        $trackingNo = $request->input('trackingNo', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $userId = $request->input('userId', null);
+        $requestData = $request->all();
 
-        $query = InboundOrderBox::query()
-            ->whereNotNull('tracking_no')
-            ->with(['entry'])
-            ->whereHas('entry', function ($query) use ($warehouseId) {
-                $query->where('warehouse_id', $warehouseId);
-            })
-            ->when($userId, function ($query) use ($userId) {
-                $query->whereHas('entry', function ($query2) use ($userId) {
-                    $query2->where('user_id', $userId);
-                });
-            })
-            ->orderBy('tracking_at', 'desc');
+        $service = PreprocessService::getService('received_boxes', $requestData);
+        $data = $service->handle();
 
-        if ($entryId) {
-            $query->whereHas('entry', function ($query2) use ($entryId) {
-                $query2->where('entryId', $entryId);
-            });
-        }
 
-        if ($trackingNo) {
-            $query->where('tracking_no', $trackingNo);
-        }
-
-        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
-            ->resolve($request, ['entryId', 'trackingNo'], []);
-
-        if ($shouldApply && $indexFrom && $indexTo) {
-            $query->whereBetween('tracking_at', [$indexFrom, $indexTo]);
-        }
-        /** @psalm-suppress InvalidArgument */
-        $data = $query->paginate(request('perPage', 20));
         return $this->response($data);
     }
 }

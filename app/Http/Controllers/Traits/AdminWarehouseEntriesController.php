@@ -26,6 +26,7 @@ use App\Services\Business\AsyncTask\ExcelWriter\Manager\Host\Inbound\InboundOrde
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderShowWriter;
 use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
 use App\Services\Business\InboundOrder\PutAway\PutAwayService;
+use App\Services\Business\InboundOrder\Update\UpdateService;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
 use App\Services\External\WeChatService;
 use App\Services\Global\ImageService;
@@ -566,10 +567,11 @@ trait AdminWarehouseEntriesController
 
     public function update(UpdateRequest $request)
     {
-        $warehouseEntry = $request->input('inboundOrder');
-        $data = $request->input('data');
+        $requestData = $request->all();
 
-        $warehouseEntry->update($data);
+        $service = UpdateService::getService('admin_update', $requestData);
+        $service->handle();
+
         return $this->response();
     }
 
