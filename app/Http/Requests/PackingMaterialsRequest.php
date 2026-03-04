@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\OutboundOrder;
+use App\PackingMaterial;
 use App\Warehouse;
 use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
@@ -32,6 +34,15 @@ class PackingMaterialsRequest extends Request
             'length' => 'required|numeric',
             'width' => 'required|numeric',
             'height' => 'required|numeric',
+            'type' => [
+                'required',
+                Rule::in([
+                    OutboundOrder::PACKAGE_TYPE_PLASTIC,
+                    OutboundOrder::PACKAGE_TYPE_BUBBLE,
+                    OutboundOrder::PACKAGE_TYPE_BOX,
+                    PackingMaterial::TYPE_OTHER,
+                ]),
+            ],
             'currency' => [
                 'required',
                 Rule::in(Warehouse::getCurrencyList()),

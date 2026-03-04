@@ -42,6 +42,8 @@ class EmptyCommodityStorage extends Command
      */
     protected $description = '清空产品所有库存';
 
+    private const LOG_FILE = 'empty-commodity-storage';
+
     /**
      * 方便单元测试,无其它用处
      * @var array
@@ -56,6 +58,12 @@ class EmptyCommodityStorage extends Command
     public function __construct()
     {
         parent::__construct();
+    }
+
+    private function infoAndLog(string $message): void
+    {
+        $this->line($message);
+        \App\Helper::writeLog(self::LOG_FILE, $message);
     }
 
     /**
@@ -85,7 +93,7 @@ class EmptyCommodityStorage extends Command
                     ->get();
                 foreach ($orders as $order) {
                     if ($save !== 0) {
-                        $this->line("Delete order: " . json_encode([
+                        $this->infoAndLog("Delete order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
                                 "user_id" => $order->user_id,
@@ -112,7 +120,7 @@ class EmptyCommodityStorage extends Command
                             $order->delete();
                         }
                     } else {
-                        $this->line("Found order: " . json_encode([
+                        $this->infoAndLog("Found order: " . json_encode([
                                 "id" => $order->id,
                                 "orderId" => $order->orderId,
                                 "user_id" => $order->user_id,
@@ -126,12 +134,12 @@ class EmptyCommodityStorage extends Command
             //异常货物
             foreach ($userIds as $userId) {
                 $returnPlanErrors = ReturnPlanEntryError::where('user_id', $userId)->get();
-                $this->line('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
+                $this->infoAndLog('==> ' . $userId . ' Found return plan entry errors ' . count($returnPlanErrors) . '...');
 
                 if ($save !== 0) {
                     foreach ($returnPlanErrors as $returnPlanError) {
                         $returnPlanError->delete();
-                        $this->line('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
+                        $this->infoAndLog('ReturnPlanError: ' . $returnPlanError->barcode . '[' . $returnPlanError->count . ']' . ' cleared...');
                     }
                 }
             }
@@ -142,7 +150,7 @@ class EmptyCommodityStorage extends Command
                     //清转运库存
                     $storages = WarehouseStorage::where('warehouse_id', $warehouseId)->where('user_id', $userId)->where("is_transport", true)->get();
                     if (count($storages) > 0) {
-                        $this->line('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
+                        $this->infoAndLog('==> ' . $userId . ' Found storages is_transport=true ' . '[' . $warehouseId . '] ' . count($storages) . '...');
                     }
                     if ($save !== 0) {
                         /** @var WarehouseStorage $storage */
@@ -165,7 +173,7 @@ class EmptyCommodityStorage extends Command
                                         $afterMaxCount = $storage->maxcount;
                                         $container = $storage->refresh();
                                         $containerType = $storage->container_type;
-                                        $this->line(json_encode($storage->getAttributes()));
+                                        $this->infoAndLog(json_encode($storage->getAttributes()));
                                         $item->mounted_count = 0;
                                         $item->save();
 
@@ -186,14 +194,14 @@ class EmptyCommodityStorage extends Command
                                     }
                                     $storage->tryRelease();
                                 }
-                                $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                                $this->infoAndLog('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                             });
                         }
                     }
 
                     $commodities = Commodity::where('user_id', $userId)->get();
                     if (count($commodities) > 0) {
-                        $this->line('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
+                        $this->infoAndLog('==> ' . $userId . ' Found commodities ' . '[' . $warehouseId . '] ' . count($commodities) . '...');
                     }
                     //待办任务处理
                     $this->backlogAndTask($save, $warehouseId, $commodities);
@@ -205,7 +213,7 @@ class EmptyCommodityStorage extends Command
                             ->where("is_transport", false)
                             ->get();
                         if (count($storages) > 0) {
-                            $this->line($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
+                            $this->infoAndLog($commodityId . '[' . $warehouseId . ']' . ' find storages is_transport=false ' . count($storages) . '...');
                         }
                         if ($save !== 0) {
                             /** @var WarehouseStorage $storage */
@@ -228,7 +236,7 @@ class EmptyCommodityStorage extends Command
                                             $afterMaxCount = $storage->maxcount;
                                             $container = $storage->refresh();
                                             $containerType = $storage->container_type;
-                                            $this->line(json_encode($storage->getAttributes()));
+                                            $this->infoAndLog(json_encode($storage->getAttributes()));
                                             $item->mounted_count = 0;
                                             $item->save();
 
@@ -249,7 +257,7 @@ class EmptyCommodityStorage extends Command
                                         }
                                         $storage->tryRelease();
                                     }
-                                    $this->line('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
+                                    $this->infoAndLog('WarehousesStorage: ' . $storage->container_id . '[' . $warehouseId . ']' . ' cleared...');
                                 });
                             }
                         }
@@ -274,7 +282,7 @@ class EmptyCommodityStorage extends Command
                 if ($this->option('disableuser')) {
                     $service = new UserPanelService();
                     $service->changeUserStatus($userId, 'disabled');
-                    $this->line('==> ' . $userId . ' user disabled...');
+                    $this->infoAndLog('==> ' . $userId . ' user disabled...');
                 }
             }
         } finally {
@@ -342,7 +350,7 @@ class EmptyCommodityStorage extends Command
             ->get();
         if (count($backlogs) > 0) {
             $backlogsCommodityIds = $backlogs->pluck("commodity_id")->unique()->toArray();
-            $this->line(implode(",", $backlogsCommodityIds) . '[' . $warehouseId . ']' . ' find backlogs status=draft ' . count($backlogs) . '...');
+            $this->infoAndLog(implode(",", $backlogsCommodityIds) . '[' . $warehouseId . ']' . ' find backlogs status=draft ' . count($backlogs) . '...');
         }
         //弃置是没有task任务的，其它任务都可以通过task任务去取消掉
         //出库单也没有task任务，且出库单会在上面直接处理和删除掉
@@ -362,9 +370,9 @@ class EmptyCommodityStorage extends Command
                 if ($task) {
                     if ($save !== 0) {
                         $task->runEvent('cancel');
-                        $this->line('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and task cancel...');
+                        $this->infoAndLog('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and task cancel...');
                     } else {
-                        $this->line('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' task status is draft...');
+                        $this->infoAndLog('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' task status is draft...');
                     }
                 }
             } elseif ($backInfo->source == WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD) {
@@ -376,9 +384,9 @@ class EmptyCommodityStorage extends Command
                 if ($commodityDiscard) {
                     if ($save !== 0) {
                         $commodityDiscard->cancel();
-                        $this->line('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and CommodityDiscard cancel...');
+                        $this->infoAndLog('==> cancel  WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' and CommodityDiscard cancel...');
                     } else {
-                        $this->line('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' CommodityDiscard status is draft...');
+                        $this->infoAndLog('Found WarehouseStorageCommodityBacklog.id:' . $backInfo->id . '|source:' . $backInfo->source . '|commodity_id:' . $backInfo->commodity_id . ' CommodityDiscard status is draft...');
                     }
                 }
             }
@@ -393,7 +401,7 @@ class EmptyCommodityStorage extends Command
             ->get();
         if (count($commodityTransferTasks) > 0) {
             $tasksCommodityIds = $backlogs->pluck("commodity_id")->unique()->toArray();
-            $this->line(implode(",", $tasksCommodityIds) . '[' . $warehouseId . ']' . ' find commodity_transfer tasks status=draft ' . count($commodityTransferTasks) . '...');
+            $this->infoAndLog(implode(",", $tasksCommodityIds) . '[' . $warehouseId . ']' . ' find commodity_transfer tasks status=draft ' . count($commodityTransferTasks) . '...');
         }
         //取消同区转移任务
         /**
@@ -402,9 +410,9 @@ class EmptyCommodityStorage extends Command
         foreach ($commodityTransferTasks as $task) {
             if ($save !== 0) {
                 $task->runEvent('cancel');
-                $this->line('==> cancel  tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' and task cancel...');
+                $this->infoAndLog('==> cancel  tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' and task cancel...');
             } else {
-                $this->line('Found tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' task status is draft...');
+                $this->infoAndLog('Found tasks.id:' . $task->id . '|source:' . $task->source_type . '|commodity_id:' . $task->commodity_id . ' task status is draft...');
             }
         }
     }

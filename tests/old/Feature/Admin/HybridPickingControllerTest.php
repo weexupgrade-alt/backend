@@ -462,4 +462,61 @@ class HybridPickingControllerTest extends FeatureTestCase
             'originator' => 'WAREHOUSE'
         ]);
     }
+
+    /**
+     * 完成二次分拣任务 - 通过 PDA 
+     * @group HybridPicking
+     */
+    public function testResortFinishWithPDA()
+    {
+
+        // 创建测试数据
+        $job = factory(HybridPickingOrderJob::class)->create([
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'label_sn' => 'LABEL001',
+            'job_method' => 'STANDARD'
+        ]);
+
+        $task = factory(HybridPickingOrderJobTask::class)->create([
+            'job_id' => $job->id,
+            'state' => HybridPickingOrderJobTask::STATE_PICKCOMPLETED,
+            'item_upc' => 'TEST001',
+            'exec_qty' => 5,
+            'order_sn' => 'ORDER123',
+            'order_line_id' => 'LINE001',
+            'order_task_id' => 'TASK001',
+            'cust_owner' => 'zipto',
+            'site_id' => 'SITE001',
+            'task_type' => 'PICK',
+            'task_location' => 'A-01-01',
+            'task_qty' => 5,
+            'item_no' => 'ITEM001'
+        ]);
+
+        $admin = factory(AdminUser::class)->create(['name' => 'test_admin']);
+
+        $requestData = [
+            'tasks' => [
+                [
+                    'id' => $task->id,
+                    'job_id' => $job->id,
+                    'resort_qty' => 1,
+                    'exec_qty' => 5,
+                    'exec_user' => 'test_user'
+                ]
+            ]
+        ];
+
+        $this->assertEquals(0, $task->refresh()->resort_qty);
+
+        $response = $this->adminSignIn($admin)->post(
+            route("admin.hybrid-picking.resort-finish"),
+            $requestData,
+            ['Zipto-Source' => 'PDA', 'App-Version' => '9.9.9']
+        );
+
+        $response->assertStatus(200);
+        $this->assertEquals(1, $task->refresh()->resort_qty);
+    }
 }

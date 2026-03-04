@@ -928,11 +928,16 @@ class CommodityTransferCommand extends Command
                 $warehouseId,
                 WarehouseStorageTask::SOURCE_COMMODITY_TRANSFER
             );
+            $fromBackLogStorage = [];
             $fromContainers = collect();
             foreach ($containers as $container) {
                 $storageKey = $container->storage_area . '_' . $container->container_id;
                 if (!isset($allDatas[$barCode][$storageKey])) {
                     $fromContainers->push($container);
+                }
+                if ($container->backlogs()->sum('count') > 0) {
+                    $sKey = $container->storage_area . '-' . $container->container_id;
+                    $fromBackLogStorage[$sKey] = $container;
                 }
             }
             if ($fromContainers->isEmpty()) {
@@ -961,31 +966,51 @@ class CommodityTransferCommand extends Command
                 foreach ($fromContainers as $container) {
                     $commodityMountedCount += $container->total_mounted_count;
                 }
-                //平均数
-                $nextFromContainersCount = 0;
-                $nextFromContainersKey = 0;
-                $avgCount = floor($commodityMountedCount / $toContainersCount);
-                foreach ($toData as $k => $toItem) {
-                    if ($nextFromContainersCount <= 0) {
-                        $nextFromContainersCount = $fromContainers[$nextFromContainersKey]->total_mounted_count;
+                if (!empty($fromBackLogStorage)) {
+                    //存在下架方案，只能一对一转移
+                    foreach ($fromContainers as $k => $item) {
+                        $toContainerItem = $toData[$k] ?? $toData->last();
+                        $needData[$barCode][] = [
+                            'warehouse_id' => $warehouseId,                                 //仓库id
+                            'commodity_id' => $commodity->id,                               //产品id
+                            'container_id' => $toContainerItem['container_id'],             //转入的储位
+                            'storage_area' => $toArea,                                      //转入区域
+                            'storage' => $toContainerItem['storage'],                       //转入的储位
+                            'count' => $item->total_mounted_count,                          //转移数量
+                            'from_container' => $item,
+                            'line' => $toContainerItem['line'],                             //行号
+                        ];
                     }
-                    $count = min($avgCount, $nextFromContainersCount);
-                    if (($k + 1) == $toContainersCount) {
-                        $count = $nextFromContainersCount;
-                    }
-                    $needData[$barCode][] = [
-                        'warehouse_id' => $warehouseId,                         //仓库id
-                        'commodity_id' => $commodity->id,                       //产品id
-                        'container_id' => $toItem['container_id'],              //转入的储位
-                        'storage_area' => $toArea,                              //转入区域
-                        'storage' => $toItem['storage'],                        //转入的储位
-                        'count' => $count,                                      //转移数量
-                        'from_container' => $fromContainers[$nextFromContainersKey],
-                        'line' => $toItem['line'],                              //行号
-                    ];
-                    $nextFromContainersCount -= $avgCount;
-                    if ($nextFromContainersCount <= 0) {
-                        $nextFromContainersKey++;
+                } else {
+                    //平均数
+                    $nextFromContainersCount = 0;
+                    $nextFromContainersKey = 0;
+                    $avgCount = floor($commodityMountedCount / $toContainersCount);
+                    foreach ($toData as $k => $toItem) {
+                        if ($nextFromContainersCount <= 0) {
+                            $nextFromContainersCount = $fromContainers[$nextFromContainersKey]->total_mounted_count;
+                        }
+                        $count = min($avgCount, $nextFromContainersCount);
+                        if (($k + 1) == $toContainersCount) {
+                            $count = $nextFromContainersCount;
+                        }
+                        if ($count <= 0) {
+                            continue;
+                        }
+                        $needData[$barCode][] = [
+                            'warehouse_id' => $warehouseId,                         //仓库id
+                            'commodity_id' => $commodity->id,                       //产品id
+                            'container_id' => $toItem['container_id'],              //转入的储位
+                            'storage_area' => $toArea,                              //转入区域
+                            'storage' => $toItem['storage'],                        //转入的储位
+                            'count' => $count,                                      //转移数量
+                            'from_container' => $fromContainers[$nextFromContainersKey],
+                            'line' => $toItem['line'],                              //行号
+                        ];
+                        $nextFromContainersCount -= $avgCount;
+                        if ($nextFromContainersCount <= 0) {
+                            $nextFromContainersKey++;
+                        }
                     }
                 }
             }
@@ -1248,6 +1273,7 @@ class CommodityTransferCommand extends Command
         // 1 ，8100100019，1，stack，1002，stack，1003，""
         // 1 ，8100100020，10，rack，1002，stack，1003，rack
         foreach ($data as $item) {
+            $isCheckBackLogWhenTransfer = false;
             $barCode = $item[1];
             $warehouseId = $item[0];
             $count = $item[2];

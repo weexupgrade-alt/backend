@@ -11,16 +11,16 @@ return [
     ],
     'package_map' => [
         Warehouse::CURRENCY_USD => [
-            OutboundOrder::PACKAGE_TYPE_CUSTOM => 'PAK_PAD', // M泡沫袋149
-            OutboundOrder::PACKAGE_TYPE_BUBBLE => 'PAK_PAD', // M泡沫袋149
-            OutboundOrder::PACKAGE_TYPE_PLASTIC => 'MAILER_SM', // S塑封袋149
-            OutboundOrder::PACKAGE_TYPE_BOX => 'BOX_XS', // XS包装箱1266
+            OutboundOrder::PACKAGE_TYPE_CUSTOM => OutboundOrder::PACKAGE_TYPE_BUBBLE, // custom 按泡沫袋计算
+            OutboundOrder::PACKAGE_TYPE_BUBBLE => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            OutboundOrder::PACKAGE_TYPE_PLASTIC => OutboundOrder::PACKAGE_TYPE_PLASTIC,
+            OutboundOrder::PACKAGE_TYPE_BOX => OutboundOrder::PACKAGE_TYPE_BOX,
         ],
         Warehouse::CURRENCY_CAD => [
-            OutboundOrder::PACKAGE_TYPE_CUSTOM => 'PAK_PAD_CAD', // M泡沫袋
-            OutboundOrder::PACKAGE_TYPE_BUBBLE => 'PAK_PAD_CAD', // M泡沫袋
-            OutboundOrder::PACKAGE_TYPE_PLASTIC => 'PAK_MD_CAD', // M塑封袋
-            OutboundOrder::PACKAGE_TYPE_BOX => 'BOX_XS_CAD', // XS包装箱
+            OutboundOrder::PACKAGE_TYPE_CUSTOM => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            OutboundOrder::PACKAGE_TYPE_BUBBLE => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+            OutboundOrder::PACKAGE_TYPE_PLASTIC => OutboundOrder::PACKAGE_TYPE_PLASTIC,
+            OutboundOrder::PACKAGE_TYPE_BOX => OutboundOrder::PACKAGE_TYPE_BOX,
         ],
     ]
 ];

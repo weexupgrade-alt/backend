@@ -62,12 +62,12 @@ class InventoryLogsController extends BaseController
         if ($containerId) {
             // 储位编号转为储位id
             //$logsQuery->where('container_id', $containerId);
-            $logsQuery->whereIn('container_id', function ($query) use ($warehouseId, $containerId) {
-                return $query->from((new WarehouseStorage())->getTable())->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
-                    ->where(function ($query) use ($containerId) {
-                        $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
-                    });
-            });
+            $storageContainerIds = WarehouseStorage::query()
+                ->select(DB::Raw('id::varchar'))->where('warehouse_id', $warehouseId)
+                ->where(function ($query) use ($containerId) {
+                    $query->where('container_id', $containerId)->orWhere('letter_container_id', $containerId);
+                })->pluck('id');
+            $logsQuery->whereIn('container_id', $storageContainerIds);
         }
 
         [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)

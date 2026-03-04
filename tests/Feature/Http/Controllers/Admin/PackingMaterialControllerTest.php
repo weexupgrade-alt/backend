@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Http\Controllers\Admin;
 
+use App\OutboundOrder;
 use App\PackingMaterial;
 use App\Warehouse;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -70,6 +71,7 @@ class PackingMaterialControllerTest extends FeatureTestCase
             "width" => "1.00",
             "height" => "1.00",
             "weight" => "1.00",
+            "type" => OutboundOrder::PACKAGE_TYPE_BOX,
             "id" => "507590691602436096",
             "created_at" => "2023-06-08T16:32:19.000000Z",
             "updated_at" => "2023-06-08T16:32:19.000000Z",
@@ -105,6 +107,7 @@ class PackingMaterialControllerTest extends FeatureTestCase
             "width" => "1.00",
             "height" => "1.00",
             "weight" => "1.00",
+            "type" => OutboundOrder::PACKAGE_TYPE_BOX,
             "id" => "507590691602436096",
             "created_at" => "2023-06-08T16:32:19.000000Z",
             "updated_at" => "2023-06-08T16:32:19.000000Z",

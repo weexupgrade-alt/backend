@@ -2112,8 +2112,8 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         self::updating(
             function ($model) {
                 /** @var OutboundOrder $model */
-                // erp_order_id 去重
-                if ($model->erp_name) {
+                // erp_order_id 去重 ， 注意：已软删除订单不参与 ERP 单号去重
+                if ($model->erp_name && !$model->trashed()) {
                     $order = OutboundOrder::where('erp_name', $model->erp_name)
                         ->where('id', '!=', $model->id)
                         ->where('user_id', $model->user_id)

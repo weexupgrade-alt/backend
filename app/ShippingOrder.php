@@ -1145,14 +1145,24 @@ abstract class ShippingOrder extends LockableOrder implements ShippingOrderInter
     public static function itemsSumWeightWithPackage($items, $packageType, $warehouse)
     {
         $itemsWeight = static::itemsSumWeight($items);
+        if (!$packageType || !$warehouse) {
+            return $itemsWeight;
+        }
+
         $packingMaterialsConfig = config('packing_materials');
-        $packingMaterialBarcode = $packingMaterialsConfig['package_map'][$warehouse->currency][$packageType] ?? false;
-        if ($packingMaterialBarcode) {
+        $packageMap = $packingMaterialsConfig['package_map'][$warehouse->currency] ?? [];
+        $materialType = $packageMap[$packageType] ?? null;
+        if ($materialType) {
             $allPackingMaterials = Cache::remember('allPackingMaterials', 60, function () {
                 return PackingMaterial::all(); // 从数据库中获取所有包材
             });
-            $packingMaterial = $allPackingMaterials->firstWhere('barcode', $packingMaterialBarcode);
-            $itemsWeight += $packingMaterial ? floatval($packingMaterial->weight) : 0;
+            $minWeight = $allPackingMaterials
+                ->where('currency', $warehouse->currency)
+                ->where('type', $materialType)
+                ->min('weight');
+            if ($minWeight !== null) {
+                $itemsWeight += (float)$minWeight;
+            }
         }
         return $itemsWeight;
     }
