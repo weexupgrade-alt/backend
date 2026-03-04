@@ -2646,6 +2646,14 @@ return [
                     'admin.daily-tasks.auto-outbound',
                 ],
             ],
+            [
+                'key' => 'daily-task-auto-outbound-on1',
+                'name' => '每日自动出库 ON1',
+                'name_en' => 'Daily Task Auto Outbound ON1',
+                'values' => [
+                    'admin.daily-tasks.auto-outbound-on1',
+                ],
+            ],
         ],
     ],
 ];

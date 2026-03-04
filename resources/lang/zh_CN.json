@@ -2750,6 +2750,7 @@
   "backend-task.admin-outbound-orders-delete.name": "跨页批量作废订单",
   "backend-task.warehouse-entries-delete.name": "跨页批量作废入库单",
   "backend-task.daily-task-auto-outbound.name": "每日任务自动出库",
+  "backend-task.daily-task-auto-outbound-on1.name": "每日任务自动出库（ON1）",
   "backend-task.admin-warehouse-entries-delete.name": "跨页批量作废入库单",
   "backend-task.bulk-outbound-orders-confirm.name": "跨页批量确认大宗订单",
   "backend-task.bulk-outbound-orders-delete.name": "跨页批量作废大宗订单",
