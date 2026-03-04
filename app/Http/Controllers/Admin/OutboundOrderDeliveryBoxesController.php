@@ -61,7 +61,10 @@ class OutboundOrderDeliveryBoxesController extends Controller
             $box->save();
 
             // label 转存 host 端 自定义物流渠道、卡车渠道 上传 tracking label，前端上传文件提交文件名
-            $label = $box->renameLabelImageUrl($label);
+            // label 有变化时，进行重命名
+            if ($label !== '/' . $box->getRawOriginal('label_image_url')) {
+                $label = $box->renameLabelImageUrl($label);
+            }
         }
 
         $box->label_image_url      = $label ?: $box->label_image_url;
