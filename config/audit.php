@@ -196,5 +196,5 @@ return [
     |
     */
 
-    'console' => env("AUDIT_CONSOLE")??true,
+    'console' => env("AUDIT_CONSOLE") ?? true,
 ];

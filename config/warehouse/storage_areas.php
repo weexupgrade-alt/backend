@@ -1,4 +1,6 @@
 <?php
+
+// @codingStandardsIgnoreStart
 return [
     'rack' => [
         'chinese_name' => '流通区',
@@ -16,3 +18,4 @@ return [
         'type' => 'stack',
     ],
 ];
+// @codingStandardsIgnoreEnd
