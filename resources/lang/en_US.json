@@ -3265,5 +3265,8 @@
   "channel-not-support-outbound": "Channel :channel does not support Outbound Order creation",
   "channel-not-support-return": "Channel :channel does not support Return Order creation",
   "return_plan.query_stock_take.validation.order_id-string": "Order ID must be a string",
-  "the.end.line":  "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "sf.async-create-inbound-order-failed": "SF Express inbound order asynchronous creation failed, inbound order number: :trackingNumber, please investigate and resolve as soon as possible",
+  "backend-task.sf-express-inbound-order-excel-reader.name": "SF Express - Batch Import Inbound Orders",
+  "warehouse-channel-not-bind": "Channel :channel is not supported under this warehouse",
+    "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

@@ -32,7 +32,6 @@ $factory->define(Warehouse::class, function (Faker $faker) {
                 'transfer' => true,
             ],
             'return_create' => true,
-            'return_warehouse_create' => true,
         ])
     ];
 })->afterCreating(Warehouse::class, function (Warehouse $warehouse, $faker) {

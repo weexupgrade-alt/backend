@@ -3174,5 +3174,8 @@
   "channel-not-support-outbound": "渠道 :channel 不支持创建出库单",
   "channel-not-support-return": "渠道 :channel 不支持创建退件单",
   "return_plan.query_stock_take.validation.order_id-string": "订单ID必须是字符串",
+  "sf.async-create-inbound-order-failed": "顺丰入库单异步创建失败，入库单号：:trackingNumber，请尽快排查处理",
+  "backend-task.sf-express-inbound-order-excel-reader.name": "顺丰-批量导入入库单",
+  "warehouse-channel-not-bind": "该仓库下渠道 :channel 不支持",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

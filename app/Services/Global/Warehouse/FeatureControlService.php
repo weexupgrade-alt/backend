@@ -129,6 +129,9 @@ class FeatureControlService
                 if ($feature === self::FEATURE_RETURN_CREATE && empty($warehouseChannel['is_support_return_create'])) {
                     throw new LogicException(Helper::trans('warehouse-channel-not-support-return', ['channel' => $channelKey]));
                 }
+            } else {
+                // 如果渠道未绑定仓库，抛出异常
+                throw new LogicException(Helper::trans('warehouse-channel-not-bind', ['channel' => $channelKey]));
             }
         }
     }

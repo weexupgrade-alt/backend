@@ -26,7 +26,6 @@ class AddFeatureConfigToWarehousesTable extends Migration
                         'transfer' => true,
                     ],
                     'return_create' => true,
-                    'return_warehouse_create' => true,
                 ]);
                 $table->json('feature_config')->nullable()->default($defaultConfig)->comment('仓库功能配置')->after('currency');
             });

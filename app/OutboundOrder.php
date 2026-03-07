@@ -2083,13 +2083,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                 throw new LogicException(Helper::trans('outbound-order.vc.unsupported-type'));
             }
 
-            // 如果是一件代发渠道，并且渠道是 UPS_GRD的话，则不能创建。
-            if ($model->shipping_channel_key == 'UPS_GRD' && $model->order_type == OutboundOrder::TYPE_OUTBOUND_ORDER) {
-                throw new LogicException(
-                    Helper::trans('outbound-order.forbidden-ups-grd')
-                );
-            }
-
             if ($model->erp_name) {
                 $order = OutboundOrder::where('erp_name', $model->erp_name)
                     ->where('erp_order_id', $model->erp_order_id)
@@ -2131,6 +2124,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     }
                 }
                 $model->holdEntryBox(true);
+
+                // 如果出库单修改涉及到渠道 或者 是 仓库 则需要重新检查一下是否支持
+                if ($model->isDirty('shipping_channel_key') || $model->isDirty('warehouse_id')) {
+                    // 检查仓库是否支持创建该类型的出库单
+                    FeatureControlService::checkWarehouseFeature($model->warehouse_id, FeatureControlService::FEATURE_OUTBOUND_CREATE, $model->order_type);
+                    if ($model->shipping_channel_key) {
+                        // 检查渠道是否支持创建出库单
+                        FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_OUTBOUND_CREATE, $model->warehouse_id, $model->order_type);
+                    }
+                }
 
                 // 更新 label_image_url 时，进行 label 一致性检查
                 // label_image_url 有值，label_md5 有值或者 label_watermark_md5 有值，label_image_url 有变动

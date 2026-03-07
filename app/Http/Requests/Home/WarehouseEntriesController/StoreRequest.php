@@ -16,7 +16,6 @@ class StoreRequest extends FormRequest
             'data.warehouseId' => [
                 'required',
                 'numeric',
-                Rule::in(Warehouse::canInboundWarehouseList()),
             ],
             'data.isOfficialShipper' => 'required|boolean',
             'data.entryType' => 'required|string',

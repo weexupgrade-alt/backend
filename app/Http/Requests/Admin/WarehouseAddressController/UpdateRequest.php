@@ -45,7 +45,6 @@ class UpdateRequest extends FormRequest
             'feature_config.outbound_create.bill_to_third' => 'boolean',
             'feature_config.outbound_create.transfer' => 'boolean',
             'feature_config.return_create' => 'boolean',
-            'feature_config.return_warehouse_create' => 'boolean',
         ];
     }
 

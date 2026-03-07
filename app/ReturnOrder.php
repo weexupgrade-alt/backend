@@ -516,6 +516,17 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 if ($model->isDirty('label_image_url') && $model->label_md5 && $model->label_image_url) {
                     $model->validateLabelConsistency($model->label_image_url);
                 }
+
+                // 如果 渠道 或者 仓库发生改变 则需要重新检查是否仓库或者渠道支持
+                if ($model->isDirty('shipping_channel_key') || $model->isDirty('warehouse_id')) {
+                    $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+                    // 检查仓库是否支持创建退件单
+                    FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_RETURN_CREATE);
+                    if (isset($model->shipping_channel_key)) {
+                        // 检查渠道是否支持创建退件单
+                        FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_RETURN_CREATE, $warehouseId);
+                    }
+                }
             }
         );
     }
