@@ -2261,11 +2261,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                     ]);
                 })
                 ->whereNotIn('state', [
-                    HybridPickingOrderJob::STATE_SORTED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
                     HybridPickingOrderJob::STATE_SCANNED,
                     HybridPickingOrderJob::STATE_OUTBOUND,
                     HybridPickingOrderJob::STATE_COMPLETED,
-                    HybridPickingOrderJob::STATE_FAILED,
+                    HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                     HybridPickingOrderJob::STATE_CANCELED,
                 ])
                 ->orderByDesc('created_at')

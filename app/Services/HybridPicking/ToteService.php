@@ -178,7 +178,7 @@ class ToteService
         /** @psalm-suppress TooManyArguments */
         return HybridPickingOrderJob::where('warehouse_id', $warehouseId)
             ->where('tote_sn', $toteSn)
-            ->where('state', HybridPickingOrderJob::STATE_PROCESSING)
+            ->whereIn('state', [HybridPickingOrderJob::STATE_PICKING, HybridPickingOrderJob::STATE_WAITING_FOR_RESORT, HybridPickingOrderJob::STATE_RESORTING])
             ->with('tasks', function ($query) {
                 $query->with('picks')
                     // 只查询未提交的任务
@@ -194,7 +194,7 @@ class ToteService
 
         // 按仓库返回不同的作业数量
         $jobLimitByWarehouse = [
-            1 => 200,
+            1 => 400,
             2 => 50
         ];
         $jobLimit = $jobLimitByWarehouse[$warehouseId] ?? self::FIXED_JOB_NUM;

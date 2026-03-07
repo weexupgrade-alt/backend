@@ -1347,6 +1347,7 @@ LUA;
             'LM', // USPS: LM326698123US
             'CR', // CRXL25486298
             'JY', // UNIUNI: JY25CA00U002114711
+            'SPX', // SPX: SPXMKE113700242919
         ];
 
         foreach ($customPrefixes as $prefix) {
@@ -1405,5 +1406,39 @@ LUA;
         $canEditKey = array_filter($channelMetadata, fn($field) => $field['can_edit'] && in_array($scope, $field['scope'], true));
 
         return array_intersect_key($payload, $canEditKey);
+    }
+
+
+    /**
+     * 比较两个版本号
+     * @param string $version1 第一个版本号
+     * @param string $version2 第二个版本号
+     * @return int 1: v1 > v2, -1: v1 < v2, 0: v1 = v2
+     */
+    public static function compareVersions(string $version1, string $version2): int
+    {
+        // 处理包含特殊字符的版本号（如v1.2.3）
+        $v1 = preg_replace('/[^0-9.]/', '', $version1);
+        $v2 = preg_replace('/[^0-9.]/', '', $version2);
+
+        $v1Parts = explode('.', $v1);
+        $v2Parts = explode('.', $v2);
+
+        $maxLength = max(count($v1Parts), count($v2Parts));
+
+        for ($i = 0; $i < $maxLength; $i++) {
+            $v1Part = isset($v1Parts[$i]) ? (int)$v1Parts[$i] : 0;
+            $v2Part = isset($v2Parts[$i]) ? (int)$v2Parts[$i] : 0;
+
+            if ($v1Part > $v2Part) {
+                return 1;
+            }
+
+            if ($v1Part < $v2Part) {
+                return -1;
+            }
+        }
+
+        return 0;
     }
 }

@@ -66,7 +66,7 @@ class OrderJobService
             $orderJobFromDB = HybridPickingOrderJob::query()
                 ->where('warehouse_id', $this->getWarehouse()->id)
                 ->where('tote_type', $toteType)
-                ->where('state', HybridPickingOrderJob::STATE_CREATED)->first();
+                ->where('state', HybridPickingOrderJob::STATE_WAITING_FOR_PICKING)->first();
             if ($orderJobFromDB) {
                 Helper::writeLog('hybrid-picking-order-job-service', ['method' => 'getJobFromDB', 'job_id' => $orderJobFromDB->id, 'redis_key' => $redisKey, 'job_count' => $this->jobCount($toteType)]);
                 Feishu::sendNotifyText("混合拣货作业 {$orderJobFromDB->id} 直接通过数据库被获取，正常情况下应当是从 Redis 列表进行获取", Feishu::LEVEL_WARN);
