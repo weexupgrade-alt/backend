@@ -37,7 +37,7 @@ abstract class SfService
     {
         if (isset(static::SERVICE_MAP[$type])) {
             $serviceName = static::SERVICE_MAP[$type];
-            return new $serviceName();
+            return app($serviceName);
         }
     }
 }

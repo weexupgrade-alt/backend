@@ -33,6 +33,7 @@ use App\Console\Commands\Manuals\Empty\RemoveLabelsCommand;
 use App\Console\Commands\Manuals\Export\ExportCommodityStorage;
 use App\Console\Commands\Manuals\Export\NewExportCommodityStorage;
 use App\Console\Commands\Manuals\HybridPicking\CancelHybridPickingOrderJobs;
+use App\Console\Commands\Manuals\HybridPicking\FinishPickingBatch;
 use App\Console\Commands\Manuals\Import\ImportOSMOrder;
 use App\Console\Commands\Manuals\Inbound\InboundOrderPutAwayCommand;
 use App\Console\Commands\Manuals\Inbound\InboundOrderStockTakeCommand;
@@ -121,6 +122,7 @@ use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
 use App\Console\Commands\Ones\Release\SupportTickets\ChangeSupportTicketsCategoryFromNameToKey20250614;
 use App\Console\Commands\Ones\AddPrefixToRedisKey;
+use App\Console\Commands\SfExpress\SfInboundOrderRepush;
 use App\Console\Commands\Sys\AsyncTask\BackendTaskImportDel;
 use App\Console\Commands\Sys\AsyncTask\KillQueueTask;
 use App\Console\Commands\Sys\AsyncTask\QueueMonitorCommand;
@@ -334,6 +336,7 @@ class Kernel extends ConsoleKernel
 
         // 混合拣货
         CancelHybridPickingOrderJobs::class,
+        FinishPickingBatch::class,
         // 基于Horizon队列监控辅助脚本
         QueueMonitorHandling::class,
 
@@ -492,6 +495,7 @@ class Kernel extends ConsoleKernel
         InboundOrderPushCheck::class,
         InboundOrderStatusCheck::class,
         SfRePushErrorRequest::class,
+        SfInboundOrderRepush::class,
 
         FixOldInventoryLogCommodityId::class, // 修改出入库日志历史表，老的产品id没有根据产品合并进行替换的问题
         ClearBulkCommodityData::class, // 一些表里面写死的有BulkCommodity，此脚本清楚这些数据，改为Commodity
@@ -668,7 +672,8 @@ class Kernel extends ConsoleKernel
 
         $schedule->command(CommodityTotalMountedCountCheck::class)->everyThirtyMinutes();
 
-        $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
+        // 暂停机器人自动创建批次
+        // $schedule->command(AutoCreateRobotPickBatch::class)->dailyAt('20:45');
         // temu 定时检查
         $schedule->command(OrderStatusCheck::class)->everyFourHours()->runInBackground();
         $schedule->command(OrderPushCheck::class)->everyFourHours()->runInBackground();

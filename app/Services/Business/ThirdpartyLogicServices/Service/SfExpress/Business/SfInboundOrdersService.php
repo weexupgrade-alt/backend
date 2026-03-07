@@ -2,6 +2,7 @@
 
 namespace App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business;
 
+use App\Commodity;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Http\Controllers\Api\SfExpress\SfExpressController;
@@ -9,11 +10,14 @@ use App\InboundOrder;
 use App\Models\SfExpress\SfCommodity;
 use App\Models\SfExpress\SfInboundOrder;
 use App\Models\SfExpress\SfUser;
+use App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader;
+use App\Services\Business\AsyncTask\ExcelReader\Service\SfExpress\Inbound\InboundOrderReader;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Abstract\InternalService;
 use App\Services\Business\ThirdpartyLogicServices\Repository\Business\WarehouseEntryService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -22,6 +26,49 @@ class SfInboundOrdersService extends SfService
 {
     /**
      * 创建系统内部头程入库单
+     *
+     * 200 <= 箱子 走原逻辑
+     * 200 >= 箱子 走异步服务批量导入入库单
+     * 异步导入入库单数据结构：
+     * 0 => array:11 [
+     * "trackingNumber" => "11223344test26"
+     * "warehouse_id" => "IL1"
+     * "is_official_shipper" => "否"
+     * "entry_type" => "快递"
+     * "load_type" => null
+     * "remark" => "b1"
+     * "box_identifier" => "1"
+     * "box_count" => 1
+     * "SKU" => "9572139"
+     * "count" => 50
+     * "identifier" => 2
+     * ]
+     * 1 => array:11 [
+     * "trackingNumber" => null
+     * "warehouse_id" => null
+     * "is_official_shipper" => null
+     * "entry_type" => null
+     * "load_type" => null
+     * "remark" => null
+     * "box_identifier" => "1"
+     * "box_count" => 2
+     * "SKU" => "9572139"
+     * "count" => 60
+     * "identifier" => 3
+     * ]
+     * 2 => array:11 [
+     * "trackingNumber" => null
+     * "warehouse_id" => null
+     * "is_official_shipper" => null
+     * "entry_type" => null
+     * "load_type" => null
+     * "remark" => null
+     * "box_identifier" => "2"
+     * "box_count" => 3
+     * "SKU" => "43654673"
+     * "count" => 100
+     * "identifier" => 4
+     * ]
      *
      * @param  SfInboundOrder  $sfInboundOrder
      *
@@ -45,52 +92,112 @@ class SfInboundOrdersService extends SfService
             ->whereIn('sku_no', $allSkus)
             ->where('sf_user_id', $sfInboundOrder->sf_user_id)
             ->get();
-        $missingSkus = array_diff($allSkus, $existingSkus->pluck('sku_no')->toArray());
+        $sfSKU = $existingSkus->pluck('sku_no')->toArray();
+        $missingSkus = array_diff($allSkus, $sfSKU);
         if (!empty($missingSkus)) {
             /** @psalm-suppress InvalidArgument */
             throw new LogicException(SfExpressController::ERROR_SF_SKU_NOT_FOUND['message'] . implode(', ', $missingSkus), SfExpressController::ERROR_SF_SKU_NOT_FOUND['code']);
         }
-
         // 至美通 商品 ID (commodity_id) 与 顺丰 SKU 映射(sku_no)
         $zipToCommodity = $existingSkus->pluck('commodity_id', 'sku_no')->toArray();
-        if (is_array($orderDetails)) {
-            foreach ($orderDetails as $key => $sfBoxDetail) {
-                $boxes[] = [
-                    'box_id' => $sfBoxDetail['erp_order_line_num'] ?? ((is_numeric($key) ? (int)$key + 1 : $key)),
-                    'items'  => [
-                        [
-                            'id'    => $zipToCommodity[$sfBoxDetail['sku_no']],
-                            'count' => (int)$sfBoxDetail['qty'],
+        // 小于等于 200 箱走正常流程，大于 200 箱走异步批量导入服务
+        if (200 < count($orderDetails)) {
+            // 准备好异步服务导入入库单的数据结构
+            $warehouseEntryData = [];
+            $warehouseCode = SfTools::getWarehouse($sfInboundOrder->warehouse_code)->code;
+            // 至美通 商品SKU (commodity_id) 与 顺丰 SKU 映射(sku_no)
+            $zipToCommoditySKU = Commodity::query()
+                ->whereIn('id', $zipToCommodity)
+                ->pluck('SKU', 'id')
+                ->toArray();
+            if (is_array($orderDetails)) {
+                foreach ($orderDetails as $key => $sfBoxDetail) {
+                    if ($key == 0) {
+                        $warehouseEntryDataFirst = [
+                            'trackingNumber'      => $sfInboundOrder->receipt_id,
+                            'warehouse_id'        => $warehouseCode,
+                            'is_official_shipper' => Helper::trans('warehouse-commodities.No'),
+                            'entry_type'          => SfInboundOrder::SF_TRANSPORT_TYPE_BIG_MAP[$sfInboundOrder->transport_type],
+                            'load_type'           => null,
+                            'remark'              => 'sf-' . $trackingNumber,
+                            'box_id'              => $sfBoxDetail['erp_order_line_num'] ?? ((is_numeric($key) ? (int)$key + 1 : $key)),
+                            'box_count'           => 1, // 默认每行一个箱子
+                            'SKU'                 => $zipToCommoditySKU[$zipToCommodity[$sfBoxDetail['sku_no']]],
+                            'count'               => (int)$sfBoxDetail['qty'],
+                            'identifier'          => $sfInboundOrder->id, // 标识，异步服务处理时原样返回
+                        ];
+                        if (SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$sfInboundOrder->transport_type] == InboundOrder::TYPE_FULL) {
+                            $warehouseEntryDataFirst['load_type'] = SfInboundOrder::SF_CABINET_TYPE;
+                        }
+                        $warehouseEntryData[] = $warehouseEntryDataFirst;
+                        continue;
+                    }
+                    $warehouseEntryData[] = [
+                        'trackingNumber' => null,
+                        'warehouse_id' => null,
+                        'is_official_shipper' => null,
+                        'entry_type' => null,
+                        'load_type' => null,
+                        'remark' => null,
+                        'box_id' => $sfBoxDetail['erp_order_line_num'] ?? ((is_numeric($key) ? (int)$key + 1 : $key)),
+                        'box_count' => 1,// 默认每行一个箱子
+                        'SKU' => $zipToCommoditySKU[$zipToCommodity[$sfBoxDetail['sku_no']]],
+                        'count' => (int)$sfBoxDetail['qty'],
+                        'identifier' => $trackingNumber, // 标识，异步服务处理时原样返回
+                    ];
+                }
+                // 抛入异步服务队列
+                $reader = new InboundOrderReader();
+                $response = $reader->pushProcessArray(InboundOrderExcelReader::class, $warehouseEntryData, $sfInboundOrder->id);
+                if (empty($response) || !isset($response['res']) || !$response['res']) {
+                    Feishu::sendNotifyText(Helper::trans('sf.async-create-inbound-order-failed', ['trackingNumber' => $trackingNumber]), Feishu::LEVEL_ERROR, Feishu::TAG_ASYNC);
+                    /** @psalm-suppress InvalidArgument */
+                    throw new LogicException(SfExpressController::ERROR_INBOUND_ORDER_CREATION_FAILED['message'], SfExpressController::ERROR_INBOUND_ORDER_CREATION_FAILED['code']);
+                }
+            }
+        } else {
+            // 200 箱及以下走正常流程，准备好创建系统内头程入库单的数据结构
+            if (is_array($orderDetails)) {
+                foreach ($orderDetails as $key => $sfBoxDetail) {
+                    $boxes[] = [
+                        'box_id' => $sfBoxDetail['erp_order_line_num'] ?? ((is_numeric($key) ? (int)$key + 1 : $key)),
+                        'items'  => [
+                            [
+                                'id'    => $zipToCommodity[$sfBoxDetail['sku_no']],
+                                'count' => (int)$sfBoxDetail['qty'],
+                            ]
                         ]
-                    ]
-                ];
+                    ];
+                }
+            }
+
+            $warehouseEntryData = [
+                'warehouse_id'           => $warehouseId,
+                'user_id'                => $sfInboundOrder->user_id,
+                'is_official_shipper'    => false,
+                'entry_type'             => SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$sfInboundOrder->transport_type],
+                'trackingNumber'         => $sfInboundOrder->receipt_id,
+                'commercial_invoice_url' => null,
+                'packing_list_url'       => null,
+                'customs_file_url'       => null,
+                'boxes'                  => $boxes,
+                'remark'                 => 'sf-' . $trackingNumber,
+            ];
+            // 整柜类型，设置 load_type
+            if ($warehouseEntryData['entry_type'] == InboundOrder::TYPE_FULL) {
+                $warehouseEntryData['load_type'] = SfInboundOrder::SF_CABINET_TYPE;
+            }
+
+            // 创建系统内头程
+            /** @var WarehouseEntryService $service */
+            $service = InternalService::getService(InternalService::TYPE_INBOUND_ORDER);
+            $warehouseEntry = $service::store($warehouseEntryData);
+            $sfInboundOrder->inbound_order_id = $warehouseEntry->id;
+            $sfInboundOrder->save();
+            if ($sfInboundOrder->canRunEvent('accept')) {
+                $sfInboundOrder->runEvent('accept');
             }
         }
-
-        $warehouseEntryData = [
-            'warehouse_id'           => $warehouseId,
-            'user_id'                => $sfInboundOrder->user_id,
-            'is_official_shipper'    => false,
-            'entry_type'             => SfInboundOrder::SF_TRANSPORT_TYPE_MAP[$sfInboundOrder->transport_type],
-            'trackingNumber'         => $sfInboundOrder->receipt_id,
-            'commercial_invoice_url' => null,
-            'packing_list_url'       => null,
-            'customs_file_url'       => null,
-            'boxes'                  => $boxes,
-            'remark'                 => 'sf-' . $trackingNumber,
-        ];
-
-        // 整柜类型，设置 load_type
-        if ($warehouseEntryData['entry_type'] == InboundOrder::TYPE_FULL) {
-            $warehouseEntryData['load_type'] = SfInboundOrder::SF_CABINET_TYPE;
-        }
-
-        // 创建系统内头程
-        /** @var WarehouseEntryService $service */
-        $service = InternalService::getService(InternalService::TYPE_INBOUND_ORDER);
-        $warehouseEntry = $service::store($warehouseEntryData);
-        $sfInboundOrder->inbound_order_id = $warehouseEntry->id;
-        $sfInboundOrder->save();
     }
 
     /**

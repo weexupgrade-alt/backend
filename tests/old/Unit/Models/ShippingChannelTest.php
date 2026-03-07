@@ -338,13 +338,15 @@ class ShippingChannelTest extends FeatureTestCase
         factory(PackingMaterial::class)->create([
             'weight' => 160,
             'currency' => 'USD',
-            'barcode' => 'BOX_XS'
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
         ]);
 
         factory(PackingMaterial::class)->create([
             'weight' => 15,
             'currency' => 'USD',
-            'barcode' => 'PAK_PAD'
+            'barcode' => 'PAK_PAD',
+            'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
         ]);
 
         // 总重量 460g = 产品重量300g + 包材 XS纸箱 160g 大于渠道 ZIPTO_EXP 的 450g 限制

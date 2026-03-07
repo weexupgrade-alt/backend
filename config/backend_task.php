@@ -371,6 +371,13 @@ return [
             },
             'reader' => InboundOrderReader::class
         ],
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE => [
+            'class'  => \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::class,
+            'name'   => function () {
+                return Helper::trans('backend-task.sf-express-inbound-order-excel-reader.name');
+            },
+            'reader' => \App\Services\Business\AsyncTask\ExcelReader\Service\SfExpress\Inbound\InboundOrderReader::class
+        ],
         ReturnOrderExcelReader::TYPE => [
             'class'  => ReturnOrderExcelReader::class,
             'name'   => function () {
@@ -476,7 +483,9 @@ return [
         OutboundOrderTransferExcelReader::TYPE,
         OutboundOrderBillToThirdExcelReader::TYPE,
         OutboundOrderCustomerLabelExcelReader::TYPE,
-        ReturnPlanEntryExcelReader::TYPE
+        ReturnPlanEntryExcelReader::TYPE,
+        //sf
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE
     ],
 
     'typeGroupsError' => [
@@ -489,6 +498,7 @@ return [
         OutboundOrderCustomerLabelExcelReader::TYPE,
         ReturnPlanEntryExcelReader::TYPE,
         InboundOrderShowExcelWriter::TYPE,
+        \App\Services\Business\AsyncTask\ExcelReader\Manager\SfExpress\Inbound\InboundOrderExcelReader::TYPE
     ],
 
     // 回调标识

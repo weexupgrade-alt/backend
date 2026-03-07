@@ -501,6 +501,7 @@ class WarehouseStorage extends Storage implements Auditable
         $this->is_transport = false; // 去掉转运标识
         $this->commodity_id = null;
         $this->maxcount = 0;
+        $this->lock_count = 0;
         $this->save();
 
         // 在这里释放储位对应箱子

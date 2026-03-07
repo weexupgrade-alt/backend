@@ -68,6 +68,7 @@ return [
         'container',
         'storage-relation-check',
         'storage_release',
+        'empty-commodity-storage',
         'transfer',
         'inventory',
         'inventory-check-1',

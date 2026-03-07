@@ -356,11 +356,20 @@ class HybridPickingController extends Controller
                         $hybridPickingOrderJobEventLog->exception_reason = $errorMsg;
                         $hybridPickingOrderJobEventLog->save();
                     } else {
-                        HybridPickingCallbackJob::dispatch([
-                            'hybrid_picking_order_job_id' => $orderJob->id,
-                            'requestData' => $requestData,
-                            'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
-                        ]);
+                        if ($request->headers->get('Zipto-Source') == 'PDA') {
+                            // 通过 PDA 完成二次分拣任务，每次只提交一个任务，走同步执行
+                            HybridPickingCallbackJob::dispatchSync([
+                                'hybrid_picking_order_job_id' => $orderJob->id,
+                                'requestData' => $requestData,
+                                'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                            ]);
+                        } else {
+                            HybridPickingCallbackJob::dispatch([
+                                'hybrid_picking_order_job_id' => $orderJob->id,
+                                'requestData' => $requestData,
+                                'hybridPickingOrderJobEventLogId' => $hybridPickingOrderJobEventLog->id,
+                            ]);
+                        }
                     }
                 }
             } catch (LogicException $e) {

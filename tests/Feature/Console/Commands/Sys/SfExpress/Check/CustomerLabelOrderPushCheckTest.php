@@ -81,6 +81,119 @@ class CustomerLabelOrderPushCheckTest extends FeatureTestCase
     }
 
     /**
+     * @test 系统单被删除且有删除类推送日志（成功路径）
+     */
+    public function testHandleWhenOutboundDeletedWithCancelPushLog(): void
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->updated_at = now()->subSeconds(300);
+        $order->save();
+        $order->delete();
+        DB::table('outbound_orders')->where('id', $order->id)->update(['updated_at' => now()->subSeconds(300)]);
+
+        $sf = $this->makeSfOrder($order->id, [
+            'delete_reason' => null,
+            'updated_at'    => now()->subSeconds(300),
+        ]);
+
+        // 写入一个合法的取消推送日志（使用硬编码字符串之一）
+        SfPushSuccessLog::create([
+            'user_id'         => 80000,
+            'sf_company_code' => 'ZMT',
+            'push_type'       => 'customer-label-order-system-rollback',
+            'host'            => 'https://api.sf.com/cancel',
+            'origin_host'     => 'https://api.sf.com/cancel',
+            'append'          => [
+                'sf_customer_label_order_id' => $sf->id,
+            ],
+            'request'         => [],
+            'response'        => [],
+            'push_id'         => 'PID-' . $this->faker->uuid,
+        ]);
+
+        ob_start();
+        Artisan::call('sys:sf:check:custom-order-push-check');
+        $output = ob_get_clean();
+
+        // 不应有任何输出
+        $this->assertSame('', $output);
+    }
+
+    /**
+     * @test 系统单被删除且有确认失败推送日志（成功路径）
+     */
+    public function testHandleWhenOutboundDeletedWithConfirmFailPushLog(): void
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->updated_at = now()->subSeconds(300);
+        $order->save();
+        $order->delete();
+        DB::table('outbound_orders')->where('id', $order->id)->update(['updated_at' => now()->subSeconds(300)]);
+
+        $sf = $this->makeSfOrder($order->id, [
+            'delete_reason' => null,
+            'updated_at'    => now()->subSeconds(300),
+        ]);
+
+        SfPushSuccessLog::create([
+            'user_id'         => 80000,
+            'sf_company_code' => 'ZMT',
+            'push_type'       => 'sf-customer-label-order-confirm-fail',
+            'host'            => 'https://api.sf.com/cancel',
+            'origin_host'     => 'https://api.sf.com/cancel',
+            'append'          => [
+                'sf_customer_label_order_id' => $sf->id,
+            ],
+            'request'         => [],
+            'response'        => [],
+            'push_id'         => 'PID-' . $this->faker->uuid,
+        ]);
+
+        ob_start();
+        Artisan::call('sys:sf:check:custom-order-push-check');
+        $output = ob_get_clean();
+
+        $this->assertSame('', $output);
+    }
+
+    /**
+     * @test 系统单被删除且有管理员删除状态推送日志（成功路径）
+     */
+    public function testHandleWhenOutboundDeletedWithAdminDeletePushLog(): void
+    {
+        $order = factory(OutboundOrder::class)->create();
+        $order->updated_at = now()->subSeconds(300);
+        $order->save();
+        $order->delete();
+        DB::table('outbound_orders')->where('id', $order->id)->update(['updated_at' => now()->subSeconds(300)]);
+
+        $sf = $this->makeSfOrder($order->id, [
+            'delete_reason' => null,
+            'updated_at'    => now()->subSeconds(300),
+        ]);
+
+        SfPushSuccessLog::create([
+            'user_id'         => 80000,
+            'sf_company_code' => 'ZMT',
+            'push_type'       => 'sf-customer-label-order-admin-delete-status',
+            'host'            => 'https://api.sf.com/cancel',
+            'origin_host'     => 'https://api.sf.com/cancel',
+            'append'          => [
+                'sf_customer_label_order_id' => $sf->id,
+            ],
+            'request'         => [],
+            'response'        => [],
+            'push_id'         => 'PID-' . $this->faker->uuid,
+        ]);
+
+        ob_start();
+        Artisan::call('sys:sf:check:custom-order-push-check');
+        $output = ob_get_clean();
+
+        $this->assertSame('', $output);
+    }
+
+    /**
      * @test 系统单已完成但缺少完成状态变更推送日志
      */
     public function testHandleWhenOutboundFinishedButNoFinishPushLog(): void

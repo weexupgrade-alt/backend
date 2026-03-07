@@ -18,7 +18,7 @@ class TimeClearLabelOss extends Command
 {
     protected $signature = 'manuals:clear:clear-label:time-clear-label-oss {--date=}';
 
-    protected $description = '每天早上8点自动清理3年前订单的label相关数据，如果date写入的有数据，则以这个数据为起点开始清理';
+    protected $description = '每天早上8点自动清理2年前订单的label相关数据，如果date写入的有数据，则以这个数据为起点开始清理';
 
     private $ossClient;
     private $ossBucket;
@@ -77,9 +77,9 @@ class TimeClearLabelOss extends Command
         $commandDate = $this->option('date');
         $date = $commandDate ?: $nowDate;
         // 使用 carbon 格式化下时间，日期减3年
-        $this->threeYearsAgeEndAt = Carbon::parse($date)->subYears(3)->format('Y-m-d') . ' 00:00:00';
-        // 使用 carbon 格式化下时间，日期减3年再减3天
-        $this->threeYearsAgeStartAt = Carbon::parse($date)->subYears(3)->subDays(3)->format('Y-m-d') . ' 00:00:00';
+        $this->threeYearsAgeEndAt = Carbon::parse($date)->subYears(2)->format('Y-m-d') . ' 00:00:00';
+        // 使用 carbon 格式化下时间，日期减2年再减2天
+        $this->threeYearsAgeStartAt = Carbon::parse($date)->subYears(2)->subDays(2)->format('Y-m-d') . ' 00:00:00';
 
         // 记录运行时间
         $startDay = date('Y-m-d H:i:s');

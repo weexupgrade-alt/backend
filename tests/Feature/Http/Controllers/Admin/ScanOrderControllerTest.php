@@ -212,14 +212,20 @@ class ScanOrderControllerTest extends FeatureTestCase
         $this->assertEquals("客户要求包材", $response->json()['message']);
 
         // 提交错误的包材类型
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'random']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'random',
+            'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+        ]);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(422);
         $this->assertStringContainsString("包材不匹配", $response->json()['message']);
 
         // 提交正确的包材类型
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(200);
@@ -239,7 +245,10 @@ class ScanOrderControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(200);
@@ -259,7 +268,10 @@ class ScanOrderControllerTest extends FeatureTestCase
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
         $data['material_id'] = $material->id;
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, $data);
         $response->assertStatus(200);
@@ -409,14 +421,20 @@ class ScanOrderControllerTest extends FeatureTestCase
         $response->assertStatus(422);
 
         // 客户要求包材，但是选择了错误的包材，422
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'random']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'random',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
         ]);
         $response->assertStatus(422);
 
         // 客户要求包材，选择了正确的包材，200
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'PAK_PAD_ABC',
+            'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+        ]);
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
             'actual_weight' => 100,
@@ -461,7 +479,11 @@ class ScanOrderControllerTest extends FeatureTestCase
         ]);
 
         // 客户要求包材，但选择的包材币种和仓库币种不匹配，422
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'PAK_PAD_ABC', 'currency' => 'CAD']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'PAK_PAD_ABC',
+            'currency' => 'CAD',
+            'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+        ]);
         $response = $this->adminSignIn()->json('PATCH', 'admin/scan-order/' . $order->id, [
             'material_id' => $material->id,
             'actual_weight' => 100,
@@ -1479,7 +1501,10 @@ class ScanOrderControllerTest extends FeatureTestCase
 
         $order->changeState(OutboundOrder::STATE_SORTED);
 
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
 
 
         // 没有提交尺寸重量，请求成功
@@ -1550,7 +1575,10 @@ class ScanOrderControllerTest extends FeatureTestCase
 
         $order->changeState(OutboundOrder::STATE_SORTED);
 
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'ABCD']); // 非box包材
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'ABCD',
+            'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,
+        ]); // 非box包材
 
         // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
         $order = $order->isSmallOrder() ?
@@ -1685,7 +1713,10 @@ class ScanOrderControllerTest extends FeatureTestCase
         ]);
 
         $order->changeState(OutboundOrder::STATE_SORTED);
-        $material = factory(PackingMaterial::class)->create(['barcode' => 'BOX_XS']);
+        $material = factory(PackingMaterial::class)->create([
+            'barcode' => 'BOX_XS',
+            'type' => OutboundOrder::PACKAGE_TYPE_BOX,
+        ]);
 
         // 这里要重置一下订单类型， 不然根据items 获取订单产品信息会报错
         $order = $order->isSmallOrder() ?

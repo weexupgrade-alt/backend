@@ -119,7 +119,7 @@ class ScanOutboundOrderService extends ServiceAbstract
                 $order->packing_charge = $material->charge;
                 $order->package_id = $material->id;
                 if ($order->isSingle()) {
-                    if (str_starts_with($material->barcode, 'BOX_')) {
+                    if ($material->type === OutboundOrder::PACKAGE_TYPE_BOX) { # 如果是 box，实际尺寸使用包材尺寸 ； 非 box 的包材，实际尺寸使用产品尺寸
                         $order->actual_height = $material->height;
                         $order->actual_width = $material->width;
                         $order->actual_length = $material->length;

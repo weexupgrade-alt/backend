@@ -67,7 +67,10 @@ class HybridPickingOrderJobsController extends Controller
                         HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL,
                         HybridPickingOrderJob::STATE_MANUAL_SORTED,
                         HybridPickingOrderJob::STATE_DESTROYED,
-                    ]);
+                    ])
+                    ->orderByRaw("state = ? DESC", [
+                        HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL
+                    ]);  // 让等待人工处理排在前面
                 })
                 ->orderByDesc('created_at'),
             $request,
