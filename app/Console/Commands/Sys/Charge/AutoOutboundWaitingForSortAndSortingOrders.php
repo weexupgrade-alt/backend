@@ -46,7 +46,6 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
         $file = $this->option('file');
         $verify = $this->option('verify') == 'true';
         $fileName = md5((string)$file) . '-' . "auto_outbound_order_on1.xlsx";
-        $this->infoAndLog($verify);
 
         if (!$file) {
             $this->error('请指定文件路径');
@@ -171,7 +170,7 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
                                 }
                             });
                         } catch (\Throwable $e) {
-                            $this->infoAndLog("订单：{$order->id} 处理失败，原因：{$e->getMessage()} {$e->getTraceAsString()}", 'error');
+                            $this->infoAndLog("订单：{$order->id} 处理失败，原因：{$e->getMessage()}", 'error');
                             $errCount++;
                         }
                     }
