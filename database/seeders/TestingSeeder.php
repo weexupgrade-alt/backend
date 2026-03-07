@@ -183,6 +183,62 @@ class TestingSeeder extends Seeder
         Artisan::call('one:release:shipping:init-shipping-remote-extra-table', [
             '--type' => 'create'
         ]);
+
+        // 6, 绑定仓库渠道
+        $channels = [
+            'DHL_EC_EXP_PLUS',
+            'DHL_EC_MAX',
+            'DHL_PACKET_INT_PKY',
+            'DHL_PARCEL_INT_DIRECT_PLT',
+            'DHL_PARCEL_INT_STANDARD_PLY',
+            'ZIPTO_EXP_PLUS_SP',
+            'ZIPTO_LTWT',
+            'ZIPTO_PS',
+            'ZIPTO_USPS',
+            'UPS_CAD_GRD',
+            'UNIUNI',
+            'UNIUNI_PLUS',
+            'FedEx_GRD',
+            'E-PAQ-SELECT',
+            'UPS_2_DAY_AIR',
+            'UPS_Mail_Innovations_Return',
+            'FedEx_GRD_LARGE',
+            'PAC_SS',
+            'ZIPTO_HD_LTL',
+            'DHL_EC_EXP',
+            'E-PAQ-PLUS',
+            'E-PAQ-STANDARD',
+            'USPS_FC_PACKAGE',
+            'USPS_PM',
+            'USPS_PM_FR_LB',
+            'ZIPTO_EXP_PLUS',
+            'POST_CAD',
+            'ZIPTO_EXP',
+            'UPS_GRD',
+            'truck',
+        ];
+        $warehouses = [1, 2];
+        $supportedTypes = json_encode([
+            'outbound_order',
+            'customer_label',
+            'bill_to_third',
+            'transfer',
+        ]);
+
+        foreach ($warehouses as $warehouseId) {
+            foreach ($channels as $channel) {
+                DB::table('warehouse_shipping_channels')->insertOrIgnore([
+                    'warehouse_id' => $warehouseId,
+                    'channel_key' => $channel,
+                    'status' => true,
+                    'is_support_outbound_create' => true,
+                    'is_support_return_create' => true,
+                    'supported_outbound_types' => $supportedTypes,
+                    'created_at' => Carbon::now(),
+                    'updated_at' => Carbon::now(),
+                ]);
+            }
+        }
     }
 }
 // @codingStandardsIgnoreEnd

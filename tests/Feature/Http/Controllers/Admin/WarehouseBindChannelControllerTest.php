@@ -51,7 +51,11 @@ class WarehouseBindChannelControllerTest extends FeatureTestCase
                 [
                     'key' => $channelKey,
                     'is_support_outbound_create' => false,
-                    'is_support_return_create' => true
+                    'is_support_return_create' => true,
+                    'supported_outbound_types' => [
+                        'customer_label',
+                        'bill_to_third',
+                    ]
                 ]
             ]
         ];

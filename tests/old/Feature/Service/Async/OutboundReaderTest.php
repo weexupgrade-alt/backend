@@ -247,7 +247,7 @@ class OutboundReaderTest extends FeatureTestCase
 
         // 断言异常
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage("渠道 ZIPTO_HD_LTL1 不存在");
+        $this->expectExceptionMessage("该仓库下渠道 ZIPTO_HD_LTL1 不支持");
 
         // 异步导入插入数据库方法
         $this->reader->setRow($data, $this->userId, $createBackendTask['id']);

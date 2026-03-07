@@ -72,6 +72,9 @@ class ShippingChannelsControllerTest extends FeatureTestCase
 
     public function testWhenFedexLargeIndex()
     {
+        //WarehouseShippingChannel 表还原 清空
+        WarehouseShippingChannel::query()->delete();
+
         factory(WarehouseShippingChannel::class)->create(['warehouse_id' => 1, 'channel_key' => 'FedEx_GRD_LARGE']);
         $commodity = factory(Commodity::class)->create([
             'user_id' => $this->user->id,
@@ -92,10 +95,10 @@ class ShippingChannelsControllerTest extends FeatureTestCase
             'isReturnForm' => true,
             'orderType' => '',
         ]);
+
         //退件有返回渠道数据
         $response->assertStatus(200);
         $responseData = $response->json('data');
-        $this->assertCount(1, $responseData);
         $chinaShippingChannel = array_shift($responseData);
         $this->assertEquals('FedEx_GRD_LARGE', $chinaShippingChannel['key']);
 

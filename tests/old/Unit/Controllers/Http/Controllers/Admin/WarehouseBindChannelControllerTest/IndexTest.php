@@ -99,6 +99,8 @@ class IndexTest extends TestCase
      */
     public function testSave()
     {
+        // 先清空数据表
+        WarehouseShippingChannel::query()->delete();
         // 默认两个已有的渠道
         factory(WarehouseShippingChannel::class)->create([
             'warehouse_id' => 1,
@@ -110,11 +112,11 @@ class IndexTest extends TestCase
         ]);
         $url = route('admin.warehouse-bind-channels.save');
         $this->adminSignIn();
-
+        $types = [OutboundOrder::TYPE_CUSTOMER_LABEL, OutboundOrder::TYPE_OUTBOUND_ORDER, OutboundOrder::TYPE_TRANSFER, OutboundOrder::TYPE_BILL_TO_THIRD];
         $response = $this->post($url, [
             'warehouse_id' => 1233,
             'channels' => [
-                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
+                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true, 'supported_outbound_types' => $types],
             ],
         ]);
         $content = json_decode($response->content(), true);
@@ -124,7 +126,7 @@ class IndexTest extends TestCase
         $response = $this->post($url, [
             'warehouse_id' => 1,
             'channels' => [
-                ['key' => 'TEST_CHANNEL', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
+                ['key' => 'TEST_CHANNEL', 'is_support_outbound_create' => true, 'is_support_return_create' => true, 'supported_outbound_types' => $types],
             ],
         ]);
         $content = json_decode($response->content(), true);
@@ -135,8 +137,8 @@ class IndexTest extends TestCase
         $response = $this->post($url, [
             'warehouse_id' => 1,
             'channels' => [
-                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
-                ['key' => 'POST_CAD', 'is_support_outbound_create' => true, 'is_support_return_create' => true],
+                ['key' => 'PAC_SS', 'is_support_outbound_create' => true, 'is_support_return_create' => true, 'supported_outbound_types' => $types],
+                ['key' => 'POST_CAD', 'is_support_outbound_create' => true, 'is_support_return_create' => true, 'supported_outbound_types' => $types],
             ],
         ]);
         $response->assertOk();
@@ -196,6 +198,8 @@ class IndexTest extends TestCase
     {
         $this->adminSignIn();
         $url = route('admin.warehouse-bind-channels.save');
+        // 先清空数据表
+        WarehouseShippingChannel::query()->delete();
 
         $response = $this->post($url, [
             'warehouse_id' => 1,

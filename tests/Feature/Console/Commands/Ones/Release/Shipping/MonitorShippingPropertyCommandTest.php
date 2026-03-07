@@ -8,6 +8,7 @@ use App\Models\ChannelsBlockArea;
 use App\Models\ChannelsPriceTable;
 use App\Models\ChannelsRemoteExtraTable;
 use App\Models\ChannelsZoneTable;
+use App\Models\WarehouseShippingChannel;
 use App\ShippingChannel;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -82,6 +83,9 @@ class MonitorShippingPropertyCommandTest extends FeatureTestCase
 
     public function testHandleWhenCheckZoneTableData()
     {
+        //WarehouseShippingChannel 表还原 清空
+        WarehouseShippingChannel::query()->delete();
+
         $shippingConfigs = ChannelsConfig::query()
             ->where('disabled', false)
             ->get();

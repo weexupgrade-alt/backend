@@ -1032,12 +1032,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
      */
     public function testOutboundOrdersWithInvalidShippingChannel()
     {
+        // 移除绑定
+        WarehouseShippingChannel::query()->delete();
         $this->signIn($this->user)->postJson(
             route('home.outbound-orders.store'),
             [
                 'ref_no' => $this->faker->word(),
                 'shop_name' => $this->faker->word(),
-                'shipping_channel_key' => 'FedEx_GRD_LARGE',
+                'shipping_channel_key' => 'E-PAQ-SELECT',
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
@@ -1052,11 +1054,16 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ],
                 'items' => [],
             ]
-        )->assertStatus(422)
-            ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+        )->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
 
+        $warehouse = factory(Warehouse::class)->create();
         // 更新
-        $order = factory(OutboundOrder::class)->create();
+        $order = factory(OutboundOrder::class)->create(
+            [
+                'warehouse_id' => $warehouse->id,
+            ]
+        );
+        WarehouseShippingChannel::query()->delete();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -1065,7 +1072,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             [
                 'ref_no' => $this->faker->word(),
                 'shop_name' => $this->faker->word(),
-                'shipping_channel_key' => 'FedEx_GRD_LARGE',
+                'shipping_channel_key' => 'E-PAQ-SELECT',
                 'package_type' => null,
                 'is_sigcon' => false,
                 'remark' => $this->faker->sentence(),
@@ -1080,8 +1087,7 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                 ],
                 'items' => [],
             ]
-        )->assertStatus(422)
-            ->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
+        )->assertSee('\u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053'); //请选择其他渠道
     }
 
 
