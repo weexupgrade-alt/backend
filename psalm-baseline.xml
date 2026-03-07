@@ -58,17 +58,29 @@
     </MissingDocblockType>
   </file>
   <file src="app/Console/Commands/Manuals/CommodityTransferCommand.php">
-    <InvalidArgument occurrences="1">
+    <InvalidArgument occurrences="4">
+      <code>$nextFromContainersKey</code>
+      <code>$nextFromContainersKey</code>
+      <code>$tmp</code>
       <code>$tmp</code>
     </InvalidArgument>
-    <InvalidOperand occurrences="1">
+    <InvalidOperand occurrences="2">
+      <code>$k</code>
       <code>$k</code>
     </InvalidOperand>
     <InvalidScalarArgument occurrences="1">
       <code>$rule</code>
     </InvalidScalarArgument>
-    <NoValue occurrences="2">
+    <NoValue occurrences="10">
+      <code>$container</code>
+      <code>$item</code>
+      <code>$item</code>
+      <code>$k</code>
+      <code>$k</code>
+      <code>$k</code>
+      <code>$k</code>
       <code>$toContainerItem</code>
+      <code>$toItem</code>
       <code>$toItem</code>
     </NoValue>
     <UndefinedMagicPropertyFetch occurrences="6">
@@ -1349,9 +1361,6 @@
     <UndefinedMethod occurrences="1">
       <code>[app('AliLog'), 'sendBatch']</code>
     </UndefinedMethod>
-    <UndefinedPropertyAssignment occurrences="1">
-      <code>$s-&gt;isConstructedAsSingleton</code>
-    </UndefinedPropertyAssignment>
   </file>
   <file src="app/Providers/KafkaServiceProvider.php">
     <UndefinedInterfaceMethod occurrences="1">
@@ -1439,6 +1448,11 @@
   <file src="app/Services/Business/AsyncTask/ExcelReader/Service/Host/FinancialTransaction/StatementRefundReader.php">
     <InvalidArgument occurrences="2">
       <code>collect($inboundOrderList)</code>
+      <code>collect($warehouseList)</code>
+    </InvalidArgument>
+  </file>
+  <file src="app/Services/Business/AsyncTask/ExcelReader/Service/SfExpress/Inbound/InboundOrderReader.php">
+    <InvalidArgument occurrences="1">
       <code>collect($warehouseList)</code>
     </InvalidArgument>
   </file>
@@ -1734,9 +1748,6 @@
     <RedundantCast occurrences="1">
       <code>(string)$errMsg</code>
     </RedundantCast>
-    <UndefinedPropertyFetch occurrences="1">
-      <code>$poolService-&gt;isConstructedAsSingleton</code>
-    </UndefinedPropertyFetch>
   </file>
   <file src="app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php">
     <UndefinedClass occurrences="1">

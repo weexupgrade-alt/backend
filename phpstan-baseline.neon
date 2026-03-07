@@ -1031,6 +1031,11 @@ parameters:
 			path: app/LockableOrder.php
 
 		-
+			message: "#^Access to an undefined property App\\\\Models\\\\HybridPickingOrderJobTask\\:\\:\\$commodity\\.$#"
+			count: 1
+			path: app/Models/HybridPickingOrderJobTask.php
+
+		-
 			message: "#^Access to an undefined property object\\:\\:\\$freeChargeUntil\\.$#"
 			count: 1
 			path: app/Models/TruckDeliveryOrder.php
@@ -1414,56 +1419,6 @@ parameters:
 			message: "#^Variable \\$r might not be defined\\.$#"
 			count: 1
 			path: app/Services/External/Sales/WalmartService.php
-
-		-
-			message: "#^Call to method addError\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
-
-		-
-			message: "#^Call to method getFileName\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
-
-		-
-			message: "#^Call to method getTokens\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
-
-		-
-			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\NoChineseHardcodingSniff\\:\\:process\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/NoChineseHardcodingSniff.php
-
-		-
-			message: "#^Call to method addError\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 2
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
-
-		-
-			message: "#^Call to method getDeclarationName\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
-
-		-
-			message: "#^Call to method getFilename\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
-
-		-
-			message: "#^Call to method getTokens\\(\\) on an unknown class PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
-
-		-
-			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\TestPathAndMethodMappingSniff\\:\\:checkTestMethods\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 2
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
-
-		-
-			message: "#^Parameter \\$phpcsFile of method App\\\\Services\\\\Global\\\\StaticAnalysis\\\\CodeSniffer\\\\Sniffs\\\\TestPathAndMethodMappingSniff\\:\\:process\\(\\) has invalid type PHP_CodeSniffer\\\\Files\\\\File\\.$#"
-			count: 1
-			path: app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/TestPathAndMethodMappingSniff.php
 
 		-
 			message: "#^Negated boolean expression is always true\\.$#"

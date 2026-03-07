@@ -85,7 +85,7 @@ jobs:
         run: |
           composer config --global --append audit.ignore PKSA-8qx3-n5y5-vvnd
           composer config --global audit.ignore
-          COMPOSER_NO_AUDIT=1 composer global require -W psalm/plugin-laravel:v2.8.0 --no-audit
+          COMPOSER_NO_AUDIT=1 composer global require -W psalm/plugin-laravel:v2.9.0 --no-audit
 
       - name: psalm plugin show
         run: |
