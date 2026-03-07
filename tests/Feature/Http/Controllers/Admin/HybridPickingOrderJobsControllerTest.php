@@ -1253,4 +1253,284 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         )->assertStatus(422)
         ->assertJsonFragment(['message' => '该分拣墙格子的订单尚未完成二次分拣']);
     }
+
+    /**
+     * 获取混合拣货作业状态统计 - 有数据成功
+     * @group HybridPicking
+     */
+    public function testStatusWhenHasData()
+    {
+        $warehouseId = 1;
+
+        // 创建单件拣货作业数据
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
+        ]);
+
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
+        ]);
+
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
+        ]);
+
+        // 创建标准拣货作业数据
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
+        ]);
+
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
+        ]);
+
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_RESORT,
+        ]);
+
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
+        ]);
+
+        factory(HybridPickingOrderJob::class, 2)->create([
+            'warehouse_id' => $warehouseId,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
+        ]);
+
+        // 创建分拣墙和料箱数据
+        $tote1 = factory(RobotTote::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+
+        $tote2 = factory(RobotTote::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+
+        $wall1 = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId,
+            'name' => 'W-001',
+            'current_tote_id' => $tote1->id,
+        ]);
+
+        $wall2 = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId,
+            'name' => 'W-002',
+            'current_tote_id' => $tote2->id,
+        ]);
+
+        $wall3 = factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId,
+            'name' => 'W-003',
+            'current_tote_id' => null,
+        ]);
+
+        $response = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.status", ['warehouse_id' => $warehouseId])
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('jobs', $data);
+        $this->assertArrayHasKey('walls', $data);
+
+        // 验证单件拣货作业统计
+        $singleJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE];
+        $this->assertEquals(1, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]);
+        $this->assertEquals(1, $singleJobs[HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(1, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND]);
+        $this->assertEquals(0, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL]);
+
+        // 验证标准拣货作业统计
+        $standardJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD];
+        $this->assertEquals(1, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]);
+        $this->assertEquals(1, $standardJobs[HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(1, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_RESORT]);
+        $this->assertEquals(1, $standardJobs[HybridPickingOrderJob::STATE_RESORTING]);
+        $this->assertEquals(2, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL]);
+
+        // 验证分拣墙数据
+        $this->assertCount(3, $data['walls']);
+        $this->assertEquals('W-001', $data['walls'][0]['name']);
+        $this->assertEquals($tote1->tote_sn, $data['walls'][0]['tote_name']);
+        $this->assertEquals('W-002', $data['walls'][1]['name']);
+        $this->assertEquals($tote2->tote_sn, $data['walls'][1]['tote_name']);
+        $this->assertEquals('W-003', $data['walls'][2]['name']);
+        $this->assertNull($data['walls'][2]['tote_name']);
+    }
+
+    /**
+     * 获取混合拣货作业状态统计 - 无数据成功
+     * @group HybridPicking
+     */
+    public function testStatusWhenNoData()
+    {
+        $warehouseId = 1;
+
+        $response = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.status", ['warehouse_id' => $warehouseId])
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证返回的数据结构
+        $this->assertArrayHasKey('jobs', $data);
+        $this->assertArrayHasKey('walls', $data);
+
+        // 验证单件拣货作业统计 - 所有状态都应该为 0
+        $singleJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE];
+        $this->assertEquals(0, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]);
+        $this->assertEquals(0, $singleJobs[HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(0, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND]);
+        $this->assertEquals(0, $singleJobs[HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL]);
+
+        // 验证标准拣货作业统计 - 所有状态都应该为 0
+        $standardJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD];
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_PICKING]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_RESORT]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_RESORTING]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND]);
+        $this->assertEquals(0, $standardJobs[HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL]);
+
+        // 验证分拣墙数据 - 应该为空数组
+        $this->assertIsArray($data['walls']);
+        $this->assertEmpty($data['walls']);
+    }
+
+    /**
+     * 获取混合拣货作业状态统计 - 仅有分拣墙数据
+     * @group HybridPicking
+     */
+    public function testStatusWhenOnlyWallsData()
+    {
+        $warehouseId = 1;
+
+        // 只创建分拣墙数据，不创建作业数据
+        $tote = factory(RobotTote::class)->create([
+            'warehouse_id' => $warehouseId,
+        ]);
+
+        factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId,
+            'name' => 'W-100',
+            'current_tote_id' => $tote->id,
+        ]);
+
+        factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId,
+            'name' => 'W-200',
+            'current_tote_id' => null,
+        ]);
+
+        $response = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.status", ['warehouse_id' => $warehouseId])
+        );
+
+        $response->assertStatus(200);
+        $data = $response->json('data');
+
+        // 验证作业统计都为 0
+        $singleJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE];
+        $standardJobs = $data['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD];
+        $this->assertEquals(0, array_sum($singleJobs));
+        $this->assertEquals(0, array_sum($standardJobs));
+
+        // 验证分拣墙数据正确
+        $this->assertCount(2, $data['walls']);
+        $this->assertEquals('W-100', $data['walls'][0]['name']);
+        $this->assertEquals($tote->tote_sn, $data['walls'][0]['tote_name']);
+        $this->assertEquals('W-200', $data['walls'][1]['name']);
+        $this->assertNull($data['walls'][1]['tote_name']);
+    }
+
+    /**
+     * 获取混合拣货作业状态统计 - 不同仓库的数据隔离
+     * @group HybridPicking
+     */
+    public function testStatusWhenDifferentWarehouse()
+    {
+        $warehouseId1 = 1;
+        $warehouseId2 = 2;
+
+        // 为仓库1创建数据
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId1,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_SINGLE,
+            'state' => HybridPickingOrderJob::STATE_PICKING,
+        ]);
+
+        $tote1 = factory(RobotTote::class)->create([
+            'warehouse_id' => $warehouseId1,
+        ]);
+
+        factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId1,
+            'name' => 'W1-001',
+            'current_tote_id' => $tote1->id,
+        ]);
+
+        // 为仓库2创建数据
+        factory(HybridPickingOrderJob::class)->create([
+            'warehouse_id' => $warehouseId2,
+            'job_method' => HybridPickingOrderJob::JOB_METHOD_STANDARD,
+            'state' => HybridPickingOrderJob::STATE_RESORTING,
+        ]);
+
+        $tote2 = factory(RobotTote::class)->create([
+            'warehouse_id' => $warehouseId2,
+        ]);
+
+        factory(HybridPickingWall::class)->create([
+            'warehouse_id' => $warehouseId2,
+            'name' => 'W2-001',
+            'current_tote_id' => $tote2->id,
+        ]);
+
+        // 查询仓库1的数据
+        $response1 = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.status", ['warehouse_id' => $warehouseId1])
+        );
+
+        $response1->assertStatus(200);
+        $data1 = $response1->json('data');
+
+        // 验证仓库1只有自己的数据
+        $this->assertEquals(1, $data1['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE][HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(0, $data1['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD][HybridPickingOrderJob::STATE_RESORTING]);
+        $this->assertCount(1, $data1['walls']);
+        $this->assertEquals('W1-001', $data1['walls'][0]['name']);
+
+        // 查询仓库2的数据
+        $response2 = $this->adminSignIn()->get(
+            route("admin.hybrid-picking.status", ['warehouse_id' => $warehouseId2])
+        );
+
+        $response2->assertStatus(200);
+        $data2 = $response2->json('data');
+
+        // 验证仓库2只有自己的数据
+        $this->assertEquals(0, $data2['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE][HybridPickingOrderJob::STATE_PICKING]);
+        $this->assertEquals(1, $data2['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD][HybridPickingOrderJob::STATE_RESORTING]);
+        $this->assertCount(1, $data2['walls']);
+        $this->assertEquals('W2-001', $data2['walls'][0]['name']);
+    }
 }

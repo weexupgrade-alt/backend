@@ -744,4 +744,76 @@ class HybridPickingOrderJobsController extends Controller
         return $this->response($data);
         // 输入二次分拣批次编号，查询分拣任务
     }
+
+
+    public function status(Request $request)
+    {
+        $warehouseId = $request->inputValueEmptyDefault('warehouse_id', Commodity::currentWarehouse());
+        $warehouse = Warehouse::find($warehouseId) ?? throw new LogicException(Helper::trans('hybrid-picking-job.warehouse-not-found'));
+
+        $singleStates = [
+            HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
+            HybridPickingOrderJob::STATE_PICKING,
+            HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
+            HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL
+        ];
+
+        // 按照作业类型统计不同状态的混合拣货作业数量
+        $singleStatus = HybridPickingOrderJob::query()
+            ->selectRaw('state, COUNT(*) as count')
+            ->where('warehouse_id', $warehouseId)
+            ->where('job_method', HybridPickingOrderJob::JOB_METHOD_SINGLE)
+            ->groupBy('state')
+            ->get()
+            ->pluck('count', 'state')
+            ->toArray();
+        $singleStatus = collect($singleStates)->mapWithKeys(function ($state) use ($singleStatus) {
+            return [$state => $singleStatus[$state] ?? 0];
+        });
+        $standardStates = [
+            HybridPickingOrderJob::STATE_WAITING_FOR_PICKING,
+            HybridPickingOrderJob::STATE_PICKING,
+            HybridPickingOrderJob::STATE_WAITING_FOR_RESORT,
+            HybridPickingOrderJob::STATE_RESORTING,
+            HybridPickingOrderJob::STATE_WAITING_FOR_OUTBOUND,
+            HybridPickingOrderJob::STATE_WAITING_FOR_MANUAL
+        ];
+        // 按照作业类型统计不同状态的混合拣货作业数量
+        $standardStatus = HybridPickingOrderJob::query()
+            ->selectRaw('state, COUNT(*) as count')
+            ->where('warehouse_id', $warehouseId)
+            ->where('job_method', HybridPickingOrderJob::JOB_METHOD_STANDARD)
+            ->groupBy('state')
+            ->get()
+            ->pluck('count', 'state')
+            ->toArray();
+        $standardStatus = collect($standardStates)->mapWithKeys(function ($state) use ($standardStatus) {
+            return [$state => $standardStatus[$state] ?? 0];
+        });
+
+        // 返回分拣墙和对应的料箱
+        $walls = HybridPickingWall::query()
+            ->select(['name', 'current_tote_id'])
+            ->where('warehouse_id', $warehouseId)
+            ->with('tote')
+            ->orderBy('name')
+            ->get()
+            ->map(function ($wall) {
+                return [
+                    'name' => $wall->name,
+                    'tote_name' =>  $wall->tote?->tote_sn ?? null
+                ];
+            });
+
+        return $this->response(
+            [
+                'jobs' =>
+                [
+                    HybridPickingOrderJob::JOB_METHOD_SINGLE => $singleStatus,
+                    HybridPickingOrderJob::JOB_METHOD_STANDARD => $standardStatus
+                ],
+                'walls' => $walls
+            ]
+        );
+    }
 }
