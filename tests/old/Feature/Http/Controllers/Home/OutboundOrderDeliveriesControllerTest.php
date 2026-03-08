@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Home;
 
 use App\OutboundOrder;
+use App\Warehouse;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\old\FeatureTestCase;
 
@@ -108,10 +109,12 @@ class OutboundOrderDeliveriesControllerTest extends FeatureTestCase
                     'custom_channel' => 1,
                 ),
         );
+        $warehouse = factory(Warehouse::class)->create();
         foreach ($bodyList as $body) {
             $bulkOutboundOrder = factory(OutboundOrder::class)->create([
                 'user_id' => 80000,
-                'order_type' => OutboundOrder::TYPE_TRANSFER
+                'order_type' => OutboundOrder::TYPE_TRANSFER,
+                'warehouse_id' => $warehouse->id,
             ]);
             /**
              * url = /home/outbound-order-deliveries/483469411232124928/updateSlip

@@ -10,6 +10,7 @@ use App\Models\LabelChangeLog;
 use App\Observers\UserDisableObserver;
 use App\Observers\ValidationTrackingObserver;
 use App\Services\Business\Charge\Manager\ReturnOrderManager;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Internal\Label\LabelService;
 use App\Services\Internal\Notify\Feishu;
@@ -496,7 +497,17 @@ class ReturnOrder extends ShippingOrder implements Auditable
         self::observe(ValidationTrackingObserver::class);
 
         self::observe(UserDisableObserver::class);
-
+        self::creating(
+            function ($model) {
+                $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+                // 检查仓库是否支持创建退件单
+                FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_RETURN_CREATE);
+                if (isset($model->shipping_channel_key)) {
+                    // 检查渠道是否支持创建退件单
+                    FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_RETURN_CREATE, $warehouseId);
+                }
+            }
+        );
         self::updating(
             function ($model) {
                 /** @var ReturnOrder $model */
@@ -504,6 +515,17 @@ class ReturnOrder extends ShippingOrder implements Auditable
                 // label_image_url 有值，label_md5 有值，label_image_url 有变动
                 if ($model->isDirty('label_image_url') && $model->label_md5 && $model->label_image_url) {
                     $model->validateLabelConsistency($model->label_image_url);
+                }
+
+                // 如果 渠道 或者 仓库发生改变 则需要重新检查是否仓库或者渠道支持
+                if ($model->isDirty('shipping_channel_key') || $model->isDirty('warehouse_id')) {
+                    $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+                    // 检查仓库是否支持创建退件单
+                    FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_RETURN_CREATE);
+                    if (isset($model->shipping_channel_key)) {
+                        // 检查渠道是否支持创建退件单
+                        FeatureControlService::checkChannelFeature($model->shipping_channel_key, FeatureControlService::FEATURE_RETURN_CREATE, $warehouseId);
+                    }
                 }
             }
         );

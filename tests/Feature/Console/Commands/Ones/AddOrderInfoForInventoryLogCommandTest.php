@@ -25,7 +25,6 @@ class AddOrderInfoForInventoryLogCommandTest extends FeatureTestCase
     {
         // 1. 创建订单
         $order = factory(OutboundOrder::class)->create([
-            'order_type' => 'normal',
             'user_id' => $this->user->id,
         ]);
 

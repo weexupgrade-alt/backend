@@ -990,8 +990,6 @@ class OutboundOrdersController extends BaseController
                 $userId = \auth()->id();
                 $warehouseId = Auth::user()->default_warehouse;
                 $shippingChannel = null;
-
-                $shippingChannel = null;
                 if (!empty($shippingChannelKey)) {
                     $shippingChannel = ShippingChannel::get(
                         $shippingChannelKey,

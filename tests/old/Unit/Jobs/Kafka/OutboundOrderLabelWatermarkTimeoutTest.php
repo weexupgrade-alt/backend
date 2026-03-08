@@ -58,15 +58,13 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
                 ]
             ]);
         });
+        $warehouse = factory(Warehouse::class)->create();
 
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
+            'warehouse_id' => $warehouse->id,
         ]);
-        $warehouse = Warehouse::find($order->warehouse_id);
-        $warehouse->id = 1;
-        $warehouse->save();
-        $order->warehouse_id = $warehouse->id;
-        $order->save();
+
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -128,14 +126,12 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             ]);
         });
 
+        $warehouse = factory(Warehouse::class)->create();
+
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
+            'warehouse_id' => $warehouse->id,
         ]);
-        $warehouse = Warehouse::find($order->warehouse_id);
-        $warehouse->id = 1;
-        $warehouse->save();
-        $order->warehouse_id = $warehouse->id;
-        $order->save();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
@@ -204,14 +200,12 @@ class OutboundOrderLabelWatermarkTimeoutTest extends TestCase
             ]);
         });
 
+        $warehouse = factory(Warehouse::class)->create();
+
         $order = factory(OutboundOrder::class)->create([
             'shipping_channel_key' => 'FedEx_GRD_LARGE',
+            'warehouse_id' => $warehouse->id,
         ]);
-        $warehouse = Warehouse::find($order->warehouse_id);
-        $warehouse->id = 1;
-        $warehouse->save();
-        $order->warehouse_id = $warehouse->id;
-        $order->save();
         factory(OrderAddress::class)->create([
             'orderable_id' => $order->id
         ]);
