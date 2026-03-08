@@ -64,6 +64,7 @@ class ReceivedBoxesServiceTest extends UnitTestCase
         ]);
 
         $result = $service->handle();
+        $result = $result->paginate(request('perPage', 20));
 
         // 断言
         $this->assertNotEmpty($result->items());
@@ -124,6 +125,7 @@ class ReceivedBoxesServiceTest extends UnitTestCase
         ]);
 
         $result = $service->handle();
+        $result = $result->paginate(request('perPage', 20));
         $resultItems = collect($result->items());
 
         // 断言

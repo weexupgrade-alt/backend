@@ -51,7 +51,6 @@ class ReceivedBoxesService extends ServiceAbstract
         if ($shouldApply && $indexFrom && $indexTo) {
             $query->whereBetween('tracking_at', [$indexFrom, $indexTo]);
         }
-        /** @psalm-suppress InvalidArgument */
-        return $query->paginate(request('perPage', 20));
+        return $query;
     }
 }

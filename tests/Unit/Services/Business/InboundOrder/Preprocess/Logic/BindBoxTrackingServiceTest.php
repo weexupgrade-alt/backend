@@ -46,9 +46,6 @@ class BindBoxTrackingServiceTest extends UnitTestCase
         ]);
         $result = $service->handle();
 
-        // 断言
-        $this->assertTrue($result);
-
         // 重新从数据库获取
         $box->refresh();
         $this->assertEquals($trackingNo, $box->tracking_no);

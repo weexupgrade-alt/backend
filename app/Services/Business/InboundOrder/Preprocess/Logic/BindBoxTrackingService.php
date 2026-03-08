@@ -55,6 +55,6 @@ class BindBoxTrackingService extends ServiceAbstract
             $inbound->warehouse_id
         );
 
-        return true;
+        return $box;
     }
 }

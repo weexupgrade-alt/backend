@@ -116,7 +116,7 @@ class WarehouseEntriesController extends BaseController
         $service = PreprocessService::getService('received_boxes', $requestData);
         $data = $service->handle();
 
-
-        return $this->response($data);
+        /** @psalm-suppress InvalidArgument */
+        return $this->response($data->paginate(request('perPage', 20)));
     }
 }
