@@ -77,7 +77,13 @@ class BTaskOutboundOrdersConfirm extends BackendTaskService
             if ($order->isPlatformOrder()) {
                 throw new LogicException(Helper::trans('outbound-orders.change-state.order-sent-to-platform'));
             }
-            $order->runEvent('confirming');
+            // 临时设置当前后台任务ID，以便在触发事件时传递给 Kafka 消息
+            OutboundOrder::$currentBackendTaskId = $this->model->id;
+            try {
+                $order->runEvent('confirming');
+            } finally {
+                OutboundOrder::$currentBackendTaskId = null;
+            }
         }
 
         return 1;
