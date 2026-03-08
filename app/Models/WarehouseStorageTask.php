@@ -674,7 +674,9 @@ class WarehouseStorageTask extends Model implements Auditable
                             }
                         }
                     }
-                    if (!is_null($fromContainer->commodity_id)) {
+                    if (is_null($fromContainer->commodity_id)) {
+                        //刷新数据
+                        $fromContainer->refresh();
                         //释放原储位，再次清空最老批次字段
                         $fromContainer->take_batch_time = null;
                         $fromContainer->take_batch_id = null;
