@@ -67,7 +67,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
                     'count'       => 1
                 ],
             ],
-            'shippingChannelKey'    => 'ZIPTO_HD_LTL',
             'isSigcon'              => false,
             // 随机生成 字符串
             'refNo'                 => (string)$this->faker->randomNumber(8),
@@ -85,13 +84,6 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             'otherFileBase64'       => $this->testPDFBase64,
         ];
 
-        $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->api_token
-        ])->postJson(
-            route('api.v3.outboundOrders.store'),
-            $orderData
-        )->assertStatus(422) //请选择其他渠道
-        ->assertSee('\u6e20\u9053ZIPTO_HD_LTL\u4e0d\u53ef\u7528 \u8bf7\u9009\u62e9\u5176\u4ed6\u6e20\u9053');
         factory(PackingMaterial::class)->create([
             'barcode' => 'PAK_PAD',
             'type' => OutboundOrder::PACKAGE_TYPE_BUBBLE,

@@ -106,6 +106,15 @@ class LocalSeeder extends Seeder
             WarehouseShippingChannel::create([
                 'channel_key' => $channelKey,
                 'warehouse_id' => 1,
+                'status' => WarehouseShippingChannel::STATUS_ACTIVE,
+                'is_support_outbound_create' => true,
+                'is_support_return_create' => true,
+                'supported_outbound_types' => [
+                    'outbound_order',
+                    'customer_label',
+                    'bill_to_third',
+                    'transfer',
+                ],
             ]);
         }
 
