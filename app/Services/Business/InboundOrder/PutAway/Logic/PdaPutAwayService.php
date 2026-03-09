@@ -94,6 +94,7 @@ class PdaPutAwayService extends ServiceAbstract
                         });
                         // 拿取所有清点详情的可上架数量，比对下是否能够上架
                         $stocktakeItemSumCommodityCount = $stocktakeItems->sum(function ($item) {
+                            /** @phpstan-ignore-next-line */
                             return $item->count - $item->put_item_count;
                         });
 

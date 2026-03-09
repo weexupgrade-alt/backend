@@ -506,16 +506,6 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
 
 		-
-			message: "#^Cannot access property \\$count on TKey of \\(int\\|string\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
-			message: "#^Cannot access property \\$put_item_count on TKey of \\(int\\|string\\)\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Variable \\$newSourceType in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
