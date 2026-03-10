@@ -5,10 +5,10 @@ namespace App\Http\Requests\Home\WarehouseEntriesController;
 use App\Helper;
 use App\InboundOrder;
 use App\Warehouse;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     public function rules(): array
     {

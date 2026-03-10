@@ -4,10 +4,10 @@ namespace App\Http\Requests\ReturnPlan\ReturnPlanEntriesController;
 
 use App\Rules\SnowflakeId;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class UpdateRequest extends FormRequest
+class UpdateRequest extends Request
 {
     public function rules(): array
     {

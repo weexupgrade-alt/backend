@@ -6,9 +6,9 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Rules\SnowflakeId;
 use App\Warehouse;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class SetDefaultAddressRequest extends FormRequest
+class SetDefaultAddressRequest extends Request
 {
     public function rules()
     {

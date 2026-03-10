@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Traits\BackendTaskController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class DetailsRequest extends FormRequest
+class DetailsRequest extends Request
 {
     public function rules(): array
     {

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\OutboundOrderFeeController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class GetOutboundOrderFeeRequest extends FormRequest
+class GetOutboundOrderFeeRequest extends Request
 {
     use CommonRequest;
 

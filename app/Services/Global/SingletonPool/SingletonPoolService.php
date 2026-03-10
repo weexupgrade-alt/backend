@@ -8,6 +8,8 @@ final class SingletonPoolService
 
     protected $poolInstance = [];
 
+    public $isConstructedAsSingleton = false;
+
     public function __construct()
     {
         $this->sid = uniqid("", true);

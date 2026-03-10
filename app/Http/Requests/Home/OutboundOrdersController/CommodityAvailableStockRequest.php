@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Home\OutboundOrdersController;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CommodityAvailableStockRequest extends FormRequest
+class CommodityAvailableStockRequest extends Request
 {
     public function rules(): array
     {

@@ -3,10 +3,10 @@
 namespace App\Http\Requests\ReturnPlan\ReturnPlanEntriesController;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     public function rules(): array
     {

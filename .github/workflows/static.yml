@@ -12,7 +12,7 @@ on:
       - "master**" # 匹配 master 开头的分支
 
 env:
-  php-version: '8.0'
+  php-version: '8.2'
 
 concurrency:
   group: Static analysis ${{ github.ref }}
@@ -56,9 +56,9 @@ jobs:
       - name: Setup PHP ${{ env.php-version }}
         uses: shivammathur/setup-php@v2
         with:
-          php-version: 8.1
+          php-version: 8.2
           ini-values: memory_limit=-1,zend.assertions=1,opcache.enable_cli=true,opcache.jit_buffer_size=512M,opcache.jit=1205
-          extensions: redis,gd,pcntl,opcache,rdkafka,curl,json
+          extensions: redis,gd,pcntl,opcache,rdkafka,curl,json,opentelemetry,protobuf,grpc
           tools: vimeo/psalm:5.2.0
           coverage: none
 
@@ -67,11 +67,25 @@ jobs:
           composer install --no-progress --no-interaction --prefer-dist --optimize-autoloader
           composer remove graham-campbell/markdown
 
+      # 新增步骤：在依赖安装后、运行 Psalm 前执行替换，临时解决方案，等 aliyun-log-php-sdk 扩展包合并以后，再删除这一步
+      - name: Rename Log class in aliyun-log-php-sdk to avoid conflict
+        run: |
+          FILE="vendor/alibabacloud/aliyun-log-php-sdk/Aliyun/Log/sls.proto.php"
+          if [ -f "$FILE" ] && ! grep -q "class ZiptoLog" "$FILE"; then
+            sed -i 's/class Log {/class ZiptoLog {/g' "$FILE"
+            echo "Replaced class Log with ZiptoLog in $FILE"
+          else
+            echo "File $FILE not found or already replaced, skipping"
+          fi
+
+          # 必须重建 autoload 映射，让新类名生效
+          composer dump-autoload -o --classmap-authoritative
+
       - name: Install psalm plugin-laravel
         run: |
           composer config --global --append audit.ignore PKSA-8qx3-n5y5-vvnd
           composer config --global audit.ignore
-          COMPOSER_NO_AUDIT=1 composer global require -W psalm/plugin-laravel:v2.8.0 --no-audit
+          COMPOSER_NO_AUDIT=1 composer global require -W psalm/plugin-laravel:v2.9.0 --no-audit
 
       - name: psalm plugin show
         run: |
@@ -95,7 +109,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.php-version }}
-          extensions: redis
+          extensions: redis,opentelemetry,protobuf,grpc
           tools: phpstan:1.8.11
           coverage: none
 
@@ -122,4 +136,3 @@ jobs:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run:  |
           phpstan analyse --error-format=github --no-progress  --memory-limit=2G --debug
-

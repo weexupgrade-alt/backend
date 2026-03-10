@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\ShippingChannelsController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class WarehouseShippingChannelListRequest extends FormRequest
+class WarehouseShippingChannelListRequest extends Request
 {
     use CommonRequest;
 

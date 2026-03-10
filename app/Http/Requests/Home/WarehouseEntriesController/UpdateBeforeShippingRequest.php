@@ -5,9 +5,9 @@ namespace App\Http\Requests\Home\WarehouseEntriesController;
 use App\Helper;
 use App\InboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UpdateBeforeShippingRequest extends FormRequest
+class UpdateBeforeShippingRequest extends Request
 {
     public function rules(): array
     {

@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\Robot;
 use App\Models\RobotEventLog;
 use App\Models\RobotOrderJob;
 use App\Models\RobotPutawayJob;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class RobotEventLogsRequest extends FormRequest
+class RobotEventLogsRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

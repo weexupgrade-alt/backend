@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\WarehouseBindChannel;
 
 use App\OutboundOrder;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class SaveRequest extends FormRequest
+class SaveRequest extends Request
 {
     public function rules()
     {

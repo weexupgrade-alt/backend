@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Home\OutboundOrderDeliveryBoxesController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BatchLabelsRequest extends FormRequest
+class BatchLabelsRequest extends Request
 {
     public function rules(): array
     {

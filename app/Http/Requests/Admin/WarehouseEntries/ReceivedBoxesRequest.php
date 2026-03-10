@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ReceivedBoxesRequest extends FormRequest
+class ReceivedBoxesRequest extends Request
 {
     public function rules()
     {

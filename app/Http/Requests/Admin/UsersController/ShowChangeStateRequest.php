@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\UsersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ShowChangeStateRequest extends FormRequest
+class ShowChangeStateRequest extends Request
 {
     public function rules(): array
     {

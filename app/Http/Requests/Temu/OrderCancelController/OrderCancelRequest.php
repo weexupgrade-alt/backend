@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\OrderCancelController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OrderCancelRequest extends FormRequest
+class OrderCancelRequest extends Request
 {
     use CommonRequest;
 

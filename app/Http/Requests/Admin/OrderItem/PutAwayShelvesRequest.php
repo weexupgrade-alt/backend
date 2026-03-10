@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\OrderItem;
 
 use App\Services\Business\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PutAwayShelvesRequest extends FormRequest
+class PutAwayShelvesRequest extends Request
 {
     public function rules(): array
     {

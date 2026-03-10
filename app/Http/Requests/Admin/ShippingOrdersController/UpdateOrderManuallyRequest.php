@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ShippingOrdersController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UpdateOrderManuallyRequest extends FormRequest
+class UpdateOrderManuallyRequest extends Request
 {
     public function rules(): array
     {

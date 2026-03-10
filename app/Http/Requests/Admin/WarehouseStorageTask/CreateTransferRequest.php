@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CreateTransferRequest extends FormRequest
+class CreateTransferRequest extends Request
 {
     public function rules()
     {

@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Traits\ImportTasksController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     public function rules(): array
     {

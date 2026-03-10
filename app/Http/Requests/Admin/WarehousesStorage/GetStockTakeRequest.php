@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
 use App\InboundOrderStocktake;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class GetStockTakeRequest extends FormRequest
+class GetStockTakeRequest extends Request
 {
     public function rules(): array
     {

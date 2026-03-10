@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Traits\PrintAction;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class PrintRequest extends FormRequest
+class PrintRequest extends Request
 {
     public function rules(): array
     {

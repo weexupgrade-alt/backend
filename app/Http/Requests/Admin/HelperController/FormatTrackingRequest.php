@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\HelperController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FormatTrackingRequest extends FormRequest
+class FormatTrackingRequest extends Request
 {
     public function rules(): array
     {

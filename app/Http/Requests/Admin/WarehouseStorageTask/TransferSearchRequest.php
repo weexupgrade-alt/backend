@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class TransferSearchRequest extends FormRequest
+class TransferSearchRequest extends Request
 {
     public function rules(): array
     {

@@ -24,6 +24,7 @@ class InitWarehouse extends Command
      *
      * @var string
      */
+    // @codingStandardsIgnoreLine
     protected $description = '对指定仓库进行数据初始化（小包库存、小包储位、大宗库存、大宗储位）';
 
     /**
@@ -291,7 +292,7 @@ class InitWarehouse extends Command
     {
         // 查询大宗最大储位编号
         $lastBulkContainer = WarehouseStorage::query()
-            ->orderByDesc(DB::raw('container_id::integer'))
+            ->orderByRaw('container_id::integer DESC')
             ->first();
         $lastBulkContainerId = isset($lastBulkContainer->container_id) ? (int)$lastBulkContainer->container_id + 1 : 100000;
         $lastBulkContainerId = explode('(', (string)$lastBulkContainerId)['0'];

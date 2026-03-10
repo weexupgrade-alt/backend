@@ -2,13 +2,13 @@
 
 namespace App\Http\Requests\Admin\FinancialTransactionsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 use App\Warehouse;
 use App\User;
 use App\Helper;
 
-class StoreVirtualRechargeRequest extends FormRequest
+class StoreVirtualRechargeRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

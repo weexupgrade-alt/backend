@@ -11,6 +11,7 @@ return [
     | any other location as required by the application or its packages.
     */
 
+    // @codingStandardsIgnoreLine
     'name' => '至美通',
 
     /*
@@ -169,7 +170,7 @@ return [
         Maatwebsite\Excel\ExcelServiceProvider::class,
         Milon\Barcode\BarcodeServiceProvider::class,
 //        MartinLindhe\VueInternationalizationGenerator\GeneratorProvider::class,
-        Felixkiss\UniqueWithValidator\ServiceProvider::class,
+        // Felixkiss\UniqueWithValidator\ServiceProvider::class,
         Barryvdh\LaravelIdeHelper\IdeHelperServiceProvider::class,
 
         /*

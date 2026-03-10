@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Home\UserEmployeesController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class IndexRequest extends FormRequest
+class IndexRequest extends Request
 {
     public function rules(): array
     {

@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\UserPanel\ShippingChannelsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class QueryRequest extends FormRequest
+class QueryRequest extends Request
 {
     public function rules(): array
     {
