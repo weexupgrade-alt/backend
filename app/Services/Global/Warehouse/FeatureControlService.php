@@ -104,7 +104,7 @@ class FeatureControlService
      */
     public static function checkChannelFeature(string $channelKey, string $feature, int $warehouseId = null, string $subType = null)
     {
-        if (empty($channelKey)) {
+        if (empty($channelKey) || $channelKey === 'truck') {//放行特殊渠道truck限制
             return;
         }
 
