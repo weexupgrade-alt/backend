@@ -29,7 +29,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use App\Services\Global\SnowflakeService;
 use Milon\Barcode\Facades\DNS1DFacade;
-use PDO;
 
 class HybridPickingOrderJobsController extends Controller
 {
@@ -796,7 +795,7 @@ class HybridPickingOrderJobsController extends Controller
             ->select(['name', 'current_tote_id'])
             ->where('warehouse_id', $warehouseId)
             ->with('tote')
-            ->orderBy('name')
+            ->orderByRaw("substring(name from 2)::int")
             ->get()
             ->map(function ($wall) {
                 return [
