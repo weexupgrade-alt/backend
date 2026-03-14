@@ -3262,8 +3262,16 @@
   "return_plan.query_stock_take.validation.source_id-numeric": "Source ID must be numeric",
   "return_plan.query_stock_take.validation.tracking-required": "Tracking number is required",
   "return_plan.query_stock_take.validation.tracking-string": "Tracking number must be a string",
+  "warehouse-not-support-sub-feature": "Warehouse :code does not support creating :feature of type :subType",
+  "warehouse-not-support-feature": "Warehouse :code does not support :feature",
+  "warehouse-channel-not-support-outbound": "Channel :channel under this warehouse does not support Outbound Order creation",
+  "warehouse-channel-not-support-outbound-subtype": "Channel :channel under this warehouse does not support :subType Outbound Order creation",
+  "warehouse-channel-not-support-return": "Channel :channel under this warehouse does not support Return Order creation",
+  "channel-not-support-outbound": "Channel :channel does not support Outbound Order creation",
+  "channel-not-support-return": "Channel :channel does not support Return Order creation",
   "return_plan.query_stock_take.validation.order_id-string": "Order ID must be a string",
   "sf.async-create-inbound-order-failed": "SF Express inbound order asynchronous creation failed, inbound order number: :trackingNumber, please investigate and resolve as soon as possible",
   "backend-task.sf-express-inbound-order-excel-reader.name": "SF Express - Batch Import Inbound Orders",
-  "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
+  "warehouse-channel-not-bind": "Channel :channel is not supported under this warehouse",
+    "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

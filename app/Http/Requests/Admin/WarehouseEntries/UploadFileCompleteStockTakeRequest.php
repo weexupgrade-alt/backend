@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UploadFileCompleteStockTakeRequest extends FormRequest
+class UploadFileCompleteStockTakeRequest extends Request
 {
     public function rules(): array
     {

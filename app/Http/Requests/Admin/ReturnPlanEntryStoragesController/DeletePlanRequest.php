@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryStoragesController;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class DeletePlanRequest extends FormRequest
+class DeletePlanRequest extends Request
 {
     public function rules(): array
     {

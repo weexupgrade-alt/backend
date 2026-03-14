@@ -4,9 +4,9 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 
 use App\Helper;
 use App\OutboundOrderPickingBatch;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PrintLabelsRequest extends FormRequest
+class PrintLabelsRequest extends Request
 {
     public function rules(): array
     {

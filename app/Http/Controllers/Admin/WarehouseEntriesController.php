@@ -17,6 +17,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\MessageHelper;
 use App\Services\Business\BackendTask\BTaskAdminWarehouseEntriesDelete;
+use App\Services\Business\InboundOrder\Preprocess\PreprocessService;
 use App\Services\Business\InboundOrder\ShelvesStorage\ShelvesStorageService;
 use App\Services\Business\InboundOrder\StockTake\StockTakeService;
 use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
@@ -100,36 +101,7 @@ class WarehouseEntriesController extends BaseController
 
     public function bindBoxTracking(BindBoxTrackingRequest $request)
     {
-        // 进行tracking 的绑定， 以及给客户发送站内信
-        /** @var InboundOrderBox $box */
-        $box = $request->input('box');
-        /** @var InboundOrder $inbound */
-        $inbound = $request->input('inbound');
-        $trackingNo = $request->input('tracking_no');
-
-        // tracking 在半年内不能重复绑定
-        $existe = InboundOrderBox::query()
-            ->where('created_at', '>=', now()->subDays(180))
-            ->where('tracking_no', $trackingNo)
-            ->exists();
-        if ($existe) {
-            throw new LogicException(
-                Helper::trans('warehouse-entries.bind-box-tracking.tracking-repeat')
-            );
-        }
-
-        $box->tracking_no = $trackingNo;
-        $box->tracking_at = now();
-        $box->save();
-
-        // 发送站内信
-        MessageHelper::bindingBoxTrackingSuccess(
-            $inbound->user_id,
-            $inbound->entryId,
-            $box->boxId,
-            $trackingNo,
-            $inbound->warehouse_id
-        );
+        PreprocessService::getService('bind_box_tracking', $request->all())->handle();
 
         return $this->response();
     }
@@ -139,42 +111,12 @@ class WarehouseEntriesController extends BaseController
      */
     public function receivedBoxes(ReceivedBoxesRequest $request)
     {
-        $entryId = $request->input('entryId', null);
-        $trackingNo = $request->input('trackingNo', null);
-        $warehouseId = $request->input('warehouseId', Commodity::currentWarehouse());
-        $userId = $request->input('userId', null);
+        $requestData = $request->all();
 
-        $query = InboundOrderBox::query()
-            ->whereNotNull('tracking_no')
-            ->with(['entry'])
-            ->whereHas('entry', function ($query) use ($warehouseId) {
-                $query->where('warehouse_id', $warehouseId);
-            })
-            ->when($userId, function ($query) use ($userId) {
-                $query->whereHas('entry', function ($query2) use ($userId) {
-                    $query2->where('user_id', $userId);
-                });
-            })
-            ->orderBy('tracking_at', 'desc');
+        $service = PreprocessService::getService('received_boxes', $requestData);
+        $data = $service->handle();
 
-        if ($entryId) {
-            $query->whereHas('entry', function ($query2) use ($entryId) {
-                $query2->where('entryId', $entryId);
-            });
-        }
-
-        if ($trackingNo) {
-            $query->where('tracking_no', $trackingNo);
-        }
-
-        [$indexFrom, $indexTo, $exportFrom, $exportTo, $shouldApply] = app(TimeRangeFilter::class)
-            ->resolve($request, ['entryId', 'trackingNo'], []);
-
-        if ($shouldApply && $indexFrom && $indexTo) {
-            $query->whereBetween('tracking_at', [$indexFrom, $indexTo]);
-        }
         /** @psalm-suppress InvalidArgument */
-        $data = $query->paginate(request('perPage', 20));
-        return $this->response($data);
+        return $this->response($data->paginate(request('perPage', 20)));
     }
 }

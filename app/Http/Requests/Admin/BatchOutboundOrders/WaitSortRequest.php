@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 use App\Helper;
 use App\OutboundOrder;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class WaitSortRequest extends FormRequest
+class WaitSortRequest extends Request
 {
     public function rules(): array
     {

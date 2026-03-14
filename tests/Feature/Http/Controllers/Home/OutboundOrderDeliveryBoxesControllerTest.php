@@ -41,6 +41,12 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
         ]);
         $response->assertStatus(200);
 
+        $response = $this->json('PATCH', route('home.outbound-order-delivery-boxes.update', $outboundOrderDeliveryBox->id), [
+            'tracking_number' => '1ZR726A70305652950',
+            'label' => 'label-of-pdfs/ignore-label-test.png',
+        ]);
+        $response->assertStatus(200);
+
         $outboundOrderDeliveryBox->refresh();
         $this->assertEquals('1ZR726A70305652950', $outboundOrderDeliveryBox->tracking_no);
         $this->assertEquals('label-of-pdfs/ignore-label-test.png', $outboundOrderDeliveryBox->getRawOriginal('label_image_url'));

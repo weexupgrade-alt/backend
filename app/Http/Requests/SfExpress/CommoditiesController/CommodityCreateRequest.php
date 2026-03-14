@@ -3,9 +3,9 @@
 namespace App\Http\Requests\SfExpress\CommoditiesController;
 
 use App\Http\Requests\SfExpress\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CommodityCreateRequest extends FormRequest
+class CommodityCreateRequest extends Request
 {
     use CommonRequest;
 

@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FiltersRequest extends FormRequest
+class FiltersRequest extends Request
 {
     public function rules(): array
     {

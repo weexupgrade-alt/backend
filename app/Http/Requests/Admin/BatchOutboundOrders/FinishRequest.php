@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\BatchOutboundOrders;
 use App\Helper;
 use App\OutboundOrderPickingBatch;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FinishRequest extends FormRequest
+class FinishRequest extends Request
 {
     public function rules(): array
     {

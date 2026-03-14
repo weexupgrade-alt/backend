@@ -28,14 +28,27 @@ class WarehouseBindChannelController extends BaseController
          */
         $warehouseCountry = strtoupper($warehouse->country);
         // 拿取现在已经绑定的渠道
-        $bindChannel = WarehouseShippingChannel::getWarehouseBindChannelList($warehouseId);
-        // 拿取一下所有的渠道，已绑定渠道拿取一下交集
-        $bindChannel = collect($bindChannel)
-            ->intersect(
-                collect(ChannelsConfig::query()->pluck('key'))
-            )
-            ->values()
+        $bindChannelList = WarehouseShippingChannel::query()
+            ->where('warehouse_id', $warehouseId)
+            ->where('status', WarehouseShippingChannel::STATUS_ACTIVE)
+            ->get(['channel_key', 'is_support_outbound_create', 'is_support_return_create', 'supported_outbound_types'])
             ->toArray();
+
+        $allChannelKeys = ChannelsConfig::query()->pluck('key')->toArray();
+
+        // 过滤有效渠道并格式化
+        $bindChannel = [];
+        foreach ($bindChannelList as $item) {
+            if (in_array($item['channel_key'], $allChannelKeys)) {
+                $bindChannel[] = [
+                    'key' => $item['channel_key'],
+                    'is_support_outbound_create' => (bool)$item['is_support_outbound_create'],
+                    'is_support_return_create' => (bool)$item['is_support_return_create'],
+                    'supported_outbound_types' => $item['supported_outbound_types'],
+                ];
+            }
+        }
+
         // 获取所有渠道
         $channelList = ShippingChannel::all();
         // 获取所有渠道分类
@@ -84,28 +97,33 @@ class WarehouseBindChannelController extends BaseController
         }
         // 验证下 提交过来的渠道是否是合法渠道
         $allChannels = ChannelsConfig::query()->pluck('key')->toArray();
-        foreach ($channels as $channel) {
-            if (!in_array($channel, $allChannels)) {
-                throw new LogicException(Helper::trans('warehouse-bind-channel.save.channel-not-exist', ['channel' => $channel]));
+        $submittedChannelKeys = array_column($channels, 'key');
+
+        foreach ($submittedChannelKeys as $channelKey) {
+            if (!in_array($channelKey, $allChannels)) {
+                throw new LogicException(Helper::trans('warehouse-bind-channel.save.channel-not-exist', ['channel' => $channelKey]));
             }
         }
 
-        DB::transaction(function () use ($warehouseId, $channels) {
-            // 开始准备进行数据修改，启用选中渠道
-            foreach ($channels as $channelName) {
+        DB::transaction(function () use ($warehouseId, $channels, $submittedChannelKeys) {
+            // 开始准备进行数据修改，启用选中渠道并更新配置
+            foreach ($channels as $channelData) {
                 /** @var WarehouseShippingChannel $model */
                 $model = WarehouseShippingChannel::firstOrCreate([
                     'warehouse_id' => $warehouseId,
-                    'channel_key' => $channelName,
+                    'channel_key' => $channelData['key'],
                 ]);
                 $model->status = WarehouseShippingChannel::STATUS_ACTIVE;
+                $model->is_support_outbound_create = $channelData['is_support_outbound_create'];
+                $model->is_support_return_create = $channelData['is_support_return_create'];
+                $model->supported_outbound_types = $channelData['supported_outbound_types'] ?? null;
                 $model->save();
             }
 
             // 禁止选中之外的渠道
             WarehouseShippingChannel::query()
                 ->where('warehouse_id', $warehouseId)
-                ->whereNotIn('channel_key', $channels)
+                ->whereNotIn('channel_key', $submittedChannelKeys)
                 // 由于 使用update 不能够写入审计表，所以此处挨着修改状态，可预见的数据量并不大
                 ->each(function ($item) {
                     $item->status = WarehouseShippingChannel::STATUS_INACTIVE;

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Admin\FinancialTransactionsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use App\Warehouse;
 use Illuminate\Validation\Rule;
 use App\Models\FinancialTransaction;
@@ -11,7 +11,7 @@ use App\Helper;
 use App\InboundOrder;
 use Illuminate\Support\Str;
 
-class StoreRefundRequest extends FormRequest
+class StoreRefundRequest extends Request
 {
     public function rules()
     {

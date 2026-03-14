@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\UserPanel;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class DeleteChargeItemsTransferRequest extends FormRequest
+class DeleteChargeItemsTransferRequest extends Request
 {
     public function rules(): array
     {

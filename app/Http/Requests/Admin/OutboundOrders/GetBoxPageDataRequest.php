@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\OutboundOrders;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class GetBoxPageDataRequest extends FormRequest
+class GetBoxPageDataRequest extends Request
 {
     public function rules(): array
     {

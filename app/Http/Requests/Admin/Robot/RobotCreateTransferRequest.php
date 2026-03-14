@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RobotCreateTransferRequest extends FormRequest
+class RobotCreateTransferRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

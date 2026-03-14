@@ -52,7 +52,7 @@ return [
         ],
 
         // TODO 2020-03-30 关闭客户账号权限与子账号功能
-        'user_employee' =>[
+        'user_employee' => [
             'driver' => 'jwt',
             'provider' => 'user_employees'
         ]

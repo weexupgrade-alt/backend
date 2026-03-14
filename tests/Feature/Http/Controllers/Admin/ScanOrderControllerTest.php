@@ -1340,7 +1340,7 @@ class ScanOrderControllerTest extends FeatureTestCase
         $order = factory(OutboundOrder::class)->create([
             'user_id' => 80000,
             'warehouse_id' => 1,
-            'order_type' => 'OTHER_TYPE'
+            'order_type' => OutboundOrder::TYPE_CUSTOMER_LABEL
         ]);
 
         $response = $this->adminSignIn()->postJson(

@@ -3,9 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OutboundOrderRequest extends FormRequest
+class OutboundOrderRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

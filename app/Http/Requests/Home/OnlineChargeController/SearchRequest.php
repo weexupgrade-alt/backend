@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Home\OnlineChargeController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class SearchRequest extends FormRequest
+class SearchRequest extends Request
 {
     public function rules(): array
     {

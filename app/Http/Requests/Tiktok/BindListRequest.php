@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Tiktok;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BindListRequest extends FormRequest
+class BindListRequest extends Request
 {
     public function rules(): array
     {

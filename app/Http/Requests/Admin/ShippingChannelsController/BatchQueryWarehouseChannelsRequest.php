@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ShippingChannelsController;
 
 use App\Rules\IntegerArraySnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BatchQueryWarehouseChannelsRequest extends FormRequest
+class BatchQueryWarehouseChannelsRequest extends Request
 {
     public function rules(): array
     {

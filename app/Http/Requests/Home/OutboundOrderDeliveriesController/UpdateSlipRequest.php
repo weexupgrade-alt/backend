@@ -4,9 +4,9 @@ namespace App\Http\Requests\Home\OutboundOrderDeliveriesController;
 
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UpdateSlipRequest extends FormRequest
+class UpdateSlipRequest extends Request
 {
     public function rules(): array
     {

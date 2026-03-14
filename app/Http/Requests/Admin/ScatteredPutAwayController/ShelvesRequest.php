@@ -4,9 +4,9 @@ namespace App\Http\Requests\Admin\ScatteredPutAwayController;
 
 use App\Helper;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ShelvesRequest extends FormRequest
+class ShelvesRequest extends Request
 {
     public function rules()
     {

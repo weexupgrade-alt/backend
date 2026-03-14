@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Tiktok;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BindWarehouseRequest extends FormRequest
+class BindWarehouseRequest extends Request
 {
     public function authorize(): bool
     {

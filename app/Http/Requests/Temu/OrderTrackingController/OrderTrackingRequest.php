@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\OrderTrackingController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OrderTrackingRequest extends FormRequest
+class OrderTrackingRequest extends Request
 {
     use CommonRequest;
 

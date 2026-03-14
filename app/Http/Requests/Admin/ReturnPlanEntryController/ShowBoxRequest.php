@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ShowBoxRequest extends FormRequest
+class ShowBoxRequest extends Request
 {
     public function rules(): array
     {

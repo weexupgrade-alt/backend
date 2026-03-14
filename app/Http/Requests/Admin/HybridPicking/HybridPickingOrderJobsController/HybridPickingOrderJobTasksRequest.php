@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController;
 
 use App\Models\HybridPickingOrderJobTask;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class HybridPickingOrderJobTasksRequest extends FormRequest
+class HybridPickingOrderJobTasksRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

@@ -28,7 +28,7 @@ class WarehouseController extends TiktokController
      */
     public function warehouseMap(WarehouseMapRequest $request): JsonResponse
     {
-        $shopId = $request->get('shop_id');
+        $shopId = $request->input('shop_id');
         $thirdPartyShopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
             ->where('user_id', Auth::id())
             ->first();
@@ -52,8 +52,8 @@ class WarehouseController extends TiktokController
      */
     public function bindWarehouse(BindWarehouseRequest $request): JsonResponse
     {
-        $shopId = $request->post('shop_id');
-        $warehouseMap = $request->post('warehouse_map');
+        $shopId = $request->input('shop_id');
+        $warehouseMap = $request->input('warehouse_map');
         $thirdPartyShopInfo = ThirdPartyShopInfo::where('shop_id', $shopId)
             ->where('user_id', Auth::id())
             ->first();
@@ -85,7 +85,7 @@ class WarehouseController extends TiktokController
      */
     public function getTkWareHoseList(TkWarehouseListRequest $request): JsonResponse
     {
-        $shopId = $request->post('shop_id');
+        $shopId = $request->input('shop_id');
 
         $shop = ThirdPartyShopInfo::where('shop_id', $shopId)
             ->where('user_id', Auth::id())

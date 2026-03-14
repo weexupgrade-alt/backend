@@ -5,6 +5,7 @@ namespace App\Jobs\Kafka;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
+use App\Services\Business\BackendTask\BackendTaskService;
 use App\Services\Internal\Notify\Feishu;
 use Carbon\Carbon;
 use Illuminate\Bus\Queueable;
@@ -171,6 +172,19 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                 $order->async_error = $e->getMessage();
                 $order->save();
             }
+
+            // 尝试获取关联的后台任务ID
+            $backendTaskId = $this->data['backendTaskId'] ?? null;
+            if ($backendTaskId) {
+                try {
+                    // 如果存在后台任务，则调用 asyncDealFailedJobs 更新任务状态为失败
+                    $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                    $backendTask->asyncDealFailedJobs($dataId, new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed')));
+                } catch (\Throwable $t) {
+                    Helper::writeLog("kafka_outbound_order_watermark_timeout", "update backend task failed: " . $t->getMessage());
+                }
+            }
+
             return $e->getCode();
         } catch (\Exception $e) {
             $message = $e->getMessage();
@@ -193,6 +207,19 @@ class OutboundOrderLabelWatermarkTimeout implements ShouldQueue
                     Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed-message-already-error');
                 $order->save();
             }
+
+            // 尝试获取关联的后台任务ID
+            $backendTaskId = $this->data['backendTaskId'] ?? null;
+            if ($backendTaskId) {
+                try {
+                    // 如果存在后台任务，则调用 asyncDealFailedJobs 更新任务状态为失败
+                    $backendTask = BackendTaskService::makeFromExisted($backendTaskId);
+                    $backendTask->asyncDealFailedJobs($dataId, new LogicException(Helper::trans('admin-bulk-outbound-order.mark-barcodes.label-watermark-failed')));
+                } catch (\Throwable $t) {
+                    Helper::writeLog("kafka_outbound_order_watermark_timeout", "update backend task failed: " . $t->getMessage());
+                }
+            }
+
             return -6;
         }
     }

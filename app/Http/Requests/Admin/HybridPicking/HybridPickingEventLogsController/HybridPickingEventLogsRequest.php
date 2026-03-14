@@ -4,10 +4,10 @@ namespace App\Http\Requests\Admin\HybridPicking\HybridPickingEventLogsController
 
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobEventLog;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class HybridPickingEventLogsRequest extends FormRequest
+class HybridPickingEventLogsRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

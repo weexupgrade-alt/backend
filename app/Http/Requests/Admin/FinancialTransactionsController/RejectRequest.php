@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\FinancialTransactionsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RejectRequest extends FormRequest
+class RejectRequest extends Request
 {
     public function rules()
     {

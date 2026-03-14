@@ -8,6 +8,7 @@ use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Traits\HasPriceTable;
 use App\Traits\HasSnowflakePrimary;
@@ -602,6 +603,9 @@ class ReturnPlanEntry extends InboundOrder implements Auditable
         // 订单创建时，保存客户经理与订单初始状态到分成记录
         self::creating(function (ReturnPlanEntry $model) {
             $model->boxes_count = (int)$model->boxes_count;
+            $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+            // 判断当前仓库是否支持
+            FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_RETURN_CREATE);
         });
 
         self::created(function (ReturnPlanEntry $model) {

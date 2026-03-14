@@ -107,7 +107,7 @@ class CurrencyStorageTraitsTest extends \Tests\old\TestCase
     {
         $returnOrder = new ReturnOrder();
         $returnOrder->warehouse_id = $this->warehouse->id;
-        $returnOrder->shipping_channel_key = '123';
+        $returnOrder->shipping_channel_key = OutboundOrder::TYPE_SHIPPING_CHANNEL_FEDEX;
         $returnOrder->user_id = $this->user_id;
 
         $returnOrder->save();

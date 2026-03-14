@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\ReservationController;
 use App\Helper;
 use App\InboundOrderReservation;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class DestoryRequest extends FormRequest
+class DestoryRequest extends Request
 {
     public function rules(): array
     {

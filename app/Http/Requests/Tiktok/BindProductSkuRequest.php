@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Tiktok;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BindProductSkuRequest extends FormRequest
+class BindProductSkuRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

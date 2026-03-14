@@ -213,6 +213,9 @@ class OrdersControllerTest extends FeatureTestCase
 
         $this->postJson(route('temu.warehouse.order.create'), $batchData)
             ->assertStatus(200)
+            ->assertJsonFragment(['success' => true]);
+        $this->postJson(route('temu.warehouse.order.create'), $batchData)
+            ->assertStatus(200)
             ->assertJsonFragment(['success' => false])
             ->assertJsonFragment(['orderStatus' => 99]);
     }

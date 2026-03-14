@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\CustomerLabelOrdersController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OrderCreateWithLabelRequest extends FormRequest
+class OrderCreateWithLabelRequest extends Request
 {
     use CommonRequest;
 

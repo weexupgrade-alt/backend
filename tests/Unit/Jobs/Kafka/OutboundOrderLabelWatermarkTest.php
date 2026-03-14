@@ -2,10 +2,13 @@
 
 namespace Tests\Unit\Jobs\Kafka;
 
+use App\BackendTask;
 use App\Jobs\Kafka\OutboundOrderLabelWatermark;
 use App\OrderAddress;
 use App\OutboundOrder;
+use App\Services\Business\BackendTask\BTaskOutboundOrdersConfirm;
 use App\ShippingChannel;
+use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -197,6 +200,7 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals(-6, $code);
         // 订单状态不会变化
         $this->assertEquals(OutboundOrder::STATE_WAITING_FOR_SORT, $order->refresh()->currentState());
+        $this->assertEquals('订单 Label 打水印失败', $order->async_error);
 
         // 测试订单由草稿进行确认时打水印失败
         $data = [
@@ -220,6 +224,79 @@ class OutboundOrderLabelWatermarkTest extends TestCase
         $this->assertEquals(-6, $code);
         // 订单回滚为草稿
         $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->refresh()->currentState());
+        $this->assertEquals('订单 Label 打水印失败', $order->async_error);
+    }
+
+    /**
+     * 测试文件服务出错且包含 backendTaskId
+     */
+    public function testHandleWhenFileServiceErrorWithBackendTaskId()
+    {
+        $order = factory(OutboundOrder::class)->create([
+            'shipping_channel_key' => 'FedEx_GRD_LARGE',
+        ]);
+        factory(OrderAddress::class)->create([
+            'orderable_id' => $order->id
+        ]);
+
+        $shippingChannel = Mockery::mock(ShippingChannel::class, function (MockInterface $mock) {
+            $mock->shouldReceive('getLabel')->once()->andReturn([
+                'labelUrl' => $this->faker->word(),
+                'trackingNumber' => $this->faker->word(),
+            ]);
+            $mock->shouldReceive('getLabelInfoForMd5')->once()->andReturn();
+        });
+        $this->setPrivateValue($order, 'api', $shippingChannel);
+        $order->runEvent('confirming');
+
+        // 创建 BackendTask
+        $user = factory(User::class)->create();
+        $backendTask = new BackendTask();
+        $backendTask->type = BTaskOutboundOrdersConfirm::TYPE;
+        $backendTask->user_type = $user->getMorphClass();
+        $backendTask->user_id = $user->id;
+        $backendTask->status = BackendTask::STATUS_PROCESSING;
+        $backendTask->targets = [
+            $order->id => [
+                'status' => BackendTask::TARGET_STATUS_INIT
+            ]
+        ];
+        $backendTask->params = [];
+        $backendTask->progress_total = 1;
+        $backendTask->progress_current = 0;
+        $backendTask->succeed_num = 0;
+        $backendTask->failed_ids = [];
+        $backendTask->save();
+
+        // 测试订单由草稿进行确认时打水印失败
+        $data = [
+            'error' => '确认订单打水印出错',
+            'ids' => $order->id,
+            'orderId' => $order->orderId,
+            'scene' => 'confirm',
+            'result' => [
+                'files' => [
+                    [
+                        'oss' => 'http://www.baidu.com',
+                    ]
+                ],
+            ],
+            'labelMd5Suffix' => $order->label_watermark_md5,
+            'sort_area' => OutboundOrder::SORT_AREA_RACK,
+            'backendTaskId' => $backendTask->id,
+        ];
+
+        $job = new OutboundOrderLabelWatermark(json_decode(json_encode($data)));
+        $code = $job->handle();
+        $this->assertEquals(-6, $code);
+        // 订单回滚为草稿
+        $this->assertEquals(OutboundOrder::STATE_DRAFT, $order->refresh()->currentState());
+        $this->assertEquals('订单 Label 打水印失败', $order->async_error);
+
+        // 检查 BackendTask 状态
+        $backendTask->refresh();
+        $this->assertEquals(BackendTask::TARGET_STATUS_FAILED, $backendTask->targets[$order->id]['status']);
+        $this->assertArrayHasKey($order->id, $backendTask->failed_ids);
     }
 
     /**

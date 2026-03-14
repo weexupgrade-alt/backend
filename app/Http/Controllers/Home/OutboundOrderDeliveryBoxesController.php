@@ -66,7 +66,10 @@ class OutboundOrderDeliveryBoxesController extends BaseController
             $box->save();
 
             // label 转存 client 端 批量中转自提订单，上传 label， tracking_no 前端上传文件提交文件名
-            $label = $box->renameLabelImageUrl($label);
+            // label 有变化时，进行重命名
+            if ($label !== $box->getRawOriginal('label_image_url')) {
+                $label = $box->renameLabelImageUrl($label);
+            }
         }
 
         $box->label_image_url = $label;

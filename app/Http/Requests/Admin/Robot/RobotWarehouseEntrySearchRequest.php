@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RobotWarehouseEntrySearchRequest extends FormRequest
+class RobotWarehouseEntrySearchRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

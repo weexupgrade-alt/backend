@@ -10,6 +10,7 @@ use App\Models\Temu\TemuQueryEntries;
 use App\Observers\UserDisableObserver;
 use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\Services\Business\BackendTask\BackendTaskService;
+use App\Services\Global\Warehouse\FeatureControlService;
 use App\Services\Business\Inventory\AssignWarehouse;
 use App\Services\Business\Inventory\Manager\WarehouseEntryManager;
 use App\Services\Business\Notify\SfNotify;
@@ -1108,14 +1109,20 @@ class InboundOrder extends AppModel implements Auditable
 
         self::creating(function ($model) {
             $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
-            if ($warehouseId == 3) {
-                throw new LogicException(
-                    Helper::trans('inbound-order-forbid-nc1-store-inbound')
-                );
-            }
 
             $model->entryId = self::calcEntryId($model->user_id);
             $model->state = self::initState();
+
+            // 检查仓库是否支持创建入库单
+            FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_INBOUND_CREATE);
+        });
+
+        self::updating(function ($model) {
+            // 如果订单仓库发生变化 则需要检查新仓库是否支持创建入库单
+            if ($model->isDirty('warehouse_id')) {
+                $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
+                FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_INBOUND_CREATE);
+            }
         });
 
         self::created(function ($model) {

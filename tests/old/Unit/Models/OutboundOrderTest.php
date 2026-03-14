@@ -1538,11 +1538,12 @@ class OutboundOrderTest extends FeatureTestCase
         });
 
         $user = factory(User::class)->create();
-
+        $warehouse = factory(Warehouse::class)->create();
         $bulkOutboundOrder = factory(OutboundOrder::class)->create([
             'order_type' => OutboundOrder::TYPE_TRANSFER,
             'user_id' => $user->id,
             'shipping_channel_key' => 'truck',
+            'warehouse_id' => $warehouse->id,
         ]);
         factory(OrderAddress::class)->create([
             'orderable_id' => $bulkOutboundOrder->id,

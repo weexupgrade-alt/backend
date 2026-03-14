@@ -6,9 +6,9 @@ use App\Helper;
 use App\OutboundOrder;
 use App\OutboundOrderBox;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UpdateRequest extends FormRequest
+class UpdateRequest extends Request
 {
     public function authorize()
     {

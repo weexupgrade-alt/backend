@@ -3170,8 +3170,16 @@
   "return_plan.query_stock_take.validation.source_id-numeric": "来源ID必须是数字",
   "return_plan.query_stock_take.validation.tracking-required": "追踪号不能为空",
   "return_plan.query_stock_take.validation.tracking-string": "追踪号必须是字符串",
+  "warehouse-not-support-sub-feature": "仓库 :code 不支持创建类型为 :subType 的 :feature",
+  "warehouse-not-support-feature": "仓库 :code 不支持 :feature",
+  "warehouse-channel-not-support-outbound": "该仓库下渠道 :channel 不支持创建出库单",
+  "warehouse-channel-not-support-outbound-subtype": "该仓库下渠道 :channel 不支持创建 :subType 类型的出库单",
+  "warehouse-channel-not-support-return": "该仓库下渠道 :channel 不支持创建退件单",
+  "channel-not-support-outbound": "渠道 :channel 不支持创建出库单",
+  "channel-not-support-return": "渠道 :channel 不支持创建退件单",
   "return_plan.query_stock_take.validation.order_id-string": "订单ID必须是字符串",
   "sf.async-create-inbound-order-failed": "顺丰入库单异步创建失败，入库单号：:trackingNumber，请尽快排查处理",
   "backend-task.sf-express-inbound-order-excel-reader.name": "顺丰-批量导入入库单",
+  "warehouse-channel-not-bind": "该仓库下渠道 :channel 不支持",
   "the.end.line": "结束行，翻译内容加在这一行的上面，避免合并冲突"
 }

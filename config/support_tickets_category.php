@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Created by PhpStorm.
  * User: lihao
@@ -6,7 +7,7 @@
  * Time: 下午7:11
  */
 
-
+// @codingStandardsIgnoreStart
 return [
     'categroy' => [
         '加急发货',
@@ -26,3 +27,4 @@ return [
         ]
     ]
 ];
+// @codingStandardsIgnoreEnd

@@ -3,6 +3,7 @@ includes:
     - phpstan-baseline.neon
 
 parameters:
+    phpVersion: 80200
     paths:
         - app
 
@@ -14,6 +15,7 @@ parameters:
 
     excludePaths:
         - ./*/*/FileToBeExcluded.php
+        - app/Services/Global/StaticAnalysis/CodeSniffer/Sniffs/
 
     checkMissingIterableValueType: false
 

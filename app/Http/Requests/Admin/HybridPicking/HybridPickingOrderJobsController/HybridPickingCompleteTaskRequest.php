@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class HybridPickingCompleteTaskRequest extends FormRequest
+class HybridPickingCompleteTaskRequest extends Request
 {
     public function rules()
     {
