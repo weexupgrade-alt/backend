@@ -797,6 +797,7 @@ class HybridPickingOrderJobsController extends Controller
             ->with('tote')
             ->orderByRaw("substring(name from 2)::int")
             ->get()
+            ->toBase()
             ->map(function ($wall) {
                 return [
                     'name' => $wall->name,

@@ -1323,19 +1323,19 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         $wall1 = factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId,
-            'name' => 'W-001',
+            'name' => 'W1',
             'current_tote_id' => $tote1->id,
         ]);
 
         $wall2 = factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId,
-            'name' => 'W-002',
+            'name' => 'W2',
             'current_tote_id' => $tote2->id,
         ]);
 
         $wall3 = factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId,
-            'name' => 'W-003',
+            'name' => 'W3',
             'current_tote_id' => null,
         ]);
 
@@ -1368,11 +1368,11 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         // 验证分拣墙数据
         $this->assertCount(3, $data['walls']);
-        $this->assertEquals('W-001', $data['walls'][0]['name']);
+        $this->assertEquals('W1', $data['walls'][0]['name']);
         $this->assertEquals($tote1->tote_sn, $data['walls'][0]['tote_name']);
-        $this->assertEquals('W-002', $data['walls'][1]['name']);
+        $this->assertEquals('W2', $data['walls'][1]['name']);
         $this->assertEquals($tote2->tote_sn, $data['walls'][1]['tote_name']);
-        $this->assertEquals('W-003', $data['walls'][2]['name']);
+        $this->assertEquals('W3', $data['walls'][2]['name']);
         $this->assertNull($data['walls'][2]['tote_name']);
     }
 
@@ -1431,13 +1431,13 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId,
-            'name' => 'W-100',
+            'name' => 'W1',
             'current_tote_id' => $tote->id,
         ]);
 
         factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId,
-            'name' => 'W-200',
+            'name' => 'W2',
             'current_tote_id' => null,
         ]);
 
@@ -1456,9 +1456,9 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         // 验证分拣墙数据正确
         $this->assertCount(2, $data['walls']);
-        $this->assertEquals('W-100', $data['walls'][0]['name']);
+        $this->assertEquals('W1', $data['walls'][0]['name']);
         $this->assertEquals($tote->tote_sn, $data['walls'][0]['tote_name']);
-        $this->assertEquals('W-200', $data['walls'][1]['name']);
+        $this->assertEquals('W2', $data['walls'][1]['name']);
         $this->assertNull($data['walls'][1]['tote_name']);
     }
 
@@ -1484,7 +1484,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId1,
-            'name' => 'W1-001',
+            'name' => 'W1',
             'current_tote_id' => $tote1->id,
         ]);
 
@@ -1501,7 +1501,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
 
         factory(HybridPickingWall::class)->create([
             'warehouse_id' => $warehouseId2,
-            'name' => 'W2-001',
+            'name' => 'W2',
             'current_tote_id' => $tote2->id,
         ]);
 
@@ -1517,7 +1517,7 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertEquals(1, $data1['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE][HybridPickingOrderJob::STATE_PICKING]);
         $this->assertEquals(0, $data1['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD][HybridPickingOrderJob::STATE_RESORTING]);
         $this->assertCount(1, $data1['walls']);
-        $this->assertEquals('W1-001', $data1['walls'][0]['name']);
+        $this->assertEquals('W1', $data1['walls'][0]['name']);
 
         // 查询仓库2的数据
         $response2 = $this->adminSignIn()->get(
@@ -1531,6 +1531,6 @@ class HybridPickingOrderJobsControllerTest extends FeatureTestCase
         $this->assertEquals(0, $data2['jobs'][HybridPickingOrderJob::JOB_METHOD_SINGLE][HybridPickingOrderJob::STATE_PICKING]);
         $this->assertEquals(1, $data2['jobs'][HybridPickingOrderJob::JOB_METHOD_STANDARD][HybridPickingOrderJob::STATE_RESORTING]);
         $this->assertCount(1, $data2['walls']);
-        $this->assertEquals('W2-001', $data2['walls'][0]['name']);
+        $this->assertEquals('W2', $data2['walls'][0]['name']);
     }
 }
