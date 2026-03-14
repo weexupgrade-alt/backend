@@ -3,13 +3,41 @@
 namespace Tests\Feature\Http\Controllers\Traits;
 
 use App\Commodity;
+use App\CommodityWarehouse;
 use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
+use App\InboundOrderStocktake;
+use App\InboundOrderStocktakeItem;
+use App\InboundOrderWarehouseStorageBoxMap;
+use App\InventoryLog;
+use App\Models\InboundOrderStocktakeBox;
+use App\PutawayWarehouseCommodityBatch;
+use App\PutawayWarehouseStorageBatch;
+use App\ReturnPlanEntry;
+use App\ReturnPlanEntryBox;
+use App\ReturnPlanEntryBoxItem;
+use App\Services\Business\AsyncTask\ExcelWriter\Service\Inbound\InboundOrderWriter;
+use App\Warehouse;
+use App\WarehouseInventoryLog;
+use App\WarehouseStorage;
+use App\WarehouseStorageBox;
+use App\WarehouseStorageBoxCommodity;
+use App\WarehouseStorageHistory;
+use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
 class WarehouseEntriesControllerTest extends FeatureTestCase
 {
+    protected Commodity $commodity1;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+
+        $this->commodity1 = factory(Commodity::class)->create();
+    }
+
     public function testIndexWhenNoFilterLimited3Months(): void
     {
         $recentCommodity = factory(Commodity::class)->create([
@@ -62,15 +90,15 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
         $this->assertContains((string)$oldEntry->id, $ids);
     }
 
-    private function createInboundOrderWithCommodity(Commodity $commodity, array $overrides = []): InboundOrder
+    private function createInboundOrderWithCommodity(Commodity $commodity, array $entryOverrides = []): InboundOrder
     {
-        $entry = factory(InboundOrder::class)->create(array_merge([
+        $inboundOrder = factory(InboundOrder::class)->create(array_merge([
             'user_id' => $commodity->user_id,
             'warehouse_id' => 1,
-        ], $overrides));
+        ], $entryOverrides));
 
         $box = factory(InboundOrderBox::class)->create([
-            'entry_id' => $entry->id,
+            'entry_id' => $inboundOrder->id,
         ]);
 
         factory(InboundOrderBoxItem::class)->create([
@@ -78,6 +106,6 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             'commodity_id' => $commodity->id,
         ]);
 
-        return $entry;
+        return $inboundOrder;
     }
 }

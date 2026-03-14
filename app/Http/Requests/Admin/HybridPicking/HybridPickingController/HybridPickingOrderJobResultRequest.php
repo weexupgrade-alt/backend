@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\HybridPicking\HybridPickingController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class HybridPickingOrderJobResultRequest extends FormRequest
+class HybridPickingOrderJobResultRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.
@@ -28,6 +28,7 @@ class HybridPickingOrderJobResultRequest extends FormRequest
 
     public function attributes()
     {
+        // @codingStandardsIgnoreStart
         return [
             'order_jobs'                            => '拣货作业列表',
             'order_jobs.*.id'                        => '拣货作业id',
@@ -38,5 +39,6 @@ class HybridPickingOrderJobResultRequest extends FormRequest
             'order_jobs.*.tasks.*.exception_code'    => '拣货作业子任务异常码',
             'order_jobs.*.tasks.*.exception_reason'  => '拣货作业子任务异常原因',
         ];
+        // @codingStandardsIgnoreEnd
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+// @codingStandardsIgnoreStart
 return [
     [
         'name' => 'list-users',
@@ -22,3 +23,4 @@ return [
         'chinese_name' => '订单列表'
     ],
 ];
+// @codingStandardsIgnoreEnd

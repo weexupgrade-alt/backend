@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\WarehousesStorage;
 use App\Helper;
 use App\Rules\SnowflakeId;
 use App\WarehouseStorage;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class SetStorageAllowTypeRequest extends FormRequest
+class SetStorageAllowTypeRequest extends Request
 {
     public function rules()
     {

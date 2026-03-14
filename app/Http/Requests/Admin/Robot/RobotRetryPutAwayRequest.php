@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\Robot;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class RobotRetryPutAwayRequest extends FormRequest
+class RobotRetryPutAwayRequest extends Request
 {
     /**
      * Get the validation rules that apply to the request.

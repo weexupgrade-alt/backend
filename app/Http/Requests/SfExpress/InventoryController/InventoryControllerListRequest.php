@@ -3,9 +3,9 @@
 namespace App\Http\Requests\SfExpress\InventoryController;
 
 use App\Http\Requests\SfExpress\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class InventoryControllerListRequest extends FormRequest
+class InventoryControllerListRequest extends Request
 {
     use CommonRequest;
 

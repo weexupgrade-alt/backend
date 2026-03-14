@@ -157,7 +157,7 @@ class UnpaidOrderJob implements ShouldQueue
         if ($data) {
             $logArr['data'] = $data;
         }
-        /** @phpstan-ignore-next-line */
+
         $logArr['job_info'] = ['schedule_id' => $this->scheduleId, 'job_id' => $this->job ? $this->job->getJobId() : null, 'user_id' => $this->userId,  'chunk_key' => $this->chunkKey, 'chunk_index' => $this->chunkIndex, 'chunk_count' => $this->chunkCount];
         Helper::writeLog('unpaid-outbound-order-charge-job', json_encode($logArr));
     }

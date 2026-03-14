@@ -2,13 +2,9 @@
 
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
-use App\Helper;
-use App\Services\Business\Inventory\StorageManager\ShelvesManager;
-use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use App\Http\Requests\Request;
 
-class ShelvesStorageLargeVolumeInfoRequest extends FormRequest
+class ShelvesStorageLargeVolumeInfoRequest extends Request
 {
     public function rules(): array
     {

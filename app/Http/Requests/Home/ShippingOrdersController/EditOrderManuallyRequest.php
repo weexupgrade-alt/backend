@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Home\ShippingOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class EditOrderManuallyRequest extends FormRequest
+class EditOrderManuallyRequest extends Request
 {
     public function rules(): array
     {

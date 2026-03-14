@@ -4,10 +4,10 @@ namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class CanTransferListRequest extends FormRequest
+class CanTransferListRequest extends Request
 {
     public function rules(): array
     {

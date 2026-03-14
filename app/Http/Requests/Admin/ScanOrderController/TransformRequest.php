@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Admin\ScanOrderController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use App\Rules\SnowflakeId;
 
-class TransformRequest extends FormRequest
+class TransformRequest extends Request
 {
     public function rules(): array
     {

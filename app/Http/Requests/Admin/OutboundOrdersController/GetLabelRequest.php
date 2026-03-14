@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\OutboundOrdersController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class GetLabelRequest extends FormRequest
+class GetLabelRequest extends Request
 {
     public function rules()
     {

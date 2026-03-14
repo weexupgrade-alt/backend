@@ -4,9 +4,9 @@ namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\Helper;
 use App\InboundOrder;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class PreprocessInboundBoxRequest extends FormRequest
+class PreprocessInboundBoxRequest extends Request
 {
     public function rules(): array
     {

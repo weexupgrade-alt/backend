@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Admin\ChargeOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use App\Helper;
 
-class ApproveRequest extends FormRequest
+class ApproveRequest extends Request
 {
     /**
      * 确定用户是否有权限进行此请求

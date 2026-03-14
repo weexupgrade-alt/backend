@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FileImportRequest extends FormRequest
+class FileImportRequest extends Request
 {
     public function rules(): array
     {

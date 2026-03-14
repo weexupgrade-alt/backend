@@ -121,7 +121,6 @@ class ExcelReader
                 return !empty($row[0]) || !empty($row[1]) || !empty($row[2]);
             })
             ->keys()
-            /** @phpstan-ignore-next-line */
             ->map(fn($key) => $key + 2)
             ->toArray();
         // 上传到 OSS

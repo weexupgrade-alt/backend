@@ -5,10 +5,10 @@ namespace App\Http\Requests\Admin\UsersController;
 use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
 use App\Warehouse;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class IndexRequest extends FormRequest
+class IndexRequest extends Request
 {
     public function rules(): array
     {

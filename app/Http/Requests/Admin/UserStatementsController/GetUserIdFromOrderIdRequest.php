@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\UserStatementsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class GetUserIdFromOrderIdRequest extends FormRequest
+class GetUserIdFromOrderIdRequest extends Request
 {
     public function rules(): array
     {

@@ -4,9 +4,9 @@ namespace App\Http\Requests\Admin\ReturnPlanEntryErrorsController;
 
 use App\Rules\SnowflakeId;
 use App\Services\Business\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ChangeBarcodePutAwayRequest extends FormRequest
+class ChangeBarcodePutAwayRequest extends Request
 {
     public function rules(): array
     {

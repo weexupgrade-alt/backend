@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\OutboundOrdersController;
 use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ChangeOrderShippingChannelRequest extends FormRequest
+class ChangeOrderShippingChannelRequest extends Request
 {
     public function rules(): array
     {

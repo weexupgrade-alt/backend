@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseEntries;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class EntryDetailRequest extends FormRequest
+class EntryDetailRequest extends Request
 {
     public function rules(): array
     {

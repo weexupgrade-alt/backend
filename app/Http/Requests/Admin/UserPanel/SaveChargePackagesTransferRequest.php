@@ -3,10 +3,10 @@
 namespace App\Http\Requests\Admin\UserPanel;
 
 use App\Services\Internal\UserPanel\UserPanelService;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 
-class SaveChargePackagesTransferRequest extends FormRequest
+class SaveChargePackagesTransferRequest extends Request
 {
     public function rules(): array
     {

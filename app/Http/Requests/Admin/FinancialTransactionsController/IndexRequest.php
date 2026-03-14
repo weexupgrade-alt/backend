@@ -3,13 +3,13 @@
 namespace App\Http\Requests\Admin\FinancialTransactionsController;
 
 use App\Models\FinancialTransaction;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 use App\User;
 use App\Warehouse;
 use App\Helper;
 
-class IndexRequest extends FormRequest
+class IndexRequest extends Request
 {
     public function rules()
     {

@@ -75,10 +75,6 @@ class BackendTaskServiceTest extends TestCase
         BTaskOutboundOrdersConfirm::makeNew($targets, $this->user, $this->originParams);
     }
 
-    /**
-     * @runInSeparateProcess
-     * @preserveGlobalState disabled
-     */
     public function testMakeNewWhenSubsequenceTask()
     {
         $originParams['isSubsequenceTask'] = true;

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryStoragesController;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class WarehouseStorageRequest extends FormRequest
+class WarehouseStorageRequest extends Request
 {
     public function rules(): array
     {

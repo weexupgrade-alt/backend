@@ -77,7 +77,7 @@ class StatementRefundReader extends ExcelReader
                     /** @psalm-suppress ImplicitToStringCast */
                     $statementInfo['total'] = DB::table('financial_transactions')
                         ->selectRaw('SUM((elem->>\'refund\')::numeric) as total_amount')
-                        ->from(DB::raw('financial_transactions, jsonb_array_elements(statements) as elem'))
+                        ->fromRaw('financial_transactions, jsonb_array_elements(statements) as elem')
                         ->whereIn("state", [FinancialTransaction::STATE_PENDING_REVIEW, FinancialTransaction::STATE_FINISHED])
                         ->whereRaw("elem->>'statement_id' = ?", [$statement['statement_id']])
                         ->value('total_amount');

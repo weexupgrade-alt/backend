@@ -8,9 +8,9 @@ use OwenIt\Auditing\Auditor;
 use OwenIt\Auditing\Contracts\Audit;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Contracts\AuditDriver;
-use OwenIt\Auditing\Contracts\IpAddressResolver;
-use OwenIt\Auditing\Contracts\UrlResolver;
-use OwenIt\Auditing\Contracts\UserAgentResolver;
+use OwenIt\Auditing\Contracts\Resolver;
+use OwenIt\Auditing\Resolvers\IpAddressResolver;
+use OwenIt\Auditing\Resolvers\UserAgentResolver;
 use OwenIt\Auditing\Contracts\UserResolver;
 use OwenIt\Auditing\Exceptions\AuditingException;
 
@@ -57,9 +57,9 @@ class CommodityAuditor extends Auditor implements AuditDriver
                 'commodity_id'  => $model->id,
                 'user_id'       => $user ? $user->getAuthIdentifier() : null,
                 'user_type'     => $user ? $user->getMorphClass() : null,
-                'url'           => $this->resolveUrl(),
-                'ip_address'    => $this->resolveIpAddress(),
-                'user_agent'    => $this->resolveUserAgent(),
+                'url'           => $this->resolveUrl($model),
+                'ip_address'    => $this->resolveIpAddress($model),
+                'user_agent'    => $this->resolveUserAgent($model),
             ]);
 
             // 构造新数据并存储到 commodity_change_log 表中
@@ -92,7 +92,7 @@ class CommodityAuditor extends Auditor implements AuditDriver
      */
     protected function resolveUser()
     {
-        $userResolver = Config::get('audit.resolver.user');
+        $userResolver = Config::get('audit.user.resolver');
 
         if (is_subclass_of($userResolver, UserResolver::class)) {
             return call_user_func([$userResolver, 'resolve']);
@@ -108,12 +108,12 @@ class CommodityAuditor extends Auditor implements AuditDriver
      * @throws AuditingException
      *
      */
-    protected function resolveUrl(): string
+    protected function resolveUrl(Auditable $model): string
     {
-        $urlResolver = Config::get('audit.resolver.url');
+        $urlResolver = Config::get('audit.resolvers.url');
 
-        if (is_subclass_of($urlResolver, UrlResolver::class)) {
-            return call_user_func([$urlResolver, 'resolve']);
+        if (class_exists($urlResolver) && (is_subclass_of($urlResolver, Resolver::class) || $urlResolver === Resolver::class)) {
+            return call_user_func([$urlResolver, 'resolve'], $model);
         }
 
         throw new AuditingException('Invalid UrlResolver implementation');
@@ -126,12 +126,12 @@ class CommodityAuditor extends Auditor implements AuditDriver
      * @throws AuditingException
      *
      */
-    protected function resolveIpAddress(): string
+    protected function resolveIpAddress(Auditable $model): string
     {
-        $ipAddressResolver = Config::get('audit.resolver.ip_address');
+        $ipAddressResolver = Config::get('audit.resolvers.ip_address');
 
-        if (is_subclass_of($ipAddressResolver, IpAddressResolver::class)) {
-            return call_user_func([$ipAddressResolver, 'resolve']);
+        if (class_exists($ipAddressResolver) && (is_subclass_of($ipAddressResolver, IpAddressResolver::class) || $ipAddressResolver === IpAddressResolver::class)) {
+            return call_user_func([$ipAddressResolver, 'resolve'], $model);
         }
 
         throw new AuditingException('Invalid IpAddressResolver implementation');
@@ -144,12 +144,12 @@ class CommodityAuditor extends Auditor implements AuditDriver
      * @throws AuditingException
      *
      */
-    protected function resolveUserAgent()
+    protected function resolveUserAgent(Auditable $model)
     {
-        $userAgentResolver = Config::get('audit.resolver.user_agent');
+        $userAgentResolver = Config::get('audit.resolvers.user_agent');
 
-        if (is_subclass_of($userAgentResolver, UserAgentResolver::class)) {
-            return call_user_func([$userAgentResolver, 'resolve']);
+        if (class_exists($userAgentResolver) && (is_subclass_of($userAgentResolver, UserAgentResolver::class) || $userAgentResolver === UserAgentResolver::class)) {
+            return call_user_func([$userAgentResolver, 'resolve'], $model);
         }
 
         throw new AuditingException('Invalid UserAgentResolver implementation');

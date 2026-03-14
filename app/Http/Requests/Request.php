@@ -57,4 +57,25 @@ abstract class Request extends FormRequest
 
         return $requestData;
     }
+
+    /**
+     * 重写 Laravel 核心的验证触发方法
+     */
+    public function validateResolved()
+    {
+        // 如果是命令行执行 route:list 等，直接跳过
+        if (app()->runningInConsole() && $this->isRunningRouteList()) {
+            return;
+        }
+
+        parent::validateResolved();
+    }
+
+    /**
+     * 判断当前是否正在执行 route:list 命令
+     */
+    protected function isRunningRouteList(): bool
+    {
+        return isset($_SERVER['argv']) && in_array('route:list', $_SERVER['argv']);
+    }
 }

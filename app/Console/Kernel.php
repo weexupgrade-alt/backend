@@ -117,6 +117,7 @@ use App\Console\Commands\Ones\Temp\OpenAllUserSupportTicketsCommand;
 use App\Console\Commands\Ones\Temp\AddCreatorForOnlineChargeOrdersCommand;
 use App\Console\Commands\Ones\TranslateDataAbsolutePathToRelativePath;
 use App\Console\Commands\Ones\UniUniAndUniUniPlusMerge;
+use App\Console\Commands\Manuals\OneOff\UpdateWarehouseFeatures;
 use App\Console\Commands\Ones\Warehouse3\AddStackStorage1;
 use App\Console\Commands\Ones\Warehouse3\CheckContainerBackLog;
 use App\Console\Commands\Ones\ConvertLangToJson;
@@ -343,6 +344,7 @@ class Kernel extends ConsoleKernel
         // --- manual 手动命令 结束 ---
 
         // --- ones 一次性命令 开始 ---
+        UpdateWarehouseFeatures::class,
         // 单次执行数据修复
         StatisticRepeatLockStockCommoditiesCommand::class,
         // 释放空储位命令

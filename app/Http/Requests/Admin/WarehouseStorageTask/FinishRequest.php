@@ -2,10 +2,10 @@
 
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use App\Helper;
 
-class FinishRequest extends FormRequest
+class FinishRequest extends Request
 {
     public function rules()
     {

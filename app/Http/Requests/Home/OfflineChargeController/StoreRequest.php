@@ -2,12 +2,12 @@
 
 namespace App\Http\Requests\Home\OfflineChargeController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 use Illuminate\Validation\Rule;
 use App\Warehouse;
 use App\Helper;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     /**
      * 确定用户是否有权限进行此请求

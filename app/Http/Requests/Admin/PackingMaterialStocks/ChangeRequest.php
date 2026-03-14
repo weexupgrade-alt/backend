@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\PackingMaterialStocks;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ChangeRequest extends FormRequest
+class ChangeRequest extends Request
 {
     public function rules()
     {

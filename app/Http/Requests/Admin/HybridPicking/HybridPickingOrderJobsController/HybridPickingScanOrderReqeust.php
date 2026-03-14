@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\HybridPicking\HybridPickingOrderJobsController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class HybridPickingScanOrderReqeust extends FormRequest
+class HybridPickingScanOrderReqeust extends Request
 {
     /**
      * Get the validation rules that apply to the request.
@@ -20,9 +20,11 @@ class HybridPickingScanOrderReqeust extends FormRequest
 
     public function messages()
     {
+        // @codingStandardsIgnoreStart
         return [
             'query.required' => '请输入查询条码或料箱格编号',
             'query.alpha_dash' => '输入的查询字符格式不正确',
         ];
+        // @codingStandardsIgnoreEnd
     }
 }

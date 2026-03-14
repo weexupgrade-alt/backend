@@ -4,9 +4,9 @@ namespace App\Http\Requests\Admin\ActivityLogController;
 
 use App\AdminRole;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ListRequest extends FormRequest
+class ListRequest extends Request
 {
     public function rules(): array
     {

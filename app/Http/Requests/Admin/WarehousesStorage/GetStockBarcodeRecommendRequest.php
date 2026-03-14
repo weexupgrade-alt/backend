@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\WarehousesStorage;
 use App\Commodity;
 use App\Helper;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class GetStockBarcodeRecommendRequest extends FormRequest
+class GetStockBarcodeRecommendRequest extends Request
 {
     public function rules(): array
     {

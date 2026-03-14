@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Home\OutboundOrdersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BatchPickingSlipsRequest extends FormRequest
+class BatchPickingSlipsRequest extends Request
 {
     public function rules(): array
     {

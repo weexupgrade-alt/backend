@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 use App\Helper;
 use App\OutboundOrder;
 use App\User;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class StoreRequest extends FormRequest
+class StoreRequest extends Request
 {
     public function authorize()
     {

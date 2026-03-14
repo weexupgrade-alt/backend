@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ReservationController;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class IndexRequest extends FormRequest
+class IndexRequest extends Request
 {
     public function rules(): array
     {

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\ReturnPlanEntryErrorsController;
 
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class UpdateRequest extends FormRequest
+class UpdateRequest extends Request
 {
     public function rules(): array
     {

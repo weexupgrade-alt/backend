@@ -6,9 +6,9 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\OutboundOrder;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class BatchUploadTrackingRequest extends FormRequest
+class BatchUploadTrackingRequest extends Request
 {
     public function rules()
     {

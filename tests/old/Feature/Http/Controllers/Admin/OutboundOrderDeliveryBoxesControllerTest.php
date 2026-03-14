@@ -48,12 +48,22 @@ class OutboundOrderDeliveryBoxesControllerTest extends FeatureTestCase
             0 =>
                 array(
                     'tracking_no' => $trackIngNumber,
-                    'label_image_url' => 'label-of-pdfs/ignore-label-test.png',
+                    'label_image_url' => '/label-of-pdfs/ignore-label-test.png',
                     'base_shipping_charge' => null,
                     'weight' => 153.8,
                     'packing_material_id' => null,
                 ),
         );
+        foreach ($bodyList as $body) {
+            /**
+             * url = /admin/bulk-outbound-order-delivery-boxes/481878315712516096/upload-tracking
+             * method = PATCH
+             * body = [{"tracking_no":"B828372303300021","label_image_url":null,"base_shipping_charge":null,"weight":153.8,"packing_material_id":null}]
+             */
+            $response = $this->adminSignIn()->json('PATCH', 'admin/outbound-order-delivery-boxes/' . $bulkOutboundOrderDeliveryBox->id . '/upload-tracking', $body);
+            $response->assertStatus(200);
+        }
+
         foreach ($bodyList as $body) {
             /**
              * url = /admin/bulk-outbound-order-delivery-boxes/481878315712516096/upload-tracking

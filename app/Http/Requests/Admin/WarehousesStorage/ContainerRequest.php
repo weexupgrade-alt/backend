@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehousesStorage;
 
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ContainerRequest extends FormRequest
+class ContainerRequest extends Request
 {
     public function rules(): array
     {

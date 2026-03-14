@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Traits\PackingMaterialController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class EditRequest extends FormRequest
+class EditRequest extends Request
 {
     public function rules(): array
     {

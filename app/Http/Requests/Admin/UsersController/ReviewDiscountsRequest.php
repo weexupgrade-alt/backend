@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Admin\UsersController;
 
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ReviewDiscountsRequest extends FormRequest
+class ReviewDiscountsRequest extends Request
 {
     public function rules(): array
     {

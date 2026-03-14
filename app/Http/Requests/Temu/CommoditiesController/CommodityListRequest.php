@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Temu\CommoditiesController;
 
 use App\Http\Requests\Temu\Common\CommonRequest;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class CommodityListRequest extends FormRequest
+class CommodityListRequest extends Request
 {
     use CommonRequest;
 

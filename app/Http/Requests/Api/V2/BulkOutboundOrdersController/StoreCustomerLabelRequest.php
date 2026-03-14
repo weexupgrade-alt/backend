@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Api\V2\BulkOutboundOrdersController;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class StoreCustomerLabelRequest extends FormRequest
+class StoreCustomerLabelRequest extends Request
 {
     public function rules(): array
     {

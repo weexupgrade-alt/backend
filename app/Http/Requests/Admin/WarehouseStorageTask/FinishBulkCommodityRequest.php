@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Admin\WarehouseStorageTask;
 
 use App\Services\Business\Inventory\StorageManager\StorageManager;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class FinishBulkCommodityRequest extends FormRequest
+class FinishBulkCommodityRequest extends Request
 {
     public function rules(): array
     {

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Traits\ImportTasksController;
 
 use App\Helper;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class ShowRequest extends FormRequest
+class ShowRequest extends Request
 {
     public function rules(): array
     {

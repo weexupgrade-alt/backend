@@ -85,6 +85,11 @@ class Warehouse extends Model implements Auditable
         'has_robot_service',
         'has_hybrid_picking',
         'currency',
+        'feature_config',
+    ];
+
+    protected $casts = [
+        'feature_config' => 'array',
     ];
 
 

@@ -5,9 +5,9 @@ namespace App\Http\Requests\Admin\OutboundOrderDeliveryBoxesController;
 use App\Helper;
 use App\OutboundOrderBox;
 use App\Rules\SnowflakeId;
-use Illuminate\Foundation\Http\FormRequest;
+use App\Http\Requests\Request;
 
-class OutboundOrderBoxRequest extends FormRequest
+class OutboundOrderBoxRequest extends Request
 {
     public function rules(): array
     {
