@@ -271,10 +271,13 @@ class HybridPickingTestCase extends FeatureTestCase
             $toteBin = factory(RobotToteBin::class)->create();
             $requestData = [
                 'EventType' => 'TOTEINDUCT',
-                'EventInfo' => '',
+                'EventInfo' => '开始拣货',
                 'JobId' => $orderJob->id,
+                'JobStatus' => $orderJob->state,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
                 'ToteId' => $toteBin->label_sn,
+                'ToteName' => $toteBin->tote->tote_sn,
+                'PickingBatchId' => $orderJob->picking_batch_id,
                 'RequestId' => $orderJob->createRequestId(),
             ];
             $eventLogId = $orderJob->createEventLog($requestData, 'WAREHOUSE');

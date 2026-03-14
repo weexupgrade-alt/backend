@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasSnowflakePrimary;
+use App\AdminUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -30,6 +31,10 @@ use OwenIt\Auditing\Auditable as AuditableTrait;
  * @property-read \Illuminate\Database\Eloquent\Collection|\App\Audit[] $audits
  * @property-read int|null $audits_count
  * @property-read Model|\Eloquent $jobable
+ * @property-read \App\AdminUser|null $admin 管理员
+ * @property-read string|null $adminUser 管理员名称
+ * @property string|null $request_source 请求来源
+ * @property int|null $admin_id 管理员ID
  */
 class HybridPickingOrderJobEventLog extends Model implements Auditable
 {
@@ -40,6 +45,10 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
     protected $casts = [
         'meta'          => 'json',
         'is_exception'  => 'boolean',
+    ];
+
+    protected $appends = [
+        'adminUser',
     ];
 
     protected $fillable = [
@@ -100,5 +109,34 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
         $jobClass = $this->getRawOriginal('jobable_type');
         /** @psalm-suppress UndefinedClass */
         return $jobClass::withTrashed()->find($this->jobable_id);
+    }
+
+    public function getAdminUserAttribute()
+    {
+        return $this->admin ? "{$this->admin->id} ({$this->admin->username})" : null;
+    }
+
+    public function admin()
+    {
+        return $this->belongsTo(AdminUser::class, 'admin_id');
+    }
+
+
+    protected static function booted()
+    {
+        static::creating(function ($model) {
+            // 记录请求来源和管理员ID信息
+            if (app()->runningInConsole()) {
+                $model->admin_id = $model->jobable->admin_id;
+                $model->request_source = 'Console';
+                return;
+            }
+
+            $source = strtoupper(request()->header('Zipto-Source'));
+
+            $model->request_source = $source === 'PDA' ? 'App' : 'Web';
+
+            $model->admin_id = auth('admin')->id();
+        });
     }
 }

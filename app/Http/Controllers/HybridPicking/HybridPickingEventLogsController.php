@@ -44,6 +44,7 @@ class HybridPickingEventLogsController extends Controller
         $query = $this->chainQueryWithRequest(
             HybridPickingOrderJobEventLog::query()
                 ->with('jobable')
+                ->with('admin:id,username,default_warehouse')
                 ->whereHas('jobable', function (Builder $query) use ($warehouseId) {
                     $query->where('warehouse_id', $warehouseId);
                 })

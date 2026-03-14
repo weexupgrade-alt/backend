@@ -363,12 +363,11 @@ class HybridPickingOrderJob extends Model implements Auditable
     {
         $orderJobData = [
             'EventType' => $this->is_new_hold ? 'NEWHOLD' : 'NEW',
+            'EventInfo' => '创建',
             'JobId' => $this->id,
             'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $this->job_priority,
-            'JobPriorityGroup' => $this->job_priority_group,
+            'JobMethod' => $this->job_method,
             'RequestId' => self::createRequestId(),
-            'SingleUnit' => $this->single_unit ? 'true' : 'false',
             'JobTasks' => [
                 'OrderJobTask' => [
                     // 多个 OrderJobTask 根据传入的数据结构进行转换
@@ -381,6 +380,71 @@ class HybridPickingOrderJob extends Model implements Auditable
         return self::createEventLog($orderJobData);
     }
 
+    public function resortEvent($resortBatchId)
+    {
+        $orderJobData = [
+            'EventType' => 'RESORT',
+            'EventInfo' => '开始二次分拣',
+            'JobId' => $this->id,
+            'JobStatus' => $this->state,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'ToteName' => $this->tote_sn,
+            'WallCell' => $this->resort_wall_cell,
+            'ResortBatchId' => $resortBatchId,
+            'RequestId' => self::createRequestId(),
+        ];
+
+        return self::createEventLog($orderJobData);
+    }
+
+    public function outboundEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'OUTBOUND',
+            'EventInfo' => '出库',
+            'JobId' => $this->id,
+            'JobStatus' => $this->state,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'ToteName' => $this->tote_sn,
+            'WallCell' => $this->resort_wall_cell,
+            'PostData' => request()->all(),
+            'RequestId' => self::createRequestId(),
+        ];
+
+        return self::createEventLog($orderJobData);
+    }
+
+    public function scannedEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'SCANNED',
+            'EventInfo' => '扫描',
+            'JobId' => $this->id,
+            'JobStatus' => $this->state,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'ToteName' => $this->tote_sn,
+            'WallCell' => $this->resort_wall_cell,
+            'Query' => request()->query(), // 这里可以根据实际情况传入一些查询参数，方便后续排查问题
+            'RequestId' => self::createRequestId(),
+        ];
+
+        return self::createEventLog($orderJobData);
+    }
+
+    public function manualSortedEvent()
+    {
+        $orderJobData = [
+            'EventType' => 'MANUAL_SORTED',
+            'EventInfo' => '人工拣货',
+            'JobId' => $this->id,
+            'JobStatus' => $this->state,
+            'JobDate' => $this->created_at->format('Y-m-d\TH:i:s'),
+            'ToteName' => $this->tote_sn,
+            'RequestId' => self::createRequestId(),
+        ];
+
+        return self::createEventLog($orderJobData);
+    }
     /**
      * 取消作业 Event
      * @return mixed
@@ -392,10 +456,9 @@ class HybridPickingOrderJob extends Model implements Auditable
     {
         $orderJobData = [
             'EventType' => 'CANCEL',
+            'EventInfo' => '终止拣货',
             'JobId' => $this->id,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-            'JobPriority' => $this->job_priority,
-            'JobPriorityGroup' => $this->job_priority_group,
             'RequestId' => self::createRequestId(),
         ];
         $orderJobService = new OrderJobService();
@@ -961,6 +1024,15 @@ class HybridPickingOrderJob extends Model implements Auditable
         if (0 == $this->tasks()->where('state', '<>', $subState)->count()) {
             $this->state = $selfState;
             $this->save();
+            if($this->state == self::STATE_SCANNED){
+                // 记录已扫描事件日志
+                $this->scannedEvent();
+            }
+            if($this->state == self::STATE_OUTBOUND){
+                // 记录已出库事件日志
+                $this->outboundEvent();
+                $this->releaseWallCell();
+            }
         }
     }
     /**
@@ -976,7 +1048,6 @@ class HybridPickingOrderJob extends Model implements Auditable
     public function checkTaskOutbounded()
     {
         $this->checkTaskStateAndSave(HybridPickingOrderJobTask::STATE_OUTBOUND, self::STATE_OUTBOUND);
-        HybridPickingWallCell::where('current_job_id', $this->id)->first()?->release();
     }
     /**
      * 检查作业所属批次的拣货任务是否全部完成

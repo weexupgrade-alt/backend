@@ -67,7 +67,7 @@ trait HybridPickingTrait
             'jobable_id'    => $data['JobId'],
             'jobable_type'  => HybridPickingOrderJob::class,
             'event_name'    => $data['EventType'],
-            'event_info'    => '',
+            'event_info'    => $data['EventInfo'] ?? '',
             'request_id'    => $data['RequestId'],
             'originator'    => $originator,
             'meta'          => $data,

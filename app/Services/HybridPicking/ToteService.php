@@ -244,9 +244,9 @@ class ToteService
                     if ($dynamicJobs) {
                         $orderJobs = $this->getOrderJobsByType($toteType);
                         foreach ($orderJobs as $orderJob) {
-                            $this->toteInduct($toteBin, $orderJob);
                             $orderJob->picking_batch_id = $pickingBatchId;
                             $orderJob->save();
+                            $this->toteInduct($toteBin, $orderJob);
                         }
                         // 数据库操作成功后，再操作 Redis
                         DB::afterCommit(function () use ($orderJobs) {
@@ -260,14 +260,13 @@ class ToteService
                             break;
                         }
                         $orderJob =  $this->getOrderJobService()->getJob($toteType);
-
                         if ($orderJob == null) {
                             break;
                         }
                         $orderJobs[] = $orderJob;
-                        $this->toteInduct($toteBin, $orderJob);
                         $orderJob->picking_batch_id = $pickingBatchId;
                         $orderJob->save();
+                        $this->toteInduct($toteBin, $orderJob);
                     }
                 }
             });
@@ -300,12 +299,14 @@ class ToteService
     {
         $requestData = [
             'EventType' => 'TOTEINDUCT',
+            'EventInfo' => '开始拣货', // @codingStandardsIgnoreLine
             'JobId' => $orderJob->id,
-            'JobStatus' => "COMPLETED",
+            'JobStatus' => $orderJob->state,
             'JobDate' => Carbon::now(),
-            'RequestId' => Str::uuid(),
             'ToteId' => $toteBin->label_sn,
-            "JobRobot" => null,
+            'ToteName' => $toteBin->tote->tote_sn,
+            'PickingBatchId' => $orderJob->picking_batch_id,
+            'RequestId' => HybridPickingOrderJob::createRequestId(),
         ];
         $eventLogId = HybridPickingOrderJob::createEventLog(
             $requestData,
