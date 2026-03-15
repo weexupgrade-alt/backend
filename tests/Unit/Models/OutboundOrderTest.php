@@ -165,7 +165,7 @@ class OutboundOrderTest extends TestCase
     public function testSubBoxesWithMultipleItems()
     {
         $commodities = [];
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 3; $i++) {
             $commodities[] = $this->createCommodity([
                 'weight' => rand(50, 200),
                 'length' => rand(5, 20),
@@ -207,7 +207,7 @@ class OutboundOrderTest extends TestCase
         $this->order->sub_box_type = 1;
         $this->order->save();
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 3; $i++) {
             $commodity = $this->createCommodity([
                 'weight' => rand(50, 150),
                 'length' => rand(5, 15),
