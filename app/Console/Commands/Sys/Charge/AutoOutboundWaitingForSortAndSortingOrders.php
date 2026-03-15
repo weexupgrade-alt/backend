@@ -6,6 +6,7 @@ use App\Exceptions\LogicException;
 use App\Helper;
 use App\Imports\AutoOutboundImport;
 use App\OutboundOrder;
+use App\User;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
      *
      * @var string
      */
-    protected $signature = 'auto-outbound-for-waiting-for-sort-and-sorting-orders {--file=}';
+    protected $signature = 'auto-outbound-for-waiting-for-sort-and-sorting-orders {--file=} {--verify=false}';
 
     /**
      * The console command description.
@@ -40,30 +41,31 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
      * Execute the console command.
      * @throws LogicException
      */
-    public function handle()
+    public function handle(): int
     {
         $file = $this->option('file');
+        $verify = $this->option('verify') == 'true';
+        $fileName = md5((string)$file) . '-' . "auto_outbound_order_on1.xlsx";
 
         if (!$file) {
             $this->error('请指定文件路径');
-            return;
+            return -1;
         }
 
         // 下载和解析Excel文件
-        $this->infoAndLog('正在下载并解析Excel文件...');
+        // $this->infoAndLog('正在下载并解析Excel文件...');
         try {
             if (is_string($file)) {
-                Storage::put("auto_outbound_waiting_for_sort_and_sorting_orders.xlsx", file_get_contents($file));
+                Storage::put($fileName, file_get_contents($file));
             } else {
                 throw new \Exception('Invalid file parameter');
             }
         } catch (\Exception $e) {
             $this->infoAndLog('文件下载失败: ' . $e->getMessage(), 'error');
-            return;
+            return -2;
         }
-
         // 直接解析Excel数据
-        $sheets = Excel::toArray(new AutoOutboundImport(), storage_path('app/auto_outbound_waiting_for_sort_and_sorting_orders.xlsx'));
+        $sheets = Excel::toArray(new AutoOutboundImport(), storage_path('app/' . $fileName));
         $rawData = $sheets[0];
 
         // 去掉表头
@@ -78,11 +80,25 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
 
         if (empty($rawData)) {
             $this->infoAndLog('文件中没有有效数据', 'error');
-            Storage::delete("auto_outbound_order.xlsx");
-            return;
+            Storage::delete($fileName);
+            return -3;
         }
 
         $userIds = array_first($rawData);
+
+
+        $verifyMsg = '';
+        if ($verify) {
+            // $this->infoAndLog('开始数据校验...');
+            foreach ($userIds as $userId) {
+                if ($userId) {
+                    $user = User::query()->find($userId);
+                    if (!$user) {
+                        $verifyMsg .= "客户 {$userId} 不存在 \n";
+                    }
+                }
+            }
+        }
         // 去掉用户 id 行
         array_shift($rawData);
 
@@ -91,15 +107,32 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
         foreach ($rawData as $raw) {
             foreach ($raw as $key => $orderId) {
                 if ($orderId) {
+                    if ($verify) {
+                        $order = OutboundOrder::query()->where('orderId', $orderId)->first();
+                        if (!$order) {
+                            $verifyMsg .= "订单 {$orderId} 不存在 \n";
+                        }
+                    }
                     $usersData[$userIds[$key]][] = $orderId;
                 }
             }
         }
 
+        if ($verifyMsg != '') {
+            $this->infoAndLog('数据校验失败');
+            $this->infoAndLog($verifyMsg, 'error');
+            Storage::delete($fileName);
+            return -4;
+        }
+        if ($verify) {
+            // 仅验证模式，退出程序
+            $this->infoAndLog('数据校验通过');
+            Storage::delete($fileName);
+            return 0;
+        }
         $userCount = count($usersData);
         $this->infoAndLog("共解析到 {$userCount} 个用户");
-        $this->infoAndLog("开始处理订单自动出库");
-        $bar = $this->output->createProgressBar($userCount);
+        // $this->infoAndLog("开始处理订单自动出库");
         foreach ($usersData as $userId => $orderIds) {
             $orderCount = count($orderIds);
             $this->infoAndLog("用户 {$userId} 有 {$orderCount} 个订单");
@@ -114,16 +147,15 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
                 ])
                 ->chunkById(100, function ($orders) use (&$errCount, &$processingCount) {
                     foreach ($orders as $order) {
-                        $this->infoAndLog("开始处理订单：{$order->id} {$order->orderId}");
+                        // $this->infoAndLog("开始处理订单：{$order->id} {$order->orderId}");
                         $processingCount++;
-                        $this->infoAndLog("正在处理第 {$processingCount} 个订单");
+                        // $this->infoAndLog("正在处理第 {$processingCount} 个订单");
                         try {
                             DB::transaction(function () use ($order) {
                                 // 等待分拣，先开始分拣，在完成分拣
                                 if (OutboundOrder::STATE_WAITING_FOR_SORT == $order->state) {
                                     $order->runEvent('sort');
                                     $order->runEvent('finish_sort');
-
                                 } elseif (OutboundOrder::STATE_SORTING == $order->state) {
                                     // 分拣中，完成分拣
                                     $order->runEvent('finish_sort');
@@ -138,18 +170,17 @@ class AutoOutboundWaitingForSortAndSortingOrders extends Command
                                 }
                             });
                         } catch (\Throwable $e) {
-                            $this->infoAndLog("订单：{$order->id} 处理失败，原因：{$e->getMessage()} {$e->getTraceAsString()}", 'error');
+                            $this->infoAndLog("订单：{$order->id} 处理失败，原因：{$e->getMessage()}", 'error');
                             $errCount++;
                         }
                     }
                 });
-            $this->infoAndLog("用户 {$userId} 订单自动出库处理完毕，共处理 {$processingCount} 个订单，失败：{$errCount}个");
-            $bar->advance();
+            $this->infoAndLog("共处理 {$processingCount} 个订单，失败：{$errCount}个");
             $this->newLine();
         }
-        $bar->finish();
-        $this->infoAndLog("所有用户订单自动出库处理完毕");
-        Storage::delete("auto_outbound_waiting_for_sort_and_sorting_orders.xlsx");
+        $this->infoAndLog("处理完毕");
+        Storage::delete($fileName);
+        return 0;
     }
 
     private function infoAndLog($message, $level = 'info')
