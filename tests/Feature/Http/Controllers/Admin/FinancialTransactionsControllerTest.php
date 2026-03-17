@@ -7,6 +7,7 @@ use App\Models\FinancialTransaction;
 use Tests\FeatureTestCase;
 use App\User;
 use App\AdminUser;
+use Lauthz\Facades\Enforcer;
 use Illuminate\Http\UploadedFile;
 use Carbon\Carbon;
 
@@ -725,11 +726,24 @@ class FinancialTransactionsControllerTest extends FeatureTestCase
         $transaction = factory(FinancialTransaction::class)->create([
             'reviewer_users' => [999] // 设置一个不存在的审核用户ID
         ]);
+        // 使用普通管理员
+        $adminUser = AdminUser::query()->find(2);
+        $warehouseId = $adminUser->default_warehouse;
+        // 给管理员分配角色
+        Enforcer::addRoleForUser((string)$adminUser->id, 'r_' . $adminUser->role_id);
+        // 给管理员分配财务审核权限
+        Enforcer::addPermissionForUser(
+            'r_' . $adminUser->role_id,
+            (string)$warehouseId,
+            'admin.financial-transactions.approve',
+            'r.admin_rule.password_verify == 1',
+            'allow'
+        );
         $transaction->state = FinancialTransaction::STATE_PENDING_REVIEW;
         $transaction->save();
-        $adminUser = factory(AdminUser::class)->create();
         $response = $this->adminSignIn($adminUser)->json('PATCH', 'admin/financial-transactions/' . $transaction->id . '/approve');
         $response->assertStatus(422);
+        // 只有特定管理员允许审核
         $response->assertJson([
             'message' => '没有审核权限',
         ]);
