@@ -115,6 +115,7 @@ class EmptyCommodityStorage extends Command
                                 OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-request-cancel')->afterCommit();
                             }
                         } elseif ($order->isSfOrder()) {
+                            /** @psalm-suppress UndefinedMagicPropertyFetch */
                             if ($order->order_type == ShippingOrder::TYPE_CUSTOMER_LABEL) {
                                 SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                                     ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
