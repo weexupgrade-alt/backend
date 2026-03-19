@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Jobs\SfExpress;
+
+use App\Exceptions\LogicException;
+use App\Helper;
+use App\Jobs\SfExpress\Http\SfHttp;
+use App\Jobs\SfExpress\Log\SfLogService;
+use App\Models\SfExpress\SfTransferOrder;
+use App\OutboundOrder;
+use App\Services\Business\Notify\SfNotify;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
+use App\Services\Internal\Notify\Feishu;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+class SfTransferOrderDeleteStatus implements ShouldQueue
+{
+    use Dispatchable;
+    use InteractsWithQueue;
+    use Queueable;
+    use SerializesModels;
+    use SfHttp;
+    use SfLogService;
+
+    private OutboundOrder $outboundOrder;
+    private string $fromState;
+    private string $toState;
+    private ?array $batchUuidAndUsers;
+
+    public function __construct(OutboundOrder $outboundOrder, string $fromState, string $toState, array|null $batchUuidAndUsers = null)
+    {
+        $this->outboundOrder = $outboundOrder;
+        $this->fromState = $fromState;
+        $this->toState = $toState;
+        $this->batchUuidAndUsers = $batchUuidAndUsers;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function handle(): void
+    {
+        // 重新设置请求当时的uuid和用户，方便串联异步队列脚本
+        if ($this->batchUuidAndUsers) {
+            Helper::setCurrentRequestUUidAndUserAndRoleName($this->batchUuidAndUsers, true);
+        }
+
+        $sfTransferOrder = SfTransferOrder::where('outbound_order_id', $this->outboundOrder->id)->first();
+
+        if (!$sfTransferOrder) {
+            return;
+        }
+
+        $msg = SfTransferOrder::DELETE_REASON_ADMIN_DELETE;
+        $uri = config('sf_express.common_service.customer-label-order-delete-status.uri');
+        $service = config('sf_express.common_service.customer-label-order-delete-status.service');
+        $pushType = 'sf-transfer-order-admin-delete-status';
+
+        try {
+            DB::beginTransaction();
+            $businessData = [
+                'serviceCode' => $service,
+                'requestId'   => SfTools::makeUniqueTransactionId(),
+                'requestData' => [
+                    'companyCode'        => $sfTransferOrder->company_code,
+                    'portalFunctionType' => 'ISCO_ORDER_CANCEL',
+                    'inputData'          => [
+                        'customerCode'  => $sfTransferOrder->company_code, //客户编码
+                        'warehouseCode' => $sfTransferOrder->warehouse_code, //仓库编码
+                        'erpNo'         => $sfTransferOrder->erp_order, //出库单 erpNo
+                        'cancelReason'  => $msg //取消原因
+                    ]
+                ]
+            ];
+
+            // @codingStandardsIgnoreStart
+            // 飞书推送删除警告
+            SfNotify::sfDeleteOrderWarn(
+                json_encode($businessData, JSON_UNESCAPED_UNICODE),
+                new LogicException('顺丰合作仓批量中转出库单删除通知: 出库单号 ' . $this->outboundOrder->id . ' 删除原因: ' . $msg),
+                $pushType,
+                Feishu::LEVEL_INFO
+            );
+            // @codingStandardsIgnoreEnd
+
+            // 删除出库单逻辑层
+            $sfTransferOrder->delete_reason = $msg;
+            $sfTransferOrder->save();
+            $sfTransferOrder->runEvent('cancel');
+            // 这里先提交事务 因为顺丰会有回调请求过来 这里先提交事务删除成功以后再发送请求
+            DB::commit();
+            $this->sendRequestJson($businessData, [
+                'push_type'            => $pushType,
+                'service'              => $service,
+                'outbound_orders_id'   => $this->outboundOrder->id,
+                'sf_transfer_order_id' => $sfTransferOrder->id,
+                'user_id'              => $this->outboundOrder->user_id,
+                'sf_company_code'      => $sfTransferOrder->company_code,
+                'from_state'           => $this->fromState,
+                'to_state'             => $this->toState,
+            ], $pushType, $uri);
+        } catch (Throwable $th) {
+            DB::rollBack();
+            SfNotify::sfDeleteOrderWarn(json_encode($businessData ?? [], JSON_UNESCAPED_UNICODE), $th, $pushType, Feishu::LEVEL_CRITICAL);
+        }
+    }
+}

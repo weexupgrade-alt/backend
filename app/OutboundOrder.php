@@ -19,6 +19,7 @@ use App\Models\OutboundOrderLogistics;
 use App\Models\RobotOrderJob;
 use App\Models\RobotOrderJobTask;
 use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\SfExpress\SfTransferOrder;
 use App\Models\Temu\TemuQueryBatchOrderList;
 use App\Models\Temu\TemuQueryCustomerLabelBatchOrderList;
 use App\Models\Tiktok\TkOrderOutboundOrderMap;
@@ -289,7 +290,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $this->tryLockItems();
                     });
                     // 批量中转订单，库存锁定后，进入：等待分箱 或者 等待确认分箱 状态
-                    if ($this->isTransfer() && $this->noAutoSubBox()) {
+                    if ($this->isSfTransferOrder() || ($this->isTransfer() && $this->noAutoSubBox())) {
                         $this->runEvent('no_sub_box_confirm');
                     } elseif ($this->isTransfer()) {
                         $this->runEvent('waiting_for_sub_box');
@@ -636,6 +637,11 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
         return $this->hasOne(SfCustomerLabelOrder::class, 'outbound_order_id');
     }
 
+    public function sfTransferOrder(): HasOne
+    {
+        return $this->hasOne(SfTransferOrder::class, 'outbound_order_id');
+    }
+
     public function tkOriginalOrder(): belongsToMany
     {
         return $this->belongsToMany(TkOriginalOrder::class, 'tk_order_outbound_order_maps', 'outbound_order_id', 'tk_original_order_id')
@@ -668,7 +674,16 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
      */
     public function isSfOrder(): bool
     {
-        return $this->sfCustomerLabelOrder()->exists();
+        return $this->sfCustomerLabelOrder()->exists() || $this->isSfTransferOrder();
+    }
+
+    /**
+     * @desc 判断是否是顺丰转运类型订单
+     * @return bool
+     */
+    public function isSfTransferOrder(): bool
+    {
+        return $this->sfTransferOrder()->exists();
     }
 
     public function getIsSfOrderAttribute()
@@ -720,7 +735,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
             return $actions;
         }
 
-        if ($this->canDuplicate()) {
+        if ($this->canDuplicate() && !$this->isSfOrder()) {
             $actions[] = 'duplicate';
         }
 

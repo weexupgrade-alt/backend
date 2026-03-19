@@ -4,19 +4,23 @@ namespace Tests\Feature\Console\Commands\Manuals\Empty;
 
 use App\Commodity;
 use App\CommodityDiscard;
+use App\CommodityWarehouse;
 use App\Console\Commands\Manuals\Empty\EmptyCommodityStorage;
 use App\InventoryLog;
+use App\Models\SfExpress\SfTransferOrder;
 use App\Models\WarehouseStorageCommodityBacklog;
 use App\Models\WarehouseStorageTask;
 use App\Models\WarehouseStorageTaskLog;
 use App\OrderItem;
 use App\OutboundOrder;
+use App\ReturnPlanEntryError;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\SfExpress\SfTransferOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
@@ -338,5 +342,403 @@ class EmptyCommodityStorageTest extends FeatureTestCase
         $this->assertDatabaseHas('outbound_orders', ['id' => $temuBulkOrder->id, 'deleted_at' => null]);
         $this->assertDatabaseHas('outbound_orders', ['id' => $tiktokBulkOrder->id, 'deleted_at' => null]);
         $this->assertDatabaseHas('outbound_orders', ['id' => $sfBulkOrder->id, 'deleted_at' => null]);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试转运订单（Transfer Order）处理
+     */
+    public function testHandleWithSfTransferOrder()
+    {
+        Queue::fake();
+        $userId = 80000;
+
+        // 创建转运订单
+        $sfTransferOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_TRANSFER,
+        ]);
+        SfTransferOrder::create([
+            'user_id'           => $userId,
+            'outbound_order_id' => $sfTransferOrder->id,
+            'sf_user_id'        => 1,
+            'state'             => SfTransferOrder::STATE_ACCEPTED,
+            'transaction_id'    => 'TEST_TRANSFER_TX_' . uniqid(),
+            'company_code'      => 'A3069',
+            'warehouse_code'    => 'IL1',
+            'erp_order'         => 'ERP_TRANSFER_' . rand(100000, 999999),
+            'shipment_id'       => 'SHIP_TRANSFER_' . rand(100000, 999999),
+            'receiver_company'  => 'ACME LTD',
+            'receiver_name'     => 'John Doe',
+            'receiver_zip_code' => '10001',
+            'receiver_country'  => 'US',
+            'receiver_address'  => '123 Test Street',
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // 验证转运订单删除任务被派发
+        Queue::assertPushedOn('sf-express:transfer-order-admin-delete-status', SfTransferOrderDeleteStatus::class);
+        // 订单未被直接删除（由 Job 处理）
+        $this->assertDatabaseHas('outbound_orders', ['id' => $sfTransferOrder->id, 'deleted_at' => null]);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试转运库存清理（is_transport=true）
+     */
+    public function testHandleWithTransportStorage()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        // 创建转运储位
+        $transportStorage = factory(WarehouseStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => null, // 转运库存可能没有 commodity_id
+            'is_transport' => true,
+        ]);
+
+        // 创建箱子
+        $transportBox = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $transportStorage->id,
+        ]);
+
+        // 创建箱子物品
+        $transportBoxCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'box_id' => $transportBox->id,
+        ]);
+
+        // 创建储位历史记录
+        factory(WarehouseStorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $transportStorage->id,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // 验证转运库存被清空
+        $transportBoxCommodity->refresh();
+        $this->assertEquals(0, $transportBoxCommodity->mounted_count);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试禁用用户选项
+     */
+    public function testHandleWithDisableUserOption()
+    {
+        // 注意：UserPanelService 在 TestCase 中已被 mock
+        // 这里测试 --disableuser 选项不会导致错误
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+
+        // 执行命令，确保不会抛出异常
+        $tester->execute(['--save' => 0, '--disableuser' => true]);
+        $this->assertEquals(0, $tester->getStatusCode());
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试商品禁用状态
+     */
+    public function testHandleWithCommodityDisable()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+            'state' => 'enabled',
+        ]);
+
+        // 创建商品仓库关联
+        CommodityWarehouse::create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'total_mounted_count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        // 创建储位
+        $storage = factory(WarehouseStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        // 创建箱子
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
+        // 创建箱子物品
+        factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 50,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'box_id' => $box->id,
+        ]);
+
+        // 创建储位历史记录
+        factory(WarehouseStorageHistory::class)->create([
+            'user_id' => 80000,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // 验证商品状态被禁用
+        $commodity->refresh();
+        $this->assertEquals('disabled', $commodity->state);
+
+        // 验证仓库库存被清零
+        $warehousePivot = $commodity->warehouses()->where('warehouse_id', 1)->first();
+        $this->assertEquals(0, $warehousePivot->total_mounted_count);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试普通订单直接删除
+     */
+    public function testHandleWithNormalOrderDelete()
+    {
+        $userId = 80000;
+
+        // 创建普通订单（非平台订单）
+        $normalOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'state' => OutboundOrder::STATE_DRAFT,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // 验证普通订单被直接删除
+        $normalOrder->refresh();
+        $this->assertNotNull($normalOrder->deleted_at);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试 save=0 模式下不执行实际操作
+     */
+    public function testHandleWithSaveZero()
+    {
+        $userId = 80000;
+
+        // 创建普通订单
+        $normalOrder = factory(OutboundOrder::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'order_type' => OutboundOrder::TYPE_OUTBOUND_ORDER,
+            'state' => OutboundOrder::STATE_DRAFT,
+        ]);
+
+        // 创建商品和库存
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => $userId,
+            'state' => 'enabled',
+        ]);
+
+        CommodityWarehouse::create([
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'total_mounted_count' => 100,
+            'storage_area' => Warehouse::AREA_RACK,
+        ]);
+
+        $storage = factory(WarehouseStorage::class)->create([
+            'user_id' => $userId,
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        $box = factory(WarehouseStorageBox::class)->create([
+            'container_id' => $storage->id,
+        ]);
+
+        $boxCommodity = factory(WarehouseStorageBoxCommodity::class)->create([
+            'commodity_id' => $commodity->id,
+            'mounted_count' => 50,
+            'storage_area' => Warehouse::AREA_RACK,
+            'warehouse_id' => 1,
+            'source' => WarehouseStorage::SOURCE_WAREHOUSE_ENTRY,
+            'box_id' => $box->id,
+        ]);
+
+        // 创建储位历史记录
+        factory(WarehouseStorageHistory::class)->create([
+            'user_id' => $userId,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'source' => InventoryLog::CHANGE_METHOD_WARE_HOUSE_ENTRY,
+            'container_id' => $storage->id,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 0]);
+
+        // 验证订单未被删除
+        $normalOrder->refresh();
+        $this->assertNull($normalOrder->deleted_at);
+
+        // 验证库存未被清空
+        $boxCommodity->refresh();
+        $this->assertEquals(50, $boxCommodity->mounted_count);
+
+        // 验证商品状态未被改变
+        $commodity->refresh();
+        $this->assertEquals('enabled', $commodity->state);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试异常货物删除（save=0 模式不删除）
+     */
+    public function testHandleWithReturnPlanEntryErrorSaveZero()
+    {
+        $userId = 80000;
+
+        // 创建异常货物记录
+        $returnPlanError = factory(ReturnPlanEntryError::class)->create([
+            'user_id' => $userId,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 0]);
+
+        // 验证 save=0 模式下异常货物记录不被删除
+        $this->assertDatabaseHas('return_plan_entry_errors', [
+            'id' => $returnPlanError->id,
+        ]);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试异常货物删除（save=1 模式删除）
+     */
+    public function testHandleWithReturnPlanEntryErrorSaveOne()
+    {
+        $userId = 80000;
+
+        // 创建异常货物记录
+        $returnPlanError = factory(ReturnPlanEntryError::class)->create([
+            'user_id' => $userId,
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [$userId];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 1]);
+
+        // 验证异常货物记录被删除（软删除）
+        $this->assertSoftDeleted('return_plan_entry_errors', [
+            'id' => $returnPlanError->id,
+        ]);
+    }
+
+    /**
+     * @group testEmptyCommodityStorage
+     * 测试弃置任务 save=0 模式
+     */
+    public function testHandleBacklogWithSaveZero()
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' => 80000,
+        ]);
+
+        $storage = factory(WarehouseStorage::class)->create([
+            'user_id' => 80000,
+            'warehouse_id' => 1,
+            'type' => WarehouseStorage::TYPE_BOX,
+            'storage_area' => Warehouse::AREA_RACK,
+            'commodity_id' => $commodity->id,
+            'is_transport' => false,
+        ]);
+
+        // 创建弃置任务
+        $commodityDiscard = factory(CommodityDiscard::class)->create([
+            'state' => CommodityDiscard::STATE_DRAFT,
+            'commodity_id' => $commodity->id,
+            'warehouse_id' => 1,
+            'user_id' => $commodity->user_id,
+            'count' => 10,
+        ]);
+
+        $backlog = factory(WarehouseStorageCommodityBacklog::class)->create([
+            'warehouse_id' => 1,
+            'commodity_id' => $commodity->id,
+            'count' => 10,
+            'warehouses_storages_id' => $storage->id,
+            'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
+            'source' => WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD,
+            'source_id' => $commodityDiscard->id
+        ]);
+
+        $artisan = new EmptyCommodityStorage();
+        $artisan->userIds = [80000];
+        $artisan->setLaravel(app());
+
+        $tester = new CommandTester($artisan);
+        $tester->execute(['--save' => 0]);
+
+        // 验证弃置任务未被取消
+        $commodityDiscard->refresh();
+        $backlog->refresh();
+        $this->assertEquals(CommodityDiscard::STATE_DRAFT, $commodityDiscard->state);
+        $this->assertEquals(WarehouseStorageCommodityBacklog::STATUS_DRAFT, $backlog->status);
     }
 }
