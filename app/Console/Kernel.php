@@ -59,6 +59,7 @@ use App\Console\Commands\Manuals\User\SendVerifyEmail;
 use App\Console\Commands\Ones\Acl\AddChargeOrdersPermissionsToAdminRole20250831;
 use App\Console\Commands\Ones\Acl\AddOfflineChargePermissionsToAdminRole20251103;
 use App\Console\Commands\Ones\Acl\AddHybridCompleteTaskPermissionsToAdminRole20250819;
+use App\Console\Commands\Ones\Acl\AddHybridStatusPermissionsToAdminRole20260305;
 use App\Console\Commands\Ones\Acl\AddInboundBoxPropressPermissionsToAdminRole20250320;
 use App\Console\Commands\Ones\Acl\AddAdminRolePermissionWhichMissing;
 use App\Console\Commands\Ones\Acl\AddGeometryScanPermissionsToAdminRole20250419;
@@ -367,6 +368,7 @@ class Kernel extends ConsoleKernel
         RemoveDepartedPermissionsFromAdminRoleAndAdminUser20250612::class,
         // 二次分拣权限
         AddHybridPickingResortPermissionsToAdminRole20250923::class,
+        AddHybridStatusPermissionsToAdminRole20260305::class,
         AddMoreHybridPickingResortPermissionsToAdminRole20260120::class,
         AddFinancialTransactionsPermissionsToAdminRoleAndUsers20250816::class,
         // 给管理员分配 v3 支持的 ERP 列表权限

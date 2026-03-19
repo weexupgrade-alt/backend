@@ -1762,6 +1762,19 @@ return [
                     'admin.hybrid-picking.resort-scan-barcode'
                 ],
             ],
+            [
+                'key' => 'hybrid-picking-status',
+                'name' => '混合拣货-统计（状态与分拣墙）',
+                'name_en' => 'Hybrid Picking - Status',
+                'values' => [
+                    'admin.hybrid-picking.status',
+                ],
+                'related_menus' => [
+                    'new-sorting-outbound' => [
+                        'hybrid-picking-status',
+                    ],
+                ],
+            ],
         ]
     ],
     [
@@ -2644,6 +2657,14 @@ return [
                 'name_en' => 'Daily Task Auto Outbound',
                 'values' => [
                     'admin.daily-tasks.auto-outbound',
+                ],
+            ],
+            [
+                'key' => 'daily-task-auto-outbound-on1',
+                'name' => '每日自动出库 ON1',
+                'name_en' => 'Daily Task Auto Outbound ON1',
+                'values' => [
+                    'admin.daily-tasks.auto-outbound-on1',
                 ],
             ],
         ],

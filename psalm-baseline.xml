@@ -1036,7 +1036,8 @@
     <TooManyArguments occurrences="1">
       <code>select</code>
     </TooManyArguments>
-    <UndefinedMagicMethod occurrences="3">
+    <UndefinedMagicMethod occurrences="4">
+      <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>
       <code>inputValueEmptyDefault</code>

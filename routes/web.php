@@ -558,6 +558,8 @@ Route::group(['namespace' => 'Admin', 'prefix' => 'admin', 'middleware' => ['aut
     Route::get('daily-tasks', 'DailyTasksController@index')->name('admin.daily-tasks.index');
     // 每日自动出库
     Route::post('daily-tasks/auto-outbound', 'DailyTasksController@autoOutbound')->name('admin.daily-tasks.auto-outbound');
+    // 每日自动出库 ON1
+    Route::post('daily-tasks/auto-outbound-on1', 'DailyTasksController@autoOutboundOn1')->name('admin.daily-tasks.auto-outbound-on1');
 
     // 查看审核人员
     Route::get('financial-transactions/reviewer', 'FinancialTransactionsController@reviewer')->name('admin.financial-transactions.reviewer');

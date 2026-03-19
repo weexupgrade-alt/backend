@@ -272,6 +272,12 @@ return [
                 'name_en' => 'Finish Hybrid picking job resort'
             ],
             [
+                'key' => 'hybrid-picking-status',
+                'path' => '/admin/hybrid-pickup/status',
+                'name' => '混合拣货统计',
+                'name_en' => 'Hybrid picking status'
+            ],
+            [
                 'key' => 'hybrid-picking-job-list',
                 'path' => '/admin/hybrid-pickup/list',
                 'name' => '混合拣货作业列表',
