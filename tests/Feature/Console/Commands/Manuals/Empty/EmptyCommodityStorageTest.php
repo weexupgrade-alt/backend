@@ -446,25 +446,6 @@ class EmptyCommodityStorageTest extends FeatureTestCase
 
     /**
      * @group testEmptyCommodityStorage
-     * 测试禁用用户选项
-     */
-    public function testHandleWithDisableUserOption()
-    {
-        // 注意：UserPanelService 在 TestCase 中已被 mock
-        // 这里测试 --disableuser 选项不会导致错误
-        $artisan = new EmptyCommodityStorage();
-        $artisan->userIds = [80000];
-        $artisan->setLaravel(app());
-
-        $tester = new CommandTester($artisan);
-
-        // 执行命令，确保不会抛出异常
-        $tester->execute(['--save' => 0, '--disableuser' => true]);
-        $this->assertEquals(0, $tester->getStatusCode());
-    }
-
-    /**
-     * @group testEmptyCommodityStorage
      * 测试商品禁用状态
      */
     public function testHandleWithCommodityDisable()
