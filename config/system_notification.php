@@ -3,6 +3,46 @@
 // @codingStandardsIgnoreStart
 return [
     [
+        'uuid' => '50624788-1cff-45a5-9caa-b2d00f054032',
+        'title' => [
+            'cn' => '至美通清明节放假通知',
+            'en' => 'Zipto Holiday Notice for Qingming Festival',
+        ],
+        'content' => [
+            'cn' => '尊敬的至美通客户： <br><br>
+
+至美通中国公司清明节放假安排为：2026年4月4日（周六）至4月6日（周一）放假，共3天。4月7日（周二）上班。  <br>
+放假期间： <br>
+至美通深圳、长沙、宁波、上海、郑州仓库暂停收货；各海外仓正常发货（当地时间周一至周五）。<br>
+客服周日放假，其他时间正常值班（北京时间早9点至晚5点），晚班客服暂停。<br><br>
+ 
+请您根据放假时间提前做好发货安排。<br>
+若贵司对此有任何疑问，请联系您的至美通销售经理。<br>
+衷心感谢您的理解与支持！<br><br>
+
+顺颂商祺<br>
+至美通供应链<br>
+2026年03月20日',
+            'en' => 'Dear Valued Customers,  <br><br>
+
+The holiday schedule for Zipto China during the Qingming Festival is as follows: April 4 (Saturday) to April 6 (Monday), 2026, with a total of 3 days off. Work resumes on April 7 (Tuesday).  <br><br>
+
+During the holiday:  <br>
+Zipto warehouses in Shenzhen, Changsha, Ningbo, Shanghai, and Zhengzhou will suspend receiving goods. Overseas warehouses will operate normally (local time Monday to Friday).  <br>
+Customer service will be closed on Sunday but available during other days (Beijing time 9:00 AM–5:00 PM). Evening shift customer service will be suspended.  <br><br>
+
+Please arrange your shipments in advance according to the holiday schedule.  <br>
+If you have any questions, please contact your Zipto sales manager.  <br><br>
+
+Thank you for your understanding and support!  <br><br>
+
+Best regards,  <br>
+Zipto Supply Chain  <br>
+March 20, 2026',
+        ],
+        'end_at' => '2026-04-08',
+    ],
+    [
         'uuid' => '65c33503-ace4-45c8-8085-9bd45dd0bffd',
         'title' => [
             'cn' => '至美通春节放假通知',
