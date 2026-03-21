@@ -125,6 +125,8 @@ class InboundOrderService
             if ($item->deleted_at) {
                 $item->state = InboundOrder::SHOW_STATE_DELETED;
             }
+            // 在途数量 = item_count（计划数量）- item_mounted_count（已上架数量）
+            $item->item_in_transit_count = (int)$item->item_count - (int)$item->item_mounted_count;
             return $item;
         });
         return Helper::simplePaginateResponse($pagination);
@@ -244,6 +246,8 @@ class InboundOrderService
         if ($inboundOrderInfo->deleted_at) {
             $inboundOrderInfo->state = InboundOrder::SHOW_STATE_DELETED;
         }
+        // 在途数量 = item_count（计划数量）- item_mounted_count（已上架数量）
+        $inboundOrderInfo->item_in_transit_count = (int)$inboundOrderInfo->item_count - (int)$inboundOrderInfo->item_mounted_count;
         return $inboundOrderInfo;
     }
 
