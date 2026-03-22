@@ -116,13 +116,23 @@ class HybridPickingControllerTest extends FeatureTestCase
         // 验证队列任务被分发
         // Queue::assertPushed(HybridPickingCallbackJob::class, 2);
 
-        // 验证事件日志被创建
-        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+        // 验证事件日志被创建，包含新增的字段
+        $eventLog = \App\Models\HybridPickingOrderJobEventLog::where([
             'jobable_type' => HybridPickingOrderJob::class,
             'jobable_id' => $job->id,
             'event_name' => 'PUT',
             'originator' => 'WAREHOUSE'
-        ]);
+        ])->first();
+        
+        $this->assertNotNull($eventLog);
+        $this->assertEquals('二次分拣', $eventLog->event_info);
+        
+        // 验证 meta 数据包含新字段
+        $meta = $eventLog->meta;
+        $this->assertArrayHasKey('EventInfo', $meta);
+        $this->assertEquals('二次分拣', $meta['EventInfo']);
+        $this->assertArrayHasKey('ToteName', $meta);
+        $this->assertArrayHasKey('WallCell', $meta);
 
         // 验证任务状态更新
         $task1->refresh();

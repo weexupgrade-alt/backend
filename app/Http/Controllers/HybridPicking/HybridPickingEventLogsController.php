@@ -34,6 +34,7 @@ class HybridPickingEventLogsController extends Controller
                 'is_exception',
                 'exception_code',
                 'exception_reason',
+                'request_source',
             ],
             'between' => ['created_at'],
             'like' => ['meta'],
@@ -44,6 +45,7 @@ class HybridPickingEventLogsController extends Controller
         $query = $this->chainQueryWithRequest(
             HybridPickingOrderJobEventLog::query()
                 ->with('jobable')
+                ->with('admin:id,username,default_warehouse')
                 ->whereHas('jobable', function (Builder $query) use ($warehouseId) {
                     $query->where('warehouse_id', $warehouseId);
                 })

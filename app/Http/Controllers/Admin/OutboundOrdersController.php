@@ -724,6 +724,7 @@ class OutboundOrdersController extends BaseController
                     ->first()
             ) {
                 $hybridOrderJob->state = HybridPickingOrderJob::STATE_MANUAL_SORTED;
+                $hybridOrderJob->manualSortedEvent();
                 $hybridOrderJob->releaseWallCell();
                 $hybridOrderJob->save();
 

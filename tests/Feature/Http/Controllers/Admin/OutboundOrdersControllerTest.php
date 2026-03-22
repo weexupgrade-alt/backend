@@ -1407,6 +1407,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder->refresh();
         $this->assertEquals(HybridPickingOrderJob::STATE_MANUAL_SORTED, $hybridPickingOrderJobTask->job->state);
         $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
+        
+        // 验证 manualSortedEvent 事件日志已创建
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $hybridPickingOrderJobTask->job->id,
+            'event_name' => 'MANUAL_SORTED',
+            'originator' => 'ZIPTO'
+        ]);
     }
 
     /**

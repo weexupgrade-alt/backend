@@ -639,9 +639,12 @@ class HybridPickingOrderJobsController extends Controller
                             $task->resort_wall_cell = $cell->name;
                             $job = HybridPickingOrderJob::lockForUpdate()->find($task->job_id);
                             // 更新拣货作业状态为「二次分拣中」
-                            $job->state = HybridPickingOrderJob::STATE_RESORTING;
-                            $job->resort_wall_cell = $cell->name;
-                            $job->save();
+                            if ($job->state != HybridPickingOrderJob::STATE_RESORTING) {
+                                $job->state = HybridPickingOrderJob::STATE_RESORTING;
+                                $job->resort_wall_cell = $cell->name;
+                                $job->save();
+                                $job->resortEvent($resortBatchId);
+                            }
                         }
                     }
                 }
