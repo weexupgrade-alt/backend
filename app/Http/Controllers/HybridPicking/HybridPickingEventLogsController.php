@@ -34,6 +34,7 @@ class HybridPickingEventLogsController extends Controller
                 'is_exception',
                 'exception_code',
                 'exception_reason',
+                'request_source',
             ],
             'between' => ['created_at'],
             'like' => ['meta'],

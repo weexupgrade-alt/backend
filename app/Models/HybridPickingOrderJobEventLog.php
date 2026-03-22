@@ -83,6 +83,7 @@ class HybridPickingOrderJobEventLog extends Model implements Auditable
         'exception_code'    => '异常编号',
         'exception_reason'  => '异常原因',
         'created_at'        => '创建时间',
+        'request_source'    => '请求来源',
     ];
     // @codingStandardsIgnoreEnd
 
