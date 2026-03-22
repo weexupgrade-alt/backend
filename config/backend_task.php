@@ -70,6 +70,7 @@ use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobCancel;
 use App\Services\Business\BackendTask\BTaskRobotWarehouseEntryPutawayJobConfirm;
 use App\Services\Business\BackendTask\BTaskWarehouseEntriesDelete;
 use App\Services\Business\BackendTask\BTaskDailyTaskAutoOutbound;
+use App\Services\Business\BackendTask\BTaskDailyTaskAutoOutboundOn1;
 use App\Helper;
 
 return [
@@ -105,6 +106,13 @@ return [
             'class' => BTaskDailyTaskAutoOutbound::class,
             'name' => function () {
                 return Helper::trans('backend-task.daily-task-auto-outbound.name');
+            },
+        ],
+
+        BTaskDailyTaskAutoOutboundOn1::TYPE => [
+            'class' => BTaskDailyTaskAutoOutboundOn1::class,
+            'name' => function () {
+                return Helper::trans('backend-task.daily-task-auto-outbound-on1.name');
             },
         ],
 

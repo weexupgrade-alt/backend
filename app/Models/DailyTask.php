@@ -40,6 +40,8 @@ class DailyTask extends Model implements Auditable
     ];
 
     public const TYPE_AUTO_OUTBOUND = 'daily_task_auto_outbound';
+    public const TYPE_AUTO_OUTBOUND_ON1 = 'daily_task_auto_outbound_on1';
+
 
     public const STATE_INVALID = 'invalid'; // 验证失败
     public const STATE_PROCESSING = 'processing'; // 执行中

@@ -2849,6 +2849,7 @@
   "backend-task.admin-outbound-orders-delete.name": "Batch cancel orders across pages",
   "backend-task.warehouse-entries-delete.name": "Batch cancel inbound orders across pages",
   "backend-task.daily-task-auto-outbound.name": "Daily Task Auto Outbound",
+  "backend-task.daily-task-auto-outbound-on1.name": "Daily Task Auto Outbound For ON1",
   "backend-task.admin-warehouse-entries-delete.name": "Batch cancel inbound orders across pages",
   "backend-task.bulk-outbound-orders-confirm.name": "Batch confirm bulk orders across pages",
   "backend-task.bulk-outbound-orders-delete.name": "Batch cancel bulk orders across pages",

@@ -3521,7 +3521,6 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                             if ($unfilledBox->status == 1) {
                                 $flag = 0;
-                                $unfilledBox = null; // 清除缓存
                                 break;
                             }
                         }
@@ -3529,7 +3528,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
 
                     //如果箱子是大箱子并且空间已经用完则删除箱子重新分箱
                     /** @psalm-suppress all */
-                    if ($unfilledBox && $unfilledBox->packing_material_id == 3 && $unfilledBox->status == 0) {
+                    if ($unfilledBox && $unfilledBox->packing_material_id == 3 && $unfilledBox->status == 0) {  /** @phpstan-ignore-line */
                         $boxMeta = json_decode($unfilledBox->meta);
 
                         foreach ($boxMeta as $bm) {
@@ -3546,7 +3545,7 @@ class OutboundOrder extends ShippingOrder implements PrintAble, Auditable, IChar
                         $unfilledBox = null; // 清除缓存
                         break;
                     /** @psalm-suppress all */
-                    } elseif ($unfilledBox) {
+                    } elseif ($unfilledBox) {  /** @phpstan-ignore-line */
                         $unfilledBox->status = 1;
                         $unfilledBox->save();
                         $flag = 0;
