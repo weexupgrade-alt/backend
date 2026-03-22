@@ -501,11 +501,6 @@ parameters:
 			path: app/Http/Controllers/Admin/WarehouseCommoditiesController.php
 
 		-
-			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
-			count: 1
-			path: app/Http/Controllers/Admin/WarehouseEntriesController.php
-
-		-
 			message: "#^Variable \\$newSourceType in empty\\(\\) always exists and is not falsy\\.$#"
 			count: 1
 			path: app/Http/Controllers/Admin/WarehouseStorageTaskController.php
@@ -671,11 +666,6 @@ parameters:
 			path: app/Http/Controllers/Bulk/CommoditiesController.php
 
 		-
-			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
-			count: 1
-			path: app/Http/Controllers/Bulk/WarehouseEntriesController.php
-
-		-
 			message: "#^Cannot call method getName\\(\\) on object\\|string\\.$#"
 			count: 1
 			path: app/Http/Controllers/Controller.php
@@ -814,11 +804,6 @@ parameters:
 			message: "#^Argument of an invalid type Illuminate\\\\Contracts\\\\Pagination\\\\LengthAwarePaginator supplied for foreach, only iterables are supported\\.$#"
 			count: 1
 			path: app/Http/Controllers/Home/WarehouseCommoditiesController.php
-
-		-
-			message: "#^Call to protected static method getBarcodePNG\\(\\) of class Milon\\\\Barcode\\\\DNS1D\\.$#"
-			count: 1
-			path: app/Http/Controllers/Home/WarehouseEntriesController.php
 
 		-
 			message: "#^Access to an undefined property Illuminate\\\\Contracts\\\\Auth\\\\Authenticatable\\:\\:\\$confirmed_clause\\.$#"

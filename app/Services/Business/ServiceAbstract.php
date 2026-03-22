@@ -27,7 +27,12 @@ abstract class ServiceAbstract
         if ($this->isValidate) {
             try {
                 foreach ($this->rules as $rule) {
-                    validator($data, $rule::rules($data), $rule::messages($data))->validate();
+                    $rules = $rule::rules($data);
+                    $messages = $rule::messages($data);
+                    $validator = empty($messages)
+                        ? validator($data, $rules)
+                        : validator($data, $rules, $messages);
+                    $validator->validate();
                 }
             } catch (ValidationException $e) {
                 /** @psalm-suppress InvalidArgument */
