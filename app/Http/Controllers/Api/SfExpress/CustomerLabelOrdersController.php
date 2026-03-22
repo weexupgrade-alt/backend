@@ -6,8 +6,10 @@ use App\Exceptions\LogicException;
 use App\Http\Requests\SfExpress\CustomerLabelOrdersController\CustomerLabelOrdersCancelRequest;
 use App\Http\Requests\SfExpress\CustomerLabelOrdersController\CustomerLabelOrdersCreateRequest;
 use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\Models\SfExpress\SfTransferOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Abstract\SfService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfCustomerLabelOrderService;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Business\SfTransferOrderService;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Tools\SfTools;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -56,36 +58,74 @@ class CustomerLabelOrdersController extends SfExpressController
 
         foreach ($SaleOrders as $saleOrder) {
             $transactionId = $saleOrder['TransactionId'] ?? '';
-            try {
-                DB::beginTransaction();
-                $service = SfService::getService(SfCustomerLabelOrder::class);
-                /** @var SfCustomerLabelOrderService $service */
-                $sfCustomerLabelOrder = $service->storeSfCustomerLabelOrder($saleOrder, $userId);
-                $sfCustomerLabelOrder->runEvent('accept');
-                DB::commit();
-                $accepted++;
-                $itemResults[] = [
-                    'TransactionId' => $transactionId,
-                    'Result'        => self::SUCCESS_CODE,
-                    'Note'          => 'success'
-                ];
-            } catch (Throwable $th) {
-                DB::rollBack();
-                // 特殊处理出库单重试问题 幂等情况下返回成功给顺丰
-                if ($th instanceof LogicException && $th->getCode() == SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']) {
+            // 这里开始分流 区分是创建三方上传订单还是批量中转非转运订单
+            if (SfTools::isTransferOrder($saleOrder)) {
+                // 创建批量中转非转运订单
+                try {
+                    DB::beginTransaction();
+                    $service = SfService::getService(SfTransferOrder::class);
+                    /** @var SfTransferOrderService $service */
+                    $sfTransferOrder = $service->storeSfTransferOrder($saleOrder, $userId);
+                    $sfTransferOrder->runEvent('accept');
+                    DB::commit();
                     $accepted++;
                     $itemResults[] = [
                         'TransactionId' => $transactionId,
                         'Result'        => self::SUCCESS_CODE,
                         'Note'          => 'success'
                     ];
-                } else {
-                    $rejected++;
+                } catch (Throwable $th) {
+                    DB::rollBack();
+                    // 特殊处理出库单重试问题 幂等情况下返回成功给顺丰
+                    if ($th instanceof LogicException && $th->getCode() == SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']) {
+                        $accepted++;
+                        $itemResults[] = [
+                            'TransactionId' => $transactionId,
+                            'Result'        => self::SUCCESS_CODE,
+                            'Note'          => 'success'
+                        ];
+                    } else {
+                        $rejected++;
+                        $itemResults[] = [
+                            'TransactionId' => $transactionId,
+                            'Result'        => self::ERROR_CODE,
+                            'Note'          => $th->getMessage()
+                        ];
+                    }
+                }
+            } else {
+                // 创建三方上传订单
+                try {
+                    DB::beginTransaction();
+                    $service = SfService::getService(SfCustomerLabelOrder::class);
+                    /** @var SfCustomerLabelOrderService $service */
+                    $sfCustomerLabelOrder = $service->storeSfCustomerLabelOrder($saleOrder, $userId);
+                    $sfCustomerLabelOrder->runEvent('accept');
+                    DB::commit();
+                    $accepted++;
                     $itemResults[] = [
                         'TransactionId' => $transactionId,
-                        'Result'        => self::ERROR_CODE,
-                        'Note'          => $th->getMessage()
+                        'Result'        => self::SUCCESS_CODE,
+                        'Note'          => 'success'
                     ];
+                } catch (Throwable $th) {
+                    DB::rollBack();
+                    // 特殊处理出库单重试问题 幂等情况下返回成功给顺丰
+                    if ($th instanceof LogicException && $th->getCode() == SfExpressController::ERROR_ORDER_ALREADY_EXISTS['code']) {
+                        $accepted++;
+                        $itemResults[] = [
+                            'TransactionId' => $transactionId,
+                            'Result'        => self::SUCCESS_CODE,
+                            'Note'          => 'success'
+                        ];
+                    } else {
+                        $rejected++;
+                        $itemResults[] = [
+                            'TransactionId' => $transactionId,
+                            'Result'        => self::ERROR_CODE,
+                            'Note'          => $th->getMessage()
+                        ];
+                    }
                 }
             }
         }
@@ -217,33 +257,39 @@ class CustomerLabelOrdersController extends SfExpressController
      */
     private function cancel(array $cancelSaleOrders): void
     {
-        // 检查下订单是否已经被取消
         $shipmentId = $cancelSaleOrders['OrderCode'] ?? '';
-        $existingOrder = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->first();
-        if ($existingOrder) {
-            // 如果已经被删除直接返回
-            return;
-        }
 
-        // 订单不存在
-        $sfCustomerLabelOrder = SfCustomerLabelOrder::where('shipment_id', $shipmentId)->first();
-        if (!$sfCustomerLabelOrder) {
+        // 查找关联的活动订单 (可能存在于两个不同的模型中，但根据业务规则，一个 $shipmentId 只会存在一种订单)
+        $sfOrder = SfCustomerLabelOrder::where('shipment_id', $shipmentId)->first()
+            ?? SfTransferOrder::where('shipment_id', $shipmentId)->first();
+
+        if (is_null($sfOrder)) {
+            // 如果没有活动订单，检查是否已经软删除了
+            $isTrashed = SfCustomerLabelOrder::onlyTrashed()->where('shipment_id', $shipmentId)->exists()
+                || SfTransferOrder::onlyTrashed()->where('shipment_id', $shipmentId)->exists();
+
+            if ($isTrashed) {
+                // 顺丰要求已经取消的订单直接返回成功
+                return;
+            }
+
             /** @psalm-suppress InvalidArgument */
             throw new LogicException(self::ERROR_ORDER_NOT_FOUND['message'], self::ERROR_ORDER_NOT_FOUND['code']);
         }
 
-        // 检查订单是否可以取消
-        $canDeleteOrder = $sfCustomerLabelOrder->outboundOrder->canDelete();
-        if (!$canDeleteOrder) {
+        // 检查订单及其出库单是否可以取消 这里会有一个范围问题
+        // TODO 批量中转订单的可取消范围会不会更大 后续遇到以后再确认先这样
+        if (!$sfOrder->outboundOrder->canDelete()) {
             /** @psalm-suppress InvalidArgument */
             throw new LogicException(self::ERROR_ORDER_CANNOT_CANCEL['message'], self::ERROR_ORDER_CANNOT_CANCEL['code']);
         }
 
-        if (is_null($sfCustomerLabelOrder->delete_reason)) {
-            $sfCustomerLabelOrder->delete_reason = SfCustomerLabelOrder::DELETE_REASON_SF_OPERATION;
-            $sfCustomerLabelOrder->save();
+        // 执行取消逻辑
+        if (is_null($sfOrder->delete_reason)) {
+            $sfOrder->delete_reason = $sfOrder::DELETE_REASON_SF_OPERATION;
+            $sfOrder->save();
         }
         // 删除顺丰出库单 & 至美通出库单
-        $sfCustomerLabelOrder->runEvent('cancel');
+        $sfOrder->runEvent('cancel');
     }
 }

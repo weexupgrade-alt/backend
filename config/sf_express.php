@@ -6,7 +6,7 @@ return [
         'sign_key'               => '123456',
         'access_code'            => 'TEST123456',
         'check_word'             => 'TEST123456',
-        'user_id'                => 84472,
+        'user_id'                => 81229,
         'sys_code'               => 'ZMT',
         'environment_value_enum' => ['local', 'develop', 'grey'],
         'sg'                     => [
@@ -39,8 +39,20 @@ return [
             'body'      => 'UploadOrderStatusRequest',
             'uri'       => 'outbound/nwms/nwmscallbackapi'
         ],
+        'transfer-order-status-change'       => [                       // 3.15 出库单状态回传接口
+            'push_type' => 'transfer-order-status-change',
+            'service'   => 'UPLOAD_ORDER_STATUS_SERVICE',
+            'body'      => 'UploadOrderStatusRequest',
+            'uri'       => 'outbound/nwms/nwmscallbackapi'
+        ],
         'customer-label-order-detail-push'   => [                       // 3.14 出库明细回传接口
             'push_type' => 'customer-label-order-detail-push',
+            'service'   => 'UPLOAD_SALE_ORDER_SERVICE',
+            'body'      => 'UploadSaleOrderRequest',
+            'uri'       => 'outbound/nwms/nwmscallbackapi'
+        ],
+        'transfer-order-detail-push'         => [                       // 3.14 出库明细回传接口
+            'push_type' => 'transfer-order-detail-push',
             'service'   => 'UPLOAD_SALE_ORDER_SERVICE',
             'body'      => 'UploadSaleOrderRequest',
             'uri'       => 'outbound/nwms/nwmscallbackapi'
@@ -106,5 +118,8 @@ return [
         //     'US_UNIUNI_EX',
         //     'US_UPS GROUND_EX',
         // ]
+    ],
+    'transfer_company_code'               => [                       // 特殊处理转运客户编码
+        'A3069'
     ],
 ];

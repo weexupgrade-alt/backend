@@ -31,6 +31,7 @@ use App\Http\Requests\Admin\OutboundOrdersController\SubBoxRequest;
 use App\Http\Requests\Admin\OutboundOrdersController\UpdateRequest;
 use App\Jobs\Kafka\AdminBulkOutboundOrderGetLabels;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\SfExpress\SfTransferOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
@@ -55,6 +56,7 @@ use App\Services\Global\SysLock\SimpleRoughLock;
 use App\Services\Global\Validation\WarehouseAcl;
 use App\Services\Internal\Notify\Feishu;
 use App\ShippingChannel;
+use App\ShippingOrder;
 use App\Warehouse;
 use App\WxUser;
 use Carbon\Carbon;
@@ -631,9 +633,12 @@ class OutboundOrdersController extends BaseController
                         ->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } elseif ($order->isSfOrder()) {
-                if (!$order->isSmallOrder()) {
+                if ($order->order_type == ShippingOrder::TYPE_CUSTOMER_LABEL) {
                     SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
                         ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                } elseif ($order->isTransfer()) {
+                    SfTransferOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                        ->onQueue('sf-express:transfer-order-admin-delete-status')->afterCommit();
                 }
             } else {
                 $order->delete();

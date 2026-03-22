@@ -6,11 +6,13 @@ use App\AdminUser;
 use App\Exceptions\LogicException;
 use App\Helper;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\SfExpress\SfTransferOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
 use App\OutboundOrder;
+use App\ShippingOrder;
 use Illuminate\Database\Eloquent\Builder;
 
 class BTaskAdminOutboundOrdersDelete extends BackendTaskService
@@ -80,8 +82,12 @@ class BTaskAdminOutboundOrdersDelete extends BackendTaskService
                     OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-request-cancel')->afterCommit();
                 }
             } elseif ($order->isSfOrder()) {
-                if (!$order->isSmallOrder()) {
-                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                if ($order->order_type == ShippingOrder::TYPE_CUSTOMER_LABEL) {
+                    SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                        ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                } elseif ($order->isTransfer()) {
+                    SfTransferOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                        ->onQueue('sf-express:transfer-order-admin-delete-status')->afterCommit();
                 }
             } else {
                 $order->delete();

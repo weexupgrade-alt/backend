@@ -7,6 +7,7 @@ use App\CommodityDiscard;
 use App\Helper;
 use App\InventoryLog;
 use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
+use App\Jobs\SfExpress\SfTransferOrderDeleteStatus;
 use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
@@ -18,6 +19,7 @@ use App\Providers\AppServiceProvider;
 use App\ReturnPlanEntryError;
 use App\Services\Business\Inventory\Logger\WarehousePutAwayLogBuilder;
 use App\Services\Internal\UserPanel\UserPanelService;
+use App\ShippingOrder;
 use App\Warehouse;
 use App\WarehouseStorage;
 use App\WarehouseStorageBox;
@@ -113,8 +115,13 @@ class EmptyCommodityStorage extends Command
                                 OrderRequestCancel::dispatch($order, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('tiktok:order-request-cancel')->afterCommit();
                             }
                         } elseif ($order->isSfOrder()) {
-                            if (!$order->isSmallOrder()) {
-                                SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                            /** @psalm-suppress UndefinedMagicPropertyFetch */
+                            if ($order->order_type == ShippingOrder::TYPE_CUSTOMER_LABEL) {
+                                SfCustomerLabelOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                                    ->onQueue('sf-express:customer-label-order-admin-delete-status')->afterCommit();
+                            } elseif ($order->isTransfer()) {
+                                SfTransferOrderDeleteStatus::dispatch($order, $order->state, $order->state, Helper::getCurrentRequestUUidAndUserAndRoleName())
+                                    ->onQueue('sf-express:transfer-order-admin-delete-status')->afterCommit();
                             }
                         } else {
                             $order->delete();
