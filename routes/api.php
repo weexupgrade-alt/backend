@@ -201,6 +201,9 @@ Route::group(['namespace' => 'App\Http\Controllers\Api\V3', 'prefix' => 'v3'], f
             # 作废入库单
             Route::delete('/{entryId}', [InboundOrderController::class, 'destroy'])
                 ->name('api.v3.inbound-order.destroy');
+            // 打印箱唛及装箱单
+            Route::get('/{entryId}/print', [InboundOrderController::class, 'print'])
+                ->name('api.v3.inbound-orders.print');
         });
 
         # 物流渠道

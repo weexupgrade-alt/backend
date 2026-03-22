@@ -10,10 +10,16 @@ use App\Http\Controllers\Api\V3\Services\InboundOrderService;
 use App\Http\Requests\Api\V3\InboundOrderIndexRequest;
 use App\Http\Requests\Api\V3\InboundOrderRequest;
 use App\InboundOrder;
+use App\OrderAddress;
+use App\Services\Global\ImageService;
 use App\Services\Global\Validation\GeneralParameterValidation\GeneralParameterValidationParams;
+use App\Services\Internal\Notify\Feishu;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 class InboundOrderController extends ApiController
 {
@@ -205,5 +211,87 @@ class InboundOrderController extends ApiController
         );
         $this->inboundOrderService->destroy($entryId);
         return $this->response();
+    }
+
+    /**
+     * @return JsonResponse
+     * @throws LogicException
+     * @throws ValidationException|ApiV3Exception
+     * 入库单打印箱唛/装箱单
+     * curl -X POST http://localhost:4000/v1/pdf/warehouse-entry-print -H "Content-Type: application/json" -d '{
+     * "warehouseEntry": {
+     * "user_id": "U12345",
+     * "is_transport": true,
+     * "entryId": "ENTRY999",
+     * "boxes": [
+     * {
+     * "boxId": "BOX1",
+     * "box_dns1d": "123456789",
+     * "items": [
+     * { "commodity": { "SKU": "SKU-001", "barCode": "BC-001" }, "count": 10 },
+     * { "commodity": { "SKU": "SKU-002", "barCode": "BC-002" }, "count": 5 }
+     * ]
+     * }
+     * ]
+     * },
+     * "address": {
+     * "postal_code": "90210",
+     * "phone": "555-1234",
+     * "code": "WH-LA",
+     * "street1": "123 Main St",
+     * "city": "Los Angeles",
+     * "state": "CA"
+     * },
+     * "type": "100*100"
+     * }'
+     */
+    public function print($entryId, Request $request): JsonResponse
+    {
+        $request->validate(
+            GeneralParameterValidationParams::validateErpName(),
+            GeneralParameterValidationParams::validateErpNameMessage()
+        );
+
+        $warehouseEntry = InboundOrder::query()
+            ->where('user_id', \auth()->id())
+            ->where('entryId', $entryId)
+            ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
+            ->first();
+
+        if (!$warehouseEntry) {
+            throw new LogicException(Helper::trans('warehouse-entries.print.entry-deleted'));
+        }
+
+        $address = OrderAddress::warehouseAddress(Auth::user(), $warehouseEntry->warehouse_id);
+
+        $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
+            /** @phpstan-ignore-next-line */
+            $box->box_dns1d = DNS1DFacade::getBarcodePNG("{$warehouseEntry->entryId}.{$box->boxId}", "C128B", 1, 50);
+            $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
+        });
+
+        $payload = [
+            'warehouseEntry' => $warehouseEntry,
+            'address' => $address,
+            'type' => $request->input('type', '100*100'),
+        ];
+        $url = rtrim(config('services.zfiles.server_uri_js'), '/') . '/v1/pdf/warehouse-entry-print';
+        try {
+            $response = Http::timeout(30)->post($url, $payload);
+            if ($response->successful() && $response->json('url')) {
+                return $this->response(['url' => $response->json('url')]);
+            }
+            Helper::writeLog('inbound_order_print', 'Print PDF failed. Response: ' . $response->body());
+            // @codingStandardsIgnoreLine
+            $message = "入库单打印失败,入库单ID: {$entryId}\n请求URL: {$url}\n请求Payload: " . json_encode($payload) . "\n响应状态: {$response->status()}\n响应内容: {$response->body()}";
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, Feishu::TAG_ASYNC);
+        } catch (\Exception $e) {
+            Helper::writeLog('inbound_order_print', 'Print PDF failed. Exception: ' . $e->getMessage());
+            // @codingStandardsIgnoreLine
+            $message = "入库单打印失败,入库单ID: {$entryId}\n请求URL: {$url}\n请求Payload: " . json_encode($payload) . "\n异常信息: " . $e->getMessage();
+            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, Feishu::TAG_ASYNC);
+        }
+
+        throw new LogicException('PDF generation failed');
     }
 }
