@@ -1453,9 +1453,9 @@ class CommodityTransferCommand extends Command
                     'commodity_id' => $fromContainer->commodity_id,
                     'warehouse_id' => $fromContainer->warehouse_id,
                     'warehouses_storages_id' => $fromContainer->id,
-                    'source' => WarehouseStorageCommodityBacklog::SOURCE_ORDER,
                     'status' => WarehouseStorageCommodityBacklog::STATUS_DRAFT,
-                ])->orderBy("put_on_at", "asc")->get();
+                ])->whereIn('source', [WarehouseStorageCommodityBacklog::SOURCE_ORDER, WarehouseStorageCommodityBacklog::SOURCE_COMMODITY_DISCARD])
+                    ->orderBy("put_on_at", "asc")->get();
             }
             $task->finishCommodityTransfer($targetContainer, $orderArea, $backlogs);
         } catch (\Throwable $e) {
