@@ -78,7 +78,7 @@ class AdminCountDetailService extends ServiceAbstract
                     $row['put_on_at'] = '';
                     $row['commodity'] = [
                         'barCode' => $item->barCode,
-                        'sku' => $item->sku,
+                        'SKU' => $item->SKU,
                         'declareChineseName' => $item->declareChineseName,
                         'declareEnglishName' => $item->declareEnglishName,
                     ];

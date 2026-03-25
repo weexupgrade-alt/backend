@@ -131,7 +131,7 @@ class AdminIndexService extends ServiceAbstract
             $this->request->all(),
             [
                 'warehouseId' => $this->warehouseId,
-                'adminUserId' => $user->id,
+                'AdminUserId' => $user->id,
             ]
         );
 
