@@ -30,7 +30,7 @@ class AdminEntryDetailService extends ServiceAbstract
                     $data[$item->barCode]['unqualified_count'] = $data[$item->barCode]['unqualified_count'] + $item->unqualified_count;
                 } else {
                     $row['barCode'] = $item->barCode;
-                    $row['sku'] = $item->sku;
+                    $row['SKU'] = $item->SKU;
                     $row['declareChineseName'] = $item->declareChineseName;
                     $row['declareEnglishName'] = $item->declareEnglishName;
                     $row['count'] = $item->count;

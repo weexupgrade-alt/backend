@@ -67,6 +67,7 @@ class ClientIndexService extends ServiceAbstract
     protected function applyStateFilter($state)
     {
         if (!$state) {
+            $this->query = $this->query->orderBy('created_at', 'desc');
             return;
         }
 
@@ -130,7 +131,7 @@ class ClientIndexService extends ServiceAbstract
         $user = Auth::user();
         $exportName = ClientInboundOrderExcelWriter::getExcelName(\auth()->id(), $warehouse->code);
         $params = [
-            'userId' => \auth()->id(),
+            'UserId' => \auth()->id(),
             'warehouseId' => $this->warehouseId,
         ];
         $params = array_merge($params, $this->request->all());
