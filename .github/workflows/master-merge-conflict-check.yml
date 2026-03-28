@@ -1,0 +1,174 @@
+name: Check Master Merge Into Develop
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-merge-conflict-check
+  cancel-in-progress: true
+
+jobs:
+  check-master-merge-into-develop:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch master and develop
+        run: |
+          git fetch --no-tags origin \
+            +refs/heads/master:refs/remotes/origin/master \
+            +refs/heads/develop:refs/remotes/origin/develop
+
+      - name: Check whether master can merge into develop
+        id: merge_check
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          master_sha="$(git rev-parse origin/master)"
+          develop_sha="$(git rev-parse origin/develop)"
+          master_commit_time="$(git show -s --format=%cI origin/master)"
+          merge_output_file="$(mktemp)"
+
+          git checkout -B ci/master-merge-check origin/develop
+
+          if git merge --no-commit --no-ff origin/master >"${merge_output_file}" 2>&1; then
+            cat "${merge_output_file}"
+            git merge --abort >/dev/null 2>&1 || git reset --hard HEAD >/dev/null 2>&1
+
+            {
+              echo "has_conflict=false"
+              echo "conflict_count=0"
+              echo "master_sha=${master_sha}"
+              echo "develop_sha=${develop_sha}"
+              echo "master_commit_time=${master_commit_time}"
+              echo "conflict_files<<EOF"
+              echo ""
+              echo "EOF"
+            } >> "${GITHUB_OUTPUT}"
+
+            exit 0
+          fi
+
+          cat "${merge_output_file}"
+          conflict_files="$(git diff --name-only --diff-filter=U | sort -u)"
+
+          if [ -z "${conflict_files}" ]; then
+            echo "Merge command failed, but no conflicted files were found."
+            exit 1
+          fi
+
+          mapfile -t conflict_file_array <<< "${conflict_files}"
+          conflict_count="${#conflict_file_array[@]}"
+          max_display_count=50
+          conflict_summary=""
+
+          for conflict_file in "${conflict_file_array[@]:0:${max_display_count}}"; do
+            conflict_summary+="- ${conflict_file}"$'\n'
+          done
+
+          if [ "${conflict_count}" -gt "${max_display_count}" ]; then
+            hidden_count="$((conflict_count - max_display_count))"
+            conflict_summary+="- ... 另有 ${hidden_count} 个文件未展示"$'\n'
+          fi
+
+          conflict_summary="${conflict_summary%$'\n'}"
+
+          git merge --abort >/dev/null 2>&1 || true
+
+          {
+            echo "has_conflict=true"
+            echo "conflict_count=${conflict_count}"
+            echo "master_sha=${master_sha}"
+            echo "develop_sha=${develop_sha}"
+            echo "master_commit_time=${master_commit_time}"
+            echo "conflict_files<<EOF"
+            printf '%s\n' "${conflict_summary}"
+            echo "EOF"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Send Feishu webhook when conflicts exist
+        if: steps.merge_check.outputs.has_conflict == 'true'
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_MASTER_DEVELOP_MERGE_CHECK_WEBHOOK }}
+          CONFLICT_COUNT: ${{ steps.merge_check.outputs.conflict_count }}
+          CONFLICT_FILES: ${{ steps.merge_check.outputs.conflict_files }}
+          MASTER_SHA: ${{ steps.merge_check.outputs.master_sha }}
+          DEVELOP_SHA: ${{ steps.merge_check.outputs.develop_sha }}
+          MASTER_COMMIT_TIME: ${{ steps.merge_check.outputs.master_commit_time }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${FEISHU_WEBHOOK}" ]; then
+            echo "Missing GitHub Secret: FEISHU_MASTER_DEVELOP_MERGE_CHECK_WEBHOOK"
+            exit 1
+          fi
+
+          short_master="${MASTER_SHA:0:7}"
+          short_develop="${DEVELOP_SHA:0:7}"
+          at_all='<at user_id="all">所有人</at>'
+
+          payload="$(
+            jq -n \
+              --arg at_all "${at_all}" \
+              --arg repository "${REPOSITORY}" \
+              --arg short_master "${short_master}" \
+              --arg short_develop "${short_develop}" \
+              --arg master_commit_time "${MASTER_COMMIT_TIME}" \
+              --arg conflict_count "${CONFLICT_COUNT}" \
+              --arg conflict_files "${CONFLICT_FILES}" \
+              '{
+                msg_type: "text",
+                content: {
+                  text: (
+                    $at_all
+                    + "\n[GitHub Action] master 合并到 develop 有冲突"
+                    + "\n仓库: " + $repository
+                    + "\nmaster HEAD: " + $short_master
+                    + "\ndevelop HEAD: " + $short_develop
+                    + "\nmaster 提交时间: " + $master_commit_time
+                    + "\n冲突文件数: " + $conflict_count
+                    + "\n冲突文件:\n" + $conflict_files
+                  )
+                }
+              }'
+          )"
+
+          response_file="$(mktemp)"
+          http_code="$(
+            curl -sS -o "${response_file}" -w "%{http_code}" \
+              -X POST "${FEISHU_WEBHOOK}" \
+              -H "Content-Type: application/json; charset=utf-8" \
+              -d "${payload}"
+          )"
+
+          cat "${response_file}"
+
+          if [ "${http_code}" -lt 200 ] || [ "${http_code}" -ge 300 ]; then
+            echo "Feishu webhook request failed with HTTP ${http_code}"
+            exit 1
+          fi
+
+          response_code="$(jq -r '.code // .StatusCode // empty' "${response_file}")"
+          if [ -n "${response_code}" ] && [ "${response_code}" != "0" ]; then
+            echo "Feishu webhook responded with code ${response_code}"
+            exit 1
+          fi
+
+      - name: Fail workflow when conflicts exist
+        if: steps.merge_check.outputs.has_conflict == 'true'
+        run: |
+          echo "master cannot be merged into develop cleanly."
+          exit 1
