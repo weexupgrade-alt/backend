@@ -100,6 +100,8 @@ use Throwable;
  * @property string|null $import_start_time 订单导入开始时间
  * @property string|null $import_end_time 订单导入结束时间
  * @property SfInboundOrder $sfInboundOrder
+ * @property string $entryId_dns1d
+ * @property array|null $pdf_url
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -1131,10 +1133,13 @@ class InboundOrder extends AppModel implements Auditable
                 FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_INBOUND_CREATE);
             }
             // 如果订单状态发生变化，更新 pdf_url、state、updated_at 字段，则将 pdf_url 置空，需重新生成 PDF
-            $dirtyKeys = array_keys($model->getDirty());
-            $noOtherBusinessChange = empty(array_diff($dirtyKeys, ['pdf_url', 'state', 'updated_at']));
-            if (!$noOtherBusinessChange) {
-                $model->pdf_url = null;
+            // 退仓计划等继承模型可能没有 pdf_url 字段
+            if (get_class($model) === self::class) {
+                $dirtyKeys = array_keys($model->getDirty());
+                $noOtherBusinessChange = empty(array_diff($dirtyKeys, ['pdf_url', 'state', 'updated_at']));
+                if (!$noOtherBusinessChange) {
+                    $model->pdf_url = null;
+                }
             }
         });
 

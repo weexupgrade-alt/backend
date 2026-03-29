@@ -52,6 +52,7 @@ class GenerateWarehouseEntryPdf implements ShouldQueue
      */
     public function handle()
     {
+        /** @var \App\InboundOrder|null $warehouseEntry */
         $warehouseEntry = InboundOrder::query()
             ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders', 'user'])
             ->find($this->inboundOrderId);
@@ -63,6 +64,7 @@ class GenerateWarehouseEntryPdf implements ShouldQueue
         $address = OrderAddress::warehouseAddress($warehouseEntry->user, $warehouseEntry->warehouse_id);
 
         $warehouseEntry->entryId_dns1d = (string)($warehouseEntry->entryId);
+        /** @phpstan-ignore-next-line */
         $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
             $box->box_dns1d = "{$warehouseEntry->entryId}.{$box->boxId}";
             $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));

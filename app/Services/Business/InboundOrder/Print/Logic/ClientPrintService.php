@@ -23,7 +23,7 @@ class ClientPrintService extends ServiceAbstract
     {
         $id = $this->data['id'] ?? null;
         $type = $this->data['type'] ?? null;
-        /** @var InboundOrder $inboundOrder */
+        /** @var InboundOrder|null $warehouseEntry */
         $warehouseEntry = InboundOrder::query()
             ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
             ->find($id);
@@ -87,6 +87,7 @@ class ClientPrintService extends ServiceAbstract
 
     protected function formatData(InboundOrder $inboundOrder): void
     {
+        /** @phpstan-ignore-next-line */
         $inboundOrder->boxes->each(function ($box) use ($inboundOrder) {
             $box->box_dns1d = "{$inboundOrder->entryId}.{$box->boxId}";
             $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));

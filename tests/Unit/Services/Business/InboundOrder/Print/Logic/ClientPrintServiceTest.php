@@ -7,6 +7,7 @@ use App\InboundOrder;
 use App\InboundOrderBox;
 use App\InboundOrderBoxItem;
 use App\Services\Business\InboundOrder\Print\PrintService;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ClientPrintServiceTest extends TestCase
@@ -17,6 +18,10 @@ class ClientPrintServiceTest extends TestCase
         $token = auth()->login($this->user);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $token
+        ]);
+
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
         ]);
     }
 
@@ -44,9 +49,7 @@ class ClientPrintServiceTest extends TestCase
 
         $result = PrintService::getService('client_print', $data)->handle();
 
-        $this->assertArrayHasKey('warehouse_entry', $result);
-        $this->assertArrayHasKey('datetime', $result);
-        $this->assertArrayHasKey('address', $result);
+        $this->assertArrayHasKey('url', $result);
     }
 
     public function testRunWithNotFoundFail()

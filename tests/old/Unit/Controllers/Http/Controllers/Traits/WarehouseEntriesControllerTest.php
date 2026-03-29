@@ -12,6 +12,7 @@ use App\Services\Business\AsyncTask\ExcelReader\Service\ExcelReader;
 use App\User;
 use Database\Seeders\TestingSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redis;
 use Tests\old\TestCase;
 use Tests\old\Traits\SignIn;
@@ -248,46 +249,17 @@ class WarehouseEntriesControllerTest extends TestCase
             'commodity_id' => $commodityList['com2']->id,
         ]);
         $user = User::query()->find(80000);
+
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
+
         $response = $this->signIn($user)->get(route('home.warehouse-entries.print', ['id' => $warehouseEntry->id]));
 
         $response->assertStatus(200);
         $response->assertJsonStructure([
             'data' => [
-                'warehouse_entry' => [
-                    'id',
-                    'entryId',
-                    'trackingNumber',
-                    'boxes' => [
-                        '*' => [
-                            'id',
-                            'boxId',
-                            'entry_id',
-                            'box_dns1d',
-                            'items' => [
-                                '*' => [
-                                    'id',
-                                    'commodity_id',
-                                    'box_id',
-                                    'imageUrl',
-                                    'commodity' => [
-                                        'id',
-                                        'SKU',
-                                        'barCode',
-                                        'declareEnglishName',
-                                        'declareChineseName',
-                                        'imageUrl'
-                                    ]
-                                ]
-                            ]
-                        ]
-                    ]
-                ],
-                'datetime',
-                'address' => [
-                    'id',
-                    'street1',
-                    'street2'
-                ]
+                'url'
             ],
             'meta',
             'message',
@@ -306,6 +278,11 @@ class WarehouseEntriesControllerTest extends TestCase
         $warehouseEntry = factory(InboundOrder::class)->create([
             'user_id' => 80000,
         ]);
+
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
+
         $response = $this->signIn($user)->get(route('home.warehouse-entries.print', ['id' => $warehouseEntry->id]));
         $response->assertOk();
 
