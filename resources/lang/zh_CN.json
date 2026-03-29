@@ -1036,6 +1036,7 @@
   "truck-delivery-order.create-order.query-not-found": "询价单未找到",
   "truck-delivery-order.create-order.invalid-email": "邮件地址不正确",
   "warehouse-entries.print.entry-deleted": "入库单已删除，无法打印",
+  "warehouse-entries.print.pdf-generation-failed": "PDF生成失败，请稍后重试",
   "warehouse-entries.index.targets-too-many": "当前可执行的该类订单数目为:count，数目过大，请缩小筛选范围",
   "warehouse-entries.change-state.missing-documents": "请补充票据地址、装箱单地址、自定义文件地址",
   "return-plan-entries.put-away-shelves.already-finished": "需要上架的清点单已经上架了，请查询后继续上架",
