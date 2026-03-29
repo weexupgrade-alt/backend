@@ -80,7 +80,7 @@ class SfCustomerLabelOrderService extends SfService
             'transaction_id'                              => ['required', 'string', 'max:255'],
             'company_code'                                => ['required', 'string', 'max:255'],
             'warehouse_code'                              => ['required', 'string', 'max:255'],
-            'sf_order_type'                               => ['required', 'string', 'in:10,20,30,40,50,90,949', 'max:255'],
+            'sf_order_type'                               => ['required', 'string', 'max:255'],
             'erp_order'                                   => ['required', 'string', 'max:255'],
             'shipment_id'                                 => ['required', 'string', 'max:255'],
             'order_note'                                  => ['nullable', 'string', 'max:512'],
@@ -215,7 +215,7 @@ class SfCustomerLabelOrderService extends SfService
             'warehouse_code.max'                                   => 'WarehouseCode cannot exceed 255 characters.',
             'sf_order_type.required'                               => 'SfOrderType is required.',
             'sf_order_type.string'                                 => 'SfOrderType must be a string.',
-            'sf_order_type.in'                                     => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
+            // 'sf_order_type.in'                                     => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
             'sf_order_type.max'                                    => 'SfOrderType cannot exceed 255 characters.',
             'erp_order.required'                                   => 'ErpOrder is required.',
             'erp_order.string'                                     => 'ErpOrder must be a string.',
@@ -629,7 +629,7 @@ class SfCustomerLabelOrderService extends SfService
      *
      * @return array
      */
-    private function handleDecimalField(array $validatedData): array
+    protected function handleDecimalField(array $validatedData): array
     {
         $decimalFields = [
             'freight',

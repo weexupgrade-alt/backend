@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers\Admin;
 
 use App\Commodity;
+use App\Models\SfExpress\SfUser;
 use App\OrderAddress;
 use App\OrderItem;
 use App\OutboundOrder;
@@ -26,7 +27,12 @@ use App\Jobs\Temu\CustomerLabelOrderDeleteStatus;
 use App\Jobs\Temu\OrderDeleteStatus;
 use App\Jobs\Tiktok\CustomerLabelOrderRequestCancel;
 use App\Jobs\Tiktok\OrderRequestCancel;
+use App\Jobs\SfExpress\SfTransferOrderDeleteStatus;
+use App\Jobs\SfExpress\SfCustomerLabelOrderDeleteStatus;
 use App\Models\Async\ExportOrder;
+use App\Models\SfExpress\SfTransferOrder;
+use App\Models\SfExpress\SfCustomerLabelOrder;
+use App\ShippingOrder;
 use App\Models\HybridPickingOrderJob;
 use App\Models\HybridPickingOrderJobTask;
 use App\Models\RobotOrderJob;
@@ -1407,6 +1413,14 @@ class OutboundOrdersControllerTest extends FeatureTestCase
         $batchOutboundOrder->refresh();
         $this->assertEquals(HybridPickingOrderJob::STATE_MANUAL_SORTED, $hybridPickingOrderJobTask->job->state);
         $this->assertEquals(true, $batchOutboundOrder->hybrid_completed);
+        
+        // 验证 manualSortedEvent 事件日志已创建
+        $this->assertDatabaseHas('hybrid_picking_order_job_event_logs', [
+            'jobable_type' => HybridPickingOrderJob::class,
+            'jobable_id' => $hybridPickingOrderJobTask->job->id,
+            'event_name' => 'MANUAL_SORTED',
+            'originator' => 'ZIPTO'
+        ]);
     }
 
     /**
@@ -1707,6 +1721,86 @@ class OutboundOrdersControllerTest extends FeatureTestCase
             route('admin.outbound-orders.destroy', ['outbound_order' => $outboundOrder->id])
         )->assertOk();
         Queue::assertPushedOn('tiktok:order-request-cancel', OrderRequestCancel::class);
+    }
+
+    /**
+     * SF三方面单订单删除
+     * @group SfExpress
+     */
+    public function testDestroyWhenSfCustomerLabelOrderSuccess()
+    {
+        Queue::fake();
+        $customerLabelOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => ShippingOrder::TYPE_CUSTOMER_LABEL,
+        ]);
+
+        // 创建 SfUser
+        $sfUser = SfUser::create([
+            'user_id' => 80000,
+            'company_code' => 'TEST_COMPANY',
+            'warehouse_code' => ['TEST_WAREHOUSE'],
+        ]);
+
+        SfCustomerLabelOrder::create([
+            'outbound_order_id' => $customerLabelOrder->id,
+            'sf_user_id' => $sfUser->id,
+            'user_id' => 80000,
+            'state' => SfCustomerLabelOrder::STATE_DRAFT,
+            'transaction_id' => 'TEST_TRANS_' . $customerLabelOrder->id,
+            'company_code' => 'TEST_COMPANY',
+            'warehouse_code' => 'TEST_WAREHOUSE',
+            'erp_order' => 'TEST_ERP_' . $customerLabelOrder->id,
+            'shipment_id' => 'TEST_SHIP_' . $customerLabelOrder->id,
+            'receiver_name' => 'Test Receiver',
+            'receiver_zip_code' => '100000',
+            'receiver_address' => 'Test Address',
+        ]);
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $customerLabelOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('sf-express:customer-label-order-admin-delete-status', SfCustomerLabelOrderDeleteStatus::class);
+    }
+
+    /**
+     * SF转运单删除
+     * @group SfExpress
+     */
+    public function testDestroyWhenSfTransferOrderSuccess()
+    {
+        Queue::fake();
+        $transferOrder = factory(OutboundOrder::class)->create([
+            'user_id' => 80000,
+            'order_type' => ShippingOrder::TYPE_TRANSFER,
+        ]);
+
+        // 创建 SfUser
+        $sfUser = SfUser::create([
+            'user_id' => 80000,
+            'company_code' => 'TEST_COMPANY',
+            'warehouse_code' => ['TEST_WAREHOUSE'],
+        ]);
+
+        SfTransferOrder::create([
+            'outbound_order_id' => $transferOrder->id,
+            'sf_user_id' => $sfUser->id,
+            'user_id' => 80000,
+            'state' => SfTransferOrder::STATE_DRAFT,
+            'transaction_id' => 'TEST_TRANS_' . $transferOrder->id,
+            'company_code' => 'TEST_COMPANY',
+            'warehouse_code' => 'TEST_WAREHOUSE',
+            'erp_order' => 'TEST_ERP_' . $transferOrder->id,
+            'shipment_id' => 'TEST_SHIP_' . $transferOrder->id,
+            'receiver_name' => 'Test Receiver',
+            'receiver_zip_code' => '100000',
+            'receiver_address' => 'Test Address',
+        ]);
+
+        $this->adminSignIn()->delete(
+            route('admin.outbound-orders.destroy', ['outbound_order' => $transferOrder->id])
+        )->assertOk();
+        Queue::assertPushedOn('sf-express:transfer-order-admin-delete-status', SfTransferOrderDeleteStatus::class);
     }
 
     /**

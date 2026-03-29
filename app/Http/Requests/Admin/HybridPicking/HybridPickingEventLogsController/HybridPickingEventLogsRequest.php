@@ -37,6 +37,7 @@ class HybridPickingEventLogsRequest extends Request
             'exception_reason'  => 'string|nullable',
             'event_result'    => 'string|nullable',
             'request_id'    => 'string||nullable',
+            'request_source' => 'string|nullable',
             'originator'    => [
                 'nullable',
                 Rule::in([

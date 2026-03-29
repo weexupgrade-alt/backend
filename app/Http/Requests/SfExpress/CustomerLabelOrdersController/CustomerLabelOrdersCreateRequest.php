@@ -23,7 +23,7 @@ class CustomerLabelOrdersCreateRequest extends Request
             self::$prefix . ".SaleOrders.SaleOrder.*.TransactionId"                              => ["required", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.CompanyCode"                                => ["required", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.WarehouseCode"                              => ["required", "string", "max:255"],
-            self::$prefix . ".SaleOrders.SaleOrder.*.SfOrderType"                                => ["required", "string", "in:10,20,30,40,50,90,949"],
+            self::$prefix . ".SaleOrders.SaleOrder.*.SfOrderType"                                => ["required", "string"],
             self::$prefix . ".SaleOrders.SaleOrder.*.ErpOrder"                                   => ["required", "string", "max:255"],
             self::$prefix . ".SaleOrders.SaleOrder.*.ShipmentId"                                 => ["required", "string", "max:255"],
             // SaleOrder 可选字段验证
@@ -204,7 +204,7 @@ class CustomerLabelOrdersCreateRequest extends Request
             self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.string'                                => 'WarehouseCode must be a string.',
             self::$prefix . '.SaleOrders.SaleOrder.*.WarehouseCode.max'                                   => 'WarehouseCode cannot exceed 255 characters.',
             self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.required'                                => 'SfOrderType is required.',
-            self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.in'                                      => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
+            // self::$prefix . '.SaleOrders.SaleOrder.*.SfOrderType.in'                                      => 'SfOrderType must be 10, 20, 30, 40, 50, 90, or 949.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.required'                                   => 'ErpOrder is required.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.string'                                     => 'ErpOrder must be a string.',
             self::$prefix . '.SaleOrders.SaleOrder.*.ErpOrder.max'                                        => 'ErpOrder cannot exceed 255 characters.',

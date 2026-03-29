@@ -653,4 +653,26 @@ class SfTools
         $sfUserId = self::getSfUserId();
         return $userId == $sfUserId;
     }
+
+    /**
+     * 判断是否是批量中转非转运订单
+     *
+     * @param  array  $saleOrder  出库单数据
+     *
+     * @return bool
+     */
+    public static function isTransferOrder(array $saleOrder): bool
+    {
+        $companyCode = $saleOrder['CompanyCode'] ?? '';
+        $orderDetail = $saleOrder['OrderDetails']['OrderDetail'] ?? [];
+
+        if (!in_array($companyCode, config('sf_express.transfer_company_code'))) {
+            return false;
+        }
+
+        // 判断货物数量是否大于1
+        $totalQuantity = array_sum(array_column($orderDetail, 'ItemQuantity'));
+
+        return $totalQuantity > 1;
+    }
 }

@@ -51,6 +51,7 @@ class HybridPickingController extends Controller
             });
             if ($exceptions->sum('IsException') > 0) {
                 $eventResult .= '-异常';
+                $requestData['EventInfo'] .= '-缺货';
                 $array = $exceptions->toArray();
                 $requestData['IsException'] = true;
                 $requestData['ExceptionCode'] = join(',', array_column($array, 'ExceptionCode'));
@@ -83,14 +84,13 @@ class HybridPickingController extends Controller
             }
             $data = [
                 'EventType' => 'PICKCOMPLETE',
-                'EventInfo' => '',
+                'EventInfo' => '完成拣货',
                 'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
+                'JobStatus' => $orderJob->state,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'WAREHOUSE',
                 'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
+                'ToteName' => $orderJob->tote_sn,
+                'JobStation' => 'WAREHOUSE',
                 'RequestId' => HybridPickingOrderJob::createRequestId(),
                 'JobTasks' => [
                     'OrderJobResultTask' => []
@@ -178,12 +178,13 @@ class HybridPickingController extends Controller
         }
         $data = [
             'EventType' => 'PICK',
-            'EventInfo' => '',
+            'EventInfo' => '拣货',
             'JobId' => $orderJob->id,
-            'JobStatus' => 'COMPLETED',
+            'JobStatus' => $orderJob->state,
             'JobDate' => \now()->format('Y-m-d\TH:i:s'),
             'JobStation' => 'WAREHOUSE',
             'ToteId' => $orderJob->label_sn,
+            'ToteName' => $orderJob->tote_sn,
             'JobRobot' => null,
             'JobMethod' => $orderJob->job_method,
             'RequestId' => HybridPickingOrderJob::createRequestId(),
@@ -298,14 +299,12 @@ class HybridPickingController extends Controller
 
             $data = [
                 'EventType' => 'PUT',
-                'EventInfo' => '',
+                'EventInfo' => '二次分拣',
                 'JobId' => $orderJob->id,
-                'JobStatus' => 'COMPLETED',
+                'JobStatus' => $orderJob->state,
                 'JobDate' => \now()->format('Y-m-d\TH:i:s'),
-                'JobStation' => 'WAREHOUSE',
-                'ToteId' => $orderJob->label_sn,
-                'JobRobot' => null,
-                'JobMethod' => $orderJob->job_method,
+                'ToteName' => $orderJob->tote_sn,
+                'WallCell' => $orderJob->resort_wall_cell,
                 'RequestId' => HybridPickingOrderJob::createRequestId(),
                 'JobTasks' => [
                     'OrderJobResultTask' => []
@@ -334,6 +333,7 @@ class HybridPickingController extends Controller
                 'ExceptionCode' => $task['exception_code'] ?? '',
                 'ExceptionReason' => $task['exception_reason'] ?? '',
                 'ResortUserId' => auth()->user()->id,
+                'ResortBatchId' => $orderJobTask->resort_batch_id,
             ];
             $data['JobTasks']['OrderJobResultTask'] = $orderJobResultTasks;
             $callBackFormatDatas[] = $data;

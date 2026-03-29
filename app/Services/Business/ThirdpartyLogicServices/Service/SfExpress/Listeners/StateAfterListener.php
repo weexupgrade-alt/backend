@@ -7,6 +7,7 @@ use App\Exceptions\LogicException;
 use App\InboundOrder;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\CustomerLabelOrderEventHandler;
 use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\InboundOrderOrderEventHandler;
+use App\Services\Business\ThirdpartyLogicServices\Service\SfExpress\Listeners\Events\TransferOrderEventHandler;
 use App\ShippingOrder;
 
 class StateAfterListener
@@ -14,6 +15,7 @@ class StateAfterListener
     public const HANDLER_MAP = [
         ShippingOrder::TYPE_CUSTOMER_LABEL => CustomerLabelOrderEventHandler::class,
         InboundOrder::class                => InboundOrderOrderEventHandler::class,
+        ShippingOrder::TYPE_TRANSFER       => TransferOrderEventHandler::class,
     ];
 
     /**

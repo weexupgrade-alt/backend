@@ -329,7 +329,7 @@ class FinancialTransaction extends Model implements Auditable
                 return false;
             }
 
-            if ($admin->role_id == 1) {
+            if ($admin->isSuperAdmin()) {
                 // 超级管理员直接放行
                 return true;
             }
