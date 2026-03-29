@@ -1137,7 +1137,8 @@ class InboundOrder extends AppModel implements Auditable
             if (get_class($model) === self::class) {
                 $dirtyKeys = array_keys($model->getDirty());
                 $noOtherBusinessChange = empty(array_diff($dirtyKeys, ['pdf_url', 'state', 'updated_at']));
-                if (!$noOtherBusinessChange) {
+                // 如果是单纯的回写 pdf_url，不要置空
+                if (!$noOtherBusinessChange && !in_array('pdf_url', $dirtyKeys, true)) {
                     $model->pdf_url = null;
                 }
             }

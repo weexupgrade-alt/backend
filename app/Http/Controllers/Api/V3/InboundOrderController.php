@@ -265,7 +265,6 @@ class InboundOrderController extends ApiController
 
         $warehouseEntry->entryId_dns1d = (string)($warehouseEntry->entryId);
         $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
-            /** @phpstan-ignore-next-line */
             $box->box_dns1d = "{$warehouseEntry->entryId}.{$box->boxId}";
             $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
         });

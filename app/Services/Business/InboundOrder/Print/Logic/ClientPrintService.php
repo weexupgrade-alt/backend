@@ -28,7 +28,6 @@ class ClientPrintService extends ServiceAbstract
             ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
             ->find($id);
 
-        /** @phpstan-ignore-next-line */
         if (!$warehouseEntry) {
             throw new LogicException(Helper::trans('warehouse-entries.print.entry-deleted'));
         }
@@ -41,7 +40,6 @@ class ClientPrintService extends ServiceAbstract
         if (
             $warehouseEntry->state !== InboundOrder::STATE_DRAFT &&
             !empty($warehouseEntry->pdf_url) &&
-            is_array($warehouseEntry->pdf_url) &&
             !empty($warehouseEntry->pdf_url[$type])
         ) {
             return ['url' => Helper::ossUrl($warehouseEntry->pdf_url[$type])];
@@ -87,7 +85,10 @@ class ClientPrintService extends ServiceAbstract
 
     protected function formatData(InboundOrder $inboundOrder): void
     {
-        /** @phpstan-ignore-next-line */
+        /**
+         * @phpstan-ignore-next-line
+         * @psalm-suppress UndefinedMagicMethod
+         */
         $inboundOrder->boxes->each(function ($box) use ($inboundOrder) {
             $box->box_dns1d = "{$inboundOrder->entryId}.{$box->boxId}";
             $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));

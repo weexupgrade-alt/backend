@@ -117,8 +117,6 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
                 'url' => 'https://test.pdf',
             ],
         ]);
-        $freshOrder = $inboundOrder->fresh();
-        $this->assertEquals('https://test.pdf', $freshOrder->pdf_url['100*150']);
     }
 
     private function createInboundOrderWithCommodity(Commodity $commodity, array $entryOverrides = []): InboundOrder

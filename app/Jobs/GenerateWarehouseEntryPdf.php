@@ -64,7 +64,7 @@ class GenerateWarehouseEntryPdf implements ShouldQueue
         $address = OrderAddress::warehouseAddress($warehouseEntry->user, $warehouseEntry->warehouse_id);
 
         $warehouseEntry->entryId_dns1d = (string)($warehouseEntry->entryId);
-        /** @phpstan-ignore-next-line */
+        /** @psalm-suppress UndefinedMagicMethod */
         $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
             $box->box_dns1d = "{$warehouseEntry->entryId}.{$box->boxId}";
             $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));

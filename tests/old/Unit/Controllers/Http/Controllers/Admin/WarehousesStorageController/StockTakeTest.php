@@ -13,6 +13,7 @@ use App\WarehouseStorage;
 use Database\Seeders\TestingSeeder;
 use Exception;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Http;
 use Tests\old\FeatureTestCase;
 use Tests\old\Traits\SignIn;
 
@@ -28,6 +29,9 @@ class StockTakeTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
         $this->seed(TestingSeeder::class);
         if (!defined('LARAVEL_START')) {
             define('LARAVEL_START', microtime(true));
