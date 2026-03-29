@@ -59,68 +59,13 @@ trait WarehouseEntriesController
      */
     public function print($id, PrintRequest $request)
     {
-        $warehouseEntry = $this->getResourceQuery()
-            ->with(['boxes' => fn($q) => $q->orderBy('id', 'asc'), 'boxes.items.commodity', 'orders'])
-            ->find($id);
-
-        if (!$warehouseEntry) {
-            throw new LogicException(Helper::trans('warehouse-entries.print.entry-deleted'));
-        }
-
-        $address = OrderAddress::warehouseAddress(Auth::user(), $warehouseEntry->warehouse_id);
-
-        $warehouseEntry->entryId_dns1d = (string)($warehouseEntry->entryId);
-        $warehouseEntry->boxes->each(function ($box) use ($warehouseEntry) {
-            $box->box_dns1d = "{$warehouseEntry->entryId}.{$box->boxId}";
-            $box->items->each(fn($item) => $item->imageUrl = ImageService::square($item->commodity->image));
-        });
-
-        $type = $request->input('type', '100*100');
-
-        // 草稿每次打印都重新请求 file-service（不读缓存、不写 pdf_url）；非草稿且已有对应尺寸的 pdf_url 则直接返回，避免重复请求
-        if (
-            $warehouseEntry->state !== InboundOrder::STATE_DRAFT &&
-            !empty($warehouseEntry->pdf_url) &&
-            is_array($warehouseEntry->pdf_url) &&
-            !empty($warehouseEntry->pdf_url[$type])
-        ) {
-            return $this->response(['url' => Helper::ossUrl($warehouseEntry->pdf_url[$type])]);
-        }
-
-        $payload = [
-            'warehouseEntry' => $warehouseEntry,
-            'address' => $address,
-            'type' => $type,
+        $data = [
+            'id' => $id,
         ];
-        $url = rtrim(config('services.zfiles.server_uri_js'), '/') . '/v1/pdf/warehouse-entry-print';
 
-        try {
-            $response = Http::timeout(30)->retry(3, 100)->post($url, $payload);
-            if ($response->successful() && $response->json('url')) {
-                $pdfUrl = $response->json('url');
+        $result = PrintService::getService('client_print', $data)->handle();
 
-                // 非草稿：同步生成成功后回写 pdf_url（临时属性非表字段，save 前 syncOriginal）
-                if ($warehouseEntry->state !== InboundOrder::STATE_DRAFT) {
-                    $urls = is_array($warehouseEntry->pdf_url) ? $warehouseEntry->pdf_url : [];
-                    $urls[$type] = Helper::ossPath($pdfUrl);
-                    $warehouseEntry->syncOriginal();
-                    $warehouseEntry->pdf_url = $urls;
-                    $warehouseEntry->save();
-                }
-
-                return $this->response(['url' => $pdfUrl]);
-            }
-
-            Helper::writeLog('warehouse_entry_print', 'Print PDF failed. Response: ' . $response->body());
-            $message = "入库单打印失败,入库单ID: {$id}\n请求URL: {$url}\n响应状态: {$response->status()}\n响应内容: " . substr($response->body(), 0, 1000);
-            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, Feishu::TAG_ASYNC);
-        } catch (\Exception $e) {
-            Helper::writeLog('warehouse_entry_print', 'Print PDF failed. Exception: ' . $e->getMessage());
-            $message = "入库单打印失败,入库单ID: {$id}\n请求URL: {$url}\n异常信息: " . substr($e->getMessage(), 0, 1000);
-            Feishu::sendNotifyText($message, Feishu::LEVEL_WARN, Feishu::TAG_ASYNC);
-        }
-
-        throw new LogicException(Helper::trans('warehouse-entries.print.pdf-generation-failed'));
+        return $this->response($result);
     }
 
     protected function dealBulkQuery($resourcesQuery, $isTransport, $filterZeroBoxEntry)
