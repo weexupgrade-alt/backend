@@ -204,9 +204,9 @@ class SfTransferOrderConfirmStatus implements ShouldQueue
         $outboundOrder->shipping_channel_key = 'PAC_SS';        //  渠道固定
         $outboundOrder->custom_channel = 1;                     //  自提选项固定
         $outboundOrder->resetBaseShippingCharge();
-        // $outboundOrder->packing_slip_url = $packingSlip;     TODO 这个后续看是否有必要下载
-        // 从顺丰这个字段 waybill_no_print_label_url 下载
-        // 至美通上传后的地址示例 https://zipto-stage.oss-cn-hongkong.aliyuncs.com/packing-slips/2026/03/00ddd85b-a78d-4919-b018-0fa16848cad9
+        $labelBase64 = SfTools::getSfLabelImageBase64($this->sfTransferOrder->waybill_no_print_label_url);
+        $packingSlipKey = 'packing-slips/' . date('Y') . '/' . date('m') . '/' . Helper::createUuid();
+        $outboundOrder->packing_slip_url = Helper::uploadBase64Image($labelBase64, $packingSlipKey);
         $outboundOrder->save();
     }
 
