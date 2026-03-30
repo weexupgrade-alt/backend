@@ -32,6 +32,10 @@ use App\Services\Global\QueryFilter\FeatureFilter\TimeRangeFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Maatwebsite\Excel\Facades\Excel;
+use Milon\Barcode\Facades\DNS1DFacade;
 
 trait WarehouseEntriesController
 {

@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Business\InboundOrder\ChangeState\Logic;
 
 use App\InboundOrder;
 use App\Services\Business\InboundOrder\ChangeState\ChangeStateService;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class ClientChangeStateServiceTest extends TestCase
@@ -14,6 +15,10 @@ class ClientChangeStateServiceTest extends TestCase
         $token = auth()->login($this->user);
         $this->withHeaders([
             'Authorization' => 'Bearer ' . $token
+        ]);
+
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
         ]);
     }
 

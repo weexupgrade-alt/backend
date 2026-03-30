@@ -1129,6 +1129,7 @@
     "truck-delivery-order.create-order.query-not-found": "Query order not found",
     "truck-delivery-order.create-order.invalid-email": "Incorrect email address",
     "warehouse-entries.print.entry-deleted": "Entry has been deleted",
+    "warehouse-entries.print.pdf-generation-failed": "PDF generation failed, please try again later.",
     "warehouse-entries.index.targets-too-many": "Currently there are :count orders of this type that can be executed, the number is too large, please narrow the search scope.",
     "warehouse-entries.change-state.missing-documents": "Please provide document addresses, packing list addresses and custom file addresses",
     "return-plan-entries.put-away-shelves.already-finished": "The list that needs to be listed has been listed. Please continue to be listed after inquiry.",

@@ -3,6 +3,7 @@
 namespace App;
 
 use App\Exceptions\LogicException;
+use App\Jobs\GenerateWarehouseEntryPdf;
 use App\Models\Acl\WarehouseCommodity;
 use App\Models\Acl\WarehouseUser;
 use App\Models\SfExpress\SfInboundOrder;
@@ -99,6 +100,8 @@ use Throwable;
  * @property string|null $import_start_time 订单导入开始时间
  * @property string|null $import_end_time 订单导入结束时间
  * @property SfInboundOrder $sfInboundOrder
+ * @property string $entryId_dns1d
+ * @property array|null $pdf_url
  */
 class InboundOrder extends AppModel implements Auditable
 {
@@ -175,6 +178,7 @@ class InboundOrder extends AppModel implements Auditable
         'import_status', // 订单导入状态 导入状态：importing(导入中)、imported(导入结束)
         'import_start_time', // 订单导入开始时间
         'import_end_time',// 订单导入结束时间
+        'pdf_url', // 打印生成的 PDF 链接
     ];
 
     protected $appends = [
@@ -193,6 +197,7 @@ class InboundOrder extends AppModel implements Auditable
     protected $casts = [
         'state_table' => 'array',
         'created_at' => 'datetime',
+        'pdf_url' => 'array',
     ];
 
     public static function getFilters()
@@ -260,6 +265,8 @@ class InboundOrder extends AppModel implements Auditable
                 },
                 'after' => function () {
                     $this->updateBoxState();
+                    // 确认后异步生成仓单 PDF（file-service），成功则写入 pdf_url
+                    GenerateWarehouseEntryPdf::dispatch($this->id)->onQueue('backend-task');
                 },
             ],
             [
@@ -268,6 +275,8 @@ class InboundOrder extends AppModel implements Auditable
                 'to' => static::STATE_SHIPPING,
                 'after' => function () {
                     $this->updateBoxState();
+                    // 草稿直发在途确认后同样异步生成 PDF
+                    GenerateWarehouseEntryPdf::dispatch($this->id)->onQueue('backend-task');
                 },
             ],
             [
@@ -1122,6 +1131,16 @@ class InboundOrder extends AppModel implements Auditable
             if ($model->isDirty('warehouse_id')) {
                 $warehouseId = $model->warehouse_id ?: Commodity::currentWarehouse();
                 FeatureControlService::checkWarehouseFeature($warehouseId, FeatureControlService::FEATURE_INBOUND_CREATE);
+            }
+            // 如果订单状态发生变化，更新 pdf_url、state、updated_at 字段，则将 pdf_url 置空，需重新生成 PDF
+            // 退仓计划等继承模型可能没有 pdf_url 字段
+            if (get_class($model) === self::class) {
+                $dirtyKeys = array_keys($model->getDirty());
+                $noOtherBusinessChange = empty(array_diff($dirtyKeys, ['pdf_url', 'state', 'updated_at']));
+                // 如果是单纯的回写 pdf_url，不要置空
+                if (!$noOtherBusinessChange && !in_array('pdf_url', $dirtyKeys, true)) {
+                    $model->pdf_url = null;
+                }
             }
         });
 

@@ -11,6 +11,11 @@ class ClientPrintValidate
                 'required',
                 'integer',
                 'min:1',
+            ],
+            'type' => [
+                'nullable',
+                'string',
+                'in:100*100,100*150',
             ]
         ];
     }
@@ -21,6 +26,9 @@ class ClientPrintValidate
             'id.required' => 'ID is required',
             'id.integer' => 'ID must be an integer',
             'id.min' => 'ID must be at least 1',
+            'type.required' => 'Type is required',
+            'type.string' => 'Type must be string',
+            'type.in' => 'Type must be string',
         ];
     }
 }

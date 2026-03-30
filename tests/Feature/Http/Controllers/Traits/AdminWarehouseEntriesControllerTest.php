@@ -26,6 +26,7 @@ use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 use Tests\Traits\SignIn;
@@ -40,6 +41,9 @@ class AdminWarehouseEntriesControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
         $this->commodity1 = factory(Commodity::class)->create();
     }
 

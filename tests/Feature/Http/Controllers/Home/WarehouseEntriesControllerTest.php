@@ -14,6 +14,7 @@ use App\OutboundOrder;
 use App\User;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\FeatureTestCase;
 
 /**
@@ -27,6 +28,9 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
     public function setUp(): void
     {
         parent::setUp();
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
         $this->mockUserPanel([]);
         $userInfo = User::where(['id' => 80000])->first();
         $this->signIn($userInfo);

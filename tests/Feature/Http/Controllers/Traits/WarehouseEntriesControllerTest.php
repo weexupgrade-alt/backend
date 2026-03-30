@@ -24,6 +24,7 @@ use App\WarehouseStorage;
 use App\WarehouseStorageBox;
 use App\WarehouseStorageBoxCommodity;
 use App\WarehouseStorageHistory;
+use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
 use Tests\FeatureTestCase;
 
@@ -88,6 +89,34 @@ class WarehouseEntriesControllerTest extends FeatureTestCase
             ->map(fn($id) => (string)$id)
             ->all();
         $this->assertContains((string)$oldEntry->id, $ids);
+    }
+
+    /**
+     * Home 端打印：file-service 返回 url 时接口 200
+     */
+    public function testPrintSuccess():void
+    {
+        $commodity = factory(Commodity::class)->create([
+            'user_id' =>$this->user->id,
+        ]);
+        $inboundOrder = $this->createInboundOrderWithCommodity($commodity, [
+            'state' => InboundOrder::STATE_CONFIRMED,
+        ]);
+
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200),
+        ]);
+
+        $response = $this->signIn($this->user)->get(route('home.warehouse-entries.print', [
+            'id' => $inboundOrder->id,
+            'type' => '100*150',
+        ]));
+
+        $response->assertOk()->assertJson([
+            'data' => [
+                'url' => 'https://test.pdf',
+            ],
+        ]);
     }
 
     private function createInboundOrderWithCommodity(Commodity $commodity, array $entryOverrides = []): InboundOrder

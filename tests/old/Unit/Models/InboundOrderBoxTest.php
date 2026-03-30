@@ -4,10 +4,18 @@ namespace Tests\old\Unit\Models;
 
 use App\InboundOrder;
 use App\InboundOrderBox;
+use Illuminate\Support\Facades\Http;
 use Tests\old\Unit\UnitTestCase;
 
 class InboundOrderBoxTest extends UnitTestCase
 {
+    public function setUp(): void
+    {
+        parent::setUp();
+        Http::fake([
+            '*v1/pdf/warehouse-entry-print*' => Http::response(['url' => 'https://test.pdf'], 200)
+        ]);
+    }
     public function testCreateState()
     {
         $order = factory(InboundOrder::class)->create([
